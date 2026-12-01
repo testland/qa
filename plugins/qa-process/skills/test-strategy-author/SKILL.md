@@ -12,14 +12,15 @@ we're testing the right things?" Without it, test investment is
 gut-feel; with it, the team has a defensible artifact tying test
 work to risk and business goals.
 
-The ISTQB glossary defines a test strategy as "A high-level description
-of the test levels to be performed and the testing within those levels"
+The ISTQB glossary defines a test strategy as "A description of how to
+perform testing to reach test objectives under given circumstances"
 ([istqb-strategy][istqb-strategy]). This skill produces that document,
 then the per-feature risk-based plan under it (Step 5).
 
-[istqb-strategy]: https://istqb-glossary.page/test-strategy/
-[istqb-exit]: https://istqb-glossary.page/exit-criteria/
-[istqb-rbt]: https://istqb-glossary.page/risk-based-testing/
+[istqb-strategy]: https://glossary.istqb.org/en_US/term/test-strategy
+[istqb-plan]: https://glossary.istqb.org/en_US/term/test-plan
+[istqb-exit]: https://glossary.istqb.org/en_US/term/exit-criteria
+[istqb-rbt]: https://glossary.istqb.org/en_US/term/risk-based-testing
 [pyramid]: https://martinfowler.com/articles/practical-test-pyramid.html
 [wcag22]: https://www.w3.org/TR/WCAG22/
 [owasp-top10]: https://owasp.org/www-project-top-ten/
@@ -153,12 +154,11 @@ Release ships when:
 
 Sources behind the template sections:
 
-- **Section 2 (risk basis).** ISTQB defines risk-based testing as an
-  approach "to reduce the level of product risks and inform stakeholders
-  of their status", which "involves the identification of product risks
-  and the use of risk levels to guide the test process"
-  ([istqb-rbt][istqb-rbt]). That is why every layer's investment in
-  Section 3 traces back to a risk row.
+- **Section 2 (risk basis).** ISTQB defines risk-based testing as "A
+  test approach in which the management, selection, prioritization, and
+  use of test activities and resources are based on corresponding risk
+  types and risk levels" ([istqb-rbt][istqb-rbt]). That is why every
+  layer's investment in Section 3 traces back to a risk row.
 - **Section 3 (layers).** The pyramid's two rules from
   [practical-test-pyramid][pyramid]: "Write tests with different
   granularity" and "The more high-level you get the fewer tests you
@@ -171,10 +171,10 @@ Sources behind the template sections:
   (12 December 2024) with "three levels of conformance ... A (lowest),
   AA, and AAA (highest)" ([wcag22][wcag22]). Write down which level the
   product must meet and who set it (a law, a contract, a policy).
-- **Section 7 (exit criteria).** ISTQB: exit criteria are conditions
-  "agreed upon with the stakeholders", and "Exit criteria are used to
-  report against and to plan when to stop testing" ([istqb-exit][istqb-exit]).
-  That is why each one must be measurable and signed off in Approval.
+- **Section 7 (exit criteria).** ISTQB defines exit criteria as "The set
+  of conditions for officially completing a defined task"
+  ([istqb-exit][istqb-exit]). Here the task is the release's testing, so
+  each condition must be measurable and signed off in Approval.
 
 ## Step 1a - Validate the draft before approval
 
@@ -271,7 +271,7 @@ silently rewriting prior versions.
 | No "risks NOT addressed" section in the plan                           | Audit gap; prioritization indistinguishable from neglect.                | Always include it (Step 5). |
 | Strategy authored once; never reviewed                                | Becomes obsolete; team distrusts.                                        | Quarterly cadence (Step 3). |
 | No exit criteria                                                       | "Done" is subjective; release decisions arbitrary.                       | Section 7 - explicit + measurable. |
-| Strategy = test plan                                                   | Per [istqb-strategy][istqb-strategy] a strategy is "high-level"; per-feature plans are detailed (different artifact). | Use Step 5 and `risk-matrix` for per-feature plans. |
+| Strategy = test plan                                                   | Per ISTQB a strategy says "how to perform testing" ([istqb-strategy][istqb-strategy]); a plan adds "objectives, means and schedule" ([istqb-plan][istqb-plan]). Different artifacts. | Use Step 5 and `risk-matrix` for per-feature plans. |
 | Copying the example coverage targets as if they were a standard        | 80% / 60% are placeholders; the right number depends on the codebase and risk. | Set targets from the risk matrix and current baseline. |
 | Owner column missing                                                   | Activities slip; "everyone owns it = nobody."                            | Section 8 explicit owners. |
 | Strategy in slides, not version-controlled                             | History lost; updates invisible.                                          | Markdown + git. |
@@ -288,6 +288,7 @@ silently rewriting prior versions.
 ## References
 
 - [istqb-strategy][istqb-strategy] - ISTQB glossary: test strategy.
+- [istqb-plan][istqb-plan] - ISTQB glossary: test plan.
 - [istqb-rbt][istqb-rbt] - ISTQB glossary: risk-based testing.
 - [istqb-exit][istqb-exit] - ISTQB glossary: exit criteria.
 - [pyramid][pyramid] - Martin Fowler site, "The Practical Test Pyramid":

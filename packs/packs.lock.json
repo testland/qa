@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.0.12",
-    "hash": "3fd98540cabdc35c7f88a595cdf593c0d12e083eadae4b5c5af314ee0066c80a",
+    "version": "1.0.13",
+    "hash": "a91ba9094c64bfa6da3c64a4830e50bb86131a86bedbaec873a24734fffd5656",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
