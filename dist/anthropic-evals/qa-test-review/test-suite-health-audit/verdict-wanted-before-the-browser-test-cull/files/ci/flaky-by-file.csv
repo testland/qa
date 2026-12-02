@@ -1,0 +1,8 @@
+file,runs,failed_then_passed
+tests/test_ui_checkout.py,120,14
+tests/test_ui_login.py,120,6
+tests/test_ui_invoices.py,120,9
+tests/test_ui_account.py,120,3
+tests/test_api_payments.py,120,7
+tests/test_api_webhooks.py,120,5
+tests/test_invoice_repo.py,120,1

@@ -1,0 +1,17 @@
+{
+  "meta": {"format": 3, "version": "7.6.4", "branch_coverage": true},
+  "files": {
+    "shop/api/webhooks.py": {"summary": {"covered_lines": 66, "num_statements": 80, "num_branches": 16, "covered_branches": 12}},
+    "shop/auth/session.py": {"summary": {"covered_lines": 118, "num_statements": 124, "num_branches": 34, "covered_branches": 30}},
+    "shop/auth/tokens.py": {"summary": {"covered_lines": 77, "num_statements": 80, "num_branches": 16, "covered_branches": 14}},
+    "shop/billing/proration.py": {"summary": {"covered_lines": 72, "num_statements": 100, "num_branches": 26, "covered_branches": 12}},
+    "shop/billing/tax_rules.py": {"summary": {"covered_lines": 31, "num_statements": 100, "num_branches": 20, "covered_branches": 4}},
+    "shop/cart/models.py": {"summary": {"covered_lines": 140, "num_statements": 150, "num_branches": 24, "covered_branches": 20}},
+    "shop/cart/views.py": {"summary": {"covered_lines": 96, "num_statements": 110, "num_branches": 26, "covered_branches": 18}},
+    "shop/catalog/models.py": {"summary": {"covered_lines": 88, "num_statements": 90, "num_branches": 6, "covered_branches": 6}},
+    "shop/catalog/search.py": {"summary": {"covered_lines": 130, "num_statements": 152, "num_branches": 40, "covered_branches": 28}},
+    "shop/orders/service.py": {"summary": {"covered_lines": 205, "num_statements": 230, "num_branches": 58, "covered_branches": 44}},
+    "shop/utils/dates.py": {"summary": {"covered_lines": 264, "num_statements": 300, "num_branches": 48, "covered_branches": 40}}
+  },
+  "totals": {"covered_lines": 1287, "num_statements": 1516, "num_branches": 314, "covered_branches": 228}
+}

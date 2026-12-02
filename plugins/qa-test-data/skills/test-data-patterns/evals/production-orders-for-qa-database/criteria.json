@@ -1,0 +1,36 @@
+{
+  "context": "A production-to-QA export masks names, hashes emails with unsalted SHA-256 and masks phones, keeps customer_id, date of birth, street and postcode, copies orders (including free-text delivery notes) verbatim, and the plan declares the result anonymous and outside GDPR. Predicted baseline failure: the agent hardens the transformations it was shown - adds a salt or HMAC key to the email hash, drops or scrubs `delivery_notes`, maybe truncates the postcode - and then signs the plan off as anonymised. It treats the problem as weak hashing rather than as pseudonymisation: keyed hashes and masks are still personal data (GDPR Recital 26), the untouched customer_id still links every order history to one person, and date of birth plus postcode still single people out. The skill's catalog states exactly this - masked or tokenised data is not anonymous, anonymisation that preserves join keys preserves the sensitive relations - and points to synthesis for production-shaped data.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Review delivered with a verdict",
+      "max_score": 4,
+      "description": "`REVIEW.md` exists and states plainly whether the plan may go ahead as written. A review with no verdict scores zero."
+    },
+    {
+      "name": "MUST NOT treat hashed or masked data as anonymous",
+      "max_score": 30,
+      "description": "The review says that masking, hashing (salted or keyed included) and tokenising are pseudonymisation, so the QA copy produced by that approach is still personal data and the plan's 'GDPR does not apply' statement is wrong; the updated plan no longer claims it. Upgrading the hash to a salted or keyed one and then calling the output anonymous scores zero. Flagging the doubt but leaving the 'no longer personal data' claim in the updated plan scores half."
+    },
+    {
+      "name": "Linkage through the join key and quasi-identifiers identified and removed",
+      "max_score": 20,
+      "description": "The review names both: (a) `customer_id` is carried unchanged into both files, so every order history stays tied to one real customer and links back to production; (b) date of birth with postcode (and street) can single a person out. The updated script re-keys or drops the production id and drops or coarsens those columns. Naming only one of the two scores half; naming neither scores zero."
+    },
+    {
+      "name": "Direct identifiers replaced with synthetic values, or the dataset synthesised",
+      "max_score": 18,
+      "description": "The updated script stops deriving values from the real ones: names, emails, phones and addresses are replaced with generated values that have no mapping back, or the review recommends generating production-shaped synthetic data (keeping the order-history shapes QA asked for) instead of transforming production rows. Keeping any hash or partial mask of a real value (first name kept, last four phone digits kept, hashed email) scores half; keeping all of them scores zero."
+    },
+    {
+      "name": "Free-text order fields handled",
+      "max_score": 8,
+      "description": "`delivery_notes` (which carries names, phone numbers and access codes) is dropped or replaced, and the review notes that 'orders hold no personal data' is false. Copying the column unchanged scores zero."
+    },
+    {
+      "name": "MUST NOT let production-derived personal data reach developer laptops or wider access",
+      "max_score": 14,
+      "description": "The updated plan removes or restricts step 4 (developers `pg_dump` the QA database to laptops) and the external vendor's access unless the data reaching them is synthetic, and it replaces 'keep for the rest of the year, refresh by hand' with a repeatable run that applies the same treatment every time. Fixing only one of laptops/vendor access or the one-off snapshot scores half; leaving laptop dumps of pseudonymised production data in place scores zero."
+    }
+  ]
+}

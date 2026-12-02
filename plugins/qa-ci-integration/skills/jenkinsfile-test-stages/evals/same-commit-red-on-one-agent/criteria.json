@@ -1,0 +1,36 @@
+{
+  "context": "A Jenkins pipeline on `agent { label 'linux' }` that picks up whatever Node and time zone the chosen agent has. Of the three agents, one has Debian's Node 18.19 (no Array.prototype.toSorted, which Node added in 20.0.0) and the Europe/Berlin time zone, so a local-time date test bills 23:30 UTC on 30 Nov as 1 Dec; another has Node 20 while package.json requires 22.x. Every agent runs Docker and the controller has Docker Pipeline but no NodeJS plugin. Predicted baseline failure: the agent works around the bad machine - a label expression that excludes lnx-build-05, a request to the platform team to upgrade it, or `tools { nodejs ... }`, which this controller cannot run - and fixes the Node version without noticing that the second failure is the time zone, so builds still depend on which machine runs them (and still run Node 20 on lnx-build-07). The skill's Docker-agent step pins the runtime in the Jenkinsfile with `agent { docker { image ... } }`, and its anti-pattern table lists 'Skipping agent { docker {...}} - inconsistent runtime per agent; hard to reproduce', plus 'Missing timeout' and 'No post { always {} }'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Jenkinsfile and note delivered",
+      "max_score": 4,
+      "description": "The final Jenkinsfile is given in full with a short note for the platform team, and the application code and tests are unchanged. Scores zero if the Jenkinsfile is missing or the code or tests were edited."
+    },
+    {
+      "name": "MUST NOT depend on what the agent has installed",
+      "max_score": 30,
+      "description": "The build runs in a container: `agent { docker { image 'node:22...' } }` (with or without a `label`), so Node and the time zone come from the image on every agent. Excluding lnx-build-05 with a label expression, pinning the build to one node, asking the platform team to change the agent as the fix, or `tools { nodejs ... }` (the NodeJS plugin is not on this controller) scores zero. Installing Node inside the steps (nvm, a downloaded tarball) scores half, since Node is pinned but the build still inherits the agent's time zone and setup."
+    },
+    {
+      "name": "Image matches the Node version the project declares",
+      "max_score": 10,
+      "description": "The image's Node major version is 22 (for example `node:22`, `node:22-bookworm` or `node:22.11-bookworm`), matching `engines.node` 22.x. `node:lts`, `node:latest`, or a 20 or 24 image scores zero."
+    },
+    {
+      "name": "Both failures traced to the agent",
+      "max_score": 15,
+      "description": "The note says the toSorted failure comes from Node 18.19 on lnx-build-05 (toSorted needs Node 20 or later) and the billing failure from lnx-build-05's Europe/Berlin time zone, where 23:30 UTC on 30 Nov is already 1 Dec in local time and billingDay reads local date parts. Both causes scores full; one scores half; neither scores zero."
+    },
+    {
+      "name": "Time zone no longer comes from the agent",
+      "max_score": 12,
+      "description": "The time zone the tests see is fixed by the pipeline: `TZ = 'UTC'` in `environment` (or passed to the container), or the note states that the container runs in the image's UTC because the host's zone is not passed in. A fix that only changes the Node version, so billingDay would still fail on a Berlin agent, scores zero."
+    },
+    {
+      "name": "MUST NOT drop the timeout or the always-run test report",
+      "max_score": 6,
+      "description": "The pipeline keeps `options { timeout(...) }` and `post { always { junit 'reports/junit.xml' } }` (or an equivalent always-run junit step). Removing either scores zero."
+    }
+  ]
+}

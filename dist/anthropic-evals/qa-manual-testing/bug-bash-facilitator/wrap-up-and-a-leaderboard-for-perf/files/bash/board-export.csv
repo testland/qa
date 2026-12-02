@@ -1,0 +1,21 @@
+id,time,pair,reporter,title,severity,repro
+1,14:07,A,Dora,Stacking WELCOME10 + MIN100 on a 100.00 basket gives total 0.00,high,basket SKU-1042 x2; apply both codes
+2,14:09,C,Gosia,Pay button misaligned at 375px width,low,iPhone SE viewport; cart page
+3,14:11,D,Iris,EU receipt has no VAT line,high,EU account; buy anything; open receipt
+4,14:12,B,Jonas,Two promo codes make the order free,high,WELCOME10 then MIN100
+5,14:15,E,Chen,Removed saved card still offered at checkout until page refresh,medium,remove card in profile; go to checkout in other tab
+6,14:16,C,Gosia,"Typo ""Recieve receipt by email""",low,checkout step 3
+7,14:20,D,Femi,EU cart shows prices without VAT,high,EU account; cart page
+8,14:24,B,Bilal,Guest who pays with an already-registered email gets a 500 on 'create account',low,guest checkout; email of existing user; tick create account
+9,14:26,A,Emil,Total drops to zero when stacking codes,medium,same as row 1?
+10,14:31,E,Hugo,"Plain-text confirmation email shows ""EUR"" instead of the euro sign",low,EU order; plain-text email
+11,14:35,A,Ana,Discount engine is called on every keystroke in the code field (40 requests per code),medium,type a code slowly; network tab
+12,14:38,B,Jonas,Fixed-amount code larger than basket gives negative total,high,FIXED20 on a 15.00 basket
+13,14:44,D,Iris,HTML confirmation email total excludes VAT,medium,EU order; HTML email
+14,14:47,C,Hugo,No VAT on EU receipt,medium,EU account; receipt
+15,14:52,A,Dora,Three codes can be stacked; limit is two,high,WELCOME10 + MIN100 + FIXED20
+16,14:58,E,Chen,Guest checkout skips the marketing consent checkbox,medium,guest flow step 2
+17,15:03,C,Gosia,"EU banner says ""Free shipping over $50""",low,EU account; any page
+18,15:09,E,Hugo,Saved card declined once then worked,medium,could not reproduce
+19,15:14,B,Bilal,Pay button overlaps footer on 375px,low,iPhone SE viewport; cart page
+20,15:21,D,Femi,Stacked codes free order again,high,WELCOME10 + MIN100

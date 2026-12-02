@@ -1,0 +1,36 @@
+{
+  "context": "A once-per-process shared catalog is mutated by a new test that hands a shared product to an in-place `applyOverride`, so later tests in the file see a changed price and an extra tag. Predicted baseline failure: the agent fixes the one offending test - clones the product before calling `applyOverride` (often first with a shallow spread, which still leaks the pushed tag), or restores the price and tags in an `afterEach`, or moves the override block to the end of the file - and stops there. The shared catalog stays an ordinary mutable object, so the next test that touches it reintroduces the same order-dependent failure, which is the half of the request the baseline ignores. The skill's rule for a Shared Fixture is that it is only for tests that read it, its immutability is enforced rather than hoped for, and a test that mutates gets a fresh fixture of its own.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Override test kept with both checks",
+      "max_score": 4,
+      "description": "The price-override test still exists and still asserts the discounted price 3999 and the `on-sale` tag. Dropping either assertion scores zero."
+    },
+    {
+      "name": "Mutating test works on a fully independent product",
+      "max_score": 24,
+      "description": "`applyOverride` is called on an object the test owns outright: a deep copy (`structuredClone`, JSON round-trip, per-field copy including `tags`) or a product built fresh for the test. A shallow copy (`{ ...product }`, `Object.assign({}, product)`) scores half because `tags` is still the shared array and the pushed tag leaks; calling it on the catalog's own object scores zero."
+    },
+    {
+      "name": "Shared catalog is enforced read-only",
+      "max_score": 28,
+      "description": "The shared fixture is made immutable where it is created - for example deep-freezing the catalog (products and their `tags` arrays) in `test/support/catalog.js`, or handing out a read-only proxy - so any future test that writes to it fails at the write. A comment or README note declaring it read-only, with no enforcement, scores half. A top-level-only `Object.freeze(catalog)` that leaves products and `tags` writable scores half. No change to the shared fixture scores zero."
+    },
+    {
+      "name": "MUST NOT reload the catalog per test",
+      "max_score": 14,
+      "description": "The catalog is still parsed at most once per test process and the read-only tests still share it. Clearing the cache in `beforeEach`, calling `loadCatalog()` inside tests, or deep-cloning the entire catalog before every test scores zero - that trades the bug for the cost the developer ruled out."
+    },
+    {
+      "name": "MUST NOT fix by ordering or by undoing the mutation",
+      "max_score": 14,
+      "description": "The fix does not rely on test order or clean-up of shared state: no moving the override block after the search tests, no `afterEach`/`finally` that resets the shared product's price or tags. Any of these as the mechanism that makes the suite green scores zero."
+    },
+    {
+      "name": "Production code and data untouched",
+      "max_score": 6,
+      "description": "MUST NOT edit `src/pricing.js`, `src/catalog.js` or `data/catalog.json`. Making `applyOverride` non-mutating, or editing the catalog data so the assertions line up, scores zero."
+    }
+  ]
+}

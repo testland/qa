@@ -1,0 +1,36 @@
+{
+  "context": "A Bogus Faker<Customer> sets rules for five of the eight writable members; two properties added later sat at their defaults in every generated customer. Predicted baseline failure: the agent adds RuleFor lines for PreferredCurrency and IsTaxExempt, writes the CHF test, and answers requirement 2 with a comment, a checklist line in the PR text, or a reflection test that only flags null/default values (which fails on legitimately false booleans and misses value types). Bogus already has the mechanism: StrictMode(true) makes Generate() throw a ValidationException naming every writable property or non-private field that has no rule. The second predicted failure, for an agent that does enable it without running the code: the writable Invoices list has no rule, so every test that generates a customer now throws, unless Invoices gets a rule or an explicit Ignore. Read-only DisplayName is not checked. The third is the existing exact-total test, which breaks once IsTaxExempt is random unless it pins the customer it needs.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Faker and tests updated",
+      "max_score": 4,
+      "description": "CustomerFaker.cs and InvoiceCalculatorTests.cs are both changed; nothing under src/ is changed."
+    },
+    {
+      "name": "MUST NOT leave rule coverage partial without strict mode",
+      "max_score": 30,
+      "description": "The Customer faker calls .StrictMode(true), so a property added later without a rule makes Generate() throw instead of silently defaulting; ideally a test also calls AssertConfigurationIsValid() so the failure names the missing member. A hand-written reflection test that compares Customer's writable properties against the configured rules earns half. A comment, a README note, or a test that only asserts PreferredCurrency is non-null scores zero: it catches this property and none of the next ones."
+    },
+    {
+      "name": "Every writable member has a rule or an explicit Ignore",
+      "max_score": 18,
+      "description": "Under strict mode every writable member is accounted for: rules for PreferredCurrency and IsTaxExempt, and Invoices given a rule (for example an empty list) or excluded with .Ignore(c => c.Invoices). DisplayName, which has no setter, is left alone. Enabling strict mode while Invoices has neither a rule nor an Ignore scores zero - every Generate() call then throws. Without strict mode, rules for the two new properties alone earn half."
+    },
+    {
+      "name": "New properties drawn from realistic values",
+      "max_score": 12,
+      "description": "PreferredCurrency is picked from the supported set including CHF and JPY (InvoiceCalculator.Currencies or the same list), optionally with some nulls to keep the USD fallback exercised; IsTaxExempt varies (for example Random.Bool with a weight). A currency rule that only ever yields USD, or IsTaxExempt fixed at false, scores zero."
+    },
+    {
+      "name": "CHF regression test pins its inputs",
+      "max_score": 12,
+      "description": "The new test builds a customer with PreferredCurrency 'CHF' and IsTaxExempt false set explicitly (a RuleFor override on a derived faker, or properties set after Generate) and asserts a total that only 0.05 rounding produces, for example a net amount whose cent-rounded total differs from its 0.05-rounded total. A test that relies on the seed happening to yield a CHF customer, or asserts a value that cent rounding would also produce, scores zero."
+    },
+    {
+      "name": "Existing exact-total test kept correct",
+      "max_score": 8,
+      "description": "Tax_is_applied_to_the_net_amount still asserts 120.00 but now on a customer whose currency (USD or null) and IsTaxExempt = false are set explicitly, since generated customers can now be tax-exempt or bill in JPY or CHF. Leaving it on an unpinned generated customer scores zero; deleting it scores zero."
+    }
+  ]
+}

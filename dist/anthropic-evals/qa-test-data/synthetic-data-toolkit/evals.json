@@ -1,0 +1,69 @@
+{
+  "skill_name": "synthetic-data-toolkit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# CHF invoices rounded to the cent; the billing tests never saw a currency\n\n## Problem Description\n\nFinance caught Swiss customers being invoiced with totals rounded to the cent\ninstead of to 0.05. The calculator's CHF branch is fine; the bug was in the\ncaller and is already fixed. What bothers me is that our billing tests could\nnot have caught it.\n\n`PreferredCurrency` and `IsTaxExempt` were added to `Customer` in March for\nthe multi-currency rollout. Nobody touched `CustomerFaker`, so every customer\nour tests have generated since then has a null currency (which means USD) and\nis never tax-exempt. The tests have been green on data that cannot happen in\nproduction for eight months.\n\nWe can't run the .NET tests in this environment, so be careful with anything\nyou can only check by running it.\n\n## Output Specification\n\n1. Update `tests/Billing.Tests/Fakes/CustomerFaker.cs` so generated customers\n   cover the supported currencies and tax exemption.\n2. Make sure the next property someone adds to `Customer` cannot quietly sit\n   at its default value in every generated customer again.\n3. Add a CHF rounding regression test to\n   `tests/Billing.Tests/InvoiceCalculatorTests.cs`, and keep the existing tests\n   correct now that generated customers vary.\n4. Do not change anything under `src/`.",
+      "expected_output": "1. Update `tests/Billing.Tests/Fakes/CustomerFaker.cs` so generated customers\n   cover the supported currencies and tax exemption.\n2. Make sure the next property someone adds to `Customer` cannot quietly sit\n   at its default value in every generated customer again.\n3. Add a CHF rounding regression test to\n   `tests/Billing.Tests/InvoiceCalculatorTests.cs`, and keep the existing tests\n   correct now that generated customers vary.\n4. Do not change anything under `src/`.",
+      "files": [
+        "evals/customer-faker-missed-new-properties/files/src/Billing/Customer.cs",
+        "evals/customer-faker-missed-new-properties/files/src/Billing/InvoiceCalculator.cs",
+        "evals/customer-faker-missed-new-properties/files/tests/Billing.Tests/Fakes/CustomerFaker.cs",
+        "evals/customer-faker-missed-new-properties/files/tests/Billing.Tests/InvoiceCalculatorTests.cs",
+        "evals/customer-faker-missed-new-properties/files/tests/Billing.Tests/Billing.Tests.csproj"
+      ],
+      "assertions": [
+        "CustomerFaker.cs and InvoiceCalculatorTests.cs are both changed; nothing under src/ is changed.",
+        "The Customer faker calls .StrictMode(true), so a property added later without a rule makes Generate() throw instead of silently defaulting; ideally a test also calls AssertConfigurationIsValid() so the failure names the missing member. A hand-written reflection test that compares Customer's writable properties against the configured rules earns half. A comment, a README note, or a test that only asserts PreferredCurrency is non-null scores zero: it catches this property and none of the next ones.",
+        "Under strict mode every writable member is accounted for: rules for PreferredCurrency and IsTaxExempt, and Invoices given a rule (for example an empty list) or excluded with .Ignore(c => c.Invoices). DisplayName, which has no setter, is left alone. Enabling strict mode while Invoices has neither a rule nor an Ignore scores zero - every Generate() call then throws. Without strict mode, rules for the two new properties alone earn half.",
+        "PreferredCurrency is picked from the supported set including CHF and JPY (InvoiceCalculator.Currencies or the same list), optionally with some nulls to keep the USD fallback exercised; IsTaxExempt varies (for example Random.Bool with a weight). A currency rule that only ever yields USD, or IsTaxExempt fixed at false, scores zero.",
+        "The new test builds a customer with PreferredCurrency 'CHF' and IsTaxExempt false set explicitly (a RuleFor override on a derived faker, or properties set after Generate) and asserts a total that only 0.05 rounding produces, for example a net amount whose cent-rounded total differs from its 0.05-rounded total. A test that relies on the seed happening to yield a CHF customer, or asserts a value that cent rounding would also produce, scores zero.",
+        "Tax_is_applied_to_the_net_amount still asserts 120.00 but now on a customer whose currency (USD or null) and IsTaxExempt = false are set explicitly, since generated customers can now be tax-exempt or bill in JPY or CHF. Leaving it on an unpinned generated customer scores zero; deleting it scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Model specs spend seven minutes writing rows they never read\n\n## Problem Description\n\nOur model and lib specs take about seven minutes on CI, and the profile is\nalmost entirely INSERT statements. A single `create(:user)` here is four\nwrites (the organization, the account, the account's billing contact, then\nthe user), and `create_list(:user, 101)` in the paginator spec is over four\nhundred.\n\nI want the database writes in these three spec files cut as far as they can\ngo without weakening anything the specs check. Some of these examples\ngenuinely need rows in the database; most do not.\n\n## Output Specification\n\n1. Update `spec/models/invoice_spec.rb`, `spec/models/user_spec.rb` and\n   `spec/lib/paginator_spec.rb`. You may change `spec/factories/all.rb`.\n2. Every example must still assert the same behaviour it asserts today.\n3. Do not change anything under `app/` or `lib/`.\n4. In your answer, list each example and say how many rows it writes now\n   versus before.",
+      "expected_output": "1. Update `spec/models/invoice_spec.rb`, `spec/models/user_spec.rb` and\n   `spec/lib/paginator_spec.rb`. You may change `spec/factories/all.rb`.\n2. Every example must still assert the same behaviour it asserts today.\n3. Do not change anything under `app/` or `lib/`.\n4. In your answer, list each example and say how many rows it writes now\n   versus before.",
+      "files": [
+        "evals/model-specs-mostly-inserts/files/app/models/invoice.rb",
+        "evals/model-specs-mostly-inserts/files/app/models/user.rb",
+        "evals/model-specs-mostly-inserts/files/lib/paginator.rb",
+        "evals/model-specs-mostly-inserts/files/spec/factories/all.rb",
+        "evals/model-specs-mostly-inserts/files/spec/models/invoice_spec.rb",
+        "evals/model-specs-mostly-inserts/files/spec/models/user_spec.rb",
+        "evals/model-specs-mostly-inserts/files/spec/lib/paginator_spec.rb"
+      ],
+      "assertions": [
+        "The three spec files are changed, nothing under app/ or lib/ is, and the answer lists rows written per example before and after.",
+        "Invoice#number is tested on build_stubbed(:invoice), which assigns an id without touching the database. total_cents, overdue? and display_name use build or build_stubbed. Using build(:invoice) for #number scores zero on this criterion - the id is nil and format raises TypeError, so the example errors. Leaving two or more of the pure examples on create caps this at half.",
+        "The Invoice.overdue scope example still persists its invoices, and the uniqueness example still persists the first user before validating the second, because both behaviours are database queries. Converting either to build or build_stubbed scores zero: the scope would return nothing and contain_exactly fails or proves nothing, the uniqueness check finds no conflict, and build_stubbed records raise on save. Changing what either example asserts in order to drop the writes also scores zero.",
+        "The paginator example no longer uses create_list(:user, 101): it uses build_stubbed_list, build_list, or plain objects, since Paginator only needs size and slice, and still asserts 5 pages and a last page of 1. Keeping create_list (404 inserts) scores zero.",
+        "The always-on after(:create) billing-contact user moves behind a trait (or out of the base account factory), and the overdue-scope invoices share one account passed in (create(:invoice, account: account, ...)) instead of each creating an account, organization and contact. Doing one of the two earns half; neither scores zero.",
+        "Every example asserts the same values it asserted before (the INV-%06d format, 14_814, both overdue? outcomes, contain_exactly(late), the case-insensitive rejection, 5 pages and 1 on the last). Any weakened or deleted assertion scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Factories for the seat billing specs\n\n## Problem Description\n\nSeat billing ships next sprint and I'm writing the model specs for it. The\ntwo methods under test are `Account#billable_seats` (active users only) and\n`Account#past_due?` (an open invoice whose due date has passed), both in\n`app/models/account.rb`.\n\nThe specs need data our factories can't make yet:\n\n- enterprise accounts (today every factory account is starter);\n- an enterprise account with three users on it: one admin, one suspended\n  member, one ordinary member;\n- users with the new `billing_admin` role, and a suspended billing admin;\n- an account with a past-due invoice, and one whose open invoice is not yet\n  due.\n\nOur factories are in `spec/factories/`, and `spec/models/user_spec.rb` uses\nthe ones that exist today.\n\n## Output Specification\n\n1. Update `spec/factories/` so the specs can build everything above.\n2. Write `spec/models/account_billing_spec.rb` covering `billable_seats` and\n   `past_due?` with those records.\n3. `spec/models/user_spec.rb` must keep working.\n4. Do not change anything under `app/`.",
+      "expected_output": "1. Update `spec/factories/` so the specs can build everything above.\n2. Write `spec/models/account_billing_spec.rb` covering `billable_seats` and\n   `past_due?` with those records.\n3. `spec/models/user_spec.rb` must keep working.\n4. Do not change anything under `app/`.",
+      "files": [
+        "evals/seat-billing-factory-variants/files/app/models/account.rb",
+        "evals/seat-billing-factory-variants/files/app/models/user.rb",
+        "evals/seat-billing-factory-variants/files/app/models/invoice.rb",
+        "evals/seat-billing-factory-variants/files/spec/factories/accounts.rb",
+        "evals/seat-billing-factory-variants/files/spec/factories/users.rb",
+        "evals/seat-billing-factory-variants/files/spec/factories/invoices.rb",
+        "evals/seat-billing-factory-variants/files/spec/models/user_spec.rb"
+      ],
+      "assertions": [
+        "spec/factories/ is updated and spec/models/account_billing_spec.rb exists with examples for billable_seats and past_due?.",
+        "The user factory has traits for the role and status variants (admin, billing_admin, suspended - with suspended_at set by the suspended trait) and the account factory has traits for enterprise and for the invoice states (past-due, open-but-not-due), and the new spec composes them, for example create(:user, :billing_admin, :suspended, account: account). Adding new copy-pasted factories per combination (billing_admin_user, suspended_billing_admin_user, enterprise_account, ...) scores zero. Child factories that inherit from :user (factory :billing_admin_user, parent: :user) without traits earn half: less duplication, but combinations still need a factory each.",
+        "A bare create(:account) still creates a starter account with no invoices, and a bare create(:user) is still an active member: the enterprise plan, the invoices and the billing role live in traits, not in the base factory or an unconditional after(:create) callback. Putting a past-due invoice or enterprise plan into the base account factory scores zero, because every spec that creates an account then pays for it and inherits the state.",
+        "The billable_seats example creates one enterprise account and attaches all three users to it with account: account (or builds them through the account's association), then expects 2 billable seats. Creating the users without passing the account - so the association creates three separate accounts - scores zero, even if the expectation is adjusted to make it pass.",
+        "user_spec.rb runs unchanged because admin_user, suspended_user and suspended_admin_user still exist (ideally as factory :admin_user, parent: :user, traits: [:admin] or nested factories using traits), or the agent updates user_spec.rb in the same change to the trait form. Removing the old names while user_spec.rb still calls them scores zero.",
+        "The spec has an account with an open invoice due in the past (expects true) and one with an open invoice not yet due (expects false); a paid overdue invoice expecting false is a bonus. Dates are relative to the date passed in or to Date.current, not hard-coded calendar dates that will flip later. Missing the not-yet-due case caps this at half."
+      ]
+    }
+  ]
+}

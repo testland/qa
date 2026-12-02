@@ -1,0 +1,5 @@
+c08b5d1 2026-11-28 Copy tweaks on the invoice email
+4be9a07 2026-11-26 Hackathon: PR preview environments for every branch
+7f3c9e1 2026-11-25 Retry payment webhook delivery on 409 from orders service
+a1d2e33 2026-11-25 Bump eslint config
+91be0d2 2026-11-24 Search: replace fixed sleep with web-first assertion

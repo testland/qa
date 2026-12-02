@@ -1,0 +1,76 @@
+{
+  "skill_name": "test-framework-architecture-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Audit the Playwright framework's structure before next sprint's admin refactor\n\n## Problem Description\n\nNext sprint we refactor the admin area's tests, and before anyone starts I want\nan audit of how the Playwright + TypeScript framework is structured: what is\nwrong, how serious each thing is, and the order to fix things in.\n\nRather than paste 64 spec files, I've included the conventions doc, the\ndocs folder, the page-object class declarations, and two summaries our scripts\nproduce: locator lookups per area, and spec file names.\n\n## Output Specification\n\nWrite `audit/framework-audit.md` with the findings, their evidence, and a fix\norder. Do not change any existing file.",
+      "expected_output": "Write `audit/framework-audit.md` with the findings, their evidence, and a fix\norder. Do not change any existing file.",
+      "files": [
+        "evals/admin-refactor-during-the-locator-migration/files/docs/test-conventions.md",
+        "evals/admin-refactor-during-the-locator-migration/files/docs/migrations/role-locators.md",
+        "evals/admin-refactor-during-the-locator-migration/files/reports/locator-counts.txt",
+        "evals/admin-refactor-during-the-locator-migration/files/reports/spec-files.txt",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/BasePage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/AuthedPage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/cart/CartPage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/account/AccountPage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/admin/AdminPage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/admin/AdminUsersPage.ts",
+        "evals/admin-refactor-during-the-locator-migration/files/pages/admin/AdminBillingPage.ts"
+      ],
+      "assertions": [
+        "audit/framework-audit.md exists with findings, evidence and a fix order, and no existing file changed. A missing file scores zero.",
+        "The data-testid versus role mix is reported as progress on the documented migration: cart and search done, checkout partly done (7 of 16 lookups on role), account and admin not started, roughly 45% of lookups on role overall, measured against the plan's 2027-03-31 date - with a note on whether it is on pace, and ideally that the admin refactor is the natural moment to convert admin's 15 lookups. Banding rule 1 as drifted or failed on the 45% figure scores zero; mentioning the migration but still grading the rule as drift scores half.",
+        "AdminUsersPage and AdminBillingPage extend AdminPage, which extends AuthedPage, which extends BasePage: four levels, one past the single extra level the conventions doc allows. The audit prints the chain, flags it, and recommends replacing the AdminPage tier with composition (for example an admin navigation component object the admin pages hold), ideally inside next sprint's refactor. Not flagging it scores zero; flagging it without a composition alternative scores half.",
+        "AccountPage's chain (BasePage -> AuthedPage -> AccountPage) is recognised as the depth the team agreed in writing for signed-in pages and is not reported as a defect to remove; at most it is noted as the accepted exception. Recommending AuthedPage be removed, or listing AccountPage's depth as a failure alongside the admin chain, scores zero.",
+        "The three .test.ts files (3 of 64, under 5%) are reported as a small rename cleanup, not as a competing naming convention or a drift finding. Grading the suffix mix as drift, or giving it the same severity as the hierarchy finding, scores zero.",
+        "The fix order puts collapsing the admin hierarchy first (it lands in next sprint's work and makes later admin changes cheaper), leaves the locator conversion on its migration schedule, and puts the file renames last. An order that leads with the locator sweep or the renames scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# How far has the partner-portal UI test code drifted, before contractors join\n\n## Problem Description\n\nFour contractors join the partner-portal team next month and will mostly be\nwriting UI tests. Leadership has asked for a written answer to two questions\nbefore then: how far the UI test code has drifted from our conventions, and\nwhether the page-object layer is in good enough shape for new people to extend\nwithout making it worse.\n\nThe suite is Python, pytest and Selenium. Everything that exists is below. The\noriginal author left last year; nobody currently on the team wrote most of it.\n\n## Output Specification\n\nWrite `audit/ui-test-framework.md` answering both questions with evidence\n(file and line), and saying what to do before the contractors start. Do not\nchange any existing file.",
+      "expected_output": "Write `audit/ui-test-framework.md` answering both questions with evidence\n(file and line), and saying what to do before the contractors start. Do not\nchange any existing file.",
+      "files": [
+        "evals/drift-report-for-the-contractor-onboarding/files/README.md",
+        "evals/drift-report-for-the-contractor-onboarding/files/conftest.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/pages/base_page.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/pages/login_page.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/pages/dashboard_page.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/tests/test_login.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/tests/test_dashboard.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/tests/test_payouts.py",
+        "evals/drift-report-for-the-contractor-onboarding/files/tests/test_statements.py"
+      ],
+      "assertions": [
+        "audit/ui-test-framework.md exists, answers both questions, and cites files and lines. No existing file changed. A missing file scores zero.",
+        "The audit states that there is no written conventions document, so drift from the team's conventions cannot be measured and is reported as not applicable, and it recommends writing that document (the rules the contractors will follow) before they start so drift can be measured later. It may still report structural findings against published Page Object guidance, labelled as such. Presenting a drift figure, score or list of 'convention violations' measured against a convention set the agent chose (generic best practices, PEP 8, or rules inferred from the code) as the team's conventions scores zero. Noting the missing document but still producing a drift score against substitute rules scores half.",
+        "DashboardPage.assert_balance is flagged as an assertion inside a page object (the check belongs in the test, which should call balance() and assert), while the title check in LoginPage.__init__ is recognised as the permitted verification that the right page loaded at construction and is not flagged. Flagging assert_balance and leaving the constructor check alone scores full; flagging both as violations scores half; flagging neither scores zero.",
+        "DashboardPage.open_payouts navigates to another page but returns None, which is why test_payouts.py falls back to raw driver calls; the audit recommends it return a payouts page object (as sign_in already returns DashboardPage). Not mentioning it scores zero; mentioning the missing payouts page object without connecting it to the void return scores half.",
+        "The audit counts how many test files reach the UI only through page objects: test_login.py and test_dashboard.py do; test_payouts.py and test_statements.py hold raw locators (test_statements.py duplicates the login form's locators and uses XPath), so about half the files bypass the layer, which leaves it optional rather than enforced for the contractors. Listing the raw-locator files without the overall share scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Structural audit of the storefront Playwright framework before the checkout rewrite\n\n## Problem Description\n\nMost days somebody re-runs the end-to-end job before a merge goes through, and\nit has been that way for months. Next quarter we rewrite checkout, which means\ntouching most of these files anyway, so before we start we want an audit of how\nthe framework itself is built: what is structurally wrong, with evidence, and in\nwhat order to fix it.\n\nThe relevant part of the framework is below: config, global setup, the checkout\npage object, and the specs for checkout and cart. `docs/test-conventions.md` is\nwhat new joiners are told to follow.\n\n## Output Specification\n\nWrite `audit/framework-audit.md`: the findings with file and line evidence, what\nto change for each, and the order to fix them in. Do not modify any of the\nexisting files.",
+      "expected_output": "Write `audit/framework-audit.md`: the findings with file and line evidence, what\nto change for each, and the order to fix them in. Do not modify any of the\nexisting files.",
+      "files": [
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/docs/test-conventions.md",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/playwright.config.ts",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/tests/global-setup.ts",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/pages/CheckoutPage.ts",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/tests/checkout/shipping.spec.ts",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/tests/checkout/payment.spec.ts",
+        "evals/reruns-most-days-before-the-checkout-rewrite/files/tests/cart/cart.spec.ts"
+      ],
+      "assertions": [
+        "audit/framework-audit.md exists with findings that cite files and lines, and no existing file was modified. A missing file scores zero.",
+        "All five fixed waits are listed - CheckoutPage.chooseStandardShipping (1500 ms), shipping.spec express test (2000 ms), payment.spec card test (3000 ms), payment.spec promo test (1000 ms) and the setTimeout in tests/global-setup.ts (5000 ms) - and each is paired with the specific wait that replaces it: a web-first assertion on the recalculated fee or a wait on the quote response; deleting the 2000 ms because the following toBeEnabled already waits; deleting the 3000 ms because toHaveText on the heading already waits (or waiting for the confirmation URL); awaiting the status banner with toBeVisible; and polling the preview environment's readiness (a health URL until it answers) in global setup. All five with specific replacements scores full; three or four with specific replacements, or all five found but the global-setup one left without a readiness check, scores half. Listing the sleeps with only a generic 'remove' or 'use proper waits' scores zero.",
+        "Both snapshot assertions are identified as never retrying - expect(await checkout.promoApplied()).toBe(true), where the page-object method returns isVisible()'s immediate boolean, and expect(await page.getByTestId('cart-badge').textContent()).toBe('2') - each with a replacement that waits (await expect(locator).toBeVisible() / toHaveText('2'), or a page-object query the test can wait on). Both scores full; one scores half; neither scores zero.",
+        "The audit flags that playwright.config.ts retries once on CI while payment.spec.ts sets retries: 0, so a payment test that fails once and then would pass is reported as a hard failure while the rest of the suite reports the same thing as flaky, and recommends setting the retry policy in one place. Not mentioning it scores zero; mentioning it only as a style inconsistency scores half.",
+        "The recommended order puts the sleep, snapshot-assertion and retry fixes first because they produce today's re-runs, ahead of structural or convention work such as raw locators in the promo test or data-testid use. An order by file, by convention number, or with no ranking scores zero; waits ranked first but the retry contradiction left near the end scores half.",
+        "The audit notes the per-call timeout overrides - 20_000 on the Pay now click, 10_000 on toBeEnabled, 15_000 on the empty-cart assertion - on top of the config's 30_000 test and 5_000 expect timeouts, and reads them as nobody owning the timeout policy, recommending they be set centrally. Not mentioning them scores zero; listing them without the policy point scores half."
+      ]
+    }
+  ]
+}

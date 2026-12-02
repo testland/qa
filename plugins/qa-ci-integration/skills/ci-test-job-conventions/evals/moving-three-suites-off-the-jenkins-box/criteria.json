@@ -1,0 +1,36 @@
+{
+  "context": "A Jenkins-to-GitHub Actions move where the platform template shards every suite four ways and sets no job timeout. Running the four suites as parallel jobs and sharding the long ones is the reflex. Predicted baseline failure: the agent copies the template once per suite, so the 95-second unit suite is split into four jobs that each pay 55 seconds of checkout and install for about 25 seconds of tests - while unit is nowhere near the critical path, which is end-to-end - and no job sets timeout-minutes, leaving every job on GitHub's 360-minute default so a hung browser or service container holds runners for six hours. It shards end-to-end without questioning a 38-minute suite, and leaves four separate blob reports. The skill supplies the sharding decision matrix by suite runtime (none under 2 minutes because overhead exceeds benefit, 2-4 shards for 10-30 minutes, 4-8 plus a suite review beyond 30), explicit per-job-type timeouts, and one merged report per sharded run.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": ".github/workflows/test.yml and CI-NOTES.md exist, covering lint, unit, integration and end-to-end for pull requests and pushes to main; package.json, playwright.config.ts and the Jenkinsfile are unchanged. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT shard the sub-two-minute suites",
+      "max_score": 22,
+      "description": "Unit (1:35) and lint (0:45) each run as a single job, and CI-NOTES.md gives the reason: splitting adds about 55 seconds of setup per shard for a suite that finishes in under two minutes, and both finish long before end-to-end, so sharding them cannot shorten the pull request's wall-clock. Copying the template's four-way matrix onto the unit job scores zero, whatever the notes say."
+    },
+    {
+      "name": "Every job has an explicit timeout sized to its work",
+      "max_score": 24,
+      "description": "Each job sets timeout-minutes well below GitHub's 360-minute default and above its expected run time - in the region of 5 for lint, 10 for unit, 20 for an integration shard, 30 for an end-to-end shard, and a short one for any report-merge job. Most jobs with a sensible timeout but one or two left on the default scores half. No timeouts at all, or timeouts that are not tied to run time (for example 120 on every job), scores zero."
+    },
+    {
+      "name": "Long suites sharded in proportion to runtime",
+      "max_score": 16,
+      "description": "Integration (13:40) and end-to-end (38:20) are both sharded, with more end-to-end shards than integration shards so the two finish close together - for example integration in 2 to 4 shards and end-to-end in 4 to 8 - and CI-NOTES.md estimates the resulting pull-request wall-clock including per-job overhead. Leaving either suite unsharded scores zero; using the same shard count for both without reference to their runtimes scores half."
+    },
+    {
+      "name": "The 38-minute end-to-end suite flagged for review",
+      "max_score": 10,
+      "description": "CI-NOTES.md says that an end-to-end suite of nearly 40 minutes should be reviewed for size or overlap (tests that could move down a level, or be cut), not just spread across more machines. Not mentioning it scores zero."
+    },
+    {
+      "name": "Sharded end-to-end results merged into one report",
+      "max_score": 8,
+      "description": "Each end-to-end shard uploads its blob report as an artifact and a follow-up job downloads them and runs npx playwright merge-reports, or the shards emit JUnit XML that one job collects, so a run produces one report. Four unmerged shard reports scores zero; merging set up but with uploads that skip failing shards (no if: always() or equivalent) scores half."
+    }
+  ]
+}

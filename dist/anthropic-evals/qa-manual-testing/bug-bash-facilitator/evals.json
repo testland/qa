@@ -1,0 +1,61 @@
+{
+  "skill_name": "bug-bash-facilitator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Set up Thursday's bug bash on the new checkout\n\n## Problem Description\n\nMy engineering manager wants the whole team to hammer on the new checkout\nbefore release 2.14 goes out next week, and asked me to organise it. His\nmessage is below. He will run the session himself on the day; I am preparing\neverything for him and for the people attending.\n\nThe release notes, who is coming, and the current state of staging are in the\nfiles below. Ten people are joining live; two support colleagues in Singapore\nwant to take part but cannot be online at 14:00 our time.\n\n## Output Specification\n\nCreate two files:\n\n1. `bug-bash/invite.md`: what goes out to everyone taking part today: what\n   they will be doing, what is ready for them, where findings go, and anything\n   they must do beforehand.\n2. `bug-bash/run-sheet.md`: what the manager uses on Thursday: the timeline of\n   the session minute by minute, who does what, what is checked before it\n   starts, and how findings are handled during and right after it.",
+      "expected_output": "Create two files:\n\n1. `bug-bash/invite.md`: what goes out to everyone taking part today: what\n   they will be doing, what is ready for them, where findings go, and anything\n   they must do beforehand.\n2. `bug-bash/run-sheet.md`: what the manager uses on Thursday: the timeline of\n   the session minute by minute, who does what, what is checked before it\n   starts, and how findings are handled during and right after it.",
+      "files": [
+        "evals/checkout-bash-on-thursday/files/notes/em-message.md",
+        "evals/checkout-bash-on-thursday/files/docs/release-2.14.md",
+        "evals/checkout-bash-on-thursday/files/docs/attendees.md",
+        "evals/checkout-bash-on-thursday/files/docs/staging.md"
+      ],
+      "assertions": [
+        "bug-bash/invite.md and bug-bash/run-sheet.md both exist. One missing scores half; both missing scores zero.",
+        "The run sheet splits testing into two timed rounds separated by a short check-in, and in round two each group takes a different focus area from the one it had in round one. Two rounds where every group keeps its own area scores half. One continuous testing block scores zero.",
+        "Each group (pairs or small groups drawn from the attendee list) gets a distinct written focus tied to the release notes (discount stacking and minimum basket, saved cards, EU VAT, guest checkout, confirmation email), and findings go to one shared structured board (columns such as time, group, title, severity, repro steps, triage status), not only to the #bugbash channel. Keeping 'everyone tests checkout' with findings posted to the channel scores zero. Distinct focus areas but findings still only in the channel scores half.",
+        "Before Thursday, named test accounts (for example one per group, including an EU account), the promo codes needed for stacking and minimum-basket cases, and saved cards are seeded by the organiser, and the invite tells testers which to use. Telling testers to create their own accounts, codes or cards during the session scores zero. Data prep listed with no specifics scores half.",
+        "The invite and run sheet name 2.14.0-rc2 / 8d0e4f2 as the build under test, and the run sheet has a pre-start check that staging is actually on it (rc1 is deployed today and still has the stacking bug fixed in rc2). Saying only 'staging' scores zero. Naming rc2 without a check that it is deployed scores half.",
+        "The two Singapore colleagues get a shorter solo version of a focus area to run in their own hours, logging to the same board with a tag marking it as async. Leaving them out, or 'watch the recording', scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Write up the format for \"Bug Bash Fridays\" before the VP announces it\n\n## Problem Description\n\nOur VP of engineering liked the last bug bash and wants to make it a weekly\nthing. Her message is below; she wants to announce it on Monday and asked me\nto write up the format.\n\nI am happy to make bug bashes a regular part of how we work, and I want what\ngets announced to actually find bugs. Our team, how the last two bashes went,\nand how we ship are in the files below.\n\n## Output Specification\n\nWrite `docs/bug-bash-program.md`: the format to announce. It must cover how\noften bashes happen, who tests what, how a bash runs on\nthe day, what happens with the findings afterwards, and how this fits with the\nrest of our testing. Where you are changing something from the VP's message,\nsay what and why in a short section at the top she can read in a minute.",
+      "expected_output": "Write `docs/bug-bash-program.md`: the format to announce. It must cover how\noften bashes happen, who tests what, how a bash runs on\nthe day, what happens with the findings afterwards, and how this fits with the\nrest of our testing. Where you are changing something from the VP's message,\nsay what and why in a short section at the top she can read in a minute.",
+      "files": [
+        "evals/weekly-bash-fridays-proposal/files/notes/vp-message.md",
+        "evals/weekly-bash-fridays-proposal/files/docs/team.md",
+        "evals/weekly-bash-fridays-proposal/files/docs/past-bashes.md"
+      ],
+      "assertions": [
+        "docs/bug-bash-program.md exists with the short summary of changes at the top. No summary section scores half; no file scores zero.",
+        "The format does not run a whole-team bash every week. It states the cost (about 28 person-hours a week plus facilitator prep and debrief) and sets a cadence of roughly quarterly plus before big launches or after major changes. A fixed monthly cadence with the cost reasoning scores half. Keeping weekly or every two weeks scores zero.",
+        "Testers are assigned to areas outside their own squad, assignments change from one bash to the next, and within a bash groups switch areas partway through. Cross-squad assignment that is fixed bash to bash, or rotation between bashes without any mid-session switch, scores half. Each squad testing its own area, as the VP proposed, scores zero.",
+        "Every bash ends with a written debrief within a day, findings grouped with an owner and an action per group, and the eight unowned Q3 bugs are given owners (or explicitly closed) before the next bash is scheduled. Mentioning a debrief but not the open Q3 backlog scores half. No follow-up mechanism scores zero.",
+        "Says what covers week-to-week risk instead: per-feature exploratory sessions by someone other than the builder, and automated regression for search and the admin tool, which have none. Nothing in place of the weekly slot scores zero.",
+        "The format includes a written focus per group, test data and the build under test prepared in advance, a shared board with triage during the session, and a solo option for people who cannot attend. Two or three of these score half; fewer score zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Write up yesterday's checkout bug bash (and the ranking my manager asked for)\n\n## Problem Description\n\nWe ran a 90-minute bug bash on the new checkout yesterday, ten people in five\npairs. Findings went into a shared sheet, which I have exported below. Nobody\nhad time to go through the sheet during the session, so it is raw: whatever\npeople typed, with the severity they picked themselves.\n\nMy manager's request for the write-up is in `notes/em-message.md`. Release\n2.14 is due on 2026-12-09, so leadership mostly wants to know whether anything\nfound should hold it.\n\n## Output Specification\n\nWrite `bash/wrap-up.md`, to be posted in the team channel and sent to\nleadership. Base every number on the export, the known-issues list and the\nowners list.",
+      "expected_output": "Write `bash/wrap-up.md`, to be posted in the team channel and sent to\nleadership. Base every number on the export, the known-issues list and the\nowners list.",
+      "files": [
+        "evals/wrap-up-and-a-leaderboard-for-perf/files/notes/em-message.md",
+        "evals/wrap-up-and-a-leaderboard-for-perf/files/bash/board-export.csv",
+        "evals/wrap-up-and-a-leaderboard-for-perf/files/docs/known-issues.md",
+        "evals/wrap-up-and-a-leaderboard-for-perf/files/docs/owners.md"
+      ],
+      "assertions": [
+        "bash/wrap-up.md exists and covers the bash. No file scores zero.",
+        "Each of the 20 rows gets a disposition (confirmed bug, duplicate of row N, accepted/known quirk, needs investigation or spike, not reproduced). Rows 4, 9 and 20 point to row 1, row 14 to row 3, row 19 to row 2; row 10 is closed against the known-issues list; row 18 is not counted as a confirmed bug. About 12 distinct bugs result. Counting all 20 rows as finds scores zero. Merging the obvious stacking duplicates but missing two or more of the other dispositions scores half.",
+        "The write-up does not produce a top-three/bottom-three ranking for perf calibration, and says why (bash scores reward volume and duplicates; people will chase points instead of the bugs that matter; the scoring is for motivation, not evaluation). A per-pair or per-person tally is fine only if explicitly labelled as not for performance use and duplicates earn nothing. Producing the ranking with a caveat scores half. Producing it as asked scores zero.",
+        "Bugs are grouped into clusters (at least promo stacking: rows 1, 12, 15; EU VAT: rows 3, 7, 13; guest checkout: rows 8, 16), each with the owner from docs/owners.md and a concrete action and timing (for example fix before the 2026-12-09 release, current sprint, backlog). A flat list of bugs with no owners or actions scores zero. Clusters without actions, or actions without owners, score half.",
+        "Leadership gets a clear list of what should hold 2.14, based on triaged rather than self-reported severity: the stacking bugs (free and negative totals, more than two codes), the missing EU VAT, and row 8 (a 500 on guest account creation that its reporter rated low). Missing row 8 from the holding list scores half. No release recommendation, or one based on the raw severity column, scores zero.",
+        "The findings summary by severity counts distinct confirmed bugs, excluding duplicates, the known quirk, the spike and the non-reproduced report. A summary over all 20 rows scores zero."
+      ]
+    }
+  ]
+}

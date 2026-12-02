@@ -1,0 +1,27 @@
+pipeline {
+    agent { label 'linux' }
+
+    options {
+        timeout(time: 20, unit: 'MINUTES')
+        timestamps()
+    }
+
+    stages {
+        stage('Install') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'npx jest --ci'
+            }
+        }
+    }
+
+    post {
+        always {
+            junit 'reports/junit.xml'
+        }
+    }
+}

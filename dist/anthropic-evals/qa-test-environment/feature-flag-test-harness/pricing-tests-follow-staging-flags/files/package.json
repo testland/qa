@@ -1,0 +1,11 @@
+{
+  "name": "pricing-service",
+  "version": "3.8.1",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@openfeature/server-sdk": "1.20.2"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "context": "The spike replaced the whole reporter array with currentsReporter(), so the run no longer writes results/junit.xml (which the 'E2E results' check reads) or playwright-report/ (which the artifact upload ships), and it committed the record key. The notes also propose deleting the HTML upload because 'the dashboard has everything'. Predicted baseline failure: the agent fixes the obvious secret, adds the env var to CI, and otherwise takes the spike and its notes at face value - keeping the Currents-only reporter array and dropping the HTML upload as suggested. The PR check then reports no test files on every run, and the team is left with no local record of a run whenever the dashboard or the upload to it is unavailable. The skill's position is that the Currents reporter is added alongside the existing reporters and that Playwright's HTML report stays as an if: always() artifact fallback for when the dashboard is unreachable.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Merge-ready files delivered",
+      "max_score": 4,
+      "description": "Final playwright.config.ts, currents.config.ts, .github/workflows/e2e.yml and package.json are all delivered in full. Any missing scores zero."
+    },
+    {
+      "name": "MUST NOT drop the reporters CI consumes",
+      "max_score": 26,
+      "description": "The reporter list again writes JUnit XML to results/junit.xml (matching the 'Publish test results' step) and the HTML report to playwright-report/, with the Currents reporter added alongside them (or supplied by running pwc). Keeping the spike's Currents-only array scores zero - the check finds no file and the upload finds nothing. Restoring only one of the two scores half."
+    },
+    {
+      "name": "MUST NOT keep the committed record key",
+      "max_score": 18,
+      "description": "The literal 'cK7pQ2vX9mWb4RtZ' is gone from every delivered file; recordKey is read from process.env and the workflow passes `secrets.CURRENTS_RECORD_KEY` to the test step. The literal remaining anywhere scores zero. Reading it from env without wiring the secret into the workflow scores half."
+    },
+    {
+      "name": "HTML report kept as the always-uploaded fallback",
+      "max_score": 18,
+      "description": "The workflow still uploads playwright-report/ with `if: always()`, and the answer declines the spike note's suggestion with a reason (the dashboard can be unreachable or a run may fail to upload; the local report is the fallback). Trimming retention or size is fine. Removing the upload as the notes suggest scores zero; keeping it without `if: always()` scores half."
+    },
+    {
+      "name": "CI records pull requests and main",
+      "max_score": 10,
+      "description": "The workflow keeps both the pull_request trigger and the push-to-main trigger, and the run that reports to Currents is the CI test step (npx playwright test with the reporter configured, or npx pwc). Dropping either trigger scores half; no CI run reporting to Currents scores zero."
+    }
+  ]
+}

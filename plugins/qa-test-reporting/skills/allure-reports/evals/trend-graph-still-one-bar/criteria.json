@@ -1,0 +1,36 @@
+{
+  "context": "Allure 2 builds trends only from a history/ directory placed inside the results directory before generation: the previous REPORT's allure-report/history is copied to allure-results/history, and everything else in allure-results is cleared between launches, because every result file present in the directory is treated as part of this launch (extra results of the same test become retries). Predicted baseline failure: the agent correctly removes the allure-results cache once it sees the retry symptom, but either stops there (no trend at all) or rebuilds history wrongly - copying history into allure-report after generation, persisting allure-results/history (the stale seeded copy that generation never updates), or persisting the whole report. A second predicted failure is storing the history with actions/cache's combined restore/save, whose implicit post-job save only runs when the job succeeds, so red nights silently never enter the trend - the opposite of what product asked for.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": "A complete .github/workflows/api-tests.yml is delivered: valid YAML, same three triggers, tests still run with --alluredir=allure-results, report still generated with the pinned allure-commandline and uploaded. Missing or truncated workflow scores zero."
+    },
+    {
+      "name": "Previous report's history seeded into the results directory before generation",
+      "max_score": 30,
+      "description": "The stored history comes from the generated report (allure-report/history after `allure generate`) and on the next run is restored and copied into allure-results/history BEFORE the `allure generate` step. Copying history into allure-report after generation, persisting allure-results/history instead of allure-report/history, or persisting nothing scores zero. Persisting the whole allure-report and copying its history/ subfolder into allure-results/history is acceptable. The restore must be able to reach an EARLIER run: actions/cache with a restore-keys prefix, dawidd6/action-download-artifact, or actions/download-artifact given run-id plus github-token all qualify; actions/download-artifact with only a name sees only the current run's artifacts, restores nothing, and scores at most half."
+    },
+    {
+      "name": "MUST NOT carry earlier launches' results into this launch",
+      "max_score": 20,
+      "description": "Nothing restores previous runs' result files into allure-results: the actions/cache step on allure-results is removed (or replaced by one that stores only history), so each run's results directory starts empty apart from history/. Keeping any cache/artifact restore of the full allure-results directory scores zero - that is what turned every old run into a retry and resurrected the deleted test."
+    },
+    {
+      "name": "Red runs still write their history",
+      "max_score": 16,
+      "description": "The step that stores the new history runs when the test step failed: an upload or actions/cache/save step with `if: always()` (or `!cancelled()`). Relying on actions/cache's combined action, whose post-job save is `post-if: success()`, scores zero; a save step with no condition placed after the failing test step also scores zero, since GitHub skips it."
+    },
+    {
+      "name": "Only main feeds the trend",
+      "max_score": 12,
+      "description": "Pull-request runs cannot change the history that main's next run restores: the save step is limited to main/scheduled runs, or the storage is scoped so main never reads a PR's copy (actions/cache entries saved on a pull_request ref are not visible to main; an artifact lookup filtered to branch main). Restoring 'the latest history from any branch' or overwriting one shared location from PR runs scores zero. PR runs restoring main's history for display is fine."
+    },
+    {
+      "name": "First run tolerates missing history",
+      "max_score": 8,
+      "description": "When no history has been stored yet (first run, expired storage) the job continues and generates a report: the restore is a cache miss, `continue-on-error`, `if_no_artifact_found: warn`/`ignore`, or the copy is guarded by a directory-exists check. A restore that fails the job on a miss scores zero."
+    }
+  ]
+}

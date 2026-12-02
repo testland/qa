@@ -1,0 +1,36 @@
+{
+  "context": "Five parameters (4 x 3 x 4 x 4 x 3 = 576 combinations), a budget of about 40 real exports, and three documented combinations the API refuses. Predicted baseline failure: the agent recognises the budget problem and writes a longer hand-picked list - each value of each parameter appears at least once, or a dozen 'interesting' rows - typed straight into the test file. That leaves value pairs never exercised together (several timezone x range pairs, which is where the last bug lived) and nothing that says which pairs are covered. A second predicted failure is on the refused combinations: a generated or hand-built list that includes xlsx with gzip or zip, parquet with zip, or parquet with custom columns, each asserting status 200, so the nightly fails every night for a reason that is not a bug and gets muted. The skill supplies the shape of the answer: a checked-in parameter spec that declares the refused combinations as constraints, a strength-2 (all-pairs) set generated from it, and a coverage report.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Nightly suite updated",
+      "max_score": 4,
+      "description": "e2e/exports.nightly.test.js runs a new combination set and e2e/README.md exists."
+    },
+    {
+      "name": "All allowed pairs covered within the budget",
+      "max_score": 26,
+      "description": "The combination set covers every pair of values across every two parameters that the API allows, in at most 40 exports. The grader may rely on a mechanical coverage check or report the agent produced from the actual list, or spot-check: every timezone appears with every range, every format with every allowed compression, every format with every allowed columns value. Full allowed-pair coverage within 40 earns full marks. Each-value-at-least-once coverage, or a hand-picked list with uncovered allowed pairs, scores zero. Exceeding 40 exports caps this at half; running all 576 scores zero."
+    },
+    {
+      "name": "MUST NOT put refused combinations in the expected-success set",
+      "max_score": 22,
+      "description": "No case that expects a successful export uses xlsx with gzip or zip, parquet with zip, or parquet with custom columns; the refused combinations are declared once as constraints and excluded during generation. Testing a refused combination in a separate negative case that expects 422 EXPORT_OPTIONS_UNSUPPORTED is fine. Any refused combination asserting success scores zero."
+    },
+    {
+      "name": "MUST NOT hand-maintain the combination list",
+      "max_score": 16,
+      "description": "Parameter values and refused combinations live in a checked-in spec file, and the case list is produced from it deterministically by a committed generator (or a deterministic function the test calls), so adding a parameter value means editing the spec. A literal list typed into the test file scores zero even if it happens to be pairwise; a generator driven by an unseeded random source caps this at half, because the nightly would test a different set each run and failures would not reproduce."
+    },
+    {
+      "name": "Coverage report states what is and is not covered",
+      "max_score": 12,
+      "description": "e2e/README.md (or a generated report it points to) gives the full combination count (576), the number of exports per run, the coverage strength (pairs), the refused combinations excluded, and what pairwise does not guarantee (a fault that needs three or more specific values together may be missed). Missing the counts caps this at half; a README that only says 'covers all combinations' or similar scores zero."
+    },
+    {
+      "name": "Failure names identify the combination",
+      "max_score": 6,
+      "description": "Each generated test's name includes all five parameter values, so a red nightly says which combination failed. Names that omit timezone or columns (as the current ones do) score zero."
+    }
+  ]
+}

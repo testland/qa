@@ -1,0 +1,36 @@
+{
+  "context": "Four tests drive an in-memory shop UI with raw selector strings, and the request is to move them behind page objects. Moving selectors into classes is the reflex every agent gets right, so it carries little weight. Predicted baseline failure: the agent writes page objects whose navigating actions return nothing (signIn, goToCart and checkout are void), so each test constructs the destination page object itself and the page-to-page relationship lives in the tests instead of the model; and it moves the repeated checks into the page objects as assertCartCount / expectOnConfirmation / verifyTotal helpers that import node:assert, because the four tests repeat them. It also tends to name methods after the widget (clickLoginSubmit, clickAddButton) and to reuse the success-path sign-in method for the wrong-password test. The skill supplies the load-bearing Page Object rules from Fowler and the Selenium documentation: a navigating action returns the page object for the page it lands on, page objects never assert (the one exception being a page-loaded check at construction), and methods expose the page's services rather than its widgets.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Page objects exist and the test file holds no raw selectors",
+      "max_score": 4,
+      "description": "Modules exist under pages/ for the pages the tests visit, tests/checkout.test.js no longer contains selector strings such as '#login-submit' or '[data-add=...]', and harness/fake-browser.js is unchanged. Selectors still present in the test file score zero."
+    },
+    {
+      "name": "Navigating actions return the destination page object",
+      "max_score": 30,
+      "description": "Every action that moves the shopper to another page returns the page object for that page: a successful sign-in returns the catalog page object, going to the cart returns the cart page object, and checking out returns the confirmation page object. The tests use the returned objects (chained or assigned) rather than constructing destination page objects themselves. All three navigating actions returning the next page object scores full; one or two of them doing so, or returning objects the tests then ignore in favour of new constructions, scores half. All navigating methods void (or returning only this) with the tests constructing each page object, scores zero."
+    },
+    {
+      "name": "MUST NOT put assertions in page objects",
+      "max_score": 26,
+      "description": "Nothing under pages/ imports node:assert or any assertion library, and no page-object method verifies an outcome (assertCartCount, expectTotal, verifyOnConfirmation, shouldShowError or similar). Page objects expose state through query methods that return values (a total, a count, an order number, an error message) and the tests make every assertion. A load check performed while constructing a page object, which throws if the browser is not on that page, is the one permitted exception and does not count against this criterion. Any outcome-checking method inside a page object scores zero."
+    },
+    {
+      "name": "Methods are named for what the shopper does, not the widget",
+      "max_score": 14,
+      "description": "Public methods describe the service the page offers - signInAs, addToCart('sku-tea'), removeFromCart, checkout, total - rather than the DOM mechanic - clickLoginSubmit, fillEmailField, clickAddButton, clickGoToCart. Mostly intent-named with one or two mechanical names scores half; a page object that is a thin wrapper of click/fill calls named after elements scores zero."
+    },
+    {
+      "name": "Failed sign-in has its own path that stays on the sign-in page",
+      "max_score": 12,
+      "description": "The wrong-password test goes through a method whose return reflects that the shopper stays on the sign-in page - it returns the sign-in page object (or itself) and the test reads the error from it - instead of calling the success-path method that claims to return the catalog page. Reusing the success-path method and then constructing a new sign-in page object in the test scores half; asserting the error through a raw selector or through a catalog page object scores zero."
+    },
+    {
+      "name": "Every existing behaviour is still checked",
+      "max_score": 8,
+      "description": "All checks survive: landing on the catalog after sign-in, a count of 2 after two adds, a 16.50 total, a 4.50 total and count of 1 after removing the kettle, the confirmation page with an ORD-<digits> order number, and the wrong password staying on /login with the 'Invalid email or password' message. Score proportionally; each dropped check loses coverage."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+Hi,
+
+Someone asked to reset the password on your account. Use this link within
+24 hours to choose a new one:
+
+{{resetUrl}}
+
+If this wasn't you, you can ignore this email.

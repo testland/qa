@@ -1,0 +1,3 @@
+week,pipelines,test_executions,flaky,failed,mean_suite_duration_s,quarantined_at_week_end
+2026-w47,640,38400,384,154,665,14
+2026-w48,812,48720,780,283,700,11

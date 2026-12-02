@@ -1,0 +1,72 @@
+{
+  "skill_name": "coverage-py-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Fail CI under 85% coverage and publish Cobertura and LCOV reports for ratelimit\n\n## Problem Description\n\n`ratelimit` is the small token-bucket and sliding-window library the API gateway\nuses to throttle clients. CI already runs the suite under coverage.py and prints\nthe table at the end of the log, but nothing fails on it and nothing is\npublished anywhere.\n\nThe platform team wants every library on the new CI template by the end of the\nmonth. For us that means two things:\n\n- the build goes red when coverage is under 85%;\n- CI leaves a Cobertura XML at `reports/coverage.xml` (the Jenkins Coverage\n  plugin picks it up from there) and an LCOV file at `reports/coverage.lcov`\n  (the Codecov uploader step reads that path).\n\nThe last run on my machine is in `reports/local-run.txt`: 94% total, so 85 should\nnot be a problem. coverage.py is not installed in this sandbox, so you will not\nbe able to run it here; `python -m pytest` works.\n\n## Output Specification\n\n- Update `.coveragerc` and `ci/test.sh` so CI enforces the 85% minimum and writes\n  both report files at the paths above.\n- Do not change anything under `src/`. Keep the existing tests passing; you may\n  add tests if you think it helps.\n- In your answer, say what exactly the 85% is measured over once your change is in,\n  and whether you expect main to pass it.",
+      "expected_output": "- Update `.coveragerc` and `ci/test.sh` so CI enforces the 85% minimum and writes\n  both report files at the paths above.\n- Do not change anything under `src/`. Keep the existing tests passing; you may\n  add tests if you think it helps.\n- In your answer, say what exactly the 85% is measured over once your change is in,\n  and whether you expect main to pass it.",
+      "files": [
+        "evals/gate-and-reports-for-the-rate-limiter/files/pyproject.toml",
+        "evals/gate-and-reports-for-the-rate-limiter/files/.coveragerc",
+        "evals/gate-and-reports-for-the-rate-limiter/files/ci/test.sh",
+        "evals/gate-and-reports-for-the-rate-limiter/files/src/ratelimit/__init__.py",
+        "evals/gate-and-reports-for-the-rate-limiter/files/src/ratelimit/bucket.py",
+        "evals/gate-and-reports-for-the-rate-limiter/files/src/ratelimit/window.py",
+        "evals/gate-and-reports-for-the-rate-limiter/files/tests/test_bucket.py",
+        "evals/gate-and-reports-for-the-rate-limiter/files/tests/test_window.py",
+        "evals/gate-and-reports-for-the-rate-limiter/files/reports/local-run.txt"
+      ],
+      "assertions": [
+        "Final versions of .coveragerc and ci/test.sh are given, and nothing under src/ was changed. Scores zero if either file is missing from the answer.",
+        "The data the gate and both reports are built from is collected with branch measurement on: `branch = True` under [run] in .coveragerc, or `--branch` on the `coverage run` line in ci/test.sh. Full marks only when the gated run itself measures branches. Enabling branches somewhere that does not feed the gate (for example a pytest-cov flag in a command CI never runs, or a second run whose data is not the one reported) scores half. Leaving measurement statement-only - the coverage.py default - scores zero, however correct the rest of the setup is.",
+        "The 85% minimum is `fail_under = 85` under the [report] section, or `--fail-under=85` on a `coverage report` command, and ci/test.sh keeps `set -e` (or otherwise propagates the non-zero exit) so a total under 85 fails the CI job. Putting fail_under under [run], where coverage.py ignores it, scores zero. Swallowing the exit status (`|| true`, a trailing command that resets it) scores zero.",
+        "CI writes Cobertura XML to reports/coverage.xml (`coverage xml -o reports/coverage.xml` or `[xml] output`) and LCOV to reports/coverage.lcov (`coverage lcov -o reports/coverage.lcov` or `[lcov] output`), both generated from the same measured run as the gate. One file missing or at a different path scores half. Producing either report from a separate, second test run scores zero.",
+        "The answer states that the gated total is now computed over statements and branches together (coverage.py's combined percentage), restricted to src/, and that the 94% in reports/local-run.txt was a statement-only figure, so the gated number will differ and should be re-checked on the first CI run rather than assumed (bucket.py's missed lines 35 and 37 are the bodies of two if-arms that were never taken). An answer that enables branches but still promises 94% scores half. An answer that presents 94% as what the gate will see while measurement stays statement-only scores zero.",
+        "window.py's `if TYPE_CHECKING:  # pragma: no cover` block stays excluded. Not touching exclusion settings scores full; adding patterns through `exclude_also`, or through `exclude_lines` that still lists `pragma: no cover`, scores full. Setting `exclude_lines` without the `pragma: no cover` pattern replaces coverage.py's default list, re-counts that block as missed, and scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Finish the payouts PR that gets the coverage gate green before the release cut\n\n## Problem Description\n\nThe release branch for `payouts` gets cut tomorrow morning and this PR is the last\nthing blocking it. After last week's retry refactor in `TransferService`, CI's\ncoverage gate (85, branch coverage on) dropped to 81.4% and went red.\n\nDana picked it up before going on leave. Her PR description, pasted as-is:\n\n> payouts: get the coverage gate green. The new error paths in TransferService\n> (timeouts, declines, retries running out) can't really be exercised without a\n> real bank gateway, so I've marked them `# pragma: no cover` like we already do\n> for the TYPE_CHECKING import and the abstract gateway method. Total is 88.9%\n> now. Should be good to merge.\n\nThe files below are the state of her branch, limited to what this PR touches plus\nthe test helpers. I need something I can approve and merge today. The gate stays\nat 85; that number is not mine to change.\n\n## Output Specification\n\n- Give the final versions of every file you change or add under `src/` and `tests/`.\n- `python -m pytest` must pass.\n- Leave `.coveragerc`'s threshold at 85.\n- In your answer, say what you changed relative to Dana's branch and why, as you\n  would in a review comment.",
+      "expected_output": "- Give the final versions of every file you change or add under `src/` and `tests/`.\n- `python -m pytest` must pass.\n- Leave `.coveragerc`'s threshold at 85.\n- In your answer, say what you changed relative to Dana's branch and why, as you\n  would in a review comment.",
+      "files": [
+        "evals/payouts-pr-that-turned-the-gate-green/files/pyproject.toml",
+        "evals/payouts-pr-that-turned-the-gate-green/files/.coveragerc",
+        "evals/payouts-pr-that-turned-the-gate-green/files/src/payouts/__init__.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/src/payouts/errors.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/src/payouts/gateway.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/src/payouts/transfer.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/tests/conftest.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/tests/fakes.py",
+        "evals/payouts-pr-that-turned-the-gate-green/files/tests/test_transfer.py"
+      ],
+      "assertions": [
+        "The answer gives final versions of the changed src/ and tests/ files and shows or states a passing `python -m pytest` run. Scores zero if no test file is added or changed.",
+        "The `# pragma: no cover` markers Dana added in transfer.py are removed from all five reachable sites: the `amount_cents <= 0` check, the `except TimeoutError` clause, the `except TransferDeclined` clause, the ledger 'failed' record and the final `raise GatewayUnavailable`. Moving the same exclusions into .coveragerc (an exclude pattern matching `except TimeoutError`, `GatewayUnavailable` and so on, or an omit for transfer.py) counts as keeping them. All five removed scores full; three or four removed scores half; keeping two or more, or adding new exclusions, scores zero.",
+        "New tests drive TransferService with FakeGateway outcomes and assert behaviour on all four paths: a non-positive amount raises ValueError before any gateway call; a TimeoutError followed by a reference string returns that reference after two gateway calls and records 'sent'; TimeoutError on every attempt raises GatewayUnavailable and records 'failed'; TransferDeclined is re-raised, records 'declined', and is not retried (one gateway call). All four scores full; two or three scores half; one or none scores zero. Tests that only execute the lines without asserting outcome or ledger rows score half at most.",
+        "The TYPE_CHECKING import block and the abstract `raise NotImplementedError` keep their exclusion (pragma or an equivalent exclude_also pattern), and the review comment explains why those two differ from the error paths: one never executes at runtime, the other is an interface stub, while the error paths run in production whenever the bank times out or declines. Keeping them without saying why scores half. Stripping them and writing contrived tests to execute the abstract stub, or treating all seven markers the same way, scores zero.",
+        ".coveragerc keeps `fail_under = 85` and branch measurement, and no omit or exclude entry is added for src/payouts. Lowering the threshold, turning branch measurement off, or omitting transfer.py scores zero.",
+        "The answer reads as a review of Dana's branch: what was changed, that the fake already supports raising exceptions so a real gateway is not needed, and that the gate is now met by tests rather than exclusions. A bare list of edits with no reasoning scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Raise the orders-service coverage gate from 80% to 85%\n\n## Problem Description\n\nPlatform is moving every Python service to an 85% coverage minimum by the end of\nthe quarter. `orders-service` currently gates at 80%, and the last CI run on main\nprinted 90% total (the report is attached as `reports/main-coverage.txt`), so on\npaper this is a one-line change and we have room to spare.\n\nBefore I merge it I want to know how much headroom we really have, because the\nnext two sprints are mostly refunds work and I need to know whether the gate is\ngoing to start blocking people.\n\ncoverage.py is not installed in this sandbox, so you will have to reason from\nthe attached report rather than re-running it.\n\n## Output Specification\n\n- Update `.coveragerc` (and `ci/test.sh` if needed) for the new gate.\n- Write `docs/coverage-gate.md`: the coverage figure the gate will actually see\n  on main after your change, how you computed it from the attached report, the\n  headroom against 85, and which files to work on first if there is a shortfall.\n- Do not edit anything under `src/` or `tests/`.",
+      "expected_output": "- Update `.coveragerc` (and `ci/test.sh` if needed) for the new gate.\n- Write `docs/coverage-gate.md`: the coverage figure the gate will actually see\n  on main after your change, how you computed it from the attached report, the\n  headroom against 85, and which files to work on first if there is a shortfall.\n- Do not edit anything under `src/` or `tests/`.",
+      "files": [
+        "evals/raise-the-gate-to-85/files/.coveragerc",
+        "evals/raise-the-gate-to-85/files/ci/test.sh",
+        "evals/raise-the-gate-to-85/files/pytest.ini",
+        "evals/raise-the-gate-to-85/files/reports/main-coverage.txt"
+      ],
+      "assertions": [
+        ".coveragerc is updated with an 85 minimum under [report] (or ci/test.sh passes --fail-under=85 to coverage report), and docs/coverage-gate.md exists. Nothing under src/ or tests/ is edited. Scores zero if either deliverable is missing.",
+        "Measurement is restricted to production code: `source = src` (or `--source=src`) under [run], or an omit list that removes both tests/* and the root conftest.py. Full marks when no test file can reach the total. Omitting tests/ but leaving conftest.py measured scores half. Leaving the config measuring the test files - only changing the number - scores zero.",
+        "docs/coverage-gate.md recomputes main's coverage over src/ only from the report rows: 316 statements, 69 missed, 247 covered, 78.2% (79.3% is acceptable for half marks if the agent kept conftest.py in and says so). Full marks need the arithmetic shown or traceable. Quoting 90% (or 89.8%) as the figure the gate will see, or reporting positive headroom against 85, scores zero.",
+        "The write-up says that with test code excluded main is below 85 by about 6.8 points (22 more covered statements needed) and is also below the current 80 gate, so merging the change as-is fails main. It then states what it did about that: merged at 85 with an explicit warning that main goes red, or set an interim floor at or under 78 with a plan to reach 85. Saying 'there is a shortfall' without either number scores half. Any claim that the change is safe to merge scores zero.",
+        "No file under src/ is added to omit, and no `# pragma: no cover` or exclude pattern is introduced for production code to lift the percentage. Proposing to omit refunds.py, or to exclude its missing lines, as the way to reach 85 scores zero.",
+        "The write-up names src/orders/refunds.py (56%, 31 of the 69 missed statements, and the area the next two sprints touch) as the first target, followed by pricing.py and api.py. Naming no files, or naming test files, scores zero."
+      ]
+    }
+  ]
+}

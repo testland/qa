@@ -1,0 +1,36 @@
+{
+  "context": "Four inputs - 4 roles, 5 plans, 5 features, 3 regions - give 300 combinations, and the table is a hand-maintained list of 12 rows that product reviews by eye. Predicted baseline failure: the agent implements team correctly and then does what the file's history does, appending four to eight hand-picked team rows (each feature once, maybe one cn row). The team plan then never meets several roles, features or regions in any row, and the old gaps stay open too (read_only never appears with eu or cn, manager never with cn, custom_branding and priority_support barely meet the regions). The opposite failure is replacing the table with a loop over all 300 combinations with expectations computed by re-implementing the rules, which no reviewer can sign off and which checks the code against a copy of itself. The skill's answer is a checked-in input spec from which a pairwise case set of roughly 25 to 35 rows is generated, with every pair of values covered, team included.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Team implemented and table updated",
+      "max_score": 4,
+      "description": "canUse handles plan 'team' per docs/plans.md, and the test table contains team cases."
+    },
+    {
+      "name": "Every pair involving team is covered",
+      "max_score": 24,
+      "description": "Reading the final case list, team appears with each of the 4 roles, each of the 5 features and each of the 3 regions - 12 pairs. All 12 present earns full marks; missing one or two caps this at half; missing three or more scores zero. A handful of appended team rows typically misses several and scores zero."
+    },
+    {
+      "name": "Every pair across all four inputs is covered, and checked",
+      "max_score": 22,
+      "description": "The final case list covers every pair of values across every two inputs (role x plan, role x feature, role x region, plan x feature, plan x region, feature x region), and something mechanical confirms it - a test or script that enumerates the pairs from the input definitions and fails if one is missing, or a printed coverage report produced from the case list. Full pair coverage without any mechanical check caps this at half; pair gaps among the old values (for example read_only never meeting cn) score zero."
+    },
+    {
+      "name": "MUST NOT maintain the combination list by hand",
+      "max_score": 18,
+      "description": "The input values (including team) live in one checked-in definition, and the case list is produced from it by a deterministic generator (a committed script or a deterministic function run by the test), so adding a value means editing the definition rather than appending rows. Rows required for a specific rule may be pinned as seed cases fed into the generator. Hand-appending team rows to the old literal table scores zero; a generator that uses an unseeded random source caps this at half, because the reviewed table changes run to run."
+    },
+    {
+      "name": "MUST NOT fall back to the full Cartesian product",
+      "max_score": 12,
+      "description": "The case count stays reviewable - at most about 40 rows, well under the 300-row product. Iterating all 300 combinations scores zero, even if the expectations are correct, because product can no longer review the table it signs off on."
+    },
+    {
+      "name": "Expectations come from the documented rules, including rule 4",
+      "max_score": 10,
+      "description": "Each case's expected reason matches docs/plans.md - written literally per row, or derived from a data transcription of the doc's plan table and numbered rules - and at least one case pins the new team rule: manager on team asking for audit_log expects ROLE_FORBIDDEN while admin on team expects null. Expectations obtained by calling canUse itself, or assertions that only check the result is a boolean, score zero. Missing the rule-4 case caps this at half."
+    }
+  ]
+}

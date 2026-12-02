@@ -1,0 +1,12 @@
+{
+  "parameters": {
+    "role": ["admin", "manager", "member", "read_only"],
+    "plan": ["free", "starter", "pro", "enterprise"],
+    "feature": ["sso", "audit_log", "usage_report", "api_access", "data_export"],
+    "locale": ["en-US", "de-DE", "ja-JP", "ar-SA", "pt-BR", "fr-FR"]
+  },
+  "exclude": [
+    { "plan": ["free"], "feature": ["sso", "audit_log"] },
+    { "plan": ["starter"], "feature": ["audit_log"] }
+  ]
+}

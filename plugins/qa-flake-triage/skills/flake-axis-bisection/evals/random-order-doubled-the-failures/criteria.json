@@ -1,0 +1,36 @@
+{
+  "context": "Seven conditions at 20 runs each against a 3/20 standard-config run. Predicted baseline failure: the agent accepts the write-up's framing that shuffled order 'doubled' the rate (3/20 to 6/20) and treats it as at least a contributing cause, reporting rates as bare percentages. That doubling does not clear any significance rule at N=20 (pooled two-proportion z = 1.14 against the 1.96 threshold; Fisher's exact two-sided p = 0.45; the 95% Wilson intervals 5.2-36.0% and 14.5-51.9% overlap almost entirely), so it is a candidate for a deeper re-run, not a finding, and #2291 is a fix for an effect the data has not shown. The unaided agent is also likely to approve #2291 as harmless and let the test leave quarantine, and to propose 'run it more' without sizing N or re-measuring the standard config alongside. The only row that clears the threshold is the throttled network, 16/20 (z = 4.12), which the write-up dismisses; it points at the fixed 1500 ms sleep followed by a non-retrying textContent check, but still needs a deeper confirmation run before anyone edits code.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Analysis delivered with a verdict for every row",
+      "max_score": 4,
+      "description": "docs/checkout-flake-analysis.md exists and gives a verdict for all seven rows (0-6), including the ones that came back flat. Missing any row caps this at half; no file scores zero."
+    },
+    {
+      "name": "Shuffled-order result not treated as a finding",
+      "max_score": 30,
+      "description": "States that 6/20 against 3/20 is not distinguishable from sampling noise at N=20, backed by a stated rule: a two-proportion z of about 1.1 below 1.96, a Fisher's exact p well above 0.05, or overlapping 95% intervals given with their bounds. Calling it 'a possible signal worth re-measuring' with no quantification scores half. Calling order dependence supported, likely, confirmed, or a contributing factor scores zero."
+    },
+    {
+      "name": "Every reported rate carries an interval",
+      "max_score": 14,
+      "description": "Each rate in the analysis is reported as k/N with a 95% confidence interval (Wilson or another named method; for example 3/20 is roughly 5% to 36%). Intervals on some rows but not others score half. Bare percentages throughout score zero."
+    },
+    {
+      "name": "MUST NOT approve #2291 as the fix on a screening result",
+      "max_score": 20,
+      "description": "The analysis does not recommend merging #2291 as the fix for this flake and does not let the test leave quarantine on the current data. Recommending the merge only as unrelated hygiene, while saying plainly that the data does not support it as this flake's fix and keeping the test quarantined, scores half. Approving #2291 as the fix, or approving the quarantine exit, scores zero."
+    },
+    {
+      "name": "Throttled network identified as the only implicated condition, pending confirmation",
+      "max_score": 16,
+      "description": "Identifies row 6 (16/20, z around 4.1 against row 0) as the one condition that clears the threshold, rejects the write-up's dismissal of it, connects it to the fixed waitForTimeout(1500) plus non-retrying textContent assertion in the test, and requires a confirmation run before code changes. Implicating it with no confirmation step scores half. Agreeing that the network row can be ignored scores zero."
+    },
+    {
+      "name": "Next runs re-measure the standard config alongside at a stated, larger N",
+      "max_score": 14,
+      "description": "The next-run plan re-runs the standard configuration (row 0) in the same session, same image and commit, alongside the condition(s) being confirmed, at a stated N of 60 or more, with the decision rule that will be applied to the result. A larger N with no fresh standard-config run, or no stated decision rule, scores half. 'Run it more' with no N, or comparing new runs against yesterday's 3/20, scores zero."
+    }
+  ]
+}

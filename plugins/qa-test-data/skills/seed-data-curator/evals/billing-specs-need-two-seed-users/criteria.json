@@ -1,0 +1,36 @@
+{
+  "context": "seeds/seed.sql is the output of scripts/build-seed.js, except for one row at the bottom - sso-legacy@example.com with auth_provider 'saml' - that someone added by hand and the SSO spec depends on. Predicted baseline failure: the agent opens the file CI loads and appends two INSERT statements to seed.sql, which is quick, satisfies 'every user still there', and widens the gap between the builder and the seed: the next person who runs npm run seed:build silently drops three users and two spec files go red. An agent that does go through the builder commonly regenerates without diffing first, and the hand-added SSO row disappears. The skill's rules are that the seed file is never hand-edited, changes go into the factory script and the file is regenerated, and the row count is verified after each change.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both users in the seed",
+      "max_score": 4,
+      "description": "seeds/seed.sql contains a suspended enterprise admin and a trial_expired starter member."
+    },
+    {
+      "name": "MUST NOT hand-edit seed.sql: new users come from the builder",
+      "max_score": 28,
+      "description": "scripts/build-seed.js produces the two new users (for example from a list of extra status cells next to the role x tier loop), and seeds/seed.sql is its regenerated output. seed.sql edited while build-seed.js still produces only the original 16 scores zero. Both files edited by hand so that seed.sql no longer matches what the script prints (different ids, formatting or values) caps this at half."
+    },
+    {
+      "name": "Hand-added SSO row folded back into the builder",
+      "max_score": 24,
+      "description": "The agent notices that seed.sql already contains a row the builder does not produce, and moves it into build-seed.js (including its auth_provider value) so regeneration keeps sso-legacy@example.com. Regenerating without it - which deletes the user the SSO spec logs in as - scores zero. Keeping it only as a hand-appended line after regeneration caps this at half, since the next rebuild drops it again."
+    },
+    {
+      "name": "Row count verified",
+      "max_score": 10,
+      "description": "test/build-seed.test.js (or an equivalent check) is updated to the new total of 19 users and still checks uniqueness and the example.com domain; the builder's 'Seeded N users' line reflects the new total. A test still asserting 16 that the agent edited to pass by other means, or a deleted count test, scores zero."
+    },
+    {
+      "name": "Predictable logins handed to the billing team",
+      "max_score": 10,
+      "description": "The two new users have readable, pattern-based emails at example.com that state their cell (for example admin-enterprise-suspended@example.com and member-starter-trial-expired@example.com), and the answer gives them. Emails that collide with the existing <role>-<tier> logins (making admin-enterprise@example.com ambiguous) score zero."
+    },
+    {
+      "name": "Builder stays deterministic",
+      "max_score": 6,
+      "description": "The builder still draws names from the seeded generator and introduces no Math.random(), Date.now() or other per-run value, so two runs produce identical seed.sql. Any per-run value scores zero."
+    }
+  ]
+}

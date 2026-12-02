@@ -1,0 +1,9 @@
+{
+  "name": "fieldnotes-web",
+  "version": "0.19.3",
+  "private": true,
+  "scripts": {
+    "seed": "node scripts/seed.js",
+    "test": "node --test"
+  }
+}

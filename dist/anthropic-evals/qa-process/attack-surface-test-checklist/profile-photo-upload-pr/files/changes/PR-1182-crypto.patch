@@ -1,0 +1,18 @@
+--- a/src/crypto/constants.js
++++ b/src/crypto/constants.js
+@@ -1,4 +1,5 @@
+ module.exports = {
+   BCRYPT_ROUNDS: 12,
+   RESET_TOKEN_BYTES: 32,
++  MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
+ };
+--- a/src/crypto/index.js
++++ b/src/crypto/index.js
+@@ -1,6 +1,6 @@
+ const { hashPassword, verifyPassword } = require('./password');
+ const { signToken, verifyToken } = require('./tokens');
+-const { BCRYPT_ROUNDS } = require('./constants');
++const { BCRYPT_ROUNDS, MAX_UPLOAD_BYTES } = require('./constants');
+
+-module.exports = { hashPassword, verifyPassword, signToken, verifyToken, BCRYPT_ROUNDS };
++module.exports = { hashPassword, verifyPassword, signToken, verifyToken, BCRYPT_ROUNDS, MAX_UPLOAD_BYTES };

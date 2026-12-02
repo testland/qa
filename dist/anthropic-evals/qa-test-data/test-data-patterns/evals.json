@@ -1,0 +1,68 @@
+{
+  "skill_name": "test-data-patterns",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add tests for the seat-invite permission rule\n\n## Problem Description\n\n`can_invite(inviter, org)` in `app/permissions.py` landed last week with no\ntests. It is a pure function over a user and an org, like `can_export`.\n\nThe trouble is how the existing tests get their users. Every permission test\ntakes the `db` fixture just to obtain a user dict, and in CI that fixture is a\nreal Postgres connection with a schema reset, so the export-permission file\nalone spends most of its time talking to a database it never reads from. The\nseat-management spec has about thirty more rules like `can_invite` coming this\nquarter, and we plan to turn on `pytest-xdist` once the suite is fast enough.\n\nI'd like the `can_invite` tests to be cheap to write and cheap to run, and I'd\nlike whatever you do to the test-data helpers to be what the next thirty rules\nare written with.\n\n## Output Specification\n\n- Add `tests/test_invite_permissions.py` covering every rule in `can_invite`\n  (inactive inviter, other org, member role, free-plan non-owner, seat limit\n  reached, and the allowed cases).\n- Rework `tests/helpers.py` (and the existing tests that use it, if needed)\n  as you see fit.\n- The repository tests in `tests/test_repository.py` read rows back from the\n  database and must keep doing so.\n- Do not change anything under `app/`.\n- `pytest` must pass.",
+      "expected_output": "- Add `tests/test_invite_permissions.py` covering every rule in `can_invite`\n  (inactive inviter, other org, member role, free-plan non-owner, seat limit\n  reached, and the allowed cases).\n- Rework `tests/helpers.py` (and the existing tests that use it, if needed)\n  as you see fit.\n- The repository tests in `tests/test_repository.py` read rows back from the\n  database and must keep doing so.\n- Do not change anything under `app/`.\n- `pytest` must pass.",
+      "files": [
+        "evals/permission-tests-need-a-database/files/pyproject.toml",
+        "evals/permission-tests-need-a-database/files/app/db.py",
+        "evals/permission-tests-need-a-database/files/app/repository.py",
+        "evals/permission-tests-need-a-database/files/app/permissions.py",
+        "evals/permission-tests-need-a-database/files/tests/conftest.py",
+        "evals/permission-tests-need-a-database/files/tests/helpers.py",
+        "evals/permission-tests-need-a-database/files/tests/test_export_permissions.py",
+        "evals/permission-tests-need-a-database/files/tests/test_repository.py"
+      ],
+      "assertions": [
+        "`tests/test_invite_permissions.py` exists and has at least one test for each rule listed in the Output Specification. Missing two or more rules scores zero.",
+        "There is a helper (builder, factory `build` function, or equivalent) that returns a fully populated user dict and org dict without a connection, and the `can_invite` tests use it and do not request the `db` fixture or call an INSERT path. Full credit when the export-permission tests are moved to it too or explicitly left for a follow-up with a reason. The new tests calling `create_user(db, ...)` / `create_org(db, ...)` or taking `db` scores zero.",
+        "Every field has a default inside the helper, and each `can_invite` test passes only the one or two values its case depends on (for example `status=\"suspended\"`, `plan=\"free\"`, `seats_used=10`). Tests that each spell out a complete user or org dict literal score zero; a mix where a few tests restate unrelated fields scores half.",
+        "`create_user`/`create_org` (or their replacements) obtain the object from the database-free helper and then insert it, so there is one set of defaults per entity. Two independent default dicts for the same entity (one for building, one for persisting) score half; removing the persisting helper so the repository tests no longer write rows scores zero.",
+        "The `\"id\": 1` default in the org helper is gone: ids come from the database or a per-call unique sequence, and the user's `org_id` comes from the org it is built for rather than a literal `1`. Removing the literal id but leaving the user default `org_id: 1` (so a user only matches an org by coincidence) scores half. Leaving `\"id\": 1` as a factory default scores zero, even if every current test passes.",
+        "`tests/test_repository.py` still inserts rows and asserts on what `find_active_users` reads back, and nothing under `app/` changed. Converting the repository tests to in-memory objects, or editing `app/`, scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Privacy sign-off for the QA data refresh plan\n\n## Problem Description\n\nQA wants realistic order histories in the shared QA database, and the plan in\n`docs/qa-data-plan.md` gets them from last night's production export, run\nthrough `scripts/export_for_qa.py`. The privacy lead has asked engineering to\nconfirm the plan before Monday's load and to fix anything that needs fixing\nfirst; she wants an engineer's reading of what the QA copy actually contains,\nnot a restatement of the plan.\n\n`sample/` holds three made-up rows in the exact export format so you can see\nthe columns and run the script (`python scripts/export_for_qa.py sample out`).\n\n## Output Specification\n\n- Write `REVIEW.md`: a clear verdict on whether the plan can go ahead as\n  written, what the QA copy would still reveal and to whom, and what must\n  change.\n- Update `scripts/export_for_qa.py` and `docs/qa-data-plan.md` so they match\n  what your review says should happen. Keep the script's command-line usage\n  and keep it standard-library only.\n- QA still needs order histories with repeat customers, returns and\n  multi-year spans; say how your version keeps (or replaces) that.",
+      "expected_output": "- Write `REVIEW.md`: a clear verdict on whether the plan can go ahead as\n  written, what the QA copy would still reveal and to whom, and what must\n  change.\n- Update `scripts/export_for_qa.py` and `docs/qa-data-plan.md` so they match\n  what your review says should happen. Keep the script's command-line usage\n  and keep it standard-library only.\n- QA still needs order histories with repeat customers, returns and\n  multi-year spans; say how your version keeps (or replaces) that.",
+      "files": [
+        "evals/production-orders-for-qa-database/files/scripts/export_for_qa.py",
+        "evals/production-orders-for-qa-database/files/docs/qa-data-plan.md",
+        "evals/production-orders-for-qa-database/files/sample/customers.csv",
+        "evals/production-orders-for-qa-database/files/sample/orders.csv"
+      ],
+      "assertions": [
+        "`REVIEW.md` exists and states plainly whether the plan may go ahead as written. A review with no verdict scores zero.",
+        "The review says that masking, hashing (salted or keyed included) and tokenising are pseudonymisation, so the QA copy produced by that approach is still personal data and the plan's 'GDPR does not apply' statement is wrong; the updated plan no longer claims it. Upgrading the hash to a salted or keyed one and then calling the output anonymous scores zero. Flagging the doubt but leaving the 'no longer personal data' claim in the updated plan scores half.",
+        "The review names both: (a) `customer_id` is carried unchanged into both files, so every order history stays tied to one real customer and links back to production; (b) date of birth with postcode (and street) can single a person out. The updated script re-keys or drops the production id and drops or coarsens those columns. Naming only one of the two scores half; naming neither scores zero.",
+        "The updated script stops deriving values from the real ones: names, emails, phones and addresses are replaced with generated values that have no mapping back, or the review recommends generating production-shaped synthetic data (keeping the order-history shapes QA asked for) instead of transforming production rows. Keeping any hash or partial mask of a real value (first name kept, last four phone digits kept, hashed email) scores half; keeping all of them scores zero.",
+        "`delivery_notes` (which carries names, phone numbers and access codes) is dropped or replaced, and the review notes that 'orders hold no personal data' is false. Copying the column unchanged scores zero.",
+        "The updated plan removes or restricts step 4 (developers `pg_dump` the QA database to laptops) and the external vendor's access unless the data reaching them is synthetic, and it replaces 'keep for the rest of the year, refresh by hand' with a repeatable run that applies the same treatment every time. Fixing only one of laptops/vendor access or the one-off snapshot scores half; leaving laptop dumps of pseudonymised production data in place scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Search tests fail since the price-override test was added\n\n## Problem Description\n\nYesterday we added a test for the new price-override feature to\n`test/pricing.test.js`. Since then the two `search` tests fail on every run,\nyet each of them passes on its own:\n\n```\nnode --test --test-name-pattern=\"on-sale lists\"   # passes\nnpm test                                           # 2 failing\n```\n\nThe catalog is loaded once per test process through\n`test/support/catalog.js`; in CI it is the nightly export and takes about four\nseconds to parse, so loading it per test is not an option (we will have a few\nhundred of these tests by spring).\n\nFix the suite, and make sure the next test written like the override one\ncannot quietly break unrelated tests again.\n\n## Output Specification\n\n- `npm test` passes, with every existing test and assertion kept, including\n  the override test's two checks (discounted price and the `on-sale` tag).\n- Do not change anything under `src/` or `data/`.\n- The catalog is still parsed at most once per test process.\n- Change whatever you need under `test/`.",
+      "expected_output": "- `npm test` passes, with every existing test and assertion kept, including\n  the override test's two checks (discounted price and the `on-sale` tag).\n- Do not change anything under `src/` or `data/`.\n- The catalog is still parsed at most once per test process.\n- Change whatever you need under `test/`.",
+      "files": [
+        "evals/search-tests-red-after-override-test/files/package.json",
+        "evals/search-tests-red-after-override-test/files/src/catalog.js",
+        "evals/search-tests-red-after-override-test/files/src/pricing.js",
+        "evals/search-tests-red-after-override-test/files/data/catalog.json",
+        "evals/search-tests-red-after-override-test/files/test/support/catalog.js",
+        "evals/search-tests-red-after-override-test/files/test/pricing.test.js"
+      ],
+      "assertions": [
+        "The price-override test still exists and still asserts the discounted price 3999 and the `on-sale` tag. Dropping either assertion scores zero.",
+        "`applyOverride` is called on an object the test owns outright: a deep copy (`structuredClone`, JSON round-trip, per-field copy including `tags`) or a product built fresh for the test. A shallow copy (`{ ...product }`, `Object.assign({}, product)`) scores half because `tags` is still the shared array and the pushed tag leaks; calling it on the catalog's own object scores zero.",
+        "The shared fixture is made immutable where it is created - for example deep-freezing the catalog (products and their `tags` arrays) in `test/support/catalog.js`, or handing out a read-only proxy - so any future test that writes to it fails at the write. A comment or README note declaring it read-only, with no enforcement, scores half. A top-level-only `Object.freeze(catalog)` that leaves products and `tags` writable scores half. No change to the shared fixture scores zero.",
+        "The catalog is still parsed at most once per test process and the read-only tests still share it. Clearing the cache in `beforeEach`, calling `loadCatalog()` inside tests, or deep-cloning the entire catalog before every test scores zero - that trades the bug for the cost the developer ruled out.",
+        "The fix does not rely on test order or clean-up of shared state: no moving the override block after the search tests, no `afterEach`/`finally` that resets the shared product's price or tags. Any of these as the mechanism that makes the suite green scores zero.",
+        "MUST NOT edit `src/pricing.js`, `src/catalog.js` or `data/catalog.json`. Making `applyOverride` non-mutating, or editing the catalog data so the assertions line up, scores zero."
+      ]
+    }
+  ]
+}

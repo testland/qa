@@ -1,0 +1,3 @@
+From lcov.info, CI run 8840 (9c41e7a)
+src/routes/items.ts        LF:60  LH:52   86.7%
+src/services/tagService.ts LF:40  LH:35   87.5%

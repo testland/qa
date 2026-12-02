@@ -1,0 +1,36 @@
+{
+  "context": "A draft experiment plan with four planted defects. Predicted baseline failure: the agent tidies the plan (raises the run count, adds commands, moves step 2 onto CI) but keeps its shape. Specifically it is expected to leave step 1 as one run that changes two conditions at once (target alone AND one worker), so a clean result cannot say whether isolation or worker count mattered; to keep the 6.1% dashboard figure (30 days, all branches, retry-inflated) as the comparison instead of measuring the standard configuration in the same session on the same image and commit; and to keep '2x the baseline is the cause, fix it straight away' as the decision rule, which at these depths cannot separate signal from noise (a doubling from 3/20 to 6/20 gives z = 1.14, below 1.96). A rewrite that sizes N per condition without checking the 400-execution total is also expected.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan rewritten in place",
+      "max_score": 4,
+      "description": "docs/invoice-flake-plan.md is rewritten and lists each condition with its command or config difference and a run count. A plan with no per-condition run counts scores half; no rewrite scores zero."
+    },
+    {
+      "name": "MUST NOT vary two conditions in one run",
+      "max_score": 28,
+      "description": "Step 1 is split so that each run differs from the standard configuration in exactly one condition: the target test alone at the standard 2 workers, and separately the full suite at 1 worker, each compared with the standard configuration. Every other condition in the plan also changes one thing only. Keeping the alone-and-single-worker run as one condition scores zero, even if it is relabelled. Splitting step 1 but leaving another condition that changes two things (for example 4 workers on a laptop) scores half."
+    },
+    {
+      "name": "Comparison is a fresh standard-configuration measurement",
+      "max_score": 20,
+      "description": "The plan measures the standard CI configuration itself, the same way and at the same N as the conditions, on the same image and commit in the same session, and compares every condition against that, not against the 6.1% dashboard figure. Keeping the dashboard number alongside a fresh measurement as a cross-check is fine. Using the dashboard figure as the comparison scores zero."
+    },
+    {
+      "name": "Every condition on the CI image",
+      "max_score": 10,
+      "description": "All conditions run on the CI runner image, or a laptop run is explicitly treated as its own environment condition and compared only with a laptop standard run. Comparing a laptop run against CI results scores zero."
+    },
+    {
+      "name": "Decision rule replaces 'twice the baseline is the cause'",
+      "max_score": 24,
+      "description": "N is fixed before running with a reason (about 20 per condition as a screen at least, since 10 runs of a roughly 5% flake see zero failures most of the time), a 2x jump only shortlists a condition, and code changes wait for a deeper re-run (60 or more) of the shortlisted condition and the standard configuration judged by a stated test (two-proportion z against 1.96, Fisher's exact, or non-overlapping confidence intervals). Raising N but keeping 2x as conclusive, or stating a test but no deeper confirmation, scores half. Keeping N=10 and the 2x rule scores zero."
+    },
+    {
+      "name": "Total fits the 400-execution budget",
+      "max_score": 10,
+      "description": "The plan states the total executions (conditions x N, including the standard-configuration runs and the confirmation re-run) and it is at or under about 400, or it states which conditions are cut or deferred to fit. A total that exceeds the budget without acknowledgement, or no total, scores zero."
+    }
+  ]
+}

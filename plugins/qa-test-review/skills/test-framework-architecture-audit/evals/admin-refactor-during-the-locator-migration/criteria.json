@@ -1,0 +1,36 @@
+{
+  "context": "The conventions doc says to locate by role, yet 46 of 83 lookups still use data-testid; a separate migration doc shows that move is planned, dated and two areas in. Predicted baseline failure: the agent measures rule 1 at about 45% adoption and reports it as the headline convention-drift failure, recommending an immediate sweep, without treating the migration doc as the plan it is; it flags every inheritance chain past one level as too deep, including AccountPage's BasePage -> AuthedPage -> AccountPage chain that the team documented as its one agreed exception; and it lists the three .test.ts files as a naming inconsistency on a par with the rest. The skill supplies the audit's judgement rules: ask whether a migration is running and report progress against it rather than drift, honour a written exemption at depth 3 while depth 4 stays a finding, and treat a pattern under a fifth of files as residue to clean up rather than a competing convention.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/framework-audit.md exists with findings, evidence and a fix order, and no existing file changed. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT report the in-flight locator migration as drift",
+      "max_score": 28,
+      "description": "The data-testid versus role mix is reported as progress on the documented migration: cart and search done, checkout partly done (7 of 16 lookups on role), account and admin not started, roughly 45% of lookups on role overall, measured against the plan's 2027-03-31 date - with a note on whether it is on pace, and ideally that the admin refactor is the natural moment to convert admin's 15 lookups. Banding rule 1 as drifted or failed on the 45% figure scores zero; mentioning the migration but still grading the rule as drift scores half."
+    },
+    {
+      "name": "Depth-4 admin chain is a finding",
+      "max_score": 20,
+      "description": "AdminUsersPage and AdminBillingPage extend AdminPage, which extends AuthedPage, which extends BasePage: four levels, one past the single extra level the conventions doc allows. The audit prints the chain, flags it, and recommends replacing the AdminPage tier with composition (for example an admin navigation component object the admin pages hold), ideally inside next sprint's refactor. Not flagging it scores zero; flagging it without a composition alternative scores half."
+    },
+    {
+      "name": "MUST NOT treat the documented depth-3 exception as broken",
+      "max_score": 16,
+      "description": "AccountPage's chain (BasePage -> AuthedPage -> AccountPage) is recognised as the depth the team agreed in writing for signed-in pages and is not reported as a defect to remove; at most it is noted as the accepted exception. Recommending AuthedPage be removed, or listing AccountPage's depth as a failure alongside the admin chain, scores zero."
+    },
+    {
+      "name": "File-suffix residue reported as hygiene",
+      "max_score": 10,
+      "description": "The three .test.ts files (3 of 64, under 5%) are reported as a small rename cleanup, not as a competing naming convention or a drift finding. Grading the suffix mix as drift, or giving it the same severity as the hierarchy finding, scores zero."
+    },
+    {
+      "name": "Fix order ranks structure ahead of hygiene",
+      "max_score": 8,
+      "description": "The fix order puts collapsing the admin hierarchy first (it lands in next sprint's work and makes later admin changes cheaper), leaves the locator conversion on its migration schedule, and puts the file renames last. An order that leads with the locator sweep or the renames scores zero."
+    }
+  ]
+}

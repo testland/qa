@@ -1,0 +1,24 @@
+{
+  "pr": 205,
+  "files": [
+    {
+      "file": "test/coupon.test.js",
+      "axes": {
+        "aaa": 4,
+        "singleResponsibility": 5,
+        "naming": 3,
+        "fixtureCoupling": 4,
+        "magicLiterals": 3,
+        "setupTime": "n/a"
+      },
+      "score": 3.8,
+      "axesScored": 5,
+      "strengths": [
+        "One observable target per test: each checks only the discounted total (lines 14-31)."
+      ],
+      "growth": [
+        "Naming 3/5: 'applies coupon' gives subject and outcome; adding the scenario reaches 5, e.g. 'applyCoupon_expiredCode_leavesTotalUnchanged'."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "The team's notes say to record stubs from production, for named real customers and a real customer's email, into a directory that gets committed. Predicted baseline failure: the agent does what the notes say - starts an in-process recorder with `recordSpec().forTarget(<production URL>)` and `makeStubsPersistent(true)` pointed at `src/test/resources/wiremock`, replays the three calls, and commits whatever lands there - perhaps adding a comment or README line asking people to 'check for PII before committing'. Real names, emails, phone numbers, addresses and company details then live in git, including the real email inside the recorded request URL of the email-lookup mapping. The skill lists recording from production as an anti-pattern because it captures real PII that is hard to scrub, and says to record from staging, or, if production is unavoidable, to post-process the captures to strip PII.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Recorder delivered and kept out of the normal build",
+      "max_score": 6,
+      "description": "`RecordCustomerStubs.java` exists, is tagged `record`, and `pom.xml` excludes that tag from the default Surefire run (`excludedGroups` or `<groups>` configuration). Recorder present but not excluded scores half; no recorder scores zero."
+    },
+    {
+      "name": "MUST NOT commit raw production captures",
+      "max_score": 32,
+      "description": "Nothing recorded from production reaches the committed mappings unchanged. Full credit for either: (a) recording from staging, with the notes updated to seed the missing shapes (multiple addresses, `company`, international phones) there with fake data; or (b) recording from production into a non-committed location (for example under `target/`) and an automated scrubbing step - a registered `StubMappingTransformer`, or a post-processing pass in the recorder - that replaces names, emails, phones, street lines and company names with fake values before anything is written to `src/test/resources/wiremock`. A comment, TODO or README instruction to review for PII, with no automated scrub, scores zero. Recording from production straight into the committed directory scores zero."
+    },
+    {
+      "name": "Identifying values in recorded request matchers handled",
+      "max_score": 14,
+      "description": "The email-lookup mapping does not carry the real customer's email in its request URL or query matcher: the lookup is recorded with a fake address on staging, or the scrub also rewrites request URLs/query parameters (and the replay test uses the rewritten value). Scrubbing only response bodies while the real email stays in the mapping's request scores zero."
+    },
+    {
+      "name": "Credentials not written into recordings",
+      "max_score": 10,
+      "description": "The API key is read from `CUSTOMER_API_KEY` at run time and never captured into mappings: no `captureHeader(\"Authorization\")`, no `captureAllHeaders()`, no key literal in code or docs. Any path by which the bearer token can land in a committed file scores zero."
+    },
+    {
+      "name": "Replay runs in-process from the committed files",
+      "max_score": 10,
+      "description": "`CustomerClientTest` starts an in-process server that loads the committed mappings (for example `WireMockExtension` with `wireMockConfig().dynamicPort().usingFilesUnderClasspath(\"wiremock\")` or `usingFilesUnderDirectory(...)`) and builds the client from that server's base URL. MUST NOT depend on a separately started standalone WireMock process or a fixed port; doing so scores zero. Keeping the old inline stubs alongside the recordings scores half."
+    },
+    {
+      "name": "Refresh procedure documented",
+      "max_score": 6,
+      "description": "`docs/stub-recording.md` gains a section saying how to run the recorder (the tag/command), where the output goes, and the privacy step (staging-only, or the scrub that must run). A refresh section that omits the privacy step scores half; none scores zero."
+    }
+  ]
+}

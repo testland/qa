@@ -1,0 +1,19 @@
+name: nightly-exports
+on:
+  schedule:
+    - cron: '30 2 * * *'
+jobs:
+  exports:
+    runs-on: ubuntu-latest
+    # The staging exporter is shared with the other nightlies; this slot is
+    # all we get.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run e2e:nightly
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          STAGING_TOKEN: ${{ secrets.STAGING_TOKEN }}

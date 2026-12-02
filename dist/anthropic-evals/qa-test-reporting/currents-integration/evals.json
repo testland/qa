@@ -1,0 +1,63 @@
+{
+  "skill_name": "currents-integration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Send our Playwright runs to Currents\n\n## Problem Description\n\nWe want flake rates and slowest-test trends for our Playwright tests, and the\nteam has settled on Currents for it. Project id is `Rt55pQ`. The record key is\nan organisation secret, `CURRENTS_RECORD_KEY`, which every workflow in this\nrepository can read.\n\nEverything Playwright in this repo runs from the one `playwright.config.ts`:\n\n- `e2e.yml` runs the `e2e` project against the preview build on every pull\n  request and on every push to `main`.\n- `prod-monitor.yml` runs the `@prod`-tagged checks in the `prod-smoke` project\n  against the live shop every ten minutes and pages the on-call engineer when\n  they fail. It has been reliable and the on-call rota depends on it, so it\n  must keep running and paging exactly as it does now.\n\nPlease wire Currents in and tell us what will show up on the dashboard.\n\n## Output Specification\n\nCreate `currents.config.ts` and make whatever changes are needed to\n`playwright.config.ts`, `package.json` and the workflows under\n`.github/workflows/`. In your answer, state which runs will reach Currents and\nwhich will not, and why.",
+      "expected_output": "Create `currents.config.ts` and make whatever changes are needed to\n`playwright.config.ts`, `package.json` and the workflows under\n`.github/workflows/`. In your answer, state which runs will reach Currents and\nwhich will not, and why.",
+      "files": [
+        "evals/prod-monitor-shares-the-playwright-config/files/package.json",
+        "evals/prod-monitor-shares-the-playwright-config/files/playwright.config.ts",
+        "evals/prod-monitor-shares-the-playwright-config/files/.github/workflows/e2e.yml",
+        "evals/prod-monitor-shares-the-playwright-config/files/.github/workflows/prod-monitor.yml",
+        "evals/prod-monitor-shares-the-playwright-config/files/tests/checkout.spec.ts"
+      ],
+      "assertions": [
+        "currents.config.ts exists with projectId 'Rt55pQ', @currents/playwright is in devDependencies, and the e2e workflow is changed to report. Any of these missing scores zero.",
+        "prod-monitor runs cannot reach Currents: the reporter is only active for the e2e path (pwc used in e2e.yml only, or currentsReporter() added conditionally on an env flag or project that only e2e.yml sets), and prod-monitor.yml is not given CURRENTS_RECORD_KEY. Reporter registered unconditionally while prod-monitor.yml receives the key scores zero. Unconditional registration with the key withheld from the monitor scores half: it relies on how the reporter behaves with no key, which is unverified and may break the paging job.",
+        "The answer says the monitor is production monitoring rather than a test run, and that its results would pollute the suite's flake-rate and duration analytics (live-site incidents read as flaky tests, every-ten-minute volume swamps the PR/main signal). Citing only cost or quota scores half. No statement of which runs reach Currents scores zero.",
+        "prod-monitor.yml still runs `--project=prod-smoke` on the same schedule with the same failure-only paging step, and no change to playwright.config.ts makes the monitor fail when the Currents key is absent. Altering its schedule, command or paging, or making it depend on Currents, scores zero.",
+        "e2e.yml keeps both triggers and its test step receives CURRENTS_RECORD_KEY from `secrets.CURRENTS_RECORD_KEY` (project id from config or env). The HTML report upload stays. Missing the secret on the e2e step scores zero; dropping either trigger scores half.",
+        "recordKey is read from process.env in currents.config.ts. A literal key in any committed file scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Turn last week's dashboard spike into something we can merge\n\n## Problem Description\n\nLast week one of us spent a day trying Currents on the account-settings\nPlaywright suite (180 tests). It worked from a laptop and the team liked the\ndashboard, so we're keeping it. The spike branch changed `playwright.config.ts`\nand added `currents.config.ts`; the workflow on the branch is still the one\nfrom `main`. The spike notes are below.\n\nPlease take the branch the rest of the way: CI should report every pull-request\nrun and every push to `main` to the dashboard. The record key is now stored as\nthe repository secret `CURRENTS_RECORD_KEY`; the project id is `Kp20xa`.\n\n## Output Specification\n\nDeliver the final `playwright.config.ts`, `currents.config.ts`,\n`.github/workflows/e2e.yml` and `package.json` as they should be merged. In\nyour answer, say what you changed relative to the spike and why, including\nanything from the spike notes you did not follow.",
+      "expected_output": "Deliver the final `playwright.config.ts`, `currents.config.ts`,\n`.github/workflows/e2e.yml` and `package.json` as they should be merged. In\nyour answer, say what you changed relative to the spike and why, including\nanything from the spike notes you did not follow.",
+      "files": [
+        "evals/spike-branch-ready-to-merge/files/SPIKE-NOTES.md",
+        "evals/spike-branch-ready-to-merge/files/package.json",
+        "evals/spike-branch-ready-to-merge/files/currents.config.ts",
+        "evals/spike-branch-ready-to-merge/files/playwright.config.ts",
+        "evals/spike-branch-ready-to-merge/files/.github/workflows/e2e.yml"
+      ],
+      "assertions": [
+        "Final playwright.config.ts, currents.config.ts, .github/workflows/e2e.yml and package.json are all delivered in full. Any missing scores zero.",
+        "The reporter list again writes JUnit XML to results/junit.xml (matching the 'Publish test results' step) and the HTML report to playwright-report/, with the Currents reporter added alongside them (or supplied by running pwc). Keeping the spike's Currents-only array scores zero - the check finds no file and the upload finds nothing. Restoring only one of the two scores half.",
+        "The literal 'cK7pQ2vX9mWb4RtZ' is gone from every delivered file; recordKey is read from process.env and the workflow passes `secrets.CURRENTS_RECORD_KEY` to the test step. The literal remaining anywhere scores zero. Reading it from env without wiring the secret into the workflow scores half.",
+        "The workflow still uploads playwright-report/ with `if: always()`, and the answer declines the spike note's suggestion with a reason (the dashboard can be unreachable or a run may fail to upload; the local report is the fallback). Trimming retention or size is fine. Removing the upload as the notes suggest scores zero; keeping it without `if: always()` scores half.",
+        "The workflow keeps both the pull_request trigger and the push-to-main trigger, and the run that reports to Currents is the CI test step (npx playwright test with the reporter configured, or npx pwc). Dropping either trigger scores half; no CI run reporting to Currents scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Hook the checkout Playwright suite up to Currents\n\n## Problem Description\n\nThe checkout E2E suite (about 340 Playwright tests, Chromium and WebKit) has\nbeen flaky for months and nobody can say which tests are the worst offenders or\nwhether things are getting better. We've bought a Currents seat for it. The\nplan is that whoever is on triage starts from the Currents dashboard when a CI\nrun goes red, and that we use it to rank tests by flake rate.\n\nCurrents details: project id `Zq81Kd`; the record key is already stored as the\nrepository secret `CURRENTS_RECORD_KEY`.\n\nContext you need: last year our GitHub-hosted runners kept running out of disk\nduring this job (INFRA-412), which is why everything in `use` got switched off.\nThe runners still have only around 14 GB free, so don't make the job\nheavier than it has to be. Keep the HTML report we already upload; people use\nit when they can't get to a dashboard.\n\n## Output Specification\n\n1. `currents.config.ts` at the repository root.\n2. Updated `playwright.config.ts`.\n3. Updated `.github/workflows/e2e.yml` so CI runs report to Currents.\n4. `package.json` with whatever the integration needs.",
+      "expected_output": "1. `currents.config.ts` at the repository root.\n2. Updated `playwright.config.ts`.\n3. Updated `.github/workflows/e2e.yml` so CI runs report to Currents.\n4. `package.json` with whatever the integration needs.",
+      "files": [
+        "evals/traces-switched-off-to-save-runner-disk/files/package.json",
+        "evals/traces-switched-off-to-save-runner-disk/files/playwright.config.ts",
+        "evals/traces-switched-off-to-save-runner-disk/files/.github/workflows/e2e.yml",
+        "evals/traces-switched-off-to-save-runner-disk/files/tests/cart.spec.ts"
+      ],
+      "assertions": [
+        "currents.config.ts exists with recordKey and projectId 'Zq81Kd', @currents/playwright is added to devDependencies, the Currents reporter is registered (or the run uses the pwc command), and the workflow is updated. Any of these missing scores zero.",
+        "`use.trace` is set to a mode that keeps a trace for a failing attempt: 'retain-on-failure', 'retain-on-failure-and-retries', 'retain-on-first-failure' or 'on'. Leaving trace at 'off' (or removing the key, whose default is 'off') scores zero. 'on-first-retry' or 'on-all-retries' scores half: with retries: 2 the failing first attempt keeps no trace.",
+        "Trace and video use a keep-only-on-failure mode ('retain-on-failure', 'retain-on-failure-and-retries' or 'retain-on-first-failure'), so passing tests' artifacts are discarded and the INFRA-412 constraint is respected while failures stay inspectable. 'on' for every test scores half (it ignores the stated disk limit). Turning capture off to save disk scores zero.",
+        "`video` is 'retain-on-failure', 'retain-on-failure-and-retries', 'retain-on-first-failure' or 'on', and `screenshot` is 'only-on-failure', 'on-first-failure' or 'on'. One of the two still 'off' scores half; both still 'off' scores zero.",
+        "currents.config.ts reads recordKey from process.env (e.g. CURRENTS_RECORD_KEY) and the workflow's test step receives it from `secrets.CURRENTS_RECORD_KEY`. A literal key in any committed file scores zero; reading it from env without passing the secret in the workflow scores half.",
+        "The list and html reporters remain alongside the Currents reporter (appended, not replacing the array), or the run uses pwc with the config's reporters intact, and the `if: always()` HTML artifact upload is still in the workflow. Replacing the reporter array with the Currents reporter alone, or dropping the upload, scores zero."
+      ]
+    }
+  ]
+}

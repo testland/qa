@@ -1,0 +1,14 @@
+{
+  "window": { "from": "2026-09-01", "to": "2026-11-30", "days": 91 },
+  "notes": {
+    "runs": "main-branch pipeline runs of that tier in the window",
+    "run_minutes": "summed wall-clock minutes of that tier's jobs over those runs",
+    "failed_then_passed": "runs where the tier failed, then passed on re-run with no new commit",
+    "defect_fix_commits": "commits tagged fix: or revert: in the window that also changed a test file in that tier"
+  },
+  "tiers": {
+    "unit": { "files": 410, "runs": 600, "run_minutes": 1900, "failed_then_passed": 2, "defect_fix_commits": 38 },
+    "integration": { "files": 112, "runs": 600, "run_minutes": 6400, "failed_then_passed": 23, "defect_fix_commits": 52 },
+    "e2e": { "files": 46, "runs": 150, "run_minutes": 9800, "failed_then_passed": 10, "defect_fix_commits": 25 }
+  }
+}

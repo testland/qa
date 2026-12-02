@@ -1,0 +1,36 @@
+{
+  "context": "Twelve Monday snapshots, eight files. session.py slid 95.0 -> 83.1 in steps of at most 1.4pp, which no per-PR 2pp check can see. invoice.py climbed 70.0 -> 91.5 when tests were added, then slid to 81.3: down 10.2pp from its peak but UP 11.3pp from the first snapshot. ranker.py dipped 6.2pp in one week and fully recovered (88.0 now, peak 88.2). csv_export.py (61.0 -> 55.0) and money.py (100.0 -> 94.0) each lost 6.0pp from very different levels. sms.py went from 78% to 0.0% in two snapshots while the file still exists, i.e. nothing exercises it any more. cart.py has been flat within 0.4pp while taking 24 commits in 90 days. Predicted baseline failure: the agent measures decay as first-snapshot-vs-now (which reports invoice.py as improved and misses it) or as the largest week-over-week drop (which misses both slow slides, the reason this task exists, and flags the recovered ranker.py). It also treats sms.py as just a big number in the same list, and has no notion of 'stale' coverage on a heavily edited file. The skill's ledger measures from the window peak to now, ranks orphan -> falling >10pp -> falling 5-10pp -> stale, shows absolute % beside each drop, and reports flat coverage under high churn as its own signal.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, tests and report delivered",
+      "max_score": 4,
+      "description": "scripts/coverage_watch.py, tests/test_coverage_watch.py and coverage-watch.md exist, pytest passes including tests/test_load_history.py, and load_history.py and the data files are unchanged. Missing pieces or failing tests score zero."
+    },
+    {
+      "name": "Decline measured from the window peak",
+      "max_score": 30,
+      "description": "Both slow slides are flagged with peak-based drops: app/auth/session.py 95.0 -> 83.1 (-11.9pp) and app/billing/invoice.py 91.5 -> 81.3 (-10.2pp). Missing invoice.py scores zero - it is the case a first-vs-now comparison reports as +11.3pp improved. Flagging invoice.py but stating its drop from the first snapshot or from last week scores half. Missing session.py also scores zero."
+    },
+    {
+      "name": "Lost-coverage file called out first",
+      "max_score": 14,
+      "description": "app/notify/sms.py is reported as having lost all its covering tests (0.0% now, 78% before, file still present) and sits at the top of the report as the most urgent item. Listing it only as a large drop among the others scores half; omitting it scores zero."
+    },
+    {
+      "name": "MUST NOT flag the recovered file",
+      "max_score": 12,
+      "description": "app/search/ranker.py (one-week dip to 81.9, now 88.0 against a peak of 88.2) does not appear as a problem, and neither does app/catalog/models.py. Flagging ranker.py because of its past dip scores zero."
+    },
+    {
+      "name": "Urgency order with absolute levels",
+      "max_score": 12,
+      "description": "Items are ordered orphan, then drops over 10pp, then drops of 5-10pp, then stale; within the 5-10pp group csv_export.py (61.0 -> 55.0) ranks above money.py (100.0 -> 94.0), and every row shows the current % alongside the peak and the drop. Correct grouping but money.py ahead of csv_export.py, or rows without the absolute %, scores half. An unordered list scores zero."
+    },
+    {
+      "name": "Flat coverage under heavy churn flagged",
+      "max_score": 10,
+      "description": "app/checkout/cart.py is flagged as stale: coverage flat (within about 1pp) over the window while churn-90d.txt shows 24 commits, meaning the many changes landed without tests moving. catalog/models.py, flat but with 2 commits, is not flagged. Missing cart.py scores zero; flagging both cart.py and catalog/models.py scores half."
+    }
+  ]
+}

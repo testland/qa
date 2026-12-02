@@ -1,0 +1,50 @@
+name: api-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Restore Allure results from previous runs
+        uses: actions/cache@v4
+        with:
+          path: allure-results
+          key: allure-results-${{ github.run_id }}
+          restore-keys: |
+            allure-results-
+
+      - name: Run tests
+        run: pytest tests/ --alluredir=allure-results
+
+      - name: Generate report
+        if: always()
+        run: |
+          npm install -g allure-commandline@2.29.0
+          allure generate allure-results --clean -o allure-report
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          retention-days: 30

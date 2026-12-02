@@ -1,0 +1,36 @@
+{
+  "context": "`cancel()` makes a second, fire-and-forget call - the refund POST - whose response never reaches the returned `CancelResult`, and the existing test setup registers a catch-all `any(anyUrl())` stub before every test. Predicted baseline failure: the agent keeps `stubAllOk()` in `setUp`, adds a specific stub for the cancel endpoint (which wins because it was added last), and asserts only on `CancelResult` - status and `refundCents`. The refund POST is silently answered by the catch-all and nothing checks that it was sent, to which path, or with which amount, so a client that dropped the refund, sent it to the wrong URL, or refunded the wrong amount would keep every test green. The skill's anti-patterns name both halves: stubs that match everything hide wrong URLs, and skipping `verify()` lets a SUT that skips the call pass.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Three cancel tests delivered, fetch test kept",
+      "max_score": 4,
+      "description": "There is a test for each of the three cases (refund, nothing to refund, 409) and `fetchesASubscription` still exists. Missing a case scores zero."
+    },
+    {
+      "name": "Refund request verified with path and amount",
+      "max_score": 28,
+      "description": "In the refund case the test calls `verify(...)` (or `verify(1, ...)`/`exactly(1)`) for a POST to exactly `/v2/refunds` and checks the body carries `subscription_id` `sub_...` and `amount_cents` 1250 (`equalToJson`, `matchingJsonPath`, or equivalent). Verifying the path but not the body scores half. Asserting only on the returned `CancelResult` scores zero."
+    },
+    {
+      "name": "No-refund case proves no refund call was made",
+      "max_score": 16,
+      "description": "The `refund_cents: 0` test asserts the refund endpoint received zero requests (`verify(0, postRequestedFor(urlEqualTo(\"/v2/refunds\")))`, `exactly(0)`, or `findAll(...)` is empty). Asserting only `refundCents() == 0` scores zero."
+    },
+    {
+      "name": "MUST NOT answer the cancel tests with a catch-all stub",
+      "max_score": 20,
+      "description": "While the cancel tests run, no `any(anyUrl())`, `urlMatching(\".*\")` or similar match-everything stub is registered: `stubAllOk()` is removed from the shared `setUp` (moved into the fetch test, or rewritten to stub `GET /v2/subscriptions/{id}` only), and each cancel test stubs the exact method and path it expects. If the catch-all is still active during any cancel test, this scores zero, even when the refund call is also verified."
+    },
+    {
+      "name": "Cancel request contents checked",
+      "max_score": 12,
+      "description": "At least one test checks the cancel call's body - `prorate` true and the given `reason` - either in the stub's request matcher (`withRequestBody(equalToJson(...))` / `matchingJsonPath`) or in a `verify`. Not checking the cancel body anywhere scores zero."
+    },
+    {
+      "name": "409 mapped to the specific exception",
+      "max_score": 6,
+      "description": "The 409 test asserts `AlreadyCanceledException` (`assertThrows`) and, for full credit, that no refund call was made. Asserting only that some exception is thrown scores half; no 409 test scores zero."
+    }
+  ]
+}

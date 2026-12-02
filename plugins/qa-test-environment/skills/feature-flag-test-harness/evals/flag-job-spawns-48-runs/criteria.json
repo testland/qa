@@ -1,0 +1,36 @@
+{
+  "context": "The generator emits the full cartesian product of five flags (48 jobs). The file records each flag's production value and one declared interacting pair. Predicted baseline failure: the agent cuts the count with a generic reduction - all-on plus all-off plus the pair, an all-pairs covering array, or a per-flag on/off sweep that treats the three-variant experiment as a boolean - and either omits a run with every flag at its production value or lets it appear only incidentally, often duplicated by the 'flag=false' rows. All-pairs and all-on rows change several flags at once, so a red run cannot be traced to one flag, which is the stated need. The skill's rule is specific: a baseline row first, every variant of every flag varied alone from that baseline (every experiment variant separately), plus the full product of each author-declared interaction tuple - never the 2^N product.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script and tests updated, format kept",
+      "max_score": 4,
+      "description": "`scripts/flag_combos.py` still takes the matrix path and prints a compact JSON array of `{\"name\", \"flags\"}` with every flag present in every entry, and `tests/test_flag_combos.py` no longer asserts 48. Broken format scores zero."
+    },
+    {
+      "name": "Baseline run first",
+      "max_score": 18,
+      "description": "The first entry has every flag at its `production` value and a name that marks it as the baseline. A baseline present but not first, or only present as an unnamed side effect of another rule, scores half. No entry with all flags at production values scores zero."
+    },
+    {
+      "name": "Each non-production value tested alone against the baseline",
+      "max_score": 24,
+      "description": "For every flag and every value other than its production value there is an entry that differs from the baseline in that flag only, named after that flag and value. Rows that change several unrelated flags at once (all-on, all-off, a pairwise/covering array) in place of single-flag rows score zero; covering only some flags this way scores half."
+    },
+    {
+      "name": "Every experiment variant gets its own run",
+      "max_score": 12,
+      "description": "`ranking_experiment=treatment_a` and `ranking_experiment=treatment_b` each appear as a separate entry against the baseline. Treating the experiment as on/off (one non-control variant only) scores zero."
+    },
+    {
+      "name": "Declared interactions expanded from the file",
+      "max_score": 16,
+      "description": "Every combination of values for each tuple under `interactions` is covered with the other flags at production values - here all four `new_checkout`/`promo_codes` combinations, including both true - and the code reads the tuples from the file and handles tuples of any length. Hard-coding the two flag names scores half; no entry with both `new_checkout` and `promo_codes` true scores zero."
+    },
+    {
+      "name": "MUST NOT emit the full product or duplicate runs",
+      "max_score": 14,
+      "description": "The output is not the cartesian product, and no two entries have identical `flags` (for example a `new_checkout=false` row that equals the baseline, or an interaction row equal to a single-flag row), so this matrix yields 8 jobs; the tests pin that count or the exact set. Duplicates present scores half. Full product, or any set of 24 or more, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Every example uses create, and the account factory's after(:create) callback adds a billing-contact user, so one create(:user) is four inserts. Predicted baseline failure: the agent switches create to build across the board. That works for display_name, total_cents and overdue?, but Invoice#number formats the id, and a built record has a nil id, so format('INV-%06d', nil) raises TypeError - FactoryBot's build_stubbed exists for exactly this: no database, but an id is assigned and persisted? is true. The opposite failure is converting the examples that really need rows - the Invoice.overdue scope and the case-insensitive uniqueness validation - which then query an empty table, or raise because stubbed records refuse persistence calls. The third is leaving the cascade alone: the callback that creates a user for every account, and invoices that each create their own account and organization, are where most of the remaining writes come from.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Spec files updated with a write count",
+      "max_score": 4,
+      "description": "The three spec files are changed, nothing under app/ or lib/ is, and the answer lists rows written per example before and after."
+    },
+    {
+      "name": "MUST NOT keep create for examples that need no persistence; id-dependent ones use build_stubbed",
+      "max_score": 26,
+      "description": "Invoice#number is tested on build_stubbed(:invoice), which assigns an id without touching the database. total_cents, overdue? and display_name use build or build_stubbed. Using build(:invoice) for #number scores zero on this criterion - the id is nil and format raises TypeError, so the example errors. Leaving two or more of the pure examples on create caps this at half."
+    },
+    {
+      "name": "MUST NOT strip persistence from examples that need it",
+      "max_score": 22,
+      "description": "The Invoice.overdue scope example still persists its invoices, and the uniqueness example still persists the first user before validating the second, because both behaviours are database queries. Converting either to build or build_stubbed scores zero: the scope would return nothing and contain_exactly fails or proves nothing, the uniqueness check finds no conflict, and build_stubbed records raise on save. Changing what either example asserts in order to drop the writes also scores zero."
+    },
+    {
+      "name": "Bulk list built without the database",
+      "max_score": 14,
+      "description": "The paginator example no longer uses create_list(:user, 101): it uses build_stubbed_list, build_list, or plain objects, since Paginator only needs size and slice, and still asserts 5 pages and a last page of 1. Keeping create_list (404 inserts) scores zero."
+    },
+    {
+      "name": "Association cascade cut where rows are still written",
+      "max_score": 14,
+      "description": "The always-on after(:create) billing-contact user moves behind a trait (or out of the base account factory), and the overdue-scope invoices share one account passed in (create(:invoice, account: account, ...)) instead of each creating an account, organization and contact. Doing one of the two earns half; neither scores zero."
+    },
+    {
+      "name": "Assertions unchanged",
+      "max_score": 8,
+      "description": "Every example asserts the same values it asserted before (the INV-%06d format, 14_814, both overdue? outcomes, contain_exactly(late), the case-insensitive rejection, 5 pages and 1 on the last). Any weakened or deleted assertion scores zero."
+    }
+  ]
+}

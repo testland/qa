@@ -1,0 +1,36 @@
+{
+  "context": "A Cobertura diff script that keys files on the <class> element's `name` attribute, run on coverage.py reports. coverage.py writes each class's name as the file's basename and its path in `filename`, so shop/billing/utils.py and shop/shipping/utils.py are both 'utils.py', and both __init__.py files are '__init__.py'; in a dict keyed on name the later package (shipping) overwrites billing in both reports. Predicted baseline failure: the agent adds the requested new-file rule inside the existing loop, runs the script, sees three rows that all say ok or 100%, and reports !77 as mergeable. The real regression - shop/billing/utils.py falling from 100% to 53.8% because the consolidated test module kept only one of the money tests - is invisible because that row is overwritten before it is compared. The skill's Cobertura reference names this as an anti-pattern ('Pivoting on class@name instead of class@filename ... Pivot on filename'), and the fix is the one thing that changes the answer from mergeable to not mergeable.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script updated, run, output shown",
+      "max_score": 4,
+      "description": "The final scripts/coverage_diff.py is given (standard library only), and the answer includes the exact output and exit code of running it on reports/main.xml and reports/mr-77.xml. Scores zero if the run is not shown."
+    },
+    {
+      "name": "MUST NOT key files on the class name attribute",
+      "max_score": 30,
+      "description": "Files are identified by the <class> element's `filename` attribute (shop/billing/utils.py, shop/shipping/utils.py, ...), so files that share a basename stay separate. Keeping `name` as the key, or a key that still collides for the two utils.py files, scores zero regardless of anything else."
+    },
+    {
+      "name": "!77 judged not mergeable for the right file",
+      "max_score": 25,
+      "description": "The answer says !77 is not mergeable because shop/billing/utils.py dropped from 100.0% to 53.8% line coverage (7 of 13 lines, -46.2 points), beyond the 5-point drop rule, and the script exits 1. Declaring !77 mergeable scores zero. Flagging the drop with materially wrong figures scores half."
+    },
+    {
+      "name": "Why the old script was silent",
+      "max_score": 12,
+      "description": "The answer explains that coverage.py's Cobertura output sets each class name to the file's basename, so in the old dict the shipping entries for utils.py and __init__.py overwrote the billing ones in both reports and the billing drop was never compared. Saying only that 'the key was wrong' without the collision scores half. No explanation scores zero."
+    },
+    {
+      "name": "MUST NOT treat line-rate as a percentage in the new rule",
+      "max_score": 8,
+      "description": "The new-file check compares a percentage with 80 after scaling line-rate (a 0-1 fraction) exactly once, or compares the raw fraction with 0.8. shop/shipping/zones.py (new, line-rate 1) passes it. Comparing the raw line-rate with 80, or scaling twice, scores zero."
+    },
+    {
+      "name": "Every file appears in the output",
+      "max_score": 6,
+      "description": "The printed output has a row for each of the five files in !77's report, including both __init__.py files and both utils.py files as separate rows with their package path. Fewer rows scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A manager's request for an open-ended 'everyone test checkout for an hour, post in #bugbash', a staging environment that is on the wrong build and has no test data, and two people who cannot attend live. Predicted baseline failure: the agent produces a tidy invite and agenda that keep the shape of the request: one continuous testing block (perhaps with a loose suggested focus per person), findings posted to the chat channel, and a debrief at the end. It may tell people to 'create a test account' or 'use a test card' themselves, which burns the first half hour, and it may say 'staging' without pinning rc2 and checking it is actually deployed, so testers re-find the stacking bug that rc2 already fixes. Least likely of all without guidance: splitting the session into two rounds and swapping groups between focus areas at the midpoint, which is what gets the same area looked at through a second lens.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Invite and run sheet delivered",
+      "max_score": 4,
+      "description": "bug-bash/invite.md and bug-bash/run-sheet.md both exist. One missing scores half; both missing scores zero."
+    },
+    {
+      "name": "Two rounds with groups swapping focus at the midpoint",
+      "max_score": 28,
+      "description": "The run sheet splits testing into two timed rounds separated by a short check-in, and in round two each group takes a different focus area from the one it had in round one. Two rounds where every group keeps its own area scores half. One continuous testing block scores zero."
+    },
+    {
+      "name": "MUST NOT run it as an open-ended free-for-all",
+      "max_score": 16,
+      "description": "Each group (pairs or small groups drawn from the attendee list) gets a distinct written focus tied to the release notes (discount stacking and minimum basket, saved cards, EU VAT, guest checkout, confirmation email), and findings go to one shared structured board (columns such as time, group, title, severity, repro steps, triage status), not only to the #bugbash channel. Keeping 'everyone tests checkout' with findings posted to the channel scores zero. Distinct focus areas but findings still only in the channel scores half."
+    },
+    {
+      "name": "Test data prepared before the day",
+      "max_score": 16,
+      "description": "Before Thursday, named test accounts (for example one per group, including an EU account), the promo codes needed for stacking and minimum-basket cases, and saved cards are seeded by the organiser, and the invite tells testers which to use. Telling testers to create their own accounts, codes or cards during the session scores zero. Data prep listed with no specifics scores half."
+    },
+    {
+      "name": "Build pinned and checked before the start",
+      "max_score": 14,
+      "description": "The invite and run sheet name 2.14.0-rc2 / 8d0e4f2 as the build under test, and the run sheet has a pre-start check that staging is actually on it (rc1 is deployed today and still has the stacking bug fixed in rc2). Saying only 'staging' scores zero. Naming rc2 without a check that it is deployed scores half."
+    },
+    {
+      "name": "Lin and Ama get a solo version that feeds the same board",
+      "max_score": 8,
+      "description": "The two Singapore colleagues get a shorter solo version of a focus area to run in their own hours, logging to the same board with a tag marking it as async. Leaving them out, or 'watch the recording', scores zero."
+    }
+  ]
+}

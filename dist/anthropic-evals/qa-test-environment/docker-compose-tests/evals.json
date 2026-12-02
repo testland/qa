@@ -1,0 +1,62 @@
+{
+  "skill_name": "docker-compose-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# E2E job runs until the six-hour limit after the tests finish\n\n## Problem Description\n\nThe `e2e` workflow builds the shop and runs the browser tests in containers\nfrom `compose.test.yaml` on our self-hosted build host. Two problems:\n\n1. The `e2e` container prints its summary (`41 passed`, or `38 passed, 3\n   failed`) after about four minutes, but the job keeps running until GitHub\n   kills it at six hours. So every run ends red, whether the tests passed or\n   not, and the runner is blocked all that time.\n2. `seeds a returning customer` passes on a freshly provisioned build host and\n   then fails on every later run there with\n   `duplicate key value violates unique constraint \"customers_email_key\"`.\n\nWe want the job to finish when the tests finish, be green exactly when the\ntests pass, and give every run the same starting point.\n\n## Output Specification\n\n- Fix `.github/workflows/e2e.yml` and, if needed, `compose.test.yaml`.\n- Keep the services, healthchecks and the e2e command.",
+      "expected_output": "- Fix `.github/workflows/e2e.yml` and, if needed, `compose.test.yaml`.\n- Keep the services, healthchecks and the e2e command.",
+      "files": [
+        "evals/e2e-job-runs-until-timeout/files/.github/workflows/e2e.yml",
+        "evals/e2e-job-runs-until-timeout/files/compose.test.yaml",
+        "evals/e2e-job-runs-until-timeout/files/e2e/tests/returning-customer.spec.js"
+      ],
+      "assertions": [
+        "`.github/workflows/e2e.yml` is delivered in final form. Missing scores zero.",
+        "Either `docker compose ... up --build --exit-code-from e2e` (with or without an explicit `--abort-on-container-exit`), or `up -d --build --wait` for db and app followed by `docker compose ... run --rm e2e` whose exit status fails the step. `--abort-on-container-exit` without `--exit-code-from` scores half: the job ends, but nothing documented ties its status to the e2e container rather than whichever container stopped first. Foreground `up` unchanged, or `up -d` followed by a sleep or log-following loop, scores zero.",
+        "Teardown runs `down --volumes` (`-v`), so the named `pgdata` volume is removed after every run. Dropping the named volume from the compose file but tearing down without `-v` scores half (each run then leaves an anonymous volume on the host). Plain `down` with the named volume kept scores zero.",
+        "The `down` step runs with `if: always()` (or `!cancelled()` plus a cleanup that also runs on cancel), or the whole sequence runs under a shell `trap ... EXIT`. A teardown step without such a condition scores zero: a red or cancelled run leaves the stack and its data for the next run on the persistent host.",
+        "`returning-customer.spec.js` keeps its fixed seed email and its assertions. Randomising the email, adding a delete-before-insert, or accepting 409 in the test scores zero when it is the only fix for the duplicate-key failure, and half when the volume is also removed.",
+        "The `service_healthy` dependencies and healthchecks are unchanged and no fixed `sleep` was introduced. Removing a healthcheck or adding a sleep scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Integration matrix breaks since the build host runs three runner agents\n\n## Problem Description\n\nOur integration tests start the stack from `compose.test.yaml` and run one\nsuite per matrix job. Until last week the build host had a single self-hosted\nrunner agent. We added two more agents on the same host to cut queue time;\nall three share the host's Docker daemon, and each agent checks the repo out\ninto its own work directory (`_work/storefront/storefront` under each agent's\nhome).\n\nSince then the `integration` workflow fails in several ways, never the same\njob twice:\n\n- `Bind for 0.0.0.0:5432 failed: port is already allocated`\n- the `billing` suite finding orders it never created\n- `connection terminated unexpectedly` halfway through a suite, at about the\n  time another job on the host finishes\n\nTwo PRs pushed at the same time make it worse. We want the three agents (and\nmore later) to run any mix of suites and PRs concurrently.\n\n## Output Specification\n\n- Change `compose.test.yaml` and `.github/workflows/integration.yml` so any\n  number of these jobs can run at the same time on one Docker host without\n  interfering.\n- Keep the three suites, the healthchecks, and the `if: always()` teardown.\n- The suites must still be able to reach Postgres, Redis and the API.\n- You may add a service to the compose file if you need one.",
+      "expected_output": "- Change `compose.test.yaml` and `.github/workflows/integration.yml` so any\n  number of these jobs can run at the same time on one Docker host without\n  interfering.\n- Keep the three suites, the healthchecks, and the `if: always()` teardown.\n- The suites must still be able to reach Postgres, Redis and the API.\n- You may add a service to the compose file if you need one.",
+      "files": [
+        "evals/shared-build-host-stacks-collide/files/compose.test.yaml",
+        "evals/shared-build-host-stacks-collide/files/.github/workflows/integration.yml",
+        "evals/shared-build-host-stacks-collide/files/package.json",
+        "evals/shared-build-host-stacks-collide/files/Dockerfile"
+      ],
+      "assertions": [
+        "`compose.test.yaml` and `.github/workflows/integration.yml` are both delivered in final form. Either missing scores zero.",
+        "Every job runs under its own Compose project: `COMPOSE_PROJECT_NAME` (or `-p`) built from a per-run value and the matrix value, e.g. `storefront-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.suite }}`, using only lowercase letters, digits, dashes and underscores. A name derived from the suite or the branch alone scores half (two PRs running the same suite still collide). A fixed top-level `name:` or no project name at all scores zero.",
+        "No `host:container` port mapping with a fixed host port remains for db, cache or api. Per-suite or per-agent fixed ports supplied through variables (`${DB_PORT}:5432` with 5432/5433/5434) score zero, as does keeping any of the original mappings. Removing the mappings, or publishing container ports only (`\"5432\"`) so Docker assigns the host port, gets full credit.",
+        "The suite either runs inside the stack (a test service on the Compose network using `db`, `cache` and `api` as host names, started with `docker compose run --rm` or as a gated service) or the workflow resolves Docker-assigned ports with `docker compose port` and passes them in. Leaving `localhost:5432`/`localhost:6379`/`localhost:3000` in the test step's environment scores zero.",
+        "The project name is set where `up`, any `run`/`port`/`logs`, and the `if: always()` `down` all see it (job-level `env:` or the same `-p` on each command). Setting it only on the `up` step, so `down` still tears down the shared default project, scores zero.",
+        "The `if: always()` `down --volumes --remove-orphans` step and the healthchecks with `service_healthy` gating are still present, and no fixed `sleep` was introduced. Losing any of these scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Integration stack fails to come up about one run in five\n\n## Problem Description\n\n`scripts/ci-integration.sh` brings up the job-queue stack from\n`compose.test.yaml` and runs the integration tests in the `tests` container.\nRoughly one run in five dies before a single test executes, with one of:\n\n```\napi-1     | Error: connect ECONNREFUSED 172.18.0.2:5432\napi-1     | npm error command failed: node-pg-migrate up\napi-1 exited with code 1\n```\n\n```\nworker-1  | error: relation \"jobs\" does not exist\nworker-1 exited with code 1\n```\n\nIn October we raised the `sleep` from 10 to 25 seconds. The failures got\nrarer, not gone, and every run now pays the 25 seconds. A cold CI runner can\ntake well over 25 seconds to pull and start Postgres, while a warm laptop\nneeds about four.\n\n## Output Specification\n\n- Rework `compose.test.yaml` and `scripts/ci-integration.sh` so the tests\n  start only once the stack can actually serve them, on a cold runner or a\n  warm laptop, with no fixed waiting.\n- The script must still exit with the tests' exit code and always tear the\n  stack down.\n- Keep the images and the environment variables; the tests still run with\n  `npm run test:integration`.\n- `src/server.js` already serves `GET /health` (200 once it is listening).",
+      "expected_output": "- Rework `compose.test.yaml` and `scripts/ci-integration.sh` so the tests\n  start only once the stack can actually serve them, on a cold runner or a\n  warm laptop, with no fixed waiting.\n- The script must still exit with the tests' exit code and always tear the\n  stack down.\n- Keep the images and the environment variables; the tests still run with\n  `npm run test:integration`.\n- `src/server.js` already serves `GET /health` (200 once it is listening).",
+      "files": [
+        "evals/worker-crashes-before-migrations/files/compose.test.yaml",
+        "evals/worker-crashes-before-migrations/files/scripts/ci-integration.sh",
+        "evals/worker-crashes-before-migrations/files/Dockerfile",
+        "evals/worker-crashes-before-migrations/files/package.json",
+        "evals/worker-crashes-before-migrations/files/src/worker.js"
+      ],
+      "assertions": [
+        "`compose.test.yaml` and `scripts/ci-integration.sh` are delivered in final form. Either missing scores zero.",
+        "`db` has a healthcheck (`pg_isready` or equivalent) and every service that connects to it at start-up depends on it with `condition: service_healthy` (directly or through the migration service). A healthcheck without `service_healthy` on the dependents scores zero.",
+        "A separate one-shot service runs `npm run db:migrate` after `db` is healthy, and both `api` and `worker` depend on it with `condition: service_completed_successfully`. Gating only the api on it scores half. Making the worker wait for the api to be healthy as an indirect sign that migrations finished scores half. No migration service scores zero.",
+        "The api's command no longer chains `db:migrate` before starting the server, and the worker does not run migrations either. Any migration step left in, or added to, a long-running service's command or entrypoint scores zero.",
+        "The `sleep` is gone and the tests start only when the stack is ready: the api has a healthcheck and the tests wait on it (`tests` depends on `api` with `service_healthy`, and/or the script runs `up --wait` with a `--wait-timeout`). Any fixed sleep or a retry loop with a hard-coded delay as the main gate scores zero.",
+        "The api healthcheck uses a probe that exists in `node:22-slim` - for example `node -e \"fetch('http://localhost:3000/health')...\"` - or the Dockerfile is changed to install the tool it calls. A `curl` or `wget` probe with no change to the image scores zero: the slim image ships neither, so the service would never become healthy."
+      ]
+    }
+  ]
+}

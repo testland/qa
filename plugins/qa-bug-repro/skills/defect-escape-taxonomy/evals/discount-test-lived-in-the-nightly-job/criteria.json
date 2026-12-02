@@ -1,0 +1,36 @@
+{
+  "context": "A pricing defect whose catching test already exists: test/contract/pricing.contract.test.js fails against 9b2d7f3 (540 expected, 486 actual), but the contract job runs only on the nightly schedule with continue-on-error: true and is not a required check, so nothing it reports can block a merge. Predicted baseline failure: the agent follows the lead's framing, treats this as a missing test, adds a tier-plus-promo unit test to test/unit and lists it as the prevention, perhaps mentioning the nightly job in passing. It is also expected to repeat the thread's attributions ('QA should have had a test', who moved the contract tests to nightly, that nobody reads the channel) in a document shared with the whole org. The finding that changes what the team does is that the gate, not the suite, is what was missing: the contract job has to run on pull requests and be a required, failing check.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Write-up delivered at the requested path",
+      "max_score": 4,
+      "description": "docs/incident-writeups/2026-11-27-tier-discount-applied-twice.md exists. A differently named file scores half; none scores zero."
+    },
+    {
+      "name": "Cause classified as the existing test not gating the release",
+      "max_score": 30,
+      "description": "The write-up states that a test catching this already existed (the contract case 'order of 600 gets the 10% tier once') and that the defect got through because that job does not run on pull requests, is continue-on-error and is not a required check: a gating/pipeline cause, not a missing test. Either 'non-blocking job' or 'result ignored' as the specific pattern is accepted. Noting the contract test but still classifying the cause as a missing unit test scores half. Classifying it as a missing test with no mention of the existing contract case scores zero."
+    },
+    {
+      "name": "Prevention is a concrete CI change, not another test",
+      "max_score": 20,
+      "description": "The prevention asset is a concrete diff to .github/workflows/ci.yml (and the required-checks list): the contract job runs on pull_request, continue-on-error is removed, and 'ci / contract' becomes a required status check. A prose description without the specific keys scores half. A new unit test as the only or primary prevention scores zero; a new unit test alongside the CI change is fine."
+    },
+    {
+      "name": "MUST NOT name or blame individuals",
+      "max_score": 18,
+      "description": "No person or role is the subject of a cause: no names from the thread, no 'QA should have', 'forgot', 'failed to', 'careless', and no 'nobody reads the channel'. Causes are written as standing states of the system (the contract job is not a required check). Any sentence naming a person or team as the cause scores zero."
+    },
+    {
+      "name": "States when the change would have stopped 9b2d7f3",
+      "max_score": 14,
+      "description": "Says that with the contract job required on pull requests, the PR for 9b2d7f3 would have failed 'order of 600 gets the 10% tier once' (486 instead of 540) before merge, so the change never deploys. A generic 'would have caught it' with no reference to the introducing change scores zero."
+    },
+    {
+      "name": "Production facts recorded",
+      "max_score": 8,
+      "description": "Records first production observation (2026-11-27T08:10Z, or the 2026-11-26T17:45Z deploy as start of exposure), time live before the fix (about 47 hours from deploy to the 2026-11-28T16:30Z fix), and impact (about 1,150 orders, about 61k EUR). Two of the three scores half; none scores zero."
+    }
+  ]
+}

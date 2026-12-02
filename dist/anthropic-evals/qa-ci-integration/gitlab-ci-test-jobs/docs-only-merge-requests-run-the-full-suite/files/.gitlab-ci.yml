@@ -1,0 +1,68 @@
+stages:
+  - lint
+  - test
+
+default:
+  image: node:22.11-bookworm
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  E2E_BASE_URL: "https://staging.storefront.example.com"
+  E2E_ADMIN_USER: "e2e-admin"
+  E2E_ADMIN_PASSWORD: "Wint3r-Sale-2025!"
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+docs-lint:
+  stage: lint
+  script:
+    - npx --yes markdownlint-cli2@0.17.2 "docs/**/*.md" README.md CHANGELOG.md
+  only:
+    - merge_requests
+    - main
+
+lint:
+  stage: lint
+  script:
+    - npm ci --prefer-offline
+    - npm run lint
+    - npm run typecheck
+  only:
+    - merge_requests
+    - main
+
+unit:
+  stage: test
+  script:
+    - npm ci --prefer-offline
+    - npx jest --ci
+  artifacts:
+    when: always
+    reports:
+      junit: reports/junit.xml
+  only:
+    - merge_requests
+    - main
+
+e2e:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.50.0-noble
+  script:
+    - npm ci --prefer-offline
+    - npx playwright test
+  artifacts:
+    when: always
+    paths:
+      - playwright-report/
+    reports:
+      junit: reports/e2e-junit.xml
+    expire_in: 7 days
+  only:
+    - merge_requests
+    - main
+    - schedules

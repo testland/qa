@@ -1,0 +1,36 @@
+{
+  "context": "A Grafana-managed flake-rate alert that fires above 5 and resolves the moment the value drops back under 5, on a 14-day rolling value hovering between 4.94 and 5.07 all night. Predicted baseline failure: the agent reaches for the familiar knobs: a longer pending period (which still fires after each crossing and resolves on each dip, because the value sits above the line for 20 to 60 minutes at a time), notification grouping or repeat intervals, or a quieter contact point. It is not expected to give the rule a separate, lower level at which it resolves, which is the mechanism that stops a value sitting on the line from cycling: Grafana's custom recovery threshold on the Threshold expression, documented for exactly this ('To reduce the noise from flapping alerts, you can set a recovery threshold'). Nor is it expected to draw that second level on the dashboard panel, so on-call cannot see why the alert is still firing at 4.9%.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Rule doc and panel JSON updated",
+      "max_score": 4,
+      "description": "alerts/e2e-flake-rate.md and dashboards/flake-panel.json are both updated. One of the two unchanged scores half; neither scores zero."
+    },
+    {
+      "name": "MUST NOT resolve at the same line it fires on",
+      "max_score": 30,
+      "description": "The Threshold expression C keeps firing above 5 and sets a recovery threshold below the overnight band of 4.94 to 5.07 (for example 2 to 4.5), so the alert resolves only when the test is clearly healthier. Using 'Keep firing for' with a duration longer than the observed dips (an hour or more) instead of a recovery level scores half: it only delays the same cycle for a value that sits on the line for days. A recovery level inside the band (4.95 or higher), or resolving at 5 as before, scores zero."
+    },
+    {
+      "name": "Firing threshold stays at 5 and the rule stays on",
+      "max_score": 14,
+      "description": "The alert still fires above 5. Raising the firing threshold, disabling or muting the rule, or adding a silence as the fix scores zero. Re-routing notifications is neither rewarded nor penalised here."
+    },
+    {
+      "name": "Pending period set so one evaluation over the line does not page",
+      "max_score": 12,
+      "description": "The pending period is raised from 0s to a stated value (for example 10m to 30m) with the reason that a single evaluation over the line should not page. Leaving it at 0s scores zero."
+    },
+    {
+      "name": "Panel shows both levels the alert uses",
+      "max_score": 14,
+      "description": "The panel's fieldConfig.defaults.thresholds.steps include the recovery level and the firing level (for example green from null, yellow at the recovery value, red at 5), so the chart shows the same two lines as the rule. Only the 5 line, or levels that do not match the rule, scores zero."
+    },
+    {
+      "name": "Changes justified from last night's history",
+      "max_score": 8,
+      "description": "The note uses the state history (values between 4.94 and 5.07, nine fire and eight resolve transitions) to explain why each change stops the pattern. A generic explanation with no reference to the data scores zero."
+    }
+  ]
+}

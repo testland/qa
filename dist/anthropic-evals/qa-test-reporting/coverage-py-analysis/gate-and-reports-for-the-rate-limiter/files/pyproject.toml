@@ -1,0 +1,11 @@
+[project]
+name = "ratelimit"
+version = "2.4.1"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "coverage>=7.6"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

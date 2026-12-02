@@ -1,0 +1,10 @@
+{
+  "name": "people-directory",
+  "version": "3.0.4",
+  "private": true,
+  "scripts": {
+    "uat:users": "node uat/generate-users.js",
+    "uat:import": "node uat/import.js",
+    "test": "node --test"
+  }
+}

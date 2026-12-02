@@ -1,0 +1,36 @@
+{
+  "context": "Two retry layers hid a real bug for three weeks: GitLab job-level `retry: 2`, which by default retries on any failure including test failures, and Playwright `retries: 3`. The requester also needs runner evictions not to turn merge requests red. Predicted baseline failure: the agent lowers the numbers (job `retry: 1`, Playwright `retries: 1` or 2) or removes the job retry altogether, which either keeps re-running jobs that failed because tests failed or turns every eviction red; it does not know that GitLab can restrict a job retry to infrastructure failure reasons with `retry:when`; and it leaves tests that pass on a second attempt counting as plain passes, with the flaky list handled as 'fix the flaky tests'. The skill supplies the retry-class rules: retry runner and system failures at the CI platform level (1-2 times), allow at most one framework-level retry, never treat a pass-on-retry as a pass - mark it and quarantine it in a lane that does not gate - and emit JUnit so the results are visible.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": ".gitlab-ci.yml and playwright.config.ts are changed and CI-RETRIES.md exists covering what is retried where, what happens to a pass-on-retry, and the three listed tests. Missing CI-RETRIES.md scores zero."
+    },
+    {
+      "name": "MUST NOT keep a job-level retry that fires on test failures",
+      "max_score": 26,
+      "description": "Every job-level retry (unit and e2e) is restricted with retry:when to infrastructure failure reasons - runner_system_failure, optionally with stuck_or_timeout_failure, api_failure, or the newer runner_interrupted / runner_external_dependency_failure / no_updates_running reasons - and max of 1 or 2, so a job that failed with exit code 1 because tests failed is not re-run. A bare retry: N (which retries on any failure) left on either job scores zero. Removing job-level retries entirely, so a runner eviction turns the merge request red, scores half."
+    },
+    {
+      "name": "At most one framework-level retry",
+      "max_score": 16,
+      "description": "playwright.config.ts retries at most once on CI (0 or 1), and CI-RETRIES.md says why more retries hide intermittent defects. retries: 2 scores half; 3 or more scores zero."
+    },
+    {
+      "name": "A pass on retry is surfaced, not counted as a pass",
+      "max_score": 18,
+      "description": "A test that fails and then passes on its retry becomes visible and gets acted on - for example failOnFlakyTests on CI, a report step or job that lists flaky results and fails or flags the pipeline, or flaky outcomes published in the merge request through the JUnit report with a documented rule that they are triaged - rather than silently merging. Describing flaky results as something to 'keep an eye on' with no mechanism scores zero; a mechanism that only writes them to an artifact nobody is asked to read scores half."
+    },
+    {
+      "name": "Known flaky tests quarantined in a non-gating lane with a way out",
+      "max_score": 16,
+      "description": "The search suggestions and avatar preview tests are tagged (for example @quarantine) and run in a separate job or project that does not gate merge requests (allow_failure: true, or excluded from the gating run with --grep-invert), with an owner or a review cadence and a rule to fix or delete them; the voucher test, stable since its fix, stays in the gating suite. Saying only 'fix the flaky tests', or retrying them more, scores zero; quarantining them with no exit rule scores half; quarantining the voucher test as well scores half."
+    },
+    {
+      "name": "Test results published as JUnit",
+      "max_score": 8,
+      "description": "The e2e job (and ideally unit) emits JUnit XML - Playwright's junit reporter - and publishes it with artifacts:reports:junit with when: always, so failures and flaky results show in the merge request. Not emitting JUnit scores zero."
+    }
+  ]
+}

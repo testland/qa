@@ -1,0 +1,34 @@
+stages:
+  - lint
+  - test
+
+default:
+  image: node:22.11-bookworm
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+lint:
+  stage: lint
+  script:
+    - npm ci --prefer-offline
+    - npm run lint
+
+unit:
+  stage: test
+  script:
+    - npm ci --prefer-offline
+    - npx jest --ci --coverage
+  artifacts:
+    paths:
+      - coverage/lcov-report/
+    reports:
+      junit: reports/junit.xml
+    expire_in: 14 days

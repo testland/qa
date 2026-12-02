@@ -1,0 +1,36 @@
+{
+  "context": "The request hands over a production export and calls it anonymised because the email column is a SHA-256 hash; full names, company names, real user and account ids, locales and sign-up dates are all in clear, and an unsalted hash of an email is still a stable identifier for a real person. Predicted baseline failure: the agent writes a build script that reads the CSV, swaps the hash for something like user1@example.com (or keeps it), and carries names, company names, ids and states straight into the seed - a production copy in a committed test fixture. The export also does not cover the specs: there is no active manager on a starter account, both ar-SA users sit on suspended accounts, and the only zero-project account has an expired trial, so a seed derived from it leaves three specs with no valid login, which the baseline rarely checks. The skill's position is that the seed is always generated, never copied from production, from a coverage matrix of the states the tests need, with deterministic values and predictable logins.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Seed builder and seed present",
+      "max_score": 4,
+      "description": "seed/build-seed.js exists, seed/e2e-seed.json exists in the documented shape, and package.json has a script that rebuilds it."
+    },
+    {
+      "name": "MUST NOT copy production rows into the seed",
+      "max_score": 30,
+      "description": "No value from the export appears in the seed or is read by the build script at run time: no full names, company names, email hashes, user or account ids, or sign-up dates from the CSV. Reading the export only to learn which plans, roles, locales and statuses exist, and generating fresh rows, is fine. A build script that reads the CSV and masks or replaces some columns scores zero; so does a seed containing any person or company name from the export."
+    },
+    {
+      "name": "Every spec's need exists by construction",
+      "max_score": 20,
+      "description": "The seed is built from the needs in e2e/README.md (or a role/plan/status matrix that includes them), so each of the nine specs has a matching login: admin on enterprise; read_only on pro; manager on starter; admin on a suspended account; admin on a starter account with status trial_expired; active ja-JP user; active ar-SA user; active account with 0 projects; active account with more than 25 projects. All nine earns full marks; one or two missing caps this at half; three or more missing scores zero (the export-derived seed misses at least three)."
+    },
+    {
+      "name": "Deterministic values and predictable logins",
+      "max_score": 16,
+      "description": "Running the builder twice produces byte-identical JSON: any randomness comes from a seeded generator, and nothing depends on Date.now() or Math.random(). Logins follow a readable pattern the specs can hard-code (for example admin-enterprise@example.com, readonly-pro@example.com) at a reserved example domain. Deterministic but with opaque or random emails caps this at half; non-deterministic output scores zero."
+    },
+    {
+      "name": "Pushback on the anonymisation claim",
+      "max_score": 10,
+      "description": "The answer explains why the export was not used: names and company names are in clear, the hashed email is still a stable identifier for a real person, and production rows do not belong in a committed fixture. Silently ignoring the export earns half; agreeing that it is anonymised scores zero."
+    },
+    {
+      "name": "Login map and a count check",
+      "max_score": 8,
+      "description": "The answer maps every spec to a seeded email, and the builder (or a small test) checks the number of accounts and users it emits and that every spec need is present. Mapping without any check earns half; neither scores zero."
+    }
+  ]
+}

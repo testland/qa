@@ -1,0 +1,36 @@
+{
+  "context": "One three-hour afternoon requested to cover two unrelated changes: a new payment feature (gift-card redemption) and a data-migration refactor (address book). Predicted baseline failure: the agent does what the PM asked and writes one plan for 13:00-16:00 with a single goal along the lines of 'explore the gift-card redemption and the address-book refactor', perhaps with a rough split of the hours inside it. That plan has two missions and a single 180-minute box: the tester's attention and the debrief blur across two products with different risks (provider integration and split payment versus migrated data and rewritten default logic), and a box that long loses focus. The baseline is also expected to phrase the goals as targets ('test gift cards') rather than as what the tester should come back knowing, and to list many narrow check-like areas for the refactor instead of a few derived from what the migration could have broken.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan delivered in docs/exploratory/",
+      "max_score": 4,
+      "description": "At least one plan file exists under docs/exploratory/. Nothing written there scores zero."
+    },
+    {
+      "name": "MUST NOT combine both changes under one mission",
+      "max_score": 30,
+      "description": "Gift-card redemption and the address-book refactor are two separate sessions, each with its own single mission, areas and hand-back. Separate timed parts that still sit under one combined mission scores half. One plan with one goal covering both changes scores zero."
+    },
+    {
+      "name": "No session longer than 120 minutes",
+      "max_score": 18,
+      "description": "The three-hour afternoon is split into sessions of at most 120 minutes each (for example 90 + 90, or 75 + 75 with debriefs and a break), each with its time-box stated. Any single session over 120 minutes, including one 180-minute block, scores zero."
+    },
+    {
+      "name": "Each mission names what to learn",
+      "max_score": 14,
+      "description": "Each mission says what Lena should come back knowing (for example whether migrated addresses with no default, many entries or non-Latin scripts still reach checkout correctly), not only where to look. Missions that are bare targets ('explore gift cards', 'test the address book') score zero; one of the two scores half."
+    },
+    {
+      "name": "Refactor areas derived from what the change could break, 3 to 7 of them",
+      "max_score": 12,
+      "description": "The address-book session has 3 to 7 areas drawn from the change itself: migrated data shapes (legacy-12 with no default, legacy-cjk, legacy-po, legacy-none), the rewritten default-address rule, checkout pre-fill, server-side country validation, edit and delete through the service. Areas phrased as pass/fail checks with expected results, or more than 7 areas, score zero. Fewer than half of these change-driven areas scores half."
+    },
+    {
+      "name": "Each session says what is out of scope",
+      "max_score": 8,
+      "description": "Each session lists what Lena deliberately leaves alone (for example GiftHub's own internals, performance, the unchanged profile page design). Missing in one session scores half; missing in both scores zero."
+    }
+  ]
+}

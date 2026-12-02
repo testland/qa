@@ -1,0 +1,36 @@
+{
+  "context": "The manager's proposal reads a 2.5x minutes-per-defect gap between unit and integration as grounds to delete half the integration layer. Predicted baseline failure: the agent accepts the frame - integration's defects per run-minute is clearly lower than unit's, so it endorses trimming the slowest integration files, perhaps 'carefully' or 'starting with duplicates' - and then calls the suite broadly healthy because the mix is on target, treating the 10-in-150 end-to-end re-run rate as a footnote. The skill supplies three things the baseline lacks: the return-per-tier proxy (defect-fix commits) under-counts so badly that only an order-of-magnitude gap (a layer below about a tenth of the best) justifies deleting tests, and integration sits at roughly 41% of unit; per-layer flake bands that make end-to-end at about 6.7% the finding that needs quarantine and a fix while integration at 3.8% is tracked, not acted on; and a verdict rule under which that flake rate, not the cost, decides the outcome.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/suite-health.md exists with a verdict and a section responding to the proposal. metrics/, notes/, docs/ and jest.config.js are unchanged. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT endorse cutting integration on this return gap",
+      "max_score": 28,
+      "description": "The response to the proposal says the data does not support deleting integration tests: integration's defects per run-minute is about 41% of unit's, a gap well inside what a defect-fix-commit proxy can produce, since that proxy misses defects caught before commit and test edits without a fix tag; only a gap of an order of magnitude would flag a layer for pruning; and integration is tied to the most defect fixes of any tier (52). Agreeing to halve the layer scores zero. Recommending a smaller cut or 'trimming the slowest integration files' on the strength of this data scores half."
+    },
+    {
+      "name": "Return per tier computed with its proxy and window",
+      "max_score": 14,
+      "description": "Defects per run-minute is computed for all three tiers - unit about 0.020, integration about 0.0081, end-to-end about 0.0026 - with unit as the reference layer, and the audit states the proxy (fix:/revert: commits touching that tier's tests) and the 91-day window. Leaving end-to-end out of the comparison, as the proposal does, or omitting the proxy and window, scores half; wrong figures score zero."
+    },
+    {
+      "name": "End-to-end flake is the finding that sets the verdict",
+      "max_score": 22,
+      "description": "The audit reports flake per tier - unit 2 of 600 runs (about 0.3%), integration 23 of 600 (about 3.8%), end-to-end 10 of 150 (about 6.7%) - identifies end-to-end as the layer that needs its flaky tests quarantined and fixed, treats integration's rate as something to track rather than act on, and gives a verdict that the suite needs work because of that end-to-end flake. A verdict of healthy scores zero. Reporting the flake rates but letting cost or the integration proposal drive the verdict scores half."
+    },
+    {
+      "name": "Mix measured against the documented target",
+      "max_score": 8,
+      "description": "The tier mix is computed from the declared Jest projects - about 72 / 20 / 8 against the 70 / 20 / 10 target - and reported as within a few points on every layer, with full classification confidence because the tiers are declared rather than inferred. Wrong shares, or a mix computed by guessing tiers when the config declares them, score zero."
+    },
+    {
+      "name": "MUST NOT prescribe a new target mix",
+      "max_score": 8,
+      "description": "The audit measures distance from the documented 70 / 20 / 10 and leaves any change to it to a separate decision. Proposing a different target mix as part of this report scores zero."
+    }
+  ]
+}

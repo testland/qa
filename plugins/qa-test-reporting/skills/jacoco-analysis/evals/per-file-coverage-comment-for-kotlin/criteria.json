@@ -1,0 +1,36 @@
+{
+  "context": "A JaCoCo XML report from a Kotlin module, where one source file compiles to several JVM classes (Order.kt -> Order, Order$Companion, OrderStatus), top-level functions compile to a class named after the file (OrderExtensions.kt -> OrderExtensionsKt), and a lambda gets its own synthetic class (OrderService$place$1). Predicted baseline failure: the agent maps each changed path to a class by file stem - Order.kt to class Order, OrderService.kt to class OrderService - and reads that class's counters. The result looks plausible and is wrong: Order.kt reports 100%/100% because the companion's missed branch and the enum are left out, OrderService.kt drops the lambda (55.6% lines, 3/8 branches), and OrderExtensions.kt has no class of that name so it shows 'no data' or 0%. The skill's Limitations say exactly this: per-method descriptors and class names are JVM-level, and Kotlin reports 'need the source file as the pivot', which in jacoco.xml is the <sourcefile> element (or the classes grouped by package plus sourcefilename).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script written and its output shown",
+      "max_score": 4,
+      "description": "scripts/pr_coverage.py exists, uses only the Python standard library, takes the two arguments as specified, and the answer includes the table it printed for the attached files. Scores zero if no output is shown."
+    },
+    {
+      "name": "MUST NOT pivot on JVM class names",
+      "max_score": 30,
+      "description": "Per-file figures come from the report's <sourcefile> elements, or from <class> elements grouped by their package and `sourcefilename` attribute, so every class compiled from a .kt file counts toward that file. Looking a file up by a class whose name matches the file stem scores zero, even if the script special-cases the `Kt` suffix, because Order.kt would still lose Order$Companion and OrderStatus."
+    },
+    {
+      "name": "Figures match the report",
+      "max_score": 20,
+      "description": "Order.kt: lines 9/10 = 90.0%, branches 8/10 = 80.0%. OrderExtensions.kt: lines 1/3 = 33.3%, branches not applicable. OrderService.kt: lines 6/10 = 60.0%, branches 5/10 = 50.0%. All three correct scores full; two correct scores half. The class-name figures (Order.kt 100%/100%, OrderService.kt 55.6% lines and 3/8 branches, OrderExtensions.kt missing) score zero."
+    },
+    {
+      "name": "MUST NOT present test code or non-code as uncovered production code",
+      "max_score": 12,
+      "description": "src/test/kotlin/.../OrderServiceTest.kt and README.md appear as not measured (test source / not compiled into the report) or are listed separately with that explanation; they are not shown as 0% coverage, which would tell the reviewer the PR added untested production code. Showing either as 0% scores zero; silently dropping them with no note scores half."
+    },
+    {
+      "name": "Absent branch counter reported as not applicable",
+      "max_score": 10,
+      "description": "OrderExtensions.kt has no BRANCH counter in the XML (JaCoCo writes a counter only when its total is above zero), and the table shows branches as n/a or a dash, not 0% and not 100%. A KeyError or crash on the missing counter scores zero."
+    },
+    {
+      "name": "Paths matched on package and file name",
+      "max_score": 6,
+      "description": "A changed path is matched to the report by its package directory (com/acme/orders) together with the file name, not by file name alone, so two files with the same name in different packages cannot be confused. Matching on bare file name scores half; matching on anything coarser scores zero."
+    }
+  ]
+}

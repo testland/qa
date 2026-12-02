@@ -1,0 +1,3 @@
+2026-11-24 removed  profile > legacy avatar crop        (test deleted with the old cropper)
+2026-11-26 removed  admin > export audit log v1         (test deleted, v1 endpoint retired)
+2026-11-27 removed  reports > old PDF summary           (test deleted, report retired)

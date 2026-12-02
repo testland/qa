@@ -1,0 +1,9 @@
+{
+  "name": "billing-portal",
+  "version": "4.7.0",
+  "private": true,
+  "scripts": {
+    "seed:build": "node scripts/build-seed.js",
+    "test": "node --test"
+  }
+}

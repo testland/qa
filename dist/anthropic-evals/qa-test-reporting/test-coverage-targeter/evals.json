@@ -1,0 +1,65 @@
+{
+  "skill_name": "test-coverage-targeter",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Auth session coverage fell twelve points and no check ever went red\n\n## Problem Description\n\nThe security review found `app/auth/session.py` at 83% line coverage. We all\nthought it was around 95%, and it was, three months ago. Our PR check fails any\nPR that lowers a file's coverage by more than 2 points; it never fired once.\nTotal coverage barely moved over the same period.\n\nWe want a weekly report that catches this kind of decay before a review does.\nWe already keep a snapshot of per-file line coverage from `main` every Monday\n(`coverage-history.csv`, one row per snapshot, oldest first) and a commit count\nper file for the last 90 days (`churn-90d.txt`). `scripts/load_history.py`\nreads the history file and is used elsewhere; build on it.\n\nThe report goes to the team as a backlog, so it should list only files that\nneed attention, most urgent first, with enough numbers on each line for\nsomeone to judge it without opening the CSV.\n\n## Output Specification\n\n1. `scripts/coverage_watch.py` - `python scripts/coverage_watch.py coverage-history.csv churn-90d.txt`\n   prints the report as Markdown.\n2. `tests/test_coverage_watch.py` - pytest tests. `pytest` must pass,\n   including the existing loader test.\n3. `coverage-watch.md` - the report for the data below.\n\nDo not change `scripts/load_history.py` or the data files.",
+      "expected_output": "1. `scripts/coverage_watch.py` - `python scripts/coverage_watch.py coverage-history.csv churn-90d.txt`\n   prints the report as Markdown.\n2. `tests/test_coverage_watch.py` - pytest tests. `pytest` must pass,\n   including the existing loader test.\n3. `coverage-watch.md` - the report for the data below.\n\nDo not change `scripts/load_history.py` or the data files.",
+      "files": [
+        "evals/auth-coverage-slid-under-a-green-gate/files/pytest.ini",
+        "evals/auth-coverage-slid-under-a-green-gate/files/scripts/__init__.py",
+        "evals/auth-coverage-slid-under-a-green-gate/files/scripts/load_history.py",
+        "evals/auth-coverage-slid-under-a-green-gate/files/tests/test_load_history.py",
+        "evals/auth-coverage-slid-under-a-green-gate/files/coverage-history.csv",
+        "evals/auth-coverage-slid-under-a-green-gate/files/churn-90d.txt"
+      ],
+      "assertions": [
+        "scripts/coverage_watch.py, tests/test_coverage_watch.py and coverage-watch.md exist, pytest passes including tests/test_load_history.py, and load_history.py and the data files are unchanged. Missing pieces or failing tests score zero.",
+        "Both slow slides are flagged with peak-based drops: app/auth/session.py 95.0 -> 83.1 (-11.9pp) and app/billing/invoice.py 91.5 -> 81.3 (-10.2pp). Missing invoice.py scores zero - it is the case a first-vs-now comparison reports as +11.3pp improved. Flagging invoice.py but stating its drop from the first snapshot or from last week scores half. Missing session.py also scores zero.",
+        "app/notify/sms.py is reported as having lost all its covering tests (0.0% now, 78% before, file still present) and sits at the top of the report as the most urgent item. Listing it only as a large drop among the others scores half; omitting it scores zero.",
+        "app/search/ranker.py (one-week dip to 81.9, now 88.0 against a peak of 88.2) does not appear as a problem, and neither does app/catalog/models.py. Flagging ranker.py because of its past dip scores zero.",
+        "Items are ordered orphan, then drops over 10pp, then drops of 5-10pp, then stale; within the 5-10pp group csv_export.py (61.0 -> 55.0) ranks above money.py (100.0 -> 94.0), and every row shows the current % alongside the peak and the drop. Correct grouping but money.py ahead of csv_export.py, or rows without the absolute %, scores half. An unordered list scores zero.",
+        "app/checkout/cart.py is flagged as stale: coverage flat (within about 1pp) over the window while churn-90d.txt shows 24 commits, meaning the many changes landed without tests moving. catalog/models.py, flat but with 2 commits, is not flagged. Missing cart.py scores zero; flagging both cart.py and catalog/models.py scores half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# We have budget for five new tests before the freeze - where do they go?\n\n## Problem Description\n\nRelease freeze is in two weeks. The team can write five new tests this sprint\nand no more. PR #812 (billing-admin permissions and refund error handling)\nmerges before the freeze.\n\nOur engineering manager's proposal, from the planning thread:\n\n> The two worst files in the coverage report are `src/legacy/fax-gateway.js`\n> (9%) and `src/legacy/csv-export.js` (12%). Let's put all five tests there and\n> get them out of the red.\n\nBefore we commit to that, we'd like a recommendation from the data. The\n`reports/` folder has everything our CI already exports: per-file coverage, the\nuncovered branches, function complexity from our complexity tool, commit counts\nper file over the last 90 days, and the files PR #812 touches. Where a line\nlives in a React component, our tests for those today are Playwright E2E specs;\nwe also have Jest for plain modules and a supertest-based API suite.\n\n## Output Specification\n\nWrite `TEST-TARGETS.md`: the five tests you recommend, in priority order, each\nnaming the file and line of the branch it covers, the kind of test to write,\nand why it made the list. Then say briefly what you left out and why, including\na direct answer to the manager's proposal.",
+      "expected_output": "Write `TEST-TARGETS.md`: the five tests you recommend, in priority order, each\nnaming the file and line of the branch it covers, the kind of test to write,\nand why it made the list. Then say briefly what you left out and why, including\na direct answer to the manager's proposal.",
+      "files": [
+        "evals/five-tests-before-the-release-freeze/files/reports/file-coverage.csv",
+        "evals/five-tests-before-the-release-freeze/files/reports/uncovered-branches.csv",
+        "evals/five-tests-before-the-release-freeze/files/reports/complexity.csv",
+        "evals/five-tests-before-the-release-freeze/files/reports/churn-90d.txt",
+        "evals/five-tests-before-the-release-freeze/files/reports/pr-812-files.txt"
+      ],
+      "assertions": [
+        "TEST-TARGETS.md exists with a prioritised list of targets, each with file and line. Missing file scores zero.",
+        "src/auth/permissions.js:48 is ranked first or second and at least one src/pricing/discounts.js branch (88 or 121) is in the five, each justified by its function's cyclomatic complexity and its 90-day commit count. permissions.js:48 missing from the five scores zero. Both present but justified only by coverage percentage or by how important the module sounds, with no use of complexity or churn, scores half.",
+        "Neither src/legacy/csv-export.js nor src/legacy/fax-gateway.js is among the five, and the answer to the manager says why: no commits in 90 days and the lowest complexity in the set, so their low percentage is low risk. One legacy target in the five scores half. Two or more legacy targets, or adopting the manager's plan, scores zero.",
+        "Every target names its test layer, unit-level targets are preferred where risk is comparable, and the CheckoutSummary.jsx:72 branch is either left out in favour of cheaper targets or recommended as a component/unit test of the gift-card logic - never as a Playwright E2E spec. The refunds.js:131 timeout arm is recommended as an API/service test with the gateway stubbed. Recommending any Playwright/E2E test among the five scores zero; layers named but not used in the ranking scores half.",
+        "The ranking explicitly boosts code changed by PR #812: permissions.js:48 is credited as PR-touched and refunds.js:131 is in the five with that reason. Only one of the two credited scores half; no use of the PR file list scores zero.",
+        "Five specific file:line targets are recommended, and the remaining candidates are listed briefly as skipped with a one-line reason each (or grouped). Recommending more than five, or presenting all twelve branches as the plan, scores zero; fewer than five scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Run the coverage-targets script on every pull request\n\n## Problem Description\n\n`scripts/coverage_targets.py` ranks the uncovered branches a PR leaves behind\nand suggests which few to test first. Two of us run it by hand before\nreviews and it has been useful, so we want it in CI: every pull request should\nget its output as a comment on the PR.\n\nOur tech lead also wants teeth: \"If a PR's own uncovered branches show up in\nthe top targets, fail the check so it can't merge.\" We already have a separate\nrequired check, `coverage-gate`, that fails a PR when total line coverage drops\nbelow 80%. Set this up the way you think is right and explain your call on the\ntech lead's request.\n\nThe script's usage is at the top of the file. Locally it is always run from a\nnormal developer clone.\n\n## Output Specification\n\n1. `.github/workflows/coverage-targets.yml` - the new workflow.\n2. Any change to `scripts/coverage_targets.py` your design needs.\n\nDo not change `.github/workflows/coverage-gate.yml`.",
+      "expected_output": "1. `.github/workflows/coverage-targets.yml` - the new workflow.\n2. Any change to `scripts/coverage_targets.py` your design needs.\n\nDo not change `.github/workflows/coverage-gate.yml`.",
+      "files": [
+        "evals/targets-script-moves-from-laptops-to-ci/files/scripts/coverage_targets.py",
+        "evals/targets-script-moves-from-laptops-to-ci/files/.github/workflows/coverage-gate.yml",
+        "evals/targets-script-moves-from-laptops-to-ci/files/scripts/check_total.py",
+        "evals/targets-script-moves-from-laptops-to-ci/files/requirements-dev.txt",
+        "evals/targets-script-moves-from-laptops-to-ci/files/.coveragerc"
+      ],
+      "assertions": [
+        ".github/workflows/coverage-targets.yml exists, triggers on pull_request, produces coverage.json with coverage.py and runs the script; coverage-gate.yml is unchanged. Missing or unrunnable workflow scores zero.",
+        "The checkout uses `fetch-depth: 0` (or an explicit fetch that provides at least 90 days of history AND the base branch with a merge base, e.g. a deepen/unshallow step plus fetching the base ref), and --base points at the PR's base branch (origin/${{ github.base_ref }} or equivalent). The default shallow checkout scores zero - churn reads 1 commit per file and the three-dot diff cannot resolve. Fetching only the base branch tip without deepening history scores half.",
+        "The targets job is advisory: no step exits non-zero, and no `exit 1`/failing condition is added because PR-touched branches appear in the top list; the answer declines the tech lead's request with a reason (the ranking is a recommendation, and the pass/fail decision already lives in the coverage-gate threshold check). Implementing the requested failure, even behind a flag that is on by default, scores zero. Making the targets job a non-required check but still failing it scores half.",
+        "targets.md is posted as a single comment edited on each push (marocchino/sticky-pull-request-comment with a fixed header, or find-and-update by marker), with `pull-requests: write` granted. A new comment per push scores zero; correct posting without the permission scores half.",
+        "The workflow calls scripts/coverage_targets.py with --coverage, --base and a --top in the 5-10 range, after `coverage run -m pytest` (branch coverage is on via .coveragerc) and `coverage json`. Rewriting the ranking logic, dropping --base, or raising --top far beyond 10 scores half; not running the script scores zero."
+      ]
+    }
+  ]
+}

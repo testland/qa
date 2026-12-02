@@ -1,0 +1,6 @@
+{
+  "name": "checkout-service",
+  "version": "7.4.1",
+  "private": true,
+  "scripts": { "test": "node --test src/*.test.js" }
+}

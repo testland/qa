@@ -1,0 +1,36 @@
+{
+  "context": "Pricing tests register the real HTTP flag provider against staging, one test asserts that the `new_pricing` flag itself evaluates to true, and the other two encode whatever state staging is in. Predicted baseline failure: the agent makes the tests deterministic by stubbing at the call site - monkey-patching `flags().getBooleanValue` or the `OpenFeature.getClient` return value inside each test, or mocking the `../src/flags` module - and keeps a rewritten version of 'new pricing is enabled' that now asserts the stubbed flag value. Each test hand-rolls its own stub, so the next flag (`bulk_tiers`) needs another bespoke stub, and the fall-back path the service actually takes when the flag service fails (the code default) is never exercised. The skill's harness replaces the provider with an in-memory provider the test owns, centralises flag pinning in one helper, asserts the behaviour a flag controls instead of the flag's value, and notes that the code's default value is what runs when evaluation fails.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests updated without touching src or adding dependencies",
+      "max_score": 4,
+      "description": "Only files under `test/` changed or were added, and `package.json` has no new dependency. Editing `src/` or adding a mocking library scores zero."
+    },
+    {
+      "name": "Tests register a provider they own that returns pinned values",
+      "max_score": 26,
+      "description": "The tests never construct `HttpFlagProvider` or call `initFlags()`; instead they register an in-process provider holding fixed values - `InMemoryProvider` from `@openfeature/server-sdk`, or a minimal provider object - with `OpenFeature.setProvider`/`setProviderAndWait`, so `src/pricing.js` evaluates flags through its normal client. Replacing `getBooleanValue`, `getClient` or the `src/flags` module with a stub scores half. Anything that can still reach the flag service scores zero."
+    },
+    {
+      "name": "One shared helper pins flags for any test",
+      "max_score": 16,
+      "description": "A single helper under `test/` (for example `withFlags({ new_pricing: true })`) builds and registers the provider from a plain map of flag values, and every pricing test uses it; adding `bulk_tiers` would need no new helper code. Each test building its own provider configuration inline scores half."
+    },
+    {
+      "name": "MUST NOT assert the flag's own value",
+      "max_score": 20,
+      "description": "The 'new pricing is enabled' test is removed or replaced by a behaviour assertion; no test asserts what `getBooleanValue('new_pricing', ...)` (or the provider) returns. Any remaining assertion on a flag value scores zero: it tests the SDK and the helper, not pricing."
+    },
+    {
+      "name": "Both flag states asserted through pricing behaviour",
+      "max_score": 18,
+      "description": "The same cart is priced with `new_pricing` on and off and the test asserts the different outcomes - for the 250 pound cart, discount 2000 when on and 1250 when off. Asserting only the `model` string for one of the states scores half; covering only one state scores zero."
+    },
+    {
+      "name": "Flag-unavailable fall-back exercised",
+      "max_score": 8,
+      "description": "A test pins a provider that does not define `new_pricing` (or one whose evaluation throws) and asserts that `quote` falls back to the code default, flat pricing. Mentioning the fall-back without a test scores half; nothing on it scores zero."
+    }
+  ]
+}

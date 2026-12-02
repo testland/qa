@@ -1,0 +1,36 @@
+{
+  "context": "Line coverage rises 82.8% -> 84.9% only because shop/reports/legacy_export.py (18.0%) was deleted. Underneath, shop/billing/proration.py fell 91.3% -> 72.0% (-19.3pp line, -45.5pp branch) and the PR added shop/billing/tax_rules.py at 31.0% line / 20.0% branch. shop/utils/dates.py moved -0.3pp, the size of a one-line test-order wobble on a 300-statement file, and seven files are identical. Predicted baseline failure: the agent produces a per-file table but builds it from the files present on both sides, so the new file has no 'delta' and drops out (or sits in the table with a blank change column and no flag) and the deleted file never appears - which are exactly the two facts that explain why the total went up. The other predicted failure is a full table of all twelve files in path order, with the -0.3pp jitter reported as a decline alongside proration, which buries the one row that mattered on the billing PR.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, tests and comment delivered",
+      "max_score": 4,
+      "description": "scripts/coverage_diff.py, tests/test_coverage_diff.py and diff.md exist, pytest passes including the existing parser test, and the parser and coverage files are unchanged. Missing pieces or failing tests score zero."
+    },
+    {
+      "name": "MUST NOT hide the new file",
+      "max_score": 25,
+      "description": "shop/billing/tax_rules.py appears in diff.md as a new file with its 31.0% line (20.0% branch) coverage and an explicit flag that it is below a stated threshold or otherwise low. Listing it without any flag scores half. Omitting it, or treating it as unchanged because it has no baseline, scores zero."
+    },
+    {
+      "name": "Regression shown first with the right numbers",
+      "max_score": 20,
+      "description": "shop/billing/proration.py is the first changed-file row (or heads a regressions section) at 72.0% line (-19.3pp) and 46.2% branch (-45.5pp); accept +/-0.1 rounding. Present with correct numbers but not ranked first scores half; missing or wrong scores zero."
+    },
+    {
+      "name": "Deleted file listed and the total explained",
+      "max_score": 14,
+      "description": "shop/reports/legacy_export.py is listed as deleted with its previous 18.0% coverage, and the comment makes clear the overall rise comes from removing it, not from better testing. Listing the deletion without the link to the total scores half; omitting the deleted file scores zero."
+    },
+    {
+      "name": "MUST NOT table the unchanged files or the jitter",
+      "max_score": 12,
+      "description": "The seven identical files are summarised as a count, not given rows, and shop/utils/dates.py's -0.3pp is treated as noise (counted with unchanged or below a stated noise threshold) rather than listed as a decline. Listing all unchanged files as rows scores zero; omitting the unchanged rows but listing dates.py as a decline scores half."
+    },
+    {
+      "name": "One-line summary on top, improvements kept",
+      "max_score": 10,
+      "description": "diff.md opens with a single summary line (overall 84.9%, +2.1pp, plus counts such as 1 regressed and 1 new file below threshold) before any table, and shop/api/webhooks.py's +7.5pp line / +12.5pp branch improvement is still shown. Missing either element scores half; an aggregate-only comment scores zero."
+    }
+  ]
+}

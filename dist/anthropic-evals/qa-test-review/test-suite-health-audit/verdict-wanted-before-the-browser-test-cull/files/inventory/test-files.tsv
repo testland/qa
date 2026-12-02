@@ -1,0 +1,26 @@
+path	imports	fixtures
+tests/test_pricing.py	billing.pricing	-
+tests/test_tax.py	billing.tax	-
+tests/test_money.py	billing.money	-
+tests/test_discounts.py	billing.discounts	-
+tests/test_proration.py	billing.proration	-
+tests/test_dates.py	billing.util.dates	-
+tests/test_permissions.py	billing.auth.permissions	-
+tests/test_validators.py	billing.validators	-
+tests/test_invoice_repo.py	sqlalchemy, billing.db.invoices	db_session
+tests/test_ledger_repo.py	sqlalchemy, billing.db.ledger	db_session
+tests/test_outbox.py	sqlalchemy, billing.outbox	db_session
+tests/test_api_invoices.py	sqlalchemy	api_client, db_session
+tests/test_api_payments.py	-	api_client
+tests/test_api_refunds.py	sqlalchemy	api_client, db_session
+tests/test_api_customers.py	-	api_client
+tests/test_api_plans.py	-	api_client
+tests/test_api_coupons.py	-	api_client
+tests/test_api_webhooks.py	-	api_client
+tests/test_api_auth.py	-	api_client
+tests/test_api_usage.py	sqlalchemy	api_client, db_session
+tests/test_api_health.py	-	api_client
+tests/test_ui_checkout.py	selenium	browser
+tests/test_ui_login.py	selenium	browser
+tests/test_ui_invoices.py	selenium	browser
+tests/test_ui_account.py	selenium	browser

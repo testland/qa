@@ -1,0 +1,11 @@
+{
+  "name": "checkout-web",
+  "version": "6.2.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml"
+  },
+  "dependencies": {
+    "@openfeature/server-sdk": "1.20.2"
+  }
+}

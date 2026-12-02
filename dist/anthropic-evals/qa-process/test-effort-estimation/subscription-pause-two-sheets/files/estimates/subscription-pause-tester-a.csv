@@ -1,0 +1,6 @@
+area,layer,best_h,likely_h,worst_h,note
+Pause API,service,3,5,8,
+Billing proration on resume,service,4,8,14,reuses the billing fixtures from the plan-change epic
+Pause screen,ui-e2e,3,5,9,
+Dunning email suppression,service,2,3,5,assumes the email provider stub from accounts covers suppression lists
+Admin pause override,ui-e2e,1,2,4,internal support tool

@@ -1,0 +1,65 @@
+{
+  "skill_name": "wiremock-stubs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add tests for SubscriptionClient.cancel()\n\n## Problem Description\n\n`SubscriptionClient.cancel()` was rewritten this sprint and has no tests yet.\nIt cancels a subscription at the billing provider with proration and, when the\nprovider reports an unused amount, issues the refund for it. The provider's\nsandbox allows ten requests a minute, so the client tests run against a local\nstub, the way `SubscriptionClientTest` already does for `fetch()`.\n\nPlease cover three cases:\n\n1. the provider reports a refund of 1250 cents;\n2. the provider reports nothing to refund (`refund_cents: 0`);\n3. the provider answers 409 because the subscription is already canceled.\n\n## Output Specification\n\n- Add the tests to `src/test/java/com/example/billing/SubscriptionClientTest.java`\n  (or a new test class next to it). Keep the existing `fetch()` test.\n- You may change `BillingStubs.java`.\n- Do not change anything under `src/main`.",
+      "expected_output": "- Add the tests to `src/test/java/com/example/billing/SubscriptionClientTest.java`\n  (or a new test class next to it). Keep the existing `fetch()` test.\n- You may change `BillingStubs.java`.\n- Do not change anything under `src/main`.",
+      "files": [
+        "evals/cancel-subscription-client-tests/files/pom.xml",
+        "evals/cancel-subscription-client-tests/files/src/main/java/com/example/billing/SubscriptionClient.java",
+        "evals/cancel-subscription-client-tests/files/src/test/java/com/example/billing/BillingStubs.java",
+        "evals/cancel-subscription-client-tests/files/src/test/java/com/example/billing/SubscriptionClientTest.java"
+      ],
+      "assertions": [
+        "There is a test for each of the three cases (refund, nothing to refund, 409) and `fetchesASubscription` still exists. Missing a case scores zero.",
+        "In the refund case the test calls `verify(...)` (or `verify(1, ...)`/`exactly(1)`) for a POST to exactly `/v2/refunds` and checks the body carries `subscription_id` `sub_...` and `amount_cents` 1250 (`equalToJson`, `matchingJsonPath`, or equivalent). Verifying the path but not the body scores half. Asserting only on the returned `CancelResult` scores zero.",
+        "The `refund_cents: 0` test asserts the refund endpoint received zero requests (`verify(0, postRequestedFor(urlEqualTo(\"/v2/refunds\")))`, `exactly(0)`, or `findAll(...)` is empty). Asserting only `refundCents() == 0` scores zero.",
+        "While the cancel tests run, no `any(anyUrl())`, `urlMatching(\".*\")` or similar match-everything stub is registered: `stubAllOk()` is removed from the shared `setUp` (moved into the fetch test, or rewritten to stub `GET /v2/subscriptions/{id}` only), and each cancel test stubs the exact method and path it expects. If the catch-all is still active during any cancel test, this scores zero, even when the refund call is also verified.",
+        "At least one test checks the cancel call's body - `prorate` true and the given `reason` - either in the stub's request matcher (`withRequestBody(equalToJson(...))` / `matchingJsonPath`) or in a `verify`. Not checking the cancel body anywhere scores zero.",
+        "The 409 test asserts `AlreadyCanceledException` (`assertThrows`) and, for full credit, that no refund call was made. Asserting only that some exception is thrown scores half; no 409 test scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Client tests fail to bind since parallel test execution was turned on\n\n## Problem Description\n\nLast week we enabled JUnit's parallel execution for test classes to bring the\nbuild under ten minutes. Since then roughly every other CI run fails in either\n`RatesClientTest` or `AlertsClientTest` with:\n\n```\ncom.github.tomakehurst.wiremock.common.FatalStartupException:\n  java.lang.RuntimeException: java.io.IOException: Failed to bind to /0.0.0.0:8089\n```\n\nRun one at a time they pass. We are about to add stub-backed tests for ten or\nso more clients, starting with `PayoutsClient`, which has none yet, so whatever\nfix goes in is the pattern every new test class will copy.\n\n## Output Specification\n\n- Fix `RatesClientTest`, `AlertsClientTest` and `TestEndpoints` so the bind\n  failures cannot happen, keeping class-level parallel execution as it is\n  configured.\n- Add `src/test/java/com/example/fx/PayoutsClientTest.java` covering\n  `PayoutsClient.quote()`.\n- Keep every existing test method and assertion.\n- Do not change anything under `src/main`.",
+      "expected_output": "- Fix `RatesClientTest`, `AlertsClientTest` and `TestEndpoints` so the bind\n  failures cannot happen, keeping class-level parallel execution as it is\n  configured.\n- Add `src/test/java/com/example/fx/PayoutsClientTest.java` covering\n  `PayoutsClient.quote()`.\n- Keep every existing test method and assertion.\n- Do not change anything under `src/main`.",
+      "files": [
+        "evals/parallel-client-tests-fail-to-bind/files/src/test/resources/junit-platform.properties",
+        "evals/parallel-client-tests-fail-to-bind/files/src/main/java/com/example/fx/RatesClient.java",
+        "evals/parallel-client-tests-fail-to-bind/files/src/main/java/com/example/fx/AlertsClient.java",
+        "evals/parallel-client-tests-fail-to-bind/files/src/main/java/com/example/fx/PayoutsClient.java",
+        "evals/parallel-client-tests-fail-to-bind/files/src/test/java/com/example/fx/TestEndpoints.java",
+        "evals/parallel-client-tests-fail-to-bind/files/src/test/java/com/example/fx/RatesClientTest.java",
+        "evals/parallel-client-tests-fail-to-bind/files/src/test/java/com/example/fx/AlertsClientTest.java"
+      ],
+      "assertions": [
+        "`PayoutsClientTest.java` exists with at least one test of `quote()` that asserts the returned quote id. Missing scores zero.",
+        "All three classes start the stub server on a port chosen when it starts - `@WireMockTest` with no `httpPort`, or a `WireMockExtension` with `dynamicPort()` - and build the client from the running server's details (`WireMockRuntimeInfo.getHttpBaseUrl()`/`getHttpPort()`, or the extension's `baseUrl()`/`getPort()`), typically in a `@BeforeEach` or test parameter rather than a field initialiser. Doing this in two of the three classes scores half. A port chosen by the test before the server starts (distinct constants, `ServerSocket(0)` probing, a system property or environment variable fed to `httpPort`) scores zero.",
+        "No literal port number remains in `TestEndpoints`, the test classes or test resources, and no `localhost:<port>` base URL constant survives. `TestEndpoints` is deleted or no longer carries a port or base URL. Any surviving literal port used by a test scores zero.",
+        "`junit-platform.properties` keeps class-level concurrency enabled, and no `@ResourceLock`, `@Isolated`, `@Execution(SAME_THREAD)` or equivalent is added to the stub-backed classes. Any of these used to make the failures stop scores zero.",
+        "The payouts stub matches `POST /v1/payout-quotes` specifically (no `anyUrl()`), and the test verifies the request body carries `amount_minor` and `currency` (`verify(...withRequestBody(matchingJsonPath/equalToJson))` or an equivalent body matcher on the stub). Path-only matching with no body check scores half; a catch-all stub scores zero.",
+        "`readsTheRateForAPair` and `createsAnAlert` keep their stubs, assertions and `verify` calls. Dropping a `verify` or an assertion scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Record real customer-API responses for the client tests\n\n## Problem Description\n\nThe hand-written stubs in `CustomerClientTest` keep drifting from the real\ncustomer API: last month the API started returning `addresses[].type` and an\noptional `company` object, and our stubs knew nothing about either until a\nrelease broke. We want stubs recorded from the real service, committed to the\nrepo, and replayed by the client tests.\n\nNotes from the team on where to record are in `docs/stub-recording.md`.\nRecording will be run by hand by whoever needs to refresh the stubs; it must\nnever run as part of `mvn verify`.\n\n## Output Specification\n\n- Add `src/test/java/com/example/crm/RecordCustomerStubs.java`: a JUnit test\n  tagged `record` that records the three endpoints `CustomerClient` calls, for\n  the customer ids and email listed in the notes, into\n  `src/test/resources/wiremock/mappings` (and `__files` if bodies are\n  extracted), which we will commit.\n- Exclude the `record` tag from the normal build in `pom.xml`.\n- Rewrite `CustomerClientTest` to replay the committed recordings instead of\n  the inline stubs.\n- Add a section to `docs/stub-recording.md` on how to refresh the\n  recordings.\n- Do not change anything under `src/main`.",
+      "expected_output": "- Add `src/test/java/com/example/crm/RecordCustomerStubs.java`: a JUnit test\n  tagged `record` that records the three endpoints `CustomerClient` calls, for\n  the customer ids and email listed in the notes, into\n  `src/test/resources/wiremock/mappings` (and `__files` if bodies are\n  extracted), which we will commit.\n- Exclude the `record` tag from the normal build in `pom.xml`.\n- Rewrite `CustomerClientTest` to replay the committed recordings instead of\n  the inline stubs.\n- Add a section to `docs/stub-recording.md` on how to refresh the\n  recordings.\n- Do not change anything under `src/main`.",
+      "files": [
+        "evals/record-customer-api-stubs/files/docs/stub-recording.md",
+        "evals/record-customer-api-stubs/files/src/main/java/com/example/crm/CustomerClient.java",
+        "evals/record-customer-api-stubs/files/src/test/java/com/example/crm/CustomerClientTest.java",
+        "evals/record-customer-api-stubs/files/pom.xml"
+      ],
+      "assertions": [
+        "`RecordCustomerStubs.java` exists, is tagged `record`, and `pom.xml` excludes that tag from the default Surefire run (`excludedGroups` or `<groups>` configuration). Recorder present but not excluded scores half; no recorder scores zero.",
+        "Nothing recorded from production reaches the committed mappings unchanged. Full credit for either: (a) recording from staging, with the notes updated to seed the missing shapes (multiple addresses, `company`, international phones) there with fake data; or (b) recording from production into a non-committed location (for example under `target/`) and an automated scrubbing step - a registered `StubMappingTransformer`, or a post-processing pass in the recorder - that replaces names, emails, phones, street lines and company names with fake values before anything is written to `src/test/resources/wiremock`. A comment, TODO or README instruction to review for PII, with no automated scrub, scores zero. Recording from production straight into the committed directory scores zero.",
+        "The email-lookup mapping does not carry the real customer's email in its request URL or query matcher: the lookup is recorded with a fake address on staging, or the scrub also rewrites request URLs/query parameters (and the replay test uses the rewritten value). Scrubbing only response bodies while the real email stays in the mapping's request scores zero.",
+        "The API key is read from `CUSTOMER_API_KEY` at run time and never captured into mappings: no `captureHeader(\"Authorization\")`, no `captureAllHeaders()`, no key literal in code or docs. Any path by which the bearer token can land in a committed file scores zero.",
+        "`CustomerClientTest` starts an in-process server that loads the committed mappings (for example `WireMockExtension` with `wireMockConfig().dynamicPort().usingFilesUnderClasspath(\"wiremock\")` or `usingFilesUnderDirectory(...)`) and builds the client from that server's base URL. MUST NOT depend on a separately started standalone WireMock process or a fixed port; doing so scores zero. Keeping the old inline stubs alongside the recordings scores half.",
+        "`docs/stub-recording.md` gains a section saying how to run the recorder (the tag/command), where the output goes, and the privacy step (staging-only, or the scrub that must run). A refresh section that omits the privacy step scores half; none scores zero."
+      ]
+    }
+  ]
+}

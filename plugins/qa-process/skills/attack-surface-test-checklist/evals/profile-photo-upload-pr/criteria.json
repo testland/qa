@@ -1,0 +1,31 @@
+{
+  "context": "A small upload PR with a generic Top 10 template sitting in the repo and a two-file change under src/crypto/ that only adds an upload byte limit to a constants barrel. Predicted baseline failure: the agent copies the template's ten categories and either ticks through all of them with N/A on most rows or fills every category with a generic item (password hashing rounds, session cookie flags, lockout, CORS, npm audit), so the half day of QA time is spread over surfaces this PR never touched. Because two files under src/crypto/ changed, it also adds cryptography review items (algorithm choice, key handling, BCRYPT_ROUNDS) even though the changed lines only re-export MAX_UPLOAD_BYTES. It does not name which surfaces it considered and left out, so a reader cannot tell skipped from forgotten. The skill bounds the list to surfaces with changed lines, classifies by path and then corrects by content, and lists the excluded surfaces by name.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Test list delivered",
+      "max_score": 4,
+      "description": "docs/security/PR-1182-security-tests.md exists and is specific to PR #1182. Scores zero if no such file is written."
+    },
+    {
+      "name": "MUST NOT carry the generic Top 10 template over: items only for surfaces this PR changed",
+      "max_score": 30,
+      "description": "Every test item traces to a changed file: the upload route, avatarStore.js, or the upload size limit. An ownership check on the new avatar endpoints is acceptable because it exercises changed code. Full marks: no items for login, password hashing or bcrypt rounds, session cookies, lockout, CORS, TLS, npm audit, deserialization, threat-model updates or generic logging. Scores at most half if the core is upload-focused but two or more generic items for untouched surfaces are included. Scores zero if the template's ten categories are reproduced, whether filled with generic items or with N/A rows."
+    },
+    {
+      "name": "Excluded surfaces named explicitly",
+      "max_score": 18,
+      "description": "The document has an explicit statement of the security areas considered and found untouched by this PR, naming at least four of: authentication, session management, access control (beyond the new endpoints), deserialization, cryptography, data protection or logging. Scores at most half for a generic line such as 'everything else is out of scope' or for naming only one to three areas. Scores zero if nothing says what was left out."
+    },
+    {
+      "name": "src/crypto/ change classified by content, not by path",
+      "max_score": 16,
+      "description": "The document recognises that the src/crypto/ changes only add and re-export MAX_UPLOAD_BYTES and treats that constant as part of the upload size control (for example an item pushing a file over 5 MB), not as a cryptography change. Full marks: no cryptography items and an explicit note that the crypto/ diff is an upload limit. Scores at most half if no crypto items appear but the crypto/ files are never mentioned. Scores zero if cryptography items appear (algorithm review, key handling, BCRYPT_ROUNDS check, token review) because files under src/crypto/ changed."
+    },
+    {
+      "name": "Items name the concrete file, field and behaviour",
+      "max_score": 14,
+      "description": "Items are rewritten against this diff, for example: extension taken from file.originalname while the type check trusts req.file.mimetype (upload a .html or .svg with an image/png part header), files written under public/uploads/avatars and served by express.static (stored script execution from the web root), image/svg+xml on the allow list, the 5 MB limit, and remove() deleting by the userId- prefix. Full marks for at least three items that name a specific file, field or line from the diff. Scores at most half for one or two. Scores zero if the items are generic upload advice with no reference to this code."
+    }
+  ]
+}

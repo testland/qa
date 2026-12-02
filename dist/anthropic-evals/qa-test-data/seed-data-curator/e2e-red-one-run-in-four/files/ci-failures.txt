@@ -1,0 +1,9 @@
+E2E failures, last 20 runs on main (runs not listed passed)
+
+run 4812  invite-flow.spec.ts      Error: no seeded user with role=manager tier=starter
+run 4815  seed loader              error: duplicate key value violates unique constraint "users_email_key"
+run 4819  readonly-guard.spec.ts   Error: no seeded user with role=read_only tier=pro
+run 4819  suspended-banner.spec.ts Error: no seeded user with role=admin status=suspended
+run 4823  billing-settings.spec.ts Error: no seeded user with role=admin tier=enterprise
+run 4827  free-limits.spec.ts      Error: no seeded user with role=member tier=free
+run 4830  seed loader              error: duplicate key value violates unique constraint "users_email_key"

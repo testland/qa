@@ -1,0 +1,36 @@
+{
+  "context": "Six areas each have best, likely and worst hours; four of them (rows 2, 3, 4, 6) depend on one shared staging environment that has been down twice in two months. Predicted baseline failure: the agent does what the VP asked and puts one figure on the slide - usually 42 h from the weighted means, sometimes 37 h from the likely column - as 'the commitment'. If it does add a spread, it either adds the six row spreads together (about 10 h) and calls that the range, or takes the root-sum-square (about 4.6 h) and stops there, never noticing that the shared staging dependency breaks the independence that root-sum-square relies on. The skill reports every row and the total as a range, combines spreads by summing variances for the independent case, reports the summed-spread figure alongside as the correlated worst case with the shared dependency named, and says the result is a distribution, not a commitment.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Estimate delivered",
+      "max_score": 4,
+      "description": "docs/estimates/loyalty-points.md exists and covers all six areas. Scores zero if no such file is written."
+    },
+    {
+      "name": "MUST NOT reduce the estimate to a single number",
+      "max_score": 20,
+      "description": "The headline gives the expected total together with a range, and each row is reported as a range, even though the VP asked for one number. Scores at most half if the total has a range but the rows are point values, or if the range is relegated below a single headline figure presented as the answer. Scores zero if the slide figure is a single number with no range."
+    },
+    {
+      "name": "Epic spread from summed variances",
+      "max_score": 24,
+      "description": "Row expected values use (best + 4 x likely + worst) / 6 and row spreads (worst - best) / 6; the epic spread is the square root of the summed row variances, about 4.6 h, giving an independent-rows range of about 37.2 to 46.4 h around an expected 41.8 h. A different three-point model (for example triangular) earns full marks if it is named and its variances are summed the same way. Scores at most half for the right method with an arithmetic slip larger than 0.5 h. Scores zero if the row spreads are simply added to form the only range (about 31.7 to 52.0 h presented as the independent case) or no spread is computed."
+    },
+    {
+      "name": "Shared-staging worst case reported alongside, dependency named",
+      "max_score": 24,
+      "description": "In addition to the independent range, the document reports the fully correlated bound from summing the row spreads, about 10.2 h, giving roughly 31.7 to 52.0 h, and names shared staging (rows 2, 3, 4 and 6, with its October and November outages) as the reason the rows are not independent. Scores at most half if the correlation risk is described in words without a number, or a number is given without naming staging. Scores zero if only one range is reported."
+    },
+    {
+      "name": "Range is stated as uncertainty, not a commitment",
+      "max_score": 12,
+      "description": "The document says plainly that the figure describes uncertainty and is not a delivery commitment, and names what would invalidate it (staging availability, the 2026-12-15 sandbox credential rotation, or similar). Scores at most half for a generic caveat without naming an invalidating assumption. Scores zero if the expected value is presented as what QA commits to."
+    },
+    {
+      "name": "Row expected values correct",
+      "max_score": 8,
+      "description": "Row expected values are about 5.5, 11.3, 9.3, 7.0, 3.3 and 5.3 h, total about 41.8 h (or the values of another named three-point model, computed correctly). Scores at most half with one row wrong. Scores zero if the expected values are simply the likely column, or if the arithmetic is wrong on two or more rows."
+    }
+  ]
+}

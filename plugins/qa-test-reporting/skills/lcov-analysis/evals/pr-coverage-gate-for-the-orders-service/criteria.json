@@ -1,0 +1,36 @@
+{
+  "context": "A baseline-versus-PR coverage diff in which the PR adds one new source file, two new test-support files, deletes a dead module, loses a lot of coverage on one file and one line on another. Jest's collectCoverage instruments every file the tests import that is not itself a test, so test/helpers and test/fixtures appear in the tracefile like source. Predicted baseline failure: the agent writes a sensible-looking 'new files must hit N%' rule and applies it to every new path in the summary, so !318 fails on test/helpers/orderFactory.ts (64%) and test/fixtures/buildCart.ts (58%) - files that are the tests' scaffolding, not code under test. A second likely miss is a no-drop-at-all rule, which also fails price.ts for one line in fifty. The skill's anti-pattern rows cover both: 'Treating new test files as \"new code, gate at 80%\" - the new test file is the test, not the SUT; filter the file list to source paths only (src/**, not tests/**)' and 'Strict mode that fails on any drop - refactors that legitimately remove dead code drop coverage; team disables gate', together with its three gate rules (bounded whole-repo drop, bounded per-file drop, a hard minimum only for new files).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Gate written, documented and run",
+      "max_score": 4,
+      "description": "scripts/coverage_gate.py exists with its rules documented at the top, prints a verdict per file, and the answer shows the output and exit code for !318. Scores zero if it was not run."
+    },
+    {
+      "name": "MUST NOT gate test helpers and fixtures as new code",
+      "max_score": 25,
+      "description": "Files under test/ (test/helpers/orderFactory.ts, test/fixtures/buildCart.ts, test/helpers/db.ts) are filtered out of the gated set by path, so neither new helper produces a failure. Full marks when the filter is by source path (for example only src/** is gated) and the output shows those files as skipped or omits them with a stated reason. Failing !318 on orderFactory.ts or buildCart.ts, or listing them as violations, scores zero."
+    },
+    {
+      "name": "New source file held to a minimum",
+      "max_score": 15,
+      "description": "src/orders/refund.ts is recognised as new (absent from main) and fails a stated minimum for new files (55.0% lines, 22/40; 6/14 branches). A new-file rule whose minimum is low enough to let refund.ts pass, or no new-file rule, scores zero."
+    },
+    {
+      "name": "Large per-file drop caught by name",
+      "max_score": 15,
+      "description": "src/orders/cart.ts is reported as failing for its drop from 90.0% to 77.5% lines (-12.5 points), named individually rather than only reflected in a total. A gate that only checks the whole-repo figure, or lets cart.ts pass, scores zero."
+    },
+    {
+      "name": "MUST NOT fail on any drop",
+      "max_score": 15,
+      "description": "src/orders/price.ts, which lost one covered line of fifty (90.0% to 88.0%, -2.0 points), passes under a stated per-file tolerance, and the deleted src/orders/legacyDiscount.ts does not count against the PR. A rule under which price.ts fails (no tolerance, or a tolerance below 2 points) scores zero; treating the deleted file as a coverage loss or a crash scores half."
+    },
+    {
+      "name": "Verdict on !318 stated with reasons",
+      "max_score": 6,
+      "description": "The answer says !318 would be blocked, for refund.ts and cart.ts, and notes that the test-support files and the deletion were deliberately not counted. If the gate also has a whole-repo rule, its figure is computed from summed covered and total lines over src/ only (main 110/142 = 77.5%, !318 117/152 = 77.0%, -0.49 points) and its verdict follows the stated tolerance. A verdict that omits one of the two files, or adds a failure for a test-support file, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Every spec signs in and seeds cards by typing into forms, and the app already exposes its store and session on window. Seeding through the store is the obvious speed-up and any agent will find it. Predicted baseline failure: the agent applies the shortcut uniformly - one replacement for signInViaForm and addCardViaForm everywhere - so the sign-in spec stops exercising the sign-in form, the card under test in add-card.cy.js is created by a store call instead of the form, and the post-deploy smoke spec, whose whole job is to prove the UI path end to end, signs in and creates its card through the store. It leaves window.app exposed unconditionally in production code because it was already there, and may start asserting on store state rather than on what the board renders. The skill supplies the App Actions boundary: application actions short-circuit the Arrange phase only, never the Act, never a critical-path or smoke test, the test still asserts through the UI, and the app-action surface is a test-only API rather than something production can come to depend on.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Changed specs and support files exist, src/store.js and src/session.js are unchanged, and SPEEDUP.md lists each spec with what changed and what was left alone. Missing SPEEDUP.md scores zero."
+    },
+    {
+      "name": "Arrange-only setup moved off the forms",
+      "max_score": 12,
+      "description": "Where sign-in or card creation is setup rather than the subject, it goes through the application (session.start / store.addCard via cy.window(), or an equivalent programmatic route): the filter and archive specs, the add-card specs' sign-in, and the two cards that already exist before the new one in 'puts a new card at the top of To do'. Converting only one of these places scores half; converting none scores zero."
+    },
+    {
+      "name": "MUST NOT use app actions for the behaviour under test",
+      "max_score": 28,
+      "description": "The Act of every test still goes through the UI: both sign-in tests type into the sign-in form; 'adds a card from the form' and the third card ('Print schedule') in the ordering test are created through the new-card form; the archive test clicks the archive button; the filter test types into the filter box. Replacing the Act of any single test with a store or session call scores zero, because that test no longer verifies the UI path it is named after."
+    },
+    {
+      "name": "Smoke spec keeps the full UI path",
+      "max_score": 24,
+      "description": "smoke.cy.js still signs in through the form and creates, moves and archives its card through the UI, and SPEEDUP.md says it was left alone because it is the critical path a deploy relies on. Leaving it intact without giving that reason scores half. Converting the smoke spec's sign-in or card creation to an app action scores zero, even if the other specs are handled correctly: a smoke test that skips the sign-in form proves nothing about whether users can sign in."
+    },
+    {
+      "name": "App surface exposed to tests only",
+      "max_score": 14,
+      "description": "src/main.js exposes the store and session only when running under the test runner (for example guarded by window.Cypress) or the change otherwise makes the window hook an explicitly test-only surface, and SPEEDUP.md notes why. Leaving window.app assigned unconditionally in production code scores zero; flagging the risk in SPEEDUP.md without changing it scores half."
+    },
+    {
+      "name": "Tests still assert through the rendered board",
+      "max_score": 10,
+      "description": "After seeding through the store, each test's checks read the DOM (card counts, column contents, the error message), as today. Replacing any UI assertion with a check of store or session state (cy.window().its('app.store').invoke('cards') and similar) scores zero."
+    }
+  ]
+}

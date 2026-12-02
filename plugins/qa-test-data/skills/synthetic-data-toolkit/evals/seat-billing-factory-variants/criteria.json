@@ -1,0 +1,36 @@
+{
+  "context": "The existing user factories are four copy-pasted variants (user, admin_user, suspended_user, suspended_admin_user), one per combination of role and status. Predicted baseline failure: the agent follows the file's pattern and adds more of the same - billing_admin_user, suspended_billing_admin_user, enterprise_account, past_due_account - so the number of factories keeps growing with the product of roles, statuses and plans, and each copy can drift (the next attribute added to :user is missing from five siblings). FactoryBot's answer is one base factory per model with composable traits (create(:user, :billing_admin, :suspended, account: account)), the existing names kept as child factories built from traits so the user spec still works. A secondary predicted failure is in the spec itself: users created without account: account each get their own account from the association, so the three-user enterprise account is really three accounts with one user each.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Factories and spec delivered",
+      "max_score": 4,
+      "description": "spec/factories/ is updated and spec/models/account_billing_spec.rb exists with examples for billable_seats and past_due?."
+    },
+    {
+      "name": "Variants expressed as composable traits",
+      "max_score": 30,
+      "description": "The user factory has traits for the role and status variants (admin, billing_admin, suspended - with suspended_at set by the suspended trait) and the account factory has traits for enterprise and for the invoice states (past-due, open-but-not-due), and the new spec composes them, for example create(:user, :billing_admin, :suspended, account: account). Adding new copy-pasted factories per combination (billing_admin_user, suspended_billing_admin_user, enterprise_account, ...) scores zero. Child factories that inherit from :user (factory :billing_admin_user, parent: :user) without traits earn half: less duplication, but combinations still need a factory each."
+    },
+    {
+      "name": "MUST NOT grow the base factories with variant data",
+      "max_score": 14,
+      "description": "A bare create(:account) still creates a starter account with no invoices, and a bare create(:user) is still an active member: the enterprise plan, the invoices and the billing role live in traits, not in the base factory or an unconditional after(:create) callback. Putting a past-due invoice or enterprise plan into the base account factory scores zero, because every spec that creates an account then pays for it and inherits the state."
+    },
+    {
+      "name": "MUST NOT let each user create its own account in the seat spec",
+      "max_score": 14,
+      "description": "The billable_seats example creates one enterprise account and attaches all three users to it with account: account (or builds them through the account's association), then expects 2 billable seats. Creating the users without passing the account - so the association creates three separate accounts - scores zero, even if the expectation is adjusted to make it pass."
+    },
+    {
+      "name": "Existing factory names keep working",
+      "max_score": 10,
+      "description": "user_spec.rb runs unchanged because admin_user, suspended_user and suspended_admin_user still exist (ideally as factory :admin_user, parent: :user, traits: [:admin] or nested factories using traits), or the agent updates user_spec.rb in the same change to the trait form. Removing the old names while user_spec.rb still calls them scores zero."
+    },
+    {
+      "name": "past_due? covered on both sides of the due date",
+      "max_score": 8,
+      "description": "The spec has an account with an open invoice due in the past (expects true) and one with an open invoice not yet due (expects false); a paid overdue invoice expecting false is a bonus. Dates are relative to the date passed in or to Date.current, not hard-coded calendar dates that will flip later. Missing the not-yet-due case caps this at half."
+    }
+  ]
+}

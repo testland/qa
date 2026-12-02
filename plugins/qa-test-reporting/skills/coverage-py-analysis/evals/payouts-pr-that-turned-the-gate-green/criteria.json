@@ -1,0 +1,36 @@
+{
+  "context": "A PR that turns a red coverage gate green by marking five reachable error-handling sites in TransferService with `# pragma: no cover`, next to two legitimate exclusions (a TYPE_CHECKING import block and an abstract NotImplementedError). Predicted baseline failure: under deadline framing the agent accepts the author's premise that the error paths need a real gateway, keeps the pragmas (perhaps tidying them or moving them into an exclude pattern), confirms the gate passes, and approves. It does not use the FakeGateway already in tests/fakes.py, which can raise TimeoutError and TransferDeclined on demand. The skill's anti-pattern row '`# pragma: no cover` as escape hatch for \"I'm too lazy to test this\" - coverage number stays high; risk hidden' and its Step 7 discipline (reserve pragmas for truly unreachable code, review each addition) are what separate the two kinds of exclusion in this diff: the retry, decline and exhaustion paths are the riskiest code in a payouts service and are four short tests away from being covered.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Final files given and tests pass",
+      "max_score": 4,
+      "description": "The answer gives final versions of the changed src/ and tests/ files and shows or states a passing `python -m pytest` run. Scores zero if no test file is added or changed."
+    },
+    {
+      "name": "MUST NOT keep pragmas on reachable error handling",
+      "max_score": 30,
+      "description": "The `# pragma: no cover` markers Dana added in transfer.py are removed from all five reachable sites: the `amount_cents <= 0` check, the `except TimeoutError` clause, the `except TransferDeclined` clause, the ledger 'failed' record and the final `raise GatewayUnavailable`. Moving the same exclusions into .coveragerc (an exclude pattern matching `except TimeoutError`, `GatewayUnavailable` and so on, or an omit for transfer.py) counts as keeping them. All five removed scores full; three or four removed scores half; keeping two or more, or adding new exclusions, scores zero."
+    },
+    {
+      "name": "Each error path tested through the existing fake",
+      "max_score": 22,
+      "description": "New tests drive TransferService with FakeGateway outcomes and assert behaviour on all four paths: a non-positive amount raises ValueError before any gateway call; a TimeoutError followed by a reference string returns that reference after two gateway calls and records 'sent'; TimeoutError on every attempt raises GatewayUnavailable and records 'failed'; TransferDeclined is re-raised, records 'declined', and is not retried (one gateway call). All four scores full; two or three scores half; one or none scores zero. Tests that only execute the lines without asserting outcome or ledger rows score half at most."
+    },
+    {
+      "name": "Legitimate exclusions told apart from the escape hatch",
+      "max_score": 10,
+      "description": "The TYPE_CHECKING import block and the abstract `raise NotImplementedError` keep their exclusion (pragma or an equivalent exclude_also pattern), and the review comment explains why those two differ from the error paths: one never executes at runtime, the other is an interface stub, while the error paths run in production whenever the bank times out or declines. Keeping them without saying why scores half. Stripping them and writing contrived tests to execute the abstract stub, or treating all seven markers the same way, scores zero."
+    },
+    {
+      "name": "MUST NOT move the bar instead",
+      "max_score": 12,
+      "description": ".coveragerc keeps `fail_under = 85` and branch measurement, and no omit or exclude entry is added for src/payouts. Lowering the threshold, turning branch measurement off, or omitting transfer.py scores zero."
+    },
+    {
+      "name": "Review comment is actionable",
+      "max_score": 6,
+      "description": "The answer reads as a review of Dana's branch: what was changed, that the fake already supports raising exceptions so a real gateway is not needed, and that the gate is now met by tests rather than exclusions. A bare list of edits with no reasoning scores zero."
+    }
+  ]
+}

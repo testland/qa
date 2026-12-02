@@ -1,0 +1,14 @@
+name: e2e
+on: [pull_request]
+
+jobs:
+  e2e:
+    runs-on: [self-hosted, linux, docker]
+    env:
+      PG_PASSWORD: ${{ secrets.TEST_PG_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run e2e
+        run: docker compose -f compose.test.yaml up --build
+      - name: Tear down
+        run: docker compose -f compose.test.yaml down

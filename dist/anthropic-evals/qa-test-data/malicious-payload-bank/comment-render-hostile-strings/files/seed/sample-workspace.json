@@ -1,0 +1,9 @@
+{
+  "project": { "name": "Getting started", "color": "teal" },
+  "comments": [
+    { "author": "Teamspace Guide", "body": "Welcome! This is your first project.", "link": null },
+    { "author": "Teamspace Guide", "body": "Drag a card to Done when you finish it.", "link": null },
+    { "author": "Teamspace Guide", "body": "Invite your team from Settings -> Members.", "link": "https://help.teamspace.example/invite" },
+    { "author": "Teamspace Guide", "body": "Tip: press ? to see keyboard shortcuts.", "link": null }
+  ]
+}

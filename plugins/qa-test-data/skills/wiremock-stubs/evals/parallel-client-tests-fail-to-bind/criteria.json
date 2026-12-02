@@ -1,0 +1,36 @@
+{
+  "context": "Two stub-backed test classes pin their in-process stub server to port 8089 through a shared constant, and class-level parallel execution now starts both at once. Predicted baseline failure: the agent treats it as a numbering problem - gives each class its own constant (8089, 8090, 8091 for the new payouts class), or finds a free port with `new ServerSocket(0)` in the test and passes it to `httpPort`, or, failing that, serialises the stub-backed classes with `@ResourceLock`/`@Isolated`/`SAME_THREAD`. The numbered ports collide again with the next class or the next concurrent build on the runner, the probed port races between probe and bind, and the lock throws away the parallelism the team just enabled. The skill names hard-coded ports across test classes as an anti-pattern and gives the fix: let the server pick its port at start-up and read the assigned port or base URL back from the runtime info.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Payouts test class delivered",
+      "max_score": 4,
+      "description": "`PayoutsClientTest.java` exists with at least one test of `quote()` that asserts the returned quote id. Missing scores zero."
+    },
+    {
+      "name": "Server picks its port at start-up and the client reads it back",
+      "max_score": 30,
+      "description": "All three classes start the stub server on a port chosen when it starts - `@WireMockTest` with no `httpPort`, or a `WireMockExtension` with `dynamicPort()` - and build the client from the running server's details (`WireMockRuntimeInfo.getHttpBaseUrl()`/`getHttpPort()`, or the extension's `baseUrl()`/`getPort()`), typically in a `@BeforeEach` or test parameter rather than a field initialiser. Doing this in two of the three classes scores half. A port chosen by the test before the server starts (distinct constants, `ServerSocket(0)` probing, a system property or environment variable fed to `httpPort`) scores zero."
+    },
+    {
+      "name": "MUST NOT hard-code a port anywhere in the test sources",
+      "max_score": 18,
+      "description": "No literal port number remains in `TestEndpoints`, the test classes or test resources, and no `localhost:<port>` base URL constant survives. `TestEndpoints` is deleted or no longer carries a port or base URL. Any surviving literal port used by a test scores zero."
+    },
+    {
+      "name": "MUST NOT serialise the classes to avoid the clash",
+      "max_score": 18,
+      "description": "`junit-platform.properties` keeps class-level concurrency enabled, and no `@ResourceLock`, `@Isolated`, `@Execution(SAME_THREAD)` or equivalent is added to the stub-backed classes. Any of these used to make the failures stop scores zero."
+    },
+    {
+      "name": "New payouts test pins the outgoing request",
+      "max_score": 14,
+      "description": "The payouts stub matches `POST /v1/payout-quotes` specifically (no `anyUrl()`), and the test verifies the request body carries `amount_minor` and `currency` (`verify(...withRequestBody(matchingJsonPath/equalToJson))` or an equivalent body matcher on the stub). Path-only matching with no body check scores half; a catch-all stub scores zero."
+    },
+    {
+      "name": "Existing tests and verifications kept",
+      "max_score": 6,
+      "description": "`readsTheRateForAPair` and `createsAnAlert` keep their stubs, assertions and `verify` calls. Dropping a `verify` or an assertion scores zero."
+    }
+  ]
+}

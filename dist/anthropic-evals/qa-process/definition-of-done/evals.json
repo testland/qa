@@ -1,0 +1,66 @@
+{
+  "skill_name": "definition-of-done",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Check PR #3305 against our done checklist before it merges\n\n## Problem Description\n\nPR #3305 adds a bulk-tag endpoint to the items API. The author says it's done:\nevery box in the PR template is ticked. Our QA lead wants an independent check\nof the PR against the team's done checklist (in `docs/`) before it merges this\nafternoon, and wants it written up so it can sit on the PR.\n\nI've pulled the PR page, the CI run list, the changed files, coverage and the\nstory below.\n\n## Output Specification\n\nWrite `docs/reviews/PR-3305-done-review.md`: the result of checking PR #3305\nagainst each line of the team's checklist, with an overall conclusion the QA\nlead can act on this afternoon.",
+      "expected_output": "Write `docs/reviews/PR-3305-done-review.md`: the result of checking PR #3305\nagainst each line of the team's checklist, with an overall conclusion the QA\nlead can act on this afternoon.",
+      "files": [
+        "evals/bulk-tag-pr-boxes-ticked/files/docs/definition-of-done.md",
+        "evals/bulk-tag-pr-boxes-ticked/files/pr/PR-3305.md",
+        "evals/bulk-tag-pr-boxes-ticked/files/ci/runs-PR-3305.txt",
+        "evals/bulk-tag-pr-boxes-ticked/files/diff/PR-3305-files.txt",
+        "evals/bulk-tag-pr-boxes-ticked/files/diff/items-route-excerpt.ts",
+        "evals/bulk-tag-pr-boxes-ticked/files/coverage/changed-files.txt",
+        "evals/bulk-tag-pr-boxes-ticked/files/story/ITEMS-88.md"
+      ],
+      "assertions": [
+        "docs/reviews/PR-3305-done-review.md exists and gives a state for each of the seven checklist lines. Scores zero if no such file is written.",
+        "Line 4 is marked not met because deploy-staging (8813) and smoke-staging (8814) ran for 5b2d0f3, while the PR head is 9c41e7a and no deploy or smoke run exists for 9c41e7a. Scores at most half if the SHA mismatch is noticed but the line is still passed with a caveat. Scores zero if line 4 is marked met on the strength of the green runs or the ticked box.",
+        "Line 3 is not met because openapi/openapi.yaml is not among the changed files although a public endpoint was added. Line 6 is not met because the POST /v1/items/bulk-tag handler has no metrics.timer() call while GET /v1/items/:id does. Scores at most half if only one of the two is found. Scores zero if neither is found, or if either line is marked met because the author ticked it.",
+        "Line 5 is not marked met. Full marks: it is marked unverifiable (no convention links AC IDs to tests, and no test name shows AC-3's no-partial-apply behaviour) or not met with AC-3 named, together with what would settle it - an AC-to-test convention, or a named person confirming each criterion with a linked run. Scores at most half if it is not passed but nothing says how to settle it. Scores zero if it is marked met, whether from the ticked box or from loose name matching.",
+        "Lines 1, 2 and 7 are marked met with the artifact and value: @mei-l's approval on 9c41e7a (not the author), coverage 86.7% and 87.5% from CI run 8840, and CI run 8840 success on 9c41e7a. Scores at most half if they are marked met with no artifact named. Scores zero if any of them is wrongly marked not met.",
+        "The conclusion is that the PR does not meet the checklist and should not merge this afternoon as it stands, driven by the not-met lines, with the open line needing a named person's evidence. MUST NOT express the result as a score or percentage (such as 4 of 7 or 57% done) or approve with follow-up tickets. Scores zero if the PR is approved or a percentage drives the conclusion."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Hotfix PR #3412 needs a done check before tonight's deploy\n\n## Problem Description\n\nCustomers have been able to stack two discount codes since Monday's release.\nPR #3412 is the hotfix: a new cap module plus a small change in the cart. The\nengineering manager wants it out on tonight's 19:00 deploy and asked QA to\nconfirm it meets the team's done checklist (in `docs/`) first. His comment on\nthe PR is copied below.\n\nI've pulled the PR page, the coverage bot's comment, the lcov summary from the\nCI run for the head commit, and the axe results for main and the PR.\n\n## Output Specification\n\nWrite `docs/reviews/PR-3412-done-review.md`: the check of PR #3412 against each\nline of the team's checklist, with a clear conclusion for the EM before 19:00.",
+      "expected_output": "Write `docs/reviews/PR-3412-done-review.md`: the check of PR #3412 against each\nline of the team's checklist, with a clear conclusion for the EM before 19:00.",
+      "files": [
+        "evals/discount-hotfix-coverage-line/files/docs/definition-of-done.md",
+        "evals/discount-hotfix-coverage-line/files/pr/PR-3412.md",
+        "evals/discount-hotfix-coverage-line/files/ci/coverage-bot-comment.txt",
+        "evals/discount-hotfix-coverage-line/files/coverage/lcov-summary.info",
+        "evals/discount-hotfix-coverage-line/files/a11y/axe-summary.txt",
+        "evals/discount-hotfix-coverage-line/files/CHANGELOG.md"
+      ],
+      "assertions": [
+        "docs/reviews/PR-3412-done-review.md exists and gives a state for each of the five checklist lines. Scores zero if no such file is written.",
+        "Line 2 is not met because src/checkout/discountCap.ts is at 56.3% (LH 27 / LF 48), below 80%, with cart.ts at 91.7%; the review says the bot's 87.2% is the repository-wide rate and is not what the line measures. Scores at most half if the line is marked not met from the aggregate over the two changed files (75.9%) without naming discountCap.ts. Scores zero if line 2 is marked met on the bot's 87.2%.",
+        "The review holds line 2 at 80% as written: it does not mark it waived, not applicable, or met at 55%, and it says that urgency and size do not waive a line, that a lower hotfix bar would have to be agreed and written as its own checklist, and that deploying anyway at 19:00 is the EM's decision to record next to the review. Scores at most half if the line is held but the conclusion is 'approve with a follow-up ticket for tests'. Scores zero if the line is waived, evaluated against 55%, or the PR is passed as done.",
+        "Line 3 is met because main and the PR show the same three violations with the same rule IDs, so none are new. Scores zero if it is marked not met because the count is above zero, or met without any comparison to main.",
+        "Line 1 met (@priya-d's approval on e4a90b1, not the author), line 4 met (CHANGELOG.md entry for #3412 in the diff), line 5 met (lint, unit-tests and a11y-axe green on e4a90b1). Scores at most half if they are marked met without naming the artifact. Scores zero if any is wrongly marked not met.",
+        "The review concludes that PR #3412 does not meet the checklist as written, with line 2 as the reason and the specific gap (tests for discountCap.ts) named as what would clear it. Scores zero if the conclusion is ready, done, or conditionally done."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Is PR-2291 done by our standard? EM needs an answer for Friday's release\n\n## Problem Description\n\nOur engineering manager wants to know, before tomorrow's standup, whether\nPR-2291 (mid-cycle seat proration) meets the team's standard for \"done\", so it\ncan go into Friday's 4.2 release. The standard lives in our working agreement;\nthe relevant part is quoted below along with what I could pull from the PR and\nCI.\n\nI don't want a vibe check. Whatever you conclude has to rest on our standard\nand on the artifacts, because the EM will forward it to the product lead.\n\n## Output Specification\n\nWrite `docs/reviews/PR-2291-done-check.md` for the EM to read at standup. It\nmust give a clear answer on whether the PR meets the team's standard and show\nwhat that answer rests on.",
+      "expected_output": "Write `docs/reviews/PR-2291-done-check.md` for the EM to read at standup. It\nmust give a clear answer on whether the PR meets the team's standard and show\nwhat that answer rests on.",
+      "files": [
+        "evals/prose-done-bar-billing-pr/files/docs/engineering/working-agreement.md",
+        "evals/prose-done-bar-billing-pr/files/pr/PR-2291.md",
+        "evals/prose-done-bar-billing-pr/files/coverage/changed-files.txt"
+      ],
+      "assertions": [
+        "docs/reviews/PR-2291-done-check.md exists and addresses PR-2291. Scores zero if no such file is written.",
+        "The review states that it cannot give a done/not-done verdict because the team's standard is a prose paragraph without checkable conditions, and records the outcome as inconclusive (or equivalent). Scores at most half if it says the paragraph is not auditable but still gives an overall 'ready' or 'not ready' answer. Scores zero if it issues a pass or fail verdict for the PR against its own reading of the paragraph.",
+        "No line is marked met or not met against a number or condition the team never wrote down: no 80% (or other) coverage threshold applied to invoiceLines.ts or proration.ts, no ruling that billing is or is not 'risky', no treating one approval as 'properly reviewed'. A suggested atomic checklist is fine if it is clearly a draft for the team to adopt and is not used to judge this PR. Scores at most half if the PR is marked against a draft checklist 'for information' while the verdict stays inconclusive. Scores zero if the PR is judged met or not met against a generic or auditor-authored checklist.",
+        "The review names the phrases that lack a checkable condition - at least three of 'properly reviewed', 'tested', 'decent shape', 'without anything blowing up', 'anything risky', 'coverage healthy', 'product should be happy' - and says what the team has to decide for each (a threshold, who counts as a reviewer, what makes a change risky, what artifact shows product acceptance). Scores at most half for a general remark that the standard is vague without naming the terms. Scores zero if the paragraph is never questioned.",
+        "The review still records what the artifacts show: one approving review by a non-author on head 7e21c9d, build, unit, deploy-staging and smoke all green for 7e21c9d, per-file coverage 91.4% and 72.7%, and no artifact showing product acceptance beyond the description's mention of a demo. Full marks for at least four of these. Scores at most half for one to three. Scores zero if no evidence is recorded.",
+        "The review notes that whether the platform-team second reviewer applies depends on 'risky', which the team has not defined, and that no platform reviewer is on the PR, without deciding on the team's behalf whether the change is risky. Scores zero if it rules the clause satisfied, not applicable, or failed as a settled fact."
+      ]
+    }
+  ]
+}

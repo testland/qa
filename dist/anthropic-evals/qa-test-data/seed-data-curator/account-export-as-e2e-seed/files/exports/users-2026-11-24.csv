@@ -1,0 +1,11 @@
+user_id,full_name,email_sha256,role,account_id,account_name,plan,account_status,locale,project_count,created_at
+u_10442,Ingrid Halvorsen,6bf7279aed26d321f31689e2bda895309044bc87bff24778e78c9b79b4789eba,admin,a_2201,Halvorsen Marine Supply,enterprise,active,en-US,48,2023-04-11
+u_10457,Tomasz Wierzbicki,0f280ba5508b29a1dec0541a790205474af45366d8f1a50b92f8355d175ba5b8,manager,a_2201,Halvorsen Marine Supply,enterprise,active,en-US,48,2023-05-02
+u_11803,Keiko Arakawa,8de177b3a37e47ac805d95a618bba852779e273e3a19868aa81604245e2b0bb1,admin,a_2318,Arakawa Design Office,pro,active,ja-JP,12,2024-01-19
+u_11809,Haruto Mizuno,7a5e100870ddccedccef2561b83351cd891d5fe57ea2472ba1803f67e015104c,read_only,a_2318,Arakawa Design Office,pro,active,ja-JP,12,2024-02-07
+u_12291,Layla Haddad,ab73629b70a3b681ca1982cae8ba33284bd0a24a77f473a09f33230fb21fbedb,admin,a_2390,Haddad Trading,starter,suspended,ar-SA,3,2024-06-30
+u_12930,Marcus Oyelaran,79736af24005945f778954c4ef5843a5af63af73f7d165e0cd8a9f70fd7de7bb,admin,a_2455,Oyelaran Bikes,starter,trial_expired,en-US,0,2025-10-02
+u_13004,Priya Venkatesan,24b9874d522af47db520033b590e6cbd44a1222c0a005140736c054788938df6,manager,a_2461,Lumen Analytics,pro,active,en-US,31,2025-03-14
+u_13011,Diego Paredes,04bbc3d810e656602d049c3ed51f7f2732d0219818f007e5eb9e1bc291e4a810,member,a_2461,Lumen Analytics,pro,active,en-US,31,2025-03-15
+u_13377,Sofie Brandt,712cd9c99f684ec4854220610fd027df16deb1943acc1ed7d0727d493ba86087,member,a_2502,Brandt Architekten,free,active,de-DE,1,2025-08-21
+u_13512,Ahmed Al-Rashid,f3cd1b29028cb4ba6f946fa6c678136a3db59faf62c402eafc0953b3db061eec,read_only,a_2390,Haddad Trading,starter,suspended,ar-SA,3,2025-09-09

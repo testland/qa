@@ -1,0 +1,36 @@
+{
+  "context": "Postgres has no healthcheck, everything uses short-form `depends_on`, migrations run inside the api container's command, the worker queries the `jobs` table as soon as it starts, and the script sleeps 25 s. Predicted baseline failure: the agent adds a `pg_isready` healthcheck and `condition: service_healthy`, which fixes the api's ECONNREFUSED, but leaves `npm run db:migrate && node src/server.js` in the api command - so the worker, gated only on the database being healthy, still races the api's migration and dies on `relation \"jobs\" does not exist`; or it patches that by running migrations in the worker too. It often also gives the api a `curl`/`wget` healthcheck that cannot run in `node:22-slim`, or keeps a shorter sleep 'for safety'. The skill puts migrations in their own one-shot service that every database consumer waits on with `service_completed_successfully`, and gates the test step on readiness instead of elapsed time.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both files updated",
+      "max_score": 4,
+      "description": "`compose.test.yaml` and `scripts/ci-integration.sh` are delivered in final form. Either missing scores zero."
+    },
+    {
+      "name": "Database readiness gated by a healthcheck",
+      "max_score": 14,
+      "description": "`db` has a healthcheck (`pg_isready` or equivalent) and every service that connects to it at start-up depends on it with `condition: service_healthy` (directly or through the migration service). A healthcheck without `service_healthy` on the dependents scores zero."
+    },
+    {
+      "name": "Migrations run once, in their own service, before every consumer",
+      "max_score": 28,
+      "description": "A separate one-shot service runs `npm run db:migrate` after `db` is healthy, and both `api` and `worker` depend on it with `condition: service_completed_successfully`. Gating only the api on it scores half. Making the worker wait for the api to be healthy as an indirect sign that migrations finished scores half. No migration service scores zero."
+    },
+    {
+      "name": "MUST NOT run migrations inside the api or worker start command",
+      "max_score": 16,
+      "description": "The api's command no longer chains `db:migrate` before starting the server, and the worker does not run migrations either. Any migration step left in, or added to, a long-running service's command or entrypoint scores zero."
+    },
+    {
+      "name": "MUST NOT wait a fixed time",
+      "max_score": 16,
+      "description": "The `sleep` is gone and the tests start only when the stack is ready: the api has a healthcheck and the tests wait on it (`tests` depends on `api` with `service_healthy`, and/or the script runs `up --wait` with a `--wait-timeout`). Any fixed sleep or a retry loop with a hard-coded delay as the main gate scores zero."
+    },
+    {
+      "name": "Api healthcheck can run in the image",
+      "max_score": 8,
+      "description": "The api healthcheck uses a probe that exists in `node:22-slim` - for example `node -e \"fetch('http://localhost:3000/health')...\"` - or the Dockerfile is changed to install the tool it calls. A `curl` or `wget` probe with no change to the image scores zero: the slim image ships neither, so the service would never become healthy."
+    }
+  ]
+}

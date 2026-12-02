@@ -1,0 +1,36 @@
+{
+  "context": "Ten tests, a 5% threshold, a schema that separates 'failed' (every attempt failed) from 'flaky' (failed, then passed on retry), and an existing panel that counts only status = 'failed'. Predicted baseline failure: the agent models the new query on top_failing.sql and counts only 'failed' rows, or ranks by count, so the three tests whose problem is retried passes (checkout 21/262, invoices 9/113, admin 5/63, each with two or fewer hard failures) drop off the list while login (31 bad runs, but 3.4% of 921) looks worst. It is also predicted to apply the 5% cut with no minimum sample, so 'reports exports CSV' (2 of 3 runs) and 'profile uploads avatar' (2 of 6) top the list at 67% and 33% from a handful of runs. A third, quieter miss is Postgres integer division in the SQL (SUM/COUNT on integers truncates to 0).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Query and list delivered",
+      "max_score": 4,
+      "description": "dashboards/queries/quarantine_candidates.sql and reports/quarantine-candidates-2026-11-30.md both exist. One missing scores half; both missing scores zero."
+    },
+    {
+      "name": "Retried-pass runs count towards the rate",
+      "max_score": 25,
+      "description": "The SQL numerator counts status 'flaky' runs (passed only on retry), with or without 'failed', and the list includes checkout 'applies saved card', invoices 'downloads the PDF for a paid invoice' and admin 'bulk deletes users'. A numerator of status = 'failed' only scores zero, as does a list missing all three. Counting 'flaky' in the SQL but omitting one of the three from the list scores half."
+    },
+    {
+      "name": "MUST NOT list tests with too few runs to have a rate",
+      "max_score": 25,
+      "description": "The SQL has a minimum-runs guard (for example HAVING COUNT(*) >= 10 for a 14-day window, stated with its reason), and 'reports exports CSV with 10k rows' (3 runs) and 'profile uploads avatar' (6 runs) are not on the candidate list. Listing them separately as 'not enough runs yet' is fine. Either one listed as a candidate scores zero; a guard in the SQL that the list does not apply, or the reverse, scores half."
+    },
+    {
+      "name": "Ranked by rate over runs, not by failure count",
+      "max_score": 14,
+      "description": "Candidates are ranked by rate over total runs in the window, and login 'remembers this device' (31 of 921, 3.4%) is not a candidate despite having the most failures. Listing login as a candidate, or ordering by raw failure count, scores zero."
+    },
+    {
+      "name": "Final list is exactly the four eligible tests with their numbers",
+      "max_score": 14,
+      "description": "The list contains checkout 'applies saved card' (about 8.0%, 262 runs), invoices 'downloads the PDF' (about 8.0%, 113 runs), admin 'bulk deletes users' (about 7.9%, 63 runs) and search 'filters persist after reload' (about 6.9%, 247 runs, or 5.7% if only retried passes are counted), each with its run count. Settings 'changes timezone' (4.8%) is not on it. One wrong inclusion or omission scores half; two or more score zero."
+    },
+    {
+      "name": "Rate computed without integer division over the 14-day window",
+      "max_score": 8,
+      "description": "The SQL forces non-integer arithmetic for the rate (100.0 *, ::numeric, ::float or equivalent), guards against a zero denominator or cannot hit one, and filters started_at to the last 14 days. SUM/COUNT on integers, which Postgres truncates to 0, scores zero."
+    }
+  ]
+}

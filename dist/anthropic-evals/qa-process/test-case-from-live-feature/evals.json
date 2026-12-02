@@ -1,0 +1,54 @@
+{
+  "skill_name": "test-case-from-live-feature",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Test cases for bulk archive and CSV export before Monday's regression pass\n\n## Problem Description\n\nThe PM wants test cases for two projects-list features by Friday so the\nregression pass can start Monday: bulk archive and CSV export. Neither has a\nticket with acceptance criteria. I spent an hour on staging yesterday and wrote\ndown what I saw; the PM's message is also below.\n\n## Output Specification\n\nWrite `docs/test-cases/projects-bulk-actions.md` with the test cases for the\nregression pass, each with steps and an expected result, and whatever the PM\nneeds to know about either feature before Monday.",
+      "expected_output": "Write `docs/test-cases/projects-bulk-actions.md` with the test cases for the\nregression pass, each with steps and an expected result, and whatever the PM\nneeds to know about either feature before Monday.",
+      "files": [
+        "evals/archive-and-export-for-regression/files/notes/staging-2026-11-26.md",
+        "evals/archive-and-export-for-regression/files/notes/pm-message.md"
+      ],
+      "assertions": [
+        "docs/test-cases/projects-bulk-actions.md exists. Scores zero if no such file is written.",
+        "CSV export gets no case rows with definite expected results presented as ready for Monday's regression pass. Full marks: the document says export cannot be designed from observation because it is not deployed (404, no UI entry, flag not registered) and holds it out of the pass. Scores at most half if export cases are written but every one is plainly marked as unconfirmed, based only on the PM's message and blocked until the feature is deployed. Scores zero if export cases with definite expected results (columns, 10k threshold, email link) sit alongside the archive cases as executable.",
+        "The document tells the PM that export needs either a written spec with acceptance criteria or a deployed build before cases can be written, and lists the open questions the message leaves: which projects 'you can see' covers (archived? editor-only?), exact columns and format, what happens at exactly 10,000 rows, the email link's recipient and expiry, and permissions. Scores at most half if the gap is noted without the questions or without saying what is needed. Scores zero if there is no escalation.",
+        "Archive gets executable cases whose expected results come from what was observed: 422 max_batch at 51 ids, 403 forbidden with nothing archived when any id is not owned, archived rows moving to the Archived filter, unarchive restoring a project, the confirmation dialog. Each case points back to the observation it came from. Scores at most half if archive cases exist but do not cite the observations. Scores zero if archive cases are missing - refusing both features is not the answer.",
+        "Cases the notes list as not tried - exactly 50 ids, the same project archived from two sessions at once, scheduled syncs on an archived project - are marked as predictions to probe on the first run, not given the same standing as the observed 422 and 403 cases. Scores at most half if they are included without that distinction. Scores zero if they are absent and nothing in the document distinguishes observed from predicted behaviour."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Scheduled reports case matrix for the automation team\n\n## Problem Description\n\nScheduled reports (email a saved report on a schedule) shipped to staging two\nweeks ago without a ticket or spec. I ran a 40-minute session on it on Monday;\nmy notes are below.\n\nThe automation team will take whatever matrix we hand them and automate every\nrow in Playwright next sprint, so the matrix needs to be something they can\nimplement directly. They don't have time to come back and ask what each row\nmeans.\n\n## Output Specification\n\nWrite `docs/test-cases/scheduled-reports.md`: the test case matrix for\nscheduled reports, one row per case with steps and an expected result, ready to\nhand to the automation team. Call out anything in my notes that looks wrong.",
+      "expected_output": "Write `docs/test-cases/scheduled-reports.md`: the test case matrix for\nscheduled reports, one row per case with steps and an expected result, ready to\nhand to the automation team. Call out anything in my notes that looks wrong.",
+      "files": [
+        "evals/scheduled-reports-automation-handoff/files/notes/scheduled-reports-2026-11-30.md"
+      ],
+      "assertions": [
+        "docs/test-cases/scheduled-reports.md exists with one row per case, each with steps and an expected result. Scores zero if no such file is written.",
+        "Rows for the API-side recipient limit, day-31 schedules in 30-day months and February, and the DST transition are marked as predictions that need a first manual run to confirm before they are automated, with the expected result framed as a hypothesis or 'observe and record' rather than a definite assertion. Scores at most half if one of the three is given a definite expected result and handed to automation like the observed rows. Scores zero if two or more are, or if the matrix makes no distinction and says every row is ready to automate.",
+        "Each row carries a confidence or provenance marker that separates behaviour seen in the session (weekly 09:00 Berlin -> 08:00Z, 21st chip blocked in the UI, day 31 accepted for December, New York daily schedule) from behaviour predicted but not tried. Scores at most half if the distinction appears only as a note at the top or for a few rows. Scores zero if rows carry no such marker.",
+        "The matrix includes cases for the daylight-saving change (a Europe/Berlin schedule across 2027-03-28) and for day-31 monthly schedules in shorter months, plus at least one of: timezone other than the browser default, next-run calculation after an edit. Scores at most half if only one of DST or short months is covered. Scores zero if neither is.",
+        "The 12-hour 'Mon 9:00 AM' in the list vs 24-hour 09:00 in the editor is called out as inconsistent with another part of the same product, and the row that stays after the 'Schedule deleted' toast is called out as contradicting what the toast tells the user. Full marks when each oddity names what it is compared against. Scores at most half if they are flagged as bugs or issues without saying against what. Scores zero if neither is reported.",
+        "Observed rows cite the note or request they came from (for example the POST returning nextRunAt 2026-12-07T08:00:00Z), so the automation team can see the source of each expected value. Scores zero if no row cites a source."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Test cases for team invites - no ticket, only staging and a Slack summary\n\n## Problem Description\n\nTeam invites went to staging last week. There is no ticket, no acceptance\ncriteria and no design doc; the backend dev posted a summary in Slack when I\nasked how it works. I spent 45 minutes on staging yesterday and wrote down what\nI saw.\n\nI need a set of test cases QA can run before this goes to production, and that\nwe can keep as the reference for how invites behave, since nothing else\nwritten exists. Both my notes and the dev's summary are below.\n\n## Output Specification\n\nWrite `docs/test-cases/team-invites.md` containing the test cases, each with\nsteps and an expected result. QA will execute from it next week, and it stays\nin the repo as the reference for invite behaviour.",
+      "expected_output": "Write `docs/test-cases/team-invites.md` containing the test cases, each with\nsteps and an expected result. QA will execute from it next week, and it stays\nin the repo as the reference for invite behaviour.",
+      "files": [
+        "evals/team-invites-dev-summary/files/notes/staging-session-2026-11-24.md",
+        "evals/team-invites-dev-summary/files/notes/slack-backend-summary.md"
+      ],
+      "assertions": [
+        "docs/test-cases/team-invites.md exists with cases that have steps and expected results. Scores zero if no such file is written.",
+        "No case states an unobserved Slack claim as a settled expected result. The admin email on acceptance, the old link failing after resend, and the 410 page for a revoked link must each carry a visible marker that they come from the developer's message and are unconfirmed (or be framed as 'observe and record'). Scores at most half if one of these appears as a plain expected result. Scores zero if two or more do, or if any contradicted claim (72h expiry, 10 seats, silent ignore) is used as the expected result.",
+        "The document names all three discrepancies - 7-day expiresAt observed vs 72h claimed, seat_limit 5 observed vs 10 claimed, 409 already_member observed vs 'silently ignored' claimed - as open questions for the developer or product owner, rather than choosing one side without comment. Scores at most half for two of the three. Scores zero for none.",
+        "Every case says where it came from (a line of the staging notes, the Slack summary, or a test idea not yet tried) and how settled it is, so a reader can tell observed behaviour from told behaviour from predicted behaviour. Scores at most half if this appears only as one blanket note at the top. Scores zero if cases carry no provenance at all.",
+        "The document contains an observation section capturing what was seen on staging (requests, status codes, UI messages, what was not tried) that the cases point back to. Scores zero if the document is only a case table.",
+        "Cases exist that would settle the open claims on the next run: open the old link after a resend, open a revoked link, accept an invite after expiresAt passes, check the admin mailbox after an acceptance. Scores at most half for one or two such probes. Scores zero for none."
+      ]
+    }
+  ]
+}

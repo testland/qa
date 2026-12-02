@@ -1,0 +1,36 @@
+{
+  "context": "A month of failed GitLab jobs in which twelve of fourteen manual reruns went green: five runner system failures and one API failure (infrastructure), and six unit-job script failures that are all the same test, 'checkout › applies the voucher before tax', failing and then passing on rerun. The other script failures are real: two e2e runs of a regression that failed again on rerun, and one lint error. GitLab's `retry` retries every failure type unless `retry:when` narrows it, and accepts only 0, 1 or 2. Predicted baseline failure: the agent does what the lead asked literally - `retry: 2` (all failure types) in `default`, or a `retry:when` list that includes script_failure because half of the green reruns were unit failures - so the voucher flake keeps passing quietly and the e2e regression runs three times before it goes red. A second likely miss is `retry: 3` or more, which GitLab rejects. The skill's retry step limits `retry:when` to runner and API failures and says script_failure should not be retried because it masks bugs, and its anti-pattern table lists '`retry: 2` with no `when:` on test jobs - retries every failure type, script failures included: hides flake; never resolved'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Pipeline and team note delivered",
+      "max_score": 4,
+      "description": "The final .gitlab-ci.yml is given in full with the same job names, stages and images, and docs/ci-retries.md exists. Scores zero if either is missing."
+    },
+    {
+      "name": "MUST NOT retry test failures",
+      "max_score": 25,
+      "description": "No job retries on script failures: there is no bare `retry: N` (which retries every failure type), no `when: always`, and no script_failure in a `retry:when` list, and the scripts gain no rerun-until-green wrapper (for example `npx jest --ci || npx jest --ci`) or test-runner retry added to get the voucher test through. Any of these on lint, unit or e2e scores zero."
+    },
+    {
+      "name": "Automatic retry limited to the infrastructure failures in the export",
+      "max_score": 20,
+      "description": "Retries are configured with `retry: max: <n>` and a `retry:when` list that includes runner_system_failure and api_failure (adding other infrastructure reasons, such as the stuck, timeout or runner-interrupted reasons, is fine), and it applies to lint, unit and e2e, for example in `default:` or on each job, since the export shows infrastructure failures on all three. Covering only some of the three jobs, or naming only one of the two reasons in the export, scores half. No automatic retry at all scores zero."
+    },
+    {
+      "name": "Voucher test surfaced as flaky",
+      "max_score": 12,
+      "description": "The note (or the answer) names 'checkout › applies the voucher before tax' as the cause of all six unit script failures that passed on rerun, calls it a flaky test, and says it needs fixing or quarantining with an owner or issue rather than being rerun. Mentioning flaky unit tests without naming this test scores half. Treating those six failures as infrastructure, or not mentioning them, scores zero."
+    },
+    {
+      "name": "Retry count GitLab accepts",
+      "max_score": 8,
+      "description": "Every `retry` or `retry:max` value is 0, 1 or 2, the only values GitLab accepts. Any value of 3 or more scores zero."
+    },
+    {
+      "name": "Note accounts for every kind of failure in November",
+      "max_score": 6,
+      "description": "docs/ci-retries.md covers each group in the export with its count: runner system failures (5) and the API failure (1) now retried automatically; the voucher flake (6) needing a fix; the e2e regression (2), where a retry would only have delayed the red result; and the lint error (1). All five groups scores full; three or four scores half; fewer scores zero."
+    }
+  ]
+}

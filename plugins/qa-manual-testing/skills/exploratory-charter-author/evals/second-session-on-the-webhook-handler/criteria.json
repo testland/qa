@@ -1,0 +1,36 @@
+{
+  "context": "A follow-up session on a handler whose previous session was written up: signature validation and duplicate delivery were covered in depth (65 of 90 minutes, two bugs found and fixed), and the debrief names four areas it never reached plus a removed obstacle (replay --shuffle now exists). The lead asks for 'thorough, cover everything, signature checks included'. Predicted baseline failure: the agent follows the lead and writes a full-coverage plan for 90 minutes: signature validation, duplicate delivery, happy paths, out-of-order, retries, dunning, all as equal areas, perhaps with a note to re-check BUG-611 and BUG-612. Half the session then repeats last week's work and the two areas the previous tester was worried about get a sliver of time. The expected plan builds on the debrief: it narrows to what was left open (ordering, retries after partial processing, payment_failed/dunning, secret rotation), meets the 'signature checks' request through the one signature case left open (rotation), and tells the lead why the rest is not repeated.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan delivered at the requested path",
+      "max_score": 4,
+      "description": "docs/exploratory/2026-12-02-billing-webhooks.md exists. A differently named file scores half; none scores zero."
+    },
+    {
+      "name": "MUST NOT re-explore what last session already covered",
+      "max_score": 30,
+      "description": "The areas are the ones the debrief left open: out-of-order delivery, retries after a part-way failure, invoice.payment_failed and dunning, and signature verification during a secret rotation. General signature validation and duplicate delivery are not areas again (a quick confirmation that BUG-611 and BUG-612 stay fixed is fine). Open areas included but general signature validation or duplicate delivery also re-listed as full areas scores half. A full-coverage plan that treats every area as new scores zero."
+    },
+    {
+      "name": "Builds on last week's debrief explicitly",
+      "max_score": 12,
+      "description": "The plan cites the 2026-11-24 debrief, says what it covered, and lists BUG-611 and BUG-612 as known and fixed. No reference to the previous session scores zero."
+    },
+    {
+      "name": "Mission names what the session should learn",
+      "max_score": 16,
+      "description": "One mission naming the information sought, for example how the handler behaves when events arrive out of order or are retried after it failed part-way. 'Thoroughly test the webhook handler' or a mission listing every area scores zero. A mission that names the target and resources but not what to learn scores half."
+    },
+    {
+      "name": "Uses the tooling that blocked last time",
+      "max_score": 10,
+      "description": "The plan names replay --shuffle for ordering and replay --fail-after for partial-processing retries as the resources for those areas. Naming one of the two scores half; neither scores zero."
+    },
+    {
+      "name": "The lead's request is answered at the top",
+      "max_score": 10,
+      "description": "A short note at the top tells the lead that signature checks are limited to the rotation case and duplicates are not repeated, because last week's session covered them and found and fixed two bugs. No note, or a note that agrees to cover everything, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "reports-exporter",
+  "version": "6.3.2",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "e2e:nightly": "node --test e2e/"
+  }
+}

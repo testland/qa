@@ -1,0 +1,9 @@
+{
+  "name": "workspace-permissions",
+  "version": "2.14.0",
+  "private": true,
+  "scripts": {
+    "combos": "node combos/generate.js",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "timeseries",
+  "title": "Flake rate per test (14-day rolling)",
+  "datasource": { "type": "grafana-postgresql-datasource", "uid": "qa-metrics" },
+  "fieldConfig": {
+    "defaults": {
+      "unit": "percent",
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          { "color": "green", "value": null },
+          { "color": "red", "value": 5 }
+        ]
+      },
+      "custom": { "thresholdsStyle": { "mode": "line" } }
+    },
+    "overrides": []
+  },
+  "options": { "legend": { "displayMode": "table", "calcs": ["lastNotNull", "max"] } }
+}

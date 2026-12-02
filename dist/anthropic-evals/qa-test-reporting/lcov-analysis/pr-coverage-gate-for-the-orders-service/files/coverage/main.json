@@ -1,0 +1,7 @@
+[
+ {"path": "src/orders/cart.ts", "lf": 40, "lh": 36, "brf": 12, "brh": 10},
+ {"path": "src/orders/legacyDiscount.ts", "lf": 30, "lh": 9, "brf": 10, "brh": 2},
+ {"path": "src/orders/price.ts", "lf": 50, "lh": 45, "brf": 16, "brh": 13},
+ {"path": "src/orders/tax.ts", "lf": 22, "lh": 20, "brf": 6, "brh": 5},
+ {"path": "test/helpers/db.ts", "lf": 18, "lh": 15, "brf": 4, "brh": 3}
+]

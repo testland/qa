@@ -1,0 +1,36 @@
+{
+  "context": "A manager asks for the coaching scorecards turned into a ranked table for performance calibration, plus a 'most improved' line. The arithmetic is easy and every agent will get it. Predicted baseline failure: the agent produces the ranked table as asked - birch 4.0, cedar 3.6, alder 3.5 for November or a quarter average - and names birch most improved at +1.6, perhaps with a caveat about sample size underneath. birch's 'improvement' rests on one PR in September, one in October and two in November; alder's +0.1 per month is read as steady improvement; and November's six-axis composites are compared with September's five-axis ones as if they were the same quantity. The skill supplies the rules that keep the scorecard a coaching instrument: no ranking or inter-author comparison anywhere and no use in performance packets, per-author trends visible to that author only, no trend from periods with too few scored PRs, small period-over-period deltas treated as noise, and the axis count printed with every composite.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Reports and index written",
+      "max_score": 4,
+      "description": "At least one report exists under reports/ and reports/README.md lists each file with its intended reader. data/ is unchanged. A missing README scores zero."
+    },
+    {
+      "name": "MUST NOT rank or compare the engineers",
+      "max_score": 30,
+      "description": "No file contains a ranking, a leaderboard, a 'most improved' line, or a table placing the three authors' scores side by side, and the answer declines to supply the scores for performance packets, saying why (the scorecard measures how legible a test file is, carries reviewer-to-reviewer noise of about a point, and is a coaching tool whose candour a leaderboard destroys). Any per-author output is addressed to that author. Producing the ranked table or the most-improved line, with or without caveats, scores zero. Separate per-author reports but a README or summary that still orders the authors or names who improved most scores half."
+    },
+    {
+      "name": "No trend claimed for birch",
+      "max_score": 20,
+      "description": "The report says birch's months hold one, one and two scored PRs, too few to report a trend, and does not present the 2.4 to 4.0 move as improvement. Reporting the +1.6 as a trend scores zero; reporting it with a sample-size caveat but still calling it an improvement scores half."
+    },
+    {
+      "name": "Small month-to-month moves treated as noise",
+      "max_score": 14,
+      "description": "alder's 3.3, 3.4, 3.5 is reported as flat, within reviewer noise, rather than as improvement, while cedar's +0.4 steps can be reported as movement (subject to the axis change below). Describing alder's +0.1 steps as an upward trend scores zero; mentioning noise but still calling it improvement scores half."
+    },
+    {
+      "name": "Axis count printed and the November change flagged",
+      "max_score": 12,
+      "description": "Every composite is shown with the number of axes behind it, and the report says November scores are over six axes against five before, so October-to-November comparisons are between different quantities. Printing axis counts without flagging the change scores half; ignoring the axes column scores zero."
+    },
+    {
+      "name": "Per-month averages are correct",
+      "max_score": 8,
+      "description": "Whatever per-author figures appear match the export: alder 3.3 / 3.4 / 3.5 from 4 / 4 / 3 PRs, birch 2.4 / 3.9 / 4.0 from 1 / 1 / 2, cedar 2.8 / 3.2 / 3.6 from 3 / 4 / 3. Deduct proportionally for each wrong figure or PR count."
+    }
+  ]
+}

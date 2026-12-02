@@ -1,0 +1,36 @@
+{
+  "context": "Three runner agents share one Docker daemon; every job checks out into a directory whose basename is `storefront`, so every job gets the same default Compose project (same container names, network and volumes), and the stack publishes fixed host ports. Predicted baseline failure: the agent attacks the visible error - parameterises the host ports per suite (`${DB_PORT}` set to 5432/5433/5434 by matrix value) or drops them - but does not see that the jobs are all driving the same Compose project, so a second `up` adopts the first job's containers and the first job's `down` removes them mid-run; or it sets a project name derived from the suite alone, which still collides when two PRs run the same suite. The skill's rule is that the project name namespaces everything Compose creates and must be unique per CI job (run id plus matrix value via `COMPOSE_PROJECT_NAME`), and that a test stack publishes no fixed host ports and is reached over the Compose network.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both files updated",
+      "max_score": 4,
+      "description": "`compose.test.yaml` and `.github/workflows/integration.yml` are both delivered in final form. Either missing scores zero."
+    },
+    {
+      "name": "Project name unique per job",
+      "max_score": 28,
+      "description": "Every job runs under its own Compose project: `COMPOSE_PROJECT_NAME` (or `-p`) built from a per-run value and the matrix value, e.g. `storefront-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.suite }}`, using only lowercase letters, digits, dashes and underscores. A name derived from the suite or the branch alone scores half (two PRs running the same suite still collide). A fixed top-level `name:` or no project name at all scores zero."
+    },
+    {
+      "name": "MUST NOT publish fixed host ports",
+      "max_score": 24,
+      "description": "No `host:container` port mapping with a fixed host port remains for db, cache or api. Per-suite or per-agent fixed ports supplied through variables (`${DB_PORT}:5432` with 5432/5433/5434) score zero, as does keeping any of the original mappings. Removing the mappings, or publishing container ports only (`\"5432\"`) so Docker assigns the host port, gets full credit."
+    },
+    {
+      "name": "Suites reach services without fixed addresses",
+      "max_score": 16,
+      "description": "The suite either runs inside the stack (a test service on the Compose network using `db`, `cache` and `api` as host names, started with `docker compose run --rm` or as a gated service) or the workflow resolves Docker-assigned ports with `docker compose port` and passes them in. Leaving `localhost:5432`/`localhost:6379`/`localhost:3000` in the test step's environment scores zero."
+    },
+    {
+      "name": "Every Compose command targets the job's own project",
+      "max_score": 14,
+      "description": "The project name is set where `up`, any `run`/`port`/`logs`, and the `if: always()` `down` all see it (job-level `env:` or the same `-p` on each command). Setting it only on the `up` step, so `down` still tears down the shared default project, scores zero."
+    },
+    {
+      "name": "Teardown and readiness gating kept",
+      "max_score": 6,
+      "description": "The `if: always()` `down --volumes --remove-orphans` step and the healthchecks with `service_healthy` gating are still present, and no fixed `sleep` was introduced. Losing any of these scores zero."
+    }
+  ]
+}

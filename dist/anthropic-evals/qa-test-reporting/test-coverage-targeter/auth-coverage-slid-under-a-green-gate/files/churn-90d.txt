@@ -1,0 +1,9 @@
+# git log --since='90 days ago' --name-only --format= -- app | sort | uniq -c | sort -rn
+     24 app/checkout/cart.py
+     14 app/billing/invoice.py
+     11 app/auth/session.py
+      6 app/search/ranker.py
+      4 app/reports/csv_export.py
+      3 app/utils/money.py
+      2 app/notify/sms.py
+      2 app/catalog/models.py

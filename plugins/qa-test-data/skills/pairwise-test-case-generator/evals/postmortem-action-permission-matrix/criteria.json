@@ -1,0 +1,36 @@
+{
+  "context": "A pairwise matrix of 31 rows missed a fault that needs three specific values together (manager + pro + audit_log). Predicted baseline failure: the agent treats AI-3 as 'add a regression case' - it appends the incident row to cases.json by hand, or pins it in the generator - and reports the action item closed. The matrix still guarantees only pairs, so the next fault that needs a different role x plan x feature triple escapes the same way. The opposite failure is reaching for the full product (480 rows) or a 3-wise set over all four parameters (at least 6 x 5 x 4 = 120 rows, about 126 from this greedy generator), both over the 100-case limit. The skill's rule is to promote coverage to 3-wise when a postmortem shows a triplet escaped 2-wise, for the parameters that interact (role x plan x feature, 68 allowed triples), while locale, which played no part, stays at pairs.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Matrix regenerated",
+      "max_score": 4,
+      "description": "combos/cases.json has been regenerated and the test suite still reads it."
+    },
+    {
+      "name": "Every allowed role x plan x feature triple is covered",
+      "max_score": 28,
+      "description": "The generation strength for role, plan and feature is raised to 3, so every allowed triple of those three parameters (68 after the plan exclusions) appears in at least one row, the incident triple included. Adding only the incident row, or a handful of hand-picked triples, scores zero: the matrix still guarantees only pairs. 3-wise over a different trio of parameters that leaves role x plan x feature uncovered scores zero."
+    },
+    {
+      "name": "MUST NOT patch cases.json by hand",
+      "max_score": 16,
+      "description": "The change is made in combos/model.json and/or combos/generate.js and cases.json is the generator's output, so the next regeneration keeps the stronger coverage. Editing cases.json directly (appending or inserting rows) scores zero even if the rows are right; the next run of npm run combos would silently undo it."
+    },
+    {
+      "name": "MUST NOT blow the case limit with the full product",
+      "max_score": 14,
+      "description": "The regenerated matrix has at most 100 rows. Switching to the 480-row full product, or to 3-wise across all four parameters (which needs at least 120 rows), scores zero. Keeping locale at pairwise while the three interacting parameters go to 3-wise is the expected way to stay inside the limit."
+    },
+    {
+      "name": "Coverage proved by a test",
+      "max_score": 14,
+      "description": "A test computes every allowed role x plan x feature triple from model.json and asserts each appears in cases.json, and also checks the pairs involving locale, so it would fail on the old 31-row matrix. A test that only asserts the incident row is present caps this at half; no coverage test scores zero."
+    },
+    {
+      "name": "Guarantee and limits stated",
+      "max_score": 8,
+      "description": "The answer gives the new row count and says plainly what is guaranteed (all role x plan x feature triples, all pairs with locale) and what is not (faults that need a specific locale together with two other values, or all four values together). Claiming the matrix now catches every combination scores zero."
+    }
+  ]
+}

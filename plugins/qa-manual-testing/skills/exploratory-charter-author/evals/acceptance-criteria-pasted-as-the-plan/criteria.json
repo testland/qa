@@ -1,0 +1,36 @@
+{
+  "context": "A story whose eleven acceptance criteria are each already covered by an automated test with a clean UTF-8, comma-separated, exact-header fixture, an hour of a fresh tester's time, and a requester who suggests turning the criteria into her checklist. Predicted baseline failure: the agent takes the suggestion, perhaps adding a few edge cases, and produces eleven-plus numbered checks with steps and expected results ('upload 501 rows, expect Maximum 500 rows'). That re-runs by hand what automation already asserts, gives Mina nothing to learn, and leaves the hour on the paths the fixtures already exercise. The developer notes point at what the automated fixtures never vary (case-sensitive header match, case-preserving email compare, silent role fallback, the 2 MB limit, messy real-world files from spreadsheet exports), which is where an exploratory hour pays. The expected plan has one learning mission, 3 to 7 areas of where to look, and the automated AC checks explicitly out of scope.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan delivered at the requested path",
+      "max_score": 4,
+      "description": "docs/exploratory/2026-12-03-bulk-invite-csv.md exists. A differently named file scores half; none scores zero."
+    },
+    {
+      "name": "MUST NOT be the acceptance criteria turned into a scripted checklist",
+      "max_score": 28,
+      "description": "The body is not a list of steps with expected results, and not a restatement of the eleven acceptance criteria as checks. Areas say where to look and what to vary, not what result to assert. A mix of exploration areas and an AC checklist scores half. A numbered pass/fail checklist derived from the ACs scores zero."
+    },
+    {
+      "name": "Three to seven areas aimed past the automated fixtures",
+      "max_score": 16,
+      "description": "The plan has 3 to 7 areas, drawn from what the automated fixtures never vary: header and encoding variants (case, BOM, semicolon or tab separators, spreadsheet exports), email case and whitespace (dev notes say case is preserved), role values that silently fall back, size near 2 MB versus 500 rows, seat limit with dedupe and existing members combined, invitation emails and the summary under partial skips. More than 7 areas (for example one per acceptance criterion) scores zero. Areas within the range but mostly repeating the AC fixtures scores half."
+    },
+    {
+      "name": "One mission that says what to learn",
+      "max_score": 16,
+      "description": "A single mission naming the information sought beyond the acceptance criteria (for example how the import behaves with the messy files admins really upload, and whether partial or surprising inputs are reported honestly in the summary). 'Verify that bulk invite meets its acceptance criteria' or a bare target ('explore bulk invite') scores zero."
+    },
+    {
+      "name": "Automated coverage used to set scope",
+      "max_score": 12,
+      "description": "The plan says the eleven ACs are covered by automation and puts re-checking them out of scope (or lists an out-of-scope section that includes it), so the hour goes elsewhere. No out-of-scope section scores zero; an out-of-scope section that does not mention the automated AC coverage scores half."
+    },
+    {
+      "name": "Sixty-minute box and a hand-back",
+      "max_score": 8,
+      "description": "The session is boxed at 60 minutes and the hand-back names session notes or a debrief, defects with repro steps, and which areas got time and which did not. Missing the coverage notes or the time-box scores half; missing both scores zero."
+    }
+  ]
+}

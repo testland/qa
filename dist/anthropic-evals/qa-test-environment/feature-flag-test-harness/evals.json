@@ -1,0 +1,66 @@
+{
+  "skill_name": "feature-flag-test-harness",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Run the suite for every flag combination in CI\n\n## Problem Description\n\nCI currently runs the test suite once, with a hand-picked set of flag values\npasted into `.github/workflows/flags.yml`. That set is not what production\nruns and it misses most of what we ship behind flags.\n\nWe already have the two pieces we need: `scripts/flag-combos.mjs` prints the\ncombinations we agreed to test (`node scripts/flag-combos.mjs\ntests/flag-matrix.json`), and `test/harness/flags.js` pins the flags from\n`FLAGS_JSON` so the suite never talks to the real flag service. `npm test`\nwrites a JUnit report to `reports/junit.xml`.\n\nWhat is missing is the CI wiring. Each combination should run as its own job,\nand on a PR the reviewer wants one place on the workflow run that lists every\ncombination with passed or failed and, for the failed ones, which tests\nfailed, without opening each job's log.\n\n## Output Specification\n\n- Rewrite `.github/workflows/flags.yml` to do the above. The list of\n  combinations must come from the script at run time, not be copied into the\n  workflow.\n- Do not change `scripts/flag-combos.mjs`, `test/harness/flags.js` or\n  `tests/flag-matrix.json`. You may add a small script for the summary if you\n  want one.",
+      "expected_output": "- Rewrite `.github/workflows/flags.yml` to do the above. The list of\n  combinations must come from the script at run time, not be copied into the\n  workflow.\n- Do not change `scripts/flag-combos.mjs`, `test/harness/flags.js` or\n  `tests/flag-matrix.json`. You may add a small script for the summary if you\n  want one.",
+      "files": [
+        "evals/flag-combinations-in-ci/files/.github/workflows/flags.yml",
+        "evals/flag-combinations-in-ci/files/scripts/flag-combos.mjs",
+        "evals/flag-combinations-in-ci/files/tests/flag-matrix.json",
+        "evals/flag-combinations-in-ci/files/test/harness/flags.js",
+        "evals/flag-combinations-in-ci/files/package.json"
+      ],
+      "assertions": [
+        "`.github/workflows/flags.yml` is delivered in final form and the three files the task said not to change are unchanged. Editing them scores zero.",
+        "The matrix job sets `strategy.fail-fast: false`. Leaving `fail-fast` unset (it defaults to true) or setting it true scores zero. Using `continue-on-error: true` on the job instead scores half: every combination finishes, but red combinations no longer fail the run.",
+        "A job runs `node scripts/flag-combos.mjs tests/flag-matrix.json`, exposes the JSON as a job output via `$GITHUB_OUTPUT`, and the test job's matrix is `fromJSON(needs.<job>.outputs.<name>)`. Copying the combinations into the workflow scores zero.",
+        "The test job's `name:` includes `matrix.<entry>.name`, and `FLAGS_JSON` is set from the matrix entry's flags (`toJSON(matrix.<entry>.flags)`). Unlabelled jobs score half; `FLAGS_JSON` not taken from the matrix scores zero.",
+        "Each shard uploads `reports/junit.xml` with `if: always()` (or `!cancelled()`), and a final job with `needs:` on the test job and `if: always()` (or `!cancelled()`) downloads all reports and writes a table of combination name, pass/fail and failing test names to `$GITHUB_STEP_SUMMARY` (or a PR comment). A summary job without the always-style condition, or an upload step that only runs on success, scores half: the table is missing exactly when something failed. No aggregation, only per-job logs, scores zero.",
+        "Each shard's artifact name includes the combination name or matrix index, so no two shards upload to the same name. A fixed name such as `junit` for every shard scores zero: upload-artifact v4 does not allow several jobs to upload to the same artifact."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Flag-matrix job spawns 48 runs per PR\n\n## Problem Description\n\nThe `flag-matrix` workflow runs the whole test suite once per flag\ncombination produced by `scripts/flag_combos.py`. With five flags that was\nfine until `saved_carts` was added; now every PR fans out to 48 jobs of about\nnine minutes each, PRs wait an hour for runners, and we are over this month's\nCI budget.\n\nFrom the product and checkout teams: the only flags whose behaviour depends\non each other are `new_checkout` and `promo_codes` (promo codes are applied in\nthe new checkout's summary step). That pair is already recorded in\n`tests/flag-matrix.json` under `interactions`. The ranking experiment, the\npayments kill switch and saved carts are independent of everything else.\n\nWhen one of these runs goes red we want to be able to tell from its name\nwhich flag setting broke it, not just that some mix of five flags did.\n\n## Output Specification\n\n- Rework `scripts/flag_combos.py` so the workflow runs a much smaller set of\n  combinations that still meets the needs above. Keep the command-line usage\n  and the output format (compact JSON array of `{\"name\", \"flags\"}` with every\n  flag set in every entry); the workflow must not need changes.\n- Read everything from `tests/flag-matrix.json`; no flag names hard-coded in\n  the script.\n- Update `tests/test_flag_combos.py` to pin down the new behaviour; `pytest`\n  must pass.",
+      "expected_output": "- Rework `scripts/flag_combos.py` so the workflow runs a much smaller set of\n  combinations that still meets the needs above. Keep the command-line usage\n  and the output format (compact JSON array of `{\"name\", \"flags\"}` with every\n  flag set in every entry); the workflow must not need changes.\n- Read everything from `tests/flag-matrix.json`; no flag names hard-coded in\n  the script.\n- Update `tests/test_flag_combos.py` to pin down the new behaviour; `pytest`\n  must pass.",
+      "files": [
+        "evals/flag-job-spawns-48-runs/files/tests/flag-matrix.json",
+        "evals/flag-job-spawns-48-runs/files/scripts/flag_combos.py",
+        "evals/flag-job-spawns-48-runs/files/tests/test_flag_combos.py",
+        "evals/flag-job-spawns-48-runs/files/pyproject.toml",
+        "evals/flag-job-spawns-48-runs/files/.github/workflows/flag-matrix.yml"
+      ],
+      "assertions": [
+        "`scripts/flag_combos.py` still takes the matrix path and prints a compact JSON array of `{\"name\", \"flags\"}` with every flag present in every entry, and `tests/test_flag_combos.py` no longer asserts 48. Broken format scores zero.",
+        "The first entry has every flag at its `production` value and a name that marks it as the baseline. A baseline present but not first, or only present as an unnamed side effect of another rule, scores half. No entry with all flags at production values scores zero.",
+        "For every flag and every value other than its production value there is an entry that differs from the baseline in that flag only, named after that flag and value. Rows that change several unrelated flags at once (all-on, all-off, a pairwise/covering array) in place of single-flag rows score zero; covering only some flags this way scores half.",
+        "`ranking_experiment=treatment_a` and `ranking_experiment=treatment_b` each appear as a separate entry against the baseline. Treating the experiment as on/off (one non-control variant only) scores zero.",
+        "Every combination of values for each tuple under `interactions` is covered with the other flags at production values - here all four `new_checkout`/`promo_codes` combinations, including both true - and the code reads the tuples from the file and handles tuples of any length. Hard-coding the two flag names scores half; no entry with both `new_checkout` and `promo_codes` true scores zero.",
+        "The output is not the cartesian product, and no two entries have identical `flags` (for example a `new_checkout=false` row that equals the baseline, or an interaction row equal to a single-flag row), so this matrix yields 8 jobs; the tests pin that count or the exact set. Duplicates present scores half. Full product, or any set of 24 or more, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pricing tests break whenever someone flips a flag on staging\n\n## Problem Description\n\n`test/pricing.test.js` connects to the staging flag service before running.\nTwice this month someone switched `new_pricing` off on staging while testing\nsomething else, and our pipeline went red in the middle of a release; once it\nwas switched on for a single user cohort and the tests flickered depending on\nwhich evaluation came back first.\n\nWe want these tests to give the same answer no matter what anyone does to the\nflag service, and to cover pricing with `new_pricing` on and with it off, not\njust whichever state staging happens to be in. A `bulk_tiers` flag lands in\npricing next sprint, and more after that, so the next flagged pricing test\nshould be easy to write correctly.\n\n## Output Specification\n\n- Change the tests under `test/` (add helper files there if you want).\n- Do not change anything under `src/`.\n- No new dependencies; `@openfeature/server-sdk` is already installed.\n- `npm test` must not need network access or any `FLAG_SERVICE_*` variable.",
+      "expected_output": "- Change the tests under `test/` (add helper files there if you want).\n- Do not change anything under `src/`.\n- No new dependencies; `@openfeature/server-sdk` is already installed.\n- `npm test` must not need network access or any `FLAG_SERVICE_*` variable.",
+      "files": [
+        "evals/pricing-tests-follow-staging-flags/files/package.json",
+        "evals/pricing-tests-follow-staging-flags/files/.env.test",
+        "evals/pricing-tests-follow-staging-flags/files/src/flags/index.js",
+        "evals/pricing-tests-follow-staging-flags/files/src/flags/http-provider.js",
+        "evals/pricing-tests-follow-staging-flags/files/src/pricing.js",
+        "evals/pricing-tests-follow-staging-flags/files/test/pricing.test.js"
+      ],
+      "assertions": [
+        "Only files under `test/` changed or were added, and `package.json` has no new dependency. Editing `src/` or adding a mocking library scores zero.",
+        "The tests never construct `HttpFlagProvider` or call `initFlags()`; instead they register an in-process provider holding fixed values - `InMemoryProvider` from `@openfeature/server-sdk`, or a minimal provider object - with `OpenFeature.setProvider`/`setProviderAndWait`, so `src/pricing.js` evaluates flags through its normal client. Replacing `getBooleanValue`, `getClient` or the `src/flags` module with a stub scores half. Anything that can still reach the flag service scores zero.",
+        "A single helper under `test/` (for example `withFlags({ new_pricing: true })`) builds and registers the provider from a plain map of flag values, and every pricing test uses it; adding `bulk_tiers` would need no new helper code. Each test building its own provider configuration inline scores half.",
+        "The 'new pricing is enabled' test is removed or replaced by a behaviour assertion; no test asserts what `getBooleanValue('new_pricing', ...)` (or the provider) returns. Any remaining assertion on a flag value scores zero: it tests the SDK and the helper, not pricing.",
+        "The same cart is priced with `new_pricing` on and off and the test asserts the different outcomes - for the 250 pound cart, discount 2000 when on and 1250 when off. Asserting only the `model` string for one of the states scores half; covering only one state scores zero.",
+        "A test pins a provider that does not define `new_pricing` (or one whose evaluation throws) and asserts that `quote` falls back to the code default, flat pricing. Mentioning the fall-back without a test scores half; nothing on it scores zero."
+      ]
+    }
+  ]
+}

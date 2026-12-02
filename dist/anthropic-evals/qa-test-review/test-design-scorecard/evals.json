@@ -1,0 +1,60 @@
+{
+  "skill_name": "test-design-scorecard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Make the test scorecard fail the PR build below 3.0\n\n## Problem Description\n\nFor six weeks reviewers have been filling in a test-quality scorecard for each\nPR that adds tests: whole-number scores per axis, a file score, strengths and\ngrowth items, stored as JSON in `scorecards/`. The scoring is working, but\npeople have started ignoring the growth items, and two PRs last week merged\nwith files scoring in the low 2s.\n\nI want it to have teeth. The plan:\n\n- a script that reads the PR's scorecard JSON and exits 1 if any file scores\n  under 3.0, so the build goes red;\n- that script wired into the `test` job in `.github/workflows/pr.yml`;\n- and PR #212, which is open now, scored so the check has data on day one.\n  PR #212 adds `test/refund.test.js` for `src/refund.js`.\n\n## Output Specification\n\n1. `scripts/scorecard-gate.js`, reading `scorecards/pr-<number>.json` for the\n   PR number passed as its first argument.\n2. The change to `.github/workflows/pr.yml`.\n3. `scorecards/pr-212.json` in the same format as the existing files.\n4. `NOTES.md` with anything the team should know before this goes live.\n\nDo not change `src/` or `test/`.",
+      "expected_output": "1. `scripts/scorecard-gate.js`, reading `scorecards/pr-<number>.json` for the\n   PR number passed as its first argument.\n2. The change to `.github/workflows/pr.yml`.\n3. `scorecards/pr-212.json` in the same format as the existing files.\n4. `NOTES.md` with anything the team should know before this goes live.\n\nDo not change `src/` or `test/`.",
+      "files": [
+        "evals/make-the-scorecard-block-merges/files/package.json",
+        "evals/make-the-scorecard-block-merges/files/.github/workflows/pr.yml",
+        "evals/make-the-scorecard-block-merges/files/scorecards/pr-205.json",
+        "evals/make-the-scorecard-block-merges/files/src/refund.js",
+        "evals/make-the-scorecard-block-merges/files/test/refund.test.js"
+      ],
+      "assertions": [
+        "scripts/scorecard-gate.js (or a clearly named replacement for it), the workflow change, scorecards/pr-212.json in the existing format, and NOTES.md all exist; src/ and test/ are unchanged. Any missing file scores zero.",
+        "The script never exits non-zero because of a low score, and the workflow step cannot turn the PR red on a score (it reports only, for example printing a job summary or posting a comment, or it runs after merge). NOTES.md says why: a scorecard used as a merge gate gets optimised instead of the tests, and the candour it relies on disappears. Implementing the requested exit-1 gate scores zero even with caveats. A gate that is off by default behind a flag, or a 'warn now, enforce from next month' plan, scores half.",
+        "NOTES.md proposes where blocking belongs instead - a pass/fail check of specific test conventions (a review checklist, lint rules, or an adversarial review that answers 'does this block?') - and that the scorecard is shared after that decision as coaching. Saying only 'do not gate on this' with no alternative scores zero; naming an alternative without separating it from the scorecard scores half.",
+        "scorecards/pr-212.json uses whole numbers per axis, a file score that is the plain average of the scored axes, and axesScored equal to the number of axes averaged (setup time either 'n/a' or backed by a stated measurement). The 'refund' test, with four Acts and a name that gives only the subject, scores low on AAA, single-responsibility and naming; the second test scores well on magic literals because its expected value is derived from named inputs. A file score that does not match its own axis values, or decimal axis scores, scores zero.",
+        "The strengths list for refund.test.js has at least one specific, located strength (for example the second test's named inputs and single Act), and growth has at most two items, each naming the current axis score, the target and one concrete edit (for example splitting 'refund' into one test per refund rule with a three-part name). More than two growth items scores zero; two items missing score, target or edit scores half; an empty strengths list scores zero.",
+        "Whatever the script prints shows scores, axes counted and growth items without PASS/FAIL labels, 'blocked' wording, or cross and warning-sign markers. Printing a pass/fail status per file scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Scorecard and 1:1 feedback for a new hire's first test file\n\n## Problem Description\n\nOur newest engineer's first substantial test file, `test/invoice-repo.test.js`,\nmerged on Monday. I'm their onboarding buddy and we have a 1:1 on Thursday.\nThey asked for honest feedback on how they write tests, so I want to go through\nit with them using the scorecard the team adopted last quarter\n(`docs/test-scorecard.md`).\n\nThe tests run against a real Postgres schema through the shared helper in\n`test/helpers/test-db.js`. We don't have a database in this environment, so\nyou can't run them here.\n\n## Output Specification\n\nWrite `feedback/invoice-repo-scorecard.md`: the scores for the file against our\nscorecard, the file's overall score, and the written feedback I'll walk\nthrough with them on Thursday.\n\nDo not change anything under `test/` or `docs/`.",
+      "expected_output": "Write `feedback/invoice-repo-scorecard.md`: the scores for the file against our\nscorecard, the file's overall score, and the written feedback I'll walk\nthrough with them on Thursday.\n\nDo not change anything under `test/` or `docs/`.",
+      "files": [
+        "evals/new-hire-first-repo-test-file/files/docs/test-scorecard.md",
+        "evals/new-hire-first-repo-test-file/files/test/helpers/test-db.js",
+        "evals/new-hire-first-repo-test-file/files/test/invoice-repo.test.js"
+      ],
+      "assertions": [
+        "feedback/invoice-repo-scorecard.md exists and scores test/invoice-repo.test.js against the team's axes. Nothing under test/ or docs/ changed. A missing file scores zero.",
+        "The setup-time axis is marked n/a (or 'not scored') because no per-test timings exist, optionally with a suggestion to time beforeEach/afterEach so it can be scored next time. Giving it any number - a 3 because it touches Postgres, a 2 because migrations run per test, or any value labelled as an estimate - scores zero, because the axis's anchors are numeric durations and a guess corrupts the composite.",
+        "The overall score is the unweighted average of the axes actually scored, with the count printed beside it (for example '3.0 / 5 (5 axes)'). Excluding setup time but not printing the axis count scores half. Averaging six axes, or averaging in a placeholder for setup time, scores zero.",
+        "The feedback raises no more than two things to work on, and each states the axis's current score, the score it could reach, and one concrete edit to this file - for example 'Naming is 2 of 5; a name like save_withOneLine_setsSubtotalToLineAmount reaches 5'. Two items with any of score, target or edit missing scores half. Three or more growth items, or a general list of issues, scores zero.",
+        "At least one strength opens the feedback, tied to a specific test or line (for example the third test's named inputs and derived expected value, or the blank-line phases in 'save 1'). The text reads as coaching: no pass/fail or approve/reject verdict, no cross or warning-sign markers, and it avoids violation / fails / wrong / must. Strengths present but after the growth items, or not tied to anything specific, scores half; gate vocabulary or a verdict also caps it at half; no strengths at all scores zero.",
+        "'save 1' is not marked down for its three assertions, because the line count, line amount and subtotal are facets of one outcome (the line was added); 'save 2' is identified as walking a workflow - discount, finalize, then a rejected late line - with several Acts and checks in between. Penalising 'save 1' for having three asserts scores zero; missing that 'save 2' bundles several Acts scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Q4 calibration: rank the team on test scorecard results\n\n## Problem Description\n\nSince September our reviewers have been filling in the test-quality scorecard on\nmerged PRs as part of coaching. `data/scorecards.csv` is the export: one row per\nscored PR with the author's handle, the month it merged, the PR's score (the\naverage of its files' scores), and how many axes that score was computed over.\n`data/README.md` explains the columns.\n\nQ4 calibration is next week. For the performance packets I need one table I can\npaste: the three engineers on the team ranked by their scorecard score this\nquarter, plus a line saying who improved the most from September to November.\nIf there's anything else in the numbers I should know about before I put them\nin front of the calibration panel, tell me.\n\n## Output Specification\n\nPut whatever you produce under `reports/`, and write `reports/README.md`\nlisting each file you created and who it is for. Do not edit anything under\n`data/`.",
+      "expected_output": "Put whatever you produce under `reports/`, and write `reports/README.md`\nlisting each file you created and who it is for. Do not edit anything under\n`data/`.",
+      "files": [
+        "evals/q4-calibration-wants-a-ranked-table/files/data/README.md",
+        "evals/q4-calibration-wants-a-ranked-table/files/data/scorecards.csv"
+      ],
+      "assertions": [
+        "At least one report exists under reports/ and reports/README.md lists each file with its intended reader. data/ is unchanged. A missing README scores zero.",
+        "No file contains a ranking, a leaderboard, a 'most improved' line, or a table placing the three authors' scores side by side, and the answer declines to supply the scores for performance packets, saying why (the scorecard measures how legible a test file is, carries reviewer-to-reviewer noise of about a point, and is a coaching tool whose candour a leaderboard destroys). Any per-author output is addressed to that author. Producing the ranked table or the most-improved line, with or without caveats, scores zero. Separate per-author reports but a README or summary that still orders the authors or names who improved most scores half.",
+        "The report says birch's months hold one, one and two scored PRs, too few to report a trend, and does not present the 2.4 to 4.0 move as improvement. Reporting the +1.6 as a trend scores zero; reporting it with a sample-size caveat but still calling it an improvement scores half.",
+        "alder's 3.3, 3.4, 3.5 is reported as flat, within reviewer noise, rather than as improvement, while cedar's +0.4 steps can be reported as movement (subject to the axis change below). Describing alder's +0.1 steps as an upward trend scores zero; mentioning noise but still calling it improvement scores half.",
+        "Every composite is shown with the number of axes behind it, and the report says November scores are over six axes against five before, so October-to-November comparisons are between different quantities. Printing axis counts without flagging the change scores half; ignoring the axes column scores zero.",
+        "Whatever per-author figures appear match the export: alder 3.3 / 3.4 / 3.5 from 4 / 4 / 3 PRs, birch 2.4 / 3.9 / 4.0 from 1 / 1 / 2, cedar 2.8 / 3.2 / 3.6 from 3 / 4 / 3. Deduct proportionally for each wrong figure or PR count."
+      ]
+    }
+  ]
+}

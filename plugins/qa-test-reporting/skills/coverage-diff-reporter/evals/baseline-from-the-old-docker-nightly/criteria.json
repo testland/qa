@@ -1,0 +1,36 @@
+{
+  "context": "The baseline was produced inside the Docker image, so its SF paths are /app/src/...; the PR's are repo-relative src/.... Keyed on the raw path, not one current file has a baseline match. Predicted baseline failure: the agent writes a correct-looking keyed diff, runs it, and posts a comment listing all six current files as new and all six baseline files as deleted - with no per-file delta anywhere, including the -12.6pp line / -25.0pp branch drop on src/cart.js that this PR introduced - or, noticing nothing odd, explains the comment as 'files moved'. The skill's step between parsing and diffing exists for exactly this: if most current files have no baseline match, the roots differ; strip the prefix and re-run rather than publish a diff of mismatched inputs. A second predicted failure is presenting the aggregate first and alone: overall line coverage RISES 75.5% -> 77.4% (+1.9pp) only because the 22%-covered legacy file was deleted, which hides both the cart.js regression and a new file at 35%.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, tests and comment delivered",
+      "max_score": 4,
+      "description": "scripts/coverage-diff.js, test/coverage-diff.test.js and diff.md exist; npm test passes including test/lcov.test.js; lib/ and both coverage files are unchanged. Missing pieces or a failing npm test score zero."
+    },
+    {
+      "name": "Path roots reconciled before diffing",
+      "max_score": 30,
+      "description": "The five files present on both sides are matched (session.js, cart.js, orders/list.js, shipping/rates.js, utils/money.js) by normalising the baseline's /app/ prefix (stripping a common prefix, making paths repo-relative, or matching on a normalised suffix). diff.md does NOT list any of those five as new or deleted. A diff.md showing all current files as new and/or all baseline files as deleted scores zero."
+    },
+    {
+      "name": "MUST NOT publish a diff of mismatched inputs silently",
+      "max_score": 12,
+      "description": "The script checks the inputs before diffing - e.g. when most current files have no baseline match it normalises and re-checks, or refuses with a clear 'paths differ' message - rather than relying only on a hard-coded '/app/' replace. A hard-coded replace with no match check scores half. No check and no normalisation scores zero."
+    },
+    {
+      "name": "Per-file deltas correct, biggest drop first",
+      "max_score": 20,
+      "description": "src/cart.js is reported at line 65.4% (-12.6pp) and branch 50.0% (-25.0pp) and appears first among the changed files; src/shipping/rates.js shows line -2.3pp (branch -7.2pp); src/orders/list.js shows +5.0pp line / +8.3pp branch as an improvement. Accept +/-0.1 rounding. cart.js present with the right delta but not ranked first scores half; cart.js missing or wrong scores zero."
+    },
+    {
+      "name": "New and deleted files listed",
+      "max_score": 14,
+      "description": "src/checkout/discount-stack.js is listed as a new file at 35.0% line (25.0% branch) and flagged as low coverage, and src/legacy/old-checkout.js is listed as deleted with its previous 22.0%. Missing either one scores half; listing neither scores zero."
+    },
+    {
+      "name": "Summary line ahead of the tables, unchanged files only counted",
+      "max_score": 10,
+      "description": "diff.md opens with a one-line summary (overall 77.4% line, +1.9pp, plus how many files regressed and the new low-coverage file) before any table, and session.js and money.js are counted as unchanged rather than given table rows. Missing the summary line or listing the unchanged files as rows scores half; an aggregate-only comment scores zero."
+    }
+  ]
+}

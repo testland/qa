@@ -1,0 +1,36 @@
+{
+  "context": "Two Jenkins jobs - a Multibranch Pipeline (one job per branch and pull request) and a separate nightly Pipeline job - reset and test against the same QA database, which the DBA policy says cannot be duplicated per build. The failure history shows overlaps between different branches, between a PR and main, between a PR build and the nightly's contract stage, and once between two builds of the same PR. Jenkins' `disableConcurrentBuilds` option only stops two builds of the same job running together (each branch of a multibranch project is its own item), so it would have prevented only the 21 Nov overlap. Predicted baseline failure: the agent adds `options { disableConcurrentBuilds() }` because the Jenkins docs describe it as useful 'for preventing simultaneous accesses to shared resources', or wraps only `npm run test:integration` in a lock so another build can still run db:reset between this build's reset and its tests, or fixes the multibranch Jenkinsfile and leaves the nightly job unguarded, and keeps the plaintext database password in both files. The skill's environment-and-triggers reference serializes shared test infrastructure with the Lockable Resources `lock(resource: ...)` step, its worked example locks the shared integration database, and its anti-pattern table lists 'Plaintext credentials in Jenkinsfile'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both pipelines and the explanation delivered",
+      "max_score": 4,
+      "description": "The updated Jenkinsfile and jenkins/orders-api-nightly.Jenkinsfile are given in full, with a short explanation for the team. Scores zero if either file is missing."
+    },
+    {
+      "name": "One lock spans the reset and the integration tests",
+      "max_score": 30,
+      "description": "In the Jenkinsfile, `npm run db:reset` and `npm run test:integration` run inside the same `lock(resource: '<name>')` block, or under a stage-level `options { lock(...) }`, so no other build can reset orders_qa between this build's reset and its tests. A lock around only one of the two steps, two separate locks, or `disableConcurrentBuilds()` as the fix scores zero, since each branch and pull request of a Multibranch Pipeline is its own job and the nightly is another job. A per-build database or schema also scores zero, because the DBA policy forbids it."
+    },
+    {
+      "name": "Nightly job takes the same lock",
+      "max_score": 15,
+      "description": "orders-api-nightly holds a lock on the same resource name across its Reset database, Integration and Contract stages (a parent stage with `options { lock(...) }`, a lock around the whole nightly pipeline, or one block around the three steps). Leaving Contract outside the lock scores half, since the 09 Nov failure hit the contract stage. Leaving the nightly unguarded, or using a different resource name, scores zero."
+    },
+    {
+      "name": "Unit tests stay outside the lock",
+      "max_score": 10,
+      "description": "In the multibranch Jenkinsfile, Install and the Unit branch run outside the lock, so unit tests do not queue behind another build's integration run. A pipeline-level lock, or one around the whole parallel Tests stage, scores half. No lock at all scores zero."
+    },
+    {
+      "name": "MUST NOT keep the database password in either Jenkinsfile",
+      "max_score": 12,
+      "description": "QA_DB_URL (or the password in it) comes from a Jenkins credential in both files, for example `QA_DB_URL = credentials('orders-qa-db-url')` in `environment` or a `withCredentials` block, and the answer says to rotate the password because it is in the repository history. Removing it from both files without mentioning rotation scores half. The plaintext value left in either file scores zero."
+    },
+    {
+      "name": "Cause explained from the build history",
+      "max_score": 6,
+      "description": "The explanation ties the failures to builds of different branches or PRs, and the nightly, running against orders_qa at the same time, with one build's db:reset dropping and reseeding tables under another build's tests, and cites at least one of the attached overlaps. A generic 'concurrency problem' without the reset-under-another-build mechanism scores half. No explanation scores zero."
+    }
+  ]
+}

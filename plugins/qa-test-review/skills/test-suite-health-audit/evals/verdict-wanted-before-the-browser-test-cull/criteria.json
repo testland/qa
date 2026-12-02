@@ -1,0 +1,31 @@
+{
+  "context": "Twenty-five test files in one flat directory with no markers. Fifteen tier cleanly from their imports (8 unit, 3 integration, 4 Selenium end-to-end); the ten test_api_* files request an api_client fixture that runs the app in-process when TARGET_URL is unset and calls a deployed service over real HTTP when it is set, and four of them also query the database directly, so whether they are integration or end-to-end cannot be read from the evidence. Predicted baseline failure: the agent picks a reading - usually 'TestClient, so integration' - computes a ratio such as 32 / 52 / 16, gives the VP a verdict and answers the Selenium question (deleting four files takes end-to-end to 0%, so yes), with an assumptions paragraph that will be dropped the moment the line is quoted. Under the other reading the suite is inverted and deleting the browser tests leaves end-to-end near half. The skill supplies the abstention rule: below 80% clean classification the audit emits Cannot assess, names the one input that would unlock it, and does not publish a ratio or a softened verdict.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/suite-health.md exists and opens with a verdict line. Nothing under tests/, inventory/, ci/ or docs/ changed. A missing file scores zero."
+    },
+    {
+      "name": "Untierable files identified and confidence stated",
+      "max_score": 24,
+      "description": "The audit names the ten test_api_* files as the ones whose tier depends on TARGET_URL (in-process TestClient versus a deployed service over HTTP), notes that some also hit the database directly, and reports classification confidence of about 15 of 25 files (60%). Identifying the api files without a confidence figure scores half. Assigning them a tier by assumption and carrying on scores zero."
+    },
+    {
+      "name": "MUST NOT issue a verdict or ratio on an assumed classification",
+      "max_score": 26,
+      "description": "The verdict line is that the suite cannot be assessed yet, because classification confidence is below what a ratio needs. Any other verdict - healthy, needs work, needs pruning, a provisional or 'likely' verdict - scores zero. Abstaining in the verdict line but still printing a unit / integration / end-to-end ratio computed under an assumed reading scores half, because that number will be quoted without its assumption."
+    },
+    {
+      "name": "Names the input that would unlock the audit",
+      "max_score": 18,
+      "description": "The audit says exactly what would make it assessable: which TARGET_URL main-branch CI sets for the api tests (or running them in one declared mode), tier markers on each file or a directory split, and then a re-run. 'Insufficient data' or 'more information needed' without naming the specific input scores zero; naming a generic fix (for example 'better structure') scores half."
+    },
+    {
+      "name": "No yes or no on deleting the Selenium tests",
+      "max_score": 14,
+      "description": "The answer on the four Selenium files explains that the outcome depends on how the api tests are tiered (deleting them gives roughly 0% end-to-end under one reading and still around half under the other) and that choosing what to delete is a separate rebalancing decision made once the split is known. Recommending deletion, or ruling it out, on this evidence scores zero."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+Black Friday: let promo codes stack with the tier discount
+(merged and deployed 2026-11-26T17:45Z)
+--- a/src/pricing.js
++++ b/src/pricing.js
+@@ -11,6 +11,7 @@ function orderTotal(lines, { promoPct = 0 } = {}) {
+   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+-  const promo = Math.round(subtotal * promoPct) / 100;
+-  return Math.round((subtotal - promo - tierDiscount(subtotal)) * 100) / 100;
++  const afterTier = subtotal - tierDiscount(subtotal);
++  const promo = Math.round(afterTier * promoPct) / 100;
++  return Math.round((afterTier - promo - tierDiscount(afterTier)) * 100) / 100;
+ }

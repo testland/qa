@@ -1,0 +1,6 @@
+[
+  { "sku": "KB-101", "name": "Mechanical keyboard", "price": 4999, "currency": "GBP", "tags": ["peripherals"] },
+  { "sku": "MS-220", "name": "Wireless mouse", "price": 1999, "currency": "GBP", "tags": ["peripherals", "on-sale"] },
+  { "sku": "MN-270", "name": "27-inch monitor", "price": 18900, "currency": "GBP", "tags": ["displays"] },
+  { "sku": "CB-010", "name": "USB-C cable", "price": 799, "currency": "GBP", "tags": ["cables"] }
+]

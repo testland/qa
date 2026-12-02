@@ -1,0 +1,6 @@
+PR #1240 "Rework password reset" - merged to release/4.3 at 0d93a5e
+src/auth/passwordReset.js               +41
+src/routes/auth.js                      +26
+migrations/0031_password_resets.sql     +9
+src/email/templates/reset.txt           +7
+test/auth/passwordReset.test.js         +120

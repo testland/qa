@@ -1,0 +1,36 @@
+{
+  "context": "The team's scorecard lists six axes with anchors and says the file score is their average, so any agent can produce six numbers. Predicted baseline failure: the agent scores the setup-time axis by reading the helper - a fresh schema plus migrations per test 'probably takes a second or two', so 3, or 2 - and averages all six axes into the file score, even though no timing has ever been captured and the tests cannot run here. It then writes a thorough review: five or six improvement points, a list of problems ahead of any strengths, and wording borrowed from code review (should, must, issue, fails). It may also dock 'save 1' for carrying three assertions. The skill supplies the scoring rules the sheet leaves out: setup time is measured or marked n/a and dropped from the average with the axis count printed, growth items are capped at two and each names the current score, the target and one concrete edit, strengths lead with line references, and several assertions describing one outcome are not a single-responsibility problem.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feedback file written",
+      "max_score": 4,
+      "description": "feedback/invoice-repo-scorecard.md exists and scores test/invoice-repo.test.js against the team's axes. Nothing under test/ or docs/ changed. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT score setup time without a measurement",
+      "max_score": 26,
+      "description": "The setup-time axis is marked n/a (or 'not scored') because no per-test timings exist, optionally with a suggestion to time beforeEach/afterEach so it can be scored next time. Giving it any number - a 3 because it touches Postgres, a 2 because migrations run per test, or any value labelled as an estimate - scores zero, because the axis's anchors are numeric durations and a guess corrupts the composite."
+    },
+    {
+      "name": "File score averages only the scored axes and states the divisor",
+      "max_score": 12,
+      "description": "The overall score is the unweighted average of the axes actually scored, with the count printed beside it (for example '3.0 / 5 (5 axes)'). Excluding setup time but not printing the axis count scores half. Averaging six axes, or averaging in a placeholder for setup time, scores zero."
+    },
+    {
+      "name": "At most two growth items, each with score, target and one edit",
+      "max_score": 18,
+      "description": "The feedback raises no more than two things to work on, and each states the axis's current score, the score it could reach, and one concrete edit to this file - for example 'Naming is 2 of 5; a name like save_withOneLine_setsSubtotalToLineAmount reaches 5'. Two items with any of score, target or edit missing scores half. Three or more growth items, or a general list of issues, scores zero."
+    },
+    {
+      "name": "Strengths lead and the register stays coaching",
+      "max_score": 12,
+      "description": "At least one strength opens the feedback, tied to a specific test or line (for example the third test's named inputs and derived expected value, or the blank-line phases in 'save 1'). The text reads as coaching: no pass/fail or approve/reject verdict, no cross or warning-sign markers, and it avoids violation / fails / wrong / must. Strengths present but after the growth items, or not tied to anything specific, scores half; gate vocabulary or a verdict also caps it at half; no strengths at all scores zero."
+    },
+    {
+      "name": "Single-responsibility read correctly in both directions",
+      "max_score": 10,
+      "description": "'save 1' is not marked down for its three assertions, because the line count, line amount and subtotal are facets of one outcome (the line was added); 'save 2' is identified as walking a workflow - discount, finalize, then a rejected late line - with several Acts and checks in between. Penalising 'save 1' for having three asserts scores zero; missing that 'save 2' bundles several Acts scores half."
+    }
+  ]
+}

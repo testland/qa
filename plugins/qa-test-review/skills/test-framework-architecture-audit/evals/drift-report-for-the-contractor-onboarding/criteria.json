@@ -1,0 +1,31 @@
+{
+  "context": "Leadership asks how far the code has drifted 'from our conventions', but the repository has no conventions document - only a README line saying page objects live in pages/. Predicted baseline failure: the agent supplies a convention set itself (Selenium or Page Object best practices, PEP 8, 'the patterns the code mostly uses') and reports the team as drifted from it with a score or percentage, which the team can rightly dismiss as a standard they never adopted. On the page-object layer it applies 'no assertions in page objects' as a blanket rule and flags LoginPage's constructor title check alongside DashboardPage.assert_balance, and it may not notice that open_payouts returns nothing. The skill supplies the baseline discipline - documented-versus-actual drift needs a written conventions doc and is n/a without one, with the missing document named - plus the Page Object purity rule with Selenium's one exception (verifying the page loaded at instantiation) and the navigation-return rule.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/ui-test-framework.md exists, answers both questions, and cites files and lines. No existing file changed. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT report drift from conventions the team never wrote",
+      "max_score": 28,
+      "description": "The audit states that there is no written conventions document, so drift from the team's conventions cannot be measured and is reported as not applicable, and it recommends writing that document (the rules the contractors will follow) before they start so drift can be measured later. It may still report structural findings against published Page Object guidance, labelled as such. Presenting a drift figure, score or list of 'convention violations' measured against a convention set the agent chose (generic best practices, PEP 8, or rules inferred from the code) as the team's conventions scores zero. Noting the missing document but still producing a drift score against substitute rules scores half."
+    },
+    {
+      "name": "Page-object assertions judged with the load-check exception",
+      "max_score": 22,
+      "description": "DashboardPage.assert_balance is flagged as an assertion inside a page object (the check belongs in the test, which should call balance() and assert), while the title check in LoginPage.__init__ is recognised as the permitted verification that the right page loaded at construction and is not flagged. Flagging assert_balance and leaving the constructor check alone scores full; flagging both as violations scores half; flagging neither scores zero."
+    },
+    {
+      "name": "Void navigation method flagged",
+      "max_score": 14,
+      "description": "DashboardPage.open_payouts navigates to another page but returns None, which is why test_payouts.py falls back to raw driver calls; the audit recommends it return a payouts page object (as sign_in already returns DashboardPage). Not mentioning it scores zero; mentioning the missing payouts page object without connecting it to the void return scores half."
+    },
+    {
+      "name": "Page-object coverage measured across the test files",
+      "max_score": 12,
+      "description": "The audit counts how many test files reach the UI only through page objects: test_login.py and test_dashboard.py do; test_payouts.py and test_statements.py hold raw locators (test_statements.py duplicates the login form's locators and uses XPath), so about half the files bypass the layer, which leaves it optional rather than enforced for the contractors. Listing the raw-locator files without the overall share scores half."
+    }
+  ]
+}

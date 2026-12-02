@@ -1,0 +1,9 @@
+[
+ {"path": "src/orders/cart.ts", "lf": 40, "lh": 31, "brf": 12, "brh": 7},
+ {"path": "src/orders/price.ts", "lf": 50, "lh": 44, "brf": 16, "brh": 13},
+ {"path": "src/orders/refund.ts", "lf": 40, "lh": 22, "brf": 14, "brh": 6},
+ {"path": "src/orders/tax.ts", "lf": 22, "lh": 20, "brf": 6, "brh": 5},
+ {"path": "test/fixtures/buildCart.ts", "lf": 12, "lh": 7, "brf": 2, "brh": 1},
+ {"path": "test/helpers/db.ts", "lf": 18, "lh": 15, "brf": 4, "brh": 3},
+ {"path": "test/helpers/orderFactory.ts", "lf": 25, "lh": 16, "brf": 8, "brh": 3}
+]

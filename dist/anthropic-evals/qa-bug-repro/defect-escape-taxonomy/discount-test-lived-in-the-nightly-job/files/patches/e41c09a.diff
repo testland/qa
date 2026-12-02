@@ -1,0 +1,8 @@
+Fix double tier discount (deployed 2026-11-28T16:30Z)
+--- a/src/pricing.js
++++ b/src/pricing.js
+@@ -13,5 +13,5 @@ function orderTotal(lines, { promoPct = 0 } = {}) {
+   const promo = Math.round(afterTier * promoPct) / 100;
+-  return Math.round((afterTier - promo - tierDiscount(afterTier)) * 100) / 100;
++  return Math.round((afterTier - promo) * 100) / 100;
+ }

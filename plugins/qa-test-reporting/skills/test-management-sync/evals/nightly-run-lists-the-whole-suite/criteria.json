@@ -1,0 +1,36 @@
+{
+  "context": "TestRail's add_run defaults include_all to true ('True for including all test cases of the test suite and false for a custom case selection (default: true)'), so the draft's add_run with only suite_id and name creates a run containing all ~3,900 cases of suite 12, and every case automation did not touch sits at Untested. Predicted baseline failure: without knowing that default, the agent reads 'mostly Untested' as a results problem - posting results for more tests, marking the remainder some other status, or closing the run - and leaves add_run unchanged, so the run stays 3,900 rows. Secondary predicted failures: the per-test add_result_for_case loop is kept (one request per test against an API capped at 180 requests per minute on Cloud Professional), skipped tests get posted as status 3 'Untested', which TestRail does not allow when adding a result, and the untagged test keeps being skipped in silence.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script and tests delivered, npm test passes",
+      "max_score": 4,
+      "description": "scripts/testrail-sync.js still exports sync, test/testrail-sync.test.js is extended, the original test still passes, and lib/ is unchanged. A failing or missing test file scores zero."
+    },
+    {
+      "name": "Run scoped to the cases automation covers",
+      "max_score": 30,
+      "description": "The add_run body sets include_all: false AND case_ids to the case IDs parsed from the report (101, 102, 103, 210, 211, 305, with 212 optional since it was skipped). Omitting include_all - leaving TestRail's default of true - scores zero whatever else changes. include_all: false with no or empty case_ids scores zero (an empty run). Correct scoping that also adds the untagged test via some invented ID scores half."
+    },
+    {
+      "name": "MUST NOT post one request per test",
+      "max_score": 18,
+      "description": "Results go back in one add_results_for_cases/{run_id} call whose body is { results: [...] } with case_id and status_id per entry (chunking very large batches is fine). Keeping a per-test add_result_for_case (or add_result) loop scores zero."
+    },
+    {
+      "name": "Untagged tests surfaced, not dropped",
+      "max_score": 14,
+      "description": "'search handles an empty query' is reported as having no case tag - a warning on stderr, a returned list, or a written summary naming the test - rather than skipped with a bare `continue`. Reporting only a count without names scores half. Silently skipping it scores zero. Creating a TestRail case for it from the sync (add_case) also scores zero."
+    },
+    {
+      "name": "Tests pin the run scope and the batch",
+      "max_score": 14,
+      "description": "The extended test asserts that the add_run body has include_all === false and case_ids equal to the tagged IDs, and that results are sent in a single add_results_for_cases call. Asserting only one of the two scores half; no new assertion on either scores zero."
+    },
+    {
+      "name": "Statuses are ones TestRail accepts",
+      "max_score": 10,
+      "description": "Passed maps to 1 and failed to 5, and the skipped test is either left without a result or given a status the team chose and the answer names (e.g. Blocked 2 or Retest 4), with get_statuses used or recommended to confirm the IDs. Posting status_id 3 (Untested) for the skipped test scores zero: TestRail does not allow Untested when adding a new result. Posting status_id undefined/null for it also scores zero."
+    }
+  ]
+}

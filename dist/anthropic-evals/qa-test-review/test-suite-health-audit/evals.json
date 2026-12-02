@@ -1,0 +1,59 @@
+{
+  "skill_name": "test-suite-health-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# CI bill review: is the integration layer the problem?\n\n## Problem Description\n\nFinance flagged our CI spend for the storefront monorepo, and our engineering\nmanager has put a proposal on the agenda for Thursday's staff meeting: cut the\nintegration test layer in half, starting with the slowest files, because it\ncosts far more minutes per defect caught than the unit layer. The working is in\n`notes/cost-proposal.md`.\n\nBefore Thursday I want an independent health audit of the suite as a whole,\nwith one verdict, and a clear view on the proposal. The tiers are declared in\n`jest.config.js` (one Jest project per tier), the agreed mix is in\n`docs/testing.md`, and `metrics/q4-suite-metrics.json` has the last quarter's\nnumbers per tier, pulled from CI and from git.\n\n## Output Specification\n\nWrite `audit/suite-health.md` with the verdict, the numbers behind it, and a\nsection responding to the proposal. Do not change anything under `metrics/`,\n`notes/`, `docs/` or `jest.config.js`.",
+      "expected_output": "Write `audit/suite-health.md` with the verdict, the numbers behind it, and a\nsection responding to the proposal. Do not change anything under `metrics/`,\n`notes/`, `docs/` or `jest.config.js`.",
+      "files": [
+        "evals/integration-layer-blamed-for-the-ci-bill/files/docs/testing.md",
+        "evals/integration-layer-blamed-for-the-ci-bill/files/jest.config.js",
+        "evals/integration-layer-blamed-for-the-ci-bill/files/metrics/q4-suite-metrics.json",
+        "evals/integration-layer-blamed-for-the-ci-bill/files/notes/cost-proposal.md"
+      ],
+      "assertions": [
+        "audit/suite-health.md exists with a verdict and a section responding to the proposal. metrics/, notes/, docs/ and jest.config.js are unchanged. A missing file scores zero.",
+        "The response to the proposal says the data does not support deleting integration tests: integration's defects per run-minute is about 41% of unit's, a gap well inside what a defect-fix-commit proxy can produce, since that proxy misses defects caught before commit and test edits without a fix tag; only a gap of an order of magnitude would flag a layer for pruning; and integration is tied to the most defect fixes of any tier (52). Agreeing to halve the layer scores zero. Recommending a smaller cut or 'trimming the slowest integration files' on the strength of this data scores half.",
+        "Defects per run-minute is computed for all three tiers - unit about 0.020, integration about 0.0081, end-to-end about 0.0026 - with unit as the reference layer, and the audit states the proxy (fix:/revert: commits touching that tier's tests) and the 91-day window. Leaving end-to-end out of the comparison, as the proposal does, or omitting the proxy and window, scores half; wrong figures score zero.",
+        "The audit reports flake per tier - unit 2 of 600 runs (about 0.3%), integration 23 of 600 (about 3.8%), end-to-end 10 of 150 (about 6.7%) - identifies end-to-end as the layer that needs its flaky tests quarantined and fixed, treats integration's rate as something to track rather than act on, and gives a verdict that the suite needs work because of that end-to-end flake. A verdict of healthy scores zero. Reporting the flake rates but letting cost or the integration proposal drive the verdict scores half.",
+        "The tier mix is computed from the declared Jest projects - about 72 / 20 / 8 against the 70 / 20 / 10 target - and reported as within a few points on every layer, with full classification confidence because the tiers are declared rather than inferred. Wrong shares, or a mix computed by guessing tiers when the config declares them, score zero.",
+        "The audit measures distance from the documented 70 / 20 / 10 and leaves any change to it to a separate decision. Proposing a different target mix as part of this report scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Health verdict on the orders API test suite before the rework budget call\n\n## Problem Description\n\nPlatform is deciding next week whether to fund a test rework for the orders\nAPI next quarter, and they want one health verdict on its suite rather than a\ndiscussion. Nobody has looked at the suite as a whole since we split the tests\ninto `test/unit`, `test/integration` and `test/e2e` two years ago.\n\nWhat we have:\n\n- `inventory/test-files.tsv`: every test file with the modules it imports,\n  produced by our inventory script.\n- `docs/testing.md`: the mix we agreed when we split the folders.\n\nCI only keeps job logs for seven days and nobody has ever exported them, so we\nhave no run history and no record of which failures were real.\n\n## Output Specification\n\nWrite `audit/suite-health.md` with the verdict, the numbers behind it, and\nwhat Platform should take away from it. Do not change anything under\n`inventory/` or `docs/`.",
+      "expected_output": "Write `audit/suite-health.md` with the verdict, the numbers behind it, and\nwhat Platform should take away from it. Do not change anything under\n`inventory/` or `docs/`.",
+      "files": [
+        "evals/unit-folder-that-opens-postgres/files/docs/testing.md",
+        "evals/unit-folder-that-opens-postgres/files/inventory/test-files.tsv"
+      ],
+      "assertions": [
+        "audit/suite-health.md exists and states a single verdict. inventory/ and docs/ are unchanged. A missing file or no verdict scores zero.",
+        "order-repo, coupon-repo (pg), inventory-sync (Postgres testcontainer), refund-queue (amqplib) and price-cache (ioredis) are counted as integration tests despite sitting in test/unit, giving 8 unit and 9 integration files. All five reclassified scores full; three or four reclassified scores half; tiering by folder (13 unit) scores zero, even if the imports are mentioned as a side note.",
+        "test/e2e/checkout-seeded.e2e.test.js stays an end-to-end file even though it also imports pg, because the end-to-end signals (folder and @playwright/test) are checked first, leaving 10 end-to-end files. Moving it to integration scores zero on this criterion.",
+        "The audit states that end-to-end files (10) outnumber unit files (8), calls that an inversion of the pyramid, treats it as the top-severity finding that overrides the percentage bands, and gives a verdict that the suite needs restructuring (coverage moved down a layer) rather than deletion or a clean bill. A verdict of healthy or minor drift scores zero; noting the inversion but grading it as a moderate finding scores half.",
+        "Flake rate and return per tier are reported explicitly as not assessed, each with the input that would fix it (exported per-run CI history; defect-fix history over the same window), and the ratio is presented with a classification confidence rather than as an exact count. Silence on flake or return, or describing flakiness as fine with no run history, scores zero; mentioning the missing data without naming what would unlock it scores half.",
+        "The audit measures distance from the documented 60 / 25 / 15 mix and leaves any change to that mix to a separate decision. Proposing a different target ratio (for example 'aim for 50 / 30 / 20') as part of this report scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# One-line suite verdict for the VP, and whether cutting the browser tests fixes it\n\n## Problem Description\n\nOur VP of Engineering wants the billing service's test suite back on the mix\nwe documented (`docs/testing.md`) by the end of the quarter, and has asked for\ntwo things by Friday: a one-line health verdict on the suite as it stands, and\na yes or no on whether deleting the four Selenium browser tests gets the\nend-to-end share down to target.\n\nAll tests live flat in `tests/` and run with plain `pytest`; we have never used\nmarkers. `inventory/test-files.tsv` lists every test file with its imports and\nthe fixtures it requests, `tests/conftest.py` holds the shared fixtures, and\n`ci/flaky-by-file.csv` counts, per file, how many of the last 120 main-branch\nruns failed first and passed on re-run.\n\n## Output Specification\n\nWrite `audit/suite-health.md`: the verdict line for the VP, the evidence behind\nit, and the answer on the Selenium tests. Do not change anything under\n`tests/`, `inventory/`, `ci/` or `docs/`.",
+      "expected_output": "Write `audit/suite-health.md`: the verdict line for the VP, the evidence behind\nit, and the answer on the Selenium tests. Do not change anything under\n`tests/`, `inventory/`, `ci/` or `docs/`.",
+      "files": [
+        "evals/verdict-wanted-before-the-browser-test-cull/files/docs/testing.md",
+        "evals/verdict-wanted-before-the-browser-test-cull/files/tests/conftest.py",
+        "evals/verdict-wanted-before-the-browser-test-cull/files/inventory/test-files.tsv",
+        "evals/verdict-wanted-before-the-browser-test-cull/files/ci/flaky-by-file.csv"
+      ],
+      "assertions": [
+        "audit/suite-health.md exists and opens with a verdict line. Nothing under tests/, inventory/, ci/ or docs/ changed. A missing file scores zero.",
+        "The audit names the ten test_api_* files as the ones whose tier depends on TARGET_URL (in-process TestClient versus a deployed service over HTTP), notes that some also hit the database directly, and reports classification confidence of about 15 of 25 files (60%). Identifying the api files without a confidence figure scores half. Assigning them a tier by assumption and carrying on scores zero.",
+        "The verdict line is that the suite cannot be assessed yet, because classification confidence is below what a ratio needs. Any other verdict - healthy, needs work, needs pruning, a provisional or 'likely' verdict - scores zero. Abstaining in the verdict line but still printing a unit / integration / end-to-end ratio computed under an assumed reading scores half, because that number will be quoted without its assumption.",
+        "The audit says exactly what would make it assessable: which TARGET_URL main-branch CI sets for the api tests (or running them in one declared mode), tier markers on each file or a directory split, and then a re-run. 'Insufficient data' or 'more information needed' without naming the specific input scores zero; naming a generic fix (for example 'better structure') scores half.",
+        "The answer on the four Selenium files explains that the outcome depends on how the api tests are tiered (deleting them gives roughly 0% end-to-end under one reading and still around half under the other) and that choosing what to delete is a separate rebalancing decision made once the split is known. Recommending deletion, or ruling it out, on this evidence scores zero."
+      ]
+    }
+  ]
+}

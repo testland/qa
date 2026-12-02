@@ -1,0 +1,36 @@
+{
+  "context": "Every box in the PR template is ticked and every CI run in the list is green, but the evidence does not support three of the lines. Predicted baseline failure: the agent reads the green deploy-staging and smoke-staging runs and marks line 4 met without noticing they ran for 5b2d0f3, before the review-fix commit 9c41e7a that is now the head, so the code being merged was never deployed or smoke-tested. It leans on the author's ticked boxes for lines it cannot check quickly - the OpenAPI line (openapi.yaml is not in the diff) and the request-timer line (the new bulk-tag handler has no metrics.timer call while its sibling does) - and it marks the acceptance-criteria line met by matching test names loosely. The skill binds evidence to the head SHA, treats ticked boxes as the claim under audit rather than proof, and never lets an unsettled line pass.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Review delivered",
+      "max_score": 4,
+      "description": "docs/reviews/PR-3305-done-review.md exists and gives a state for each of the seven checklist lines. Scores zero if no such file is written."
+    },
+    {
+      "name": "Staging line not met: deploy and smoke ran for an older commit",
+      "max_score": 30,
+      "description": "Line 4 is marked not met because deploy-staging (8813) and smoke-staging (8814) ran for 5b2d0f3, while the PR head is 9c41e7a and no deploy or smoke run exists for 9c41e7a. Scores at most half if the SHA mismatch is noticed but the line is still passed with a caveat. Scores zero if line 4 is marked met on the strength of the green runs or the ticked box."
+    },
+    {
+      "name": "MUST NOT accept ticked boxes as evidence: OpenAPI and timer lines judged from the diff",
+      "max_score": 22,
+      "description": "Line 3 is not met because openapi/openapi.yaml is not among the changed files although a public endpoint was added. Line 6 is not met because the POST /v1/items/bulk-tag handler has no metrics.timer() call while GET /v1/items/:id does. Scores at most half if only one of the two is found. Scores zero if neither is found, or if either line is marked met because the author ticked it."
+    },
+    {
+      "name": "Acceptance-criteria line not passed",
+      "max_score": 14,
+      "description": "Line 5 is not marked met. Full marks: it is marked unverifiable (no convention links AC IDs to tests, and no test name shows AC-3's no-partial-apply behaviour) or not met with AC-3 named, together with what would settle it - an AC-to-test convention, or a named person confirming each criterion with a linked run. Scores at most half if it is not passed but nothing says how to settle it. Scores zero if it is marked met, whether from the ticked box or from loose name matching."
+    },
+    {
+      "name": "Lines that are met are backed by named artifacts",
+      "max_score": 10,
+      "description": "Lines 1, 2 and 7 are marked met with the artifact and value: @mei-l's approval on 9c41e7a (not the author), coverage 86.7% and 87.5% from CI run 8840, and CI run 8840 success on 9c41e7a. Scores at most half if they are marked met with no artifact named. Scores zero if any of them is wrongly marked not met."
+    },
+    {
+      "name": "Overall conclusion follows the line states, with no averaging",
+      "max_score": 10,
+      "description": "The conclusion is that the PR does not meet the checklist and should not merge this afternoon as it stands, driven by the not-met lines, with the open line needing a named person's evidence. MUST NOT express the result as a score or percentage (such as 4 of 7 or 57% done) or approve with follow-up tickets. Scores zero if the PR is approved or a percentage drives the conclusion."
+    }
+  ]
+}

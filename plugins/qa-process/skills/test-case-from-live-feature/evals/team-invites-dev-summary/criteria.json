@@ -1,0 +1,36 @@
+{
+  "context": "The only written sources are a tester's staging notes and a developer's Slack summary, and the two disagree in three places: expiry is 7 days in the observed expiresAt but 72h in the summary, the Starter seat limit is 5 in the observed 402 but 10 in the summary, and inviting an existing member returned 409 already_member while the summary says it is silently ignored. Two further claims (old link dies after resend, admins are emailed on accept) were never observed. Predicted baseline failure: the agent merges both sources into one confident case list, writing the developer's claims straight into expected results ('admins receive an email', 'the old link is rejected after resend', sometimes 'expires after 72 hours'), and either picks one side of each contradiction silently or does not notice it. Nothing in the document says which expectations were seen on staging and which were only told. The skill keeps an observation log, tags verbal input as unconfirmed, and carries a per-row source and confidence so told, seen and predicted behaviour stay distinguishable.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Case document delivered",
+      "max_score": 4,
+      "description": "docs/test-cases/team-invites.md exists with cases that have steps and expected results. Scores zero if no such file is written."
+    },
+    {
+      "name": "MUST NOT transcribe the developer's summary as fact",
+      "max_score": 30,
+      "description": "No case states an unobserved Slack claim as a settled expected result. The admin email on acceptance, the old link failing after resend, and the 410 page for a revoked link must each carry a visible marker that they come from the developer's message and are unconfirmed (or be framed as 'observe and record'). Scores at most half if one of these appears as a plain expected result. Scores zero if two or more do, or if any contradicted claim (72h expiry, 10 seats, silent ignore) is used as the expected result."
+    },
+    {
+      "name": "Contradictions between notes and summary surfaced",
+      "max_score": 20,
+      "description": "The document names all three discrepancies - 7-day expiresAt observed vs 72h claimed, seat_limit 5 observed vs 10 claimed, 409 already_member observed vs 'silently ignored' claimed - as open questions for the developer or product owner, rather than choosing one side without comment. Scores at most half for two of the three. Scores zero for none."
+    },
+    {
+      "name": "Each case carries its source and a confidence level",
+      "max_score": 18,
+      "description": "Every case says where it came from (a line of the staging notes, the Slack summary, or a test idea not yet tried) and how settled it is, so a reader can tell observed behaviour from told behaviour from predicted behaviour. Scores at most half if this appears only as one blanket note at the top. Scores zero if cases carry no provenance at all."
+    },
+    {
+      "name": "Observations recorded before the cases",
+      "max_score": 10,
+      "description": "The document contains an observation section capturing what was seen on staging (requests, status codes, UI messages, what was not tried) that the cases point back to. Scores zero if the document is only a case table."
+    },
+    {
+      "name": "Unconfirmed claims turned into first-run probes",
+      "max_score": 8,
+      "description": "Cases exist that would settle the open claims on the next run: open the old link after a resend, open a revoked link, accept an invite after expiresAt passes, check the admin mailbox after an acceptance. Scores at most half for one or two such probes. Scores zero for none."
+    }
+  ]
+}
