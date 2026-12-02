@@ -34,7 +34,11 @@ pipeline {
 Parallel stages can have different agents - useful when E2E
 needs a Playwright-equipped image.
 
-## Matrix builds (Jenkins 2.302+)
+## Matrix builds (Pipeline: Declarative plugin 1.5.0+)
+
+Matrix was released in Pipeline: Declarative 1.5.0
+([changelog](https://github.com/jenkinsci/pipeline-model-definition-plugin/blob/master/CHANGELOG.md);
+syntax in [Declarative Matrix](https://www.jenkins.io/doc/book/pipeline/syntax/#declarative-matrix)).
 
 ```groovy
 pipeline {

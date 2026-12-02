@@ -10,6 +10,10 @@ A small generator script enumerates the combinations from
 import json, sys, yaml
 from itertools import product
 
+def defaultFor(spec):  # defined before the loops below call it
+    if 'test' in spec: return spec['test'][0]   # first listed variant is the baseline
+    return spec['variants'][0]
+
 cfg = yaml.safe_load(open(sys.argv[1]))
 combos = []
 
@@ -34,14 +38,14 @@ for tuple_flags in cfg.get('interactions', []):
             'flags': combo,
         })
 
-print(json.dumps(combos, indent=2))
-
-def defaultFor(spec):
-    if 'test' in spec: return spec['test'][0]   # first listed variant is the baseline
-    return spec['variants'][0]
+# One line: `name=value` in $GITHUB_OUTPUT can't hold a multi-line value.
+print(json.dumps(combos, separators=(',', ':')))
 ```
 
-Output: a JSON array of `{name, flags}` objects, one per CI shard.
+Output: a single-line JSON array of `{name, flags}` objects, one per
+CI shard. A multi-line value (for example `indent=2`) would need the
+`name<<DELIMITER` form in `$GITHUB_OUTPUT`
+([GitHub multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)).
 
 ## Wire the CI matrix
 

@@ -131,13 +131,16 @@ Then feed `lcov-analysis` (references/cobertura.md).
 ### To LCOV
 
 ```bash
-# Use the xml2lcov converter (per LCOV's language-agnostic converter family):
-xml2lcov target/site/jacoco/jacoco.xml > target/jacoco.info
+# lcov's xml2lcov (JaCoCo input from lcov 2.6). It writes the file named by
+# -o (default xml2lcov.info), not stdout. JaCoCo XML names no source
+# directories, so list them with -s.
+xml2lcov -o target/jacoco.info -s src/main/java target/site/jacoco/jacoco.xml
 ```
 
 Then feed `lcov-analysis`. LCOV is the language-agnostic interchange
-format; LCOV's own documentation lists JaCoCo conversion as a
-supported path.
+format; `xml2lcov --help` documents the `-o` and `-s` options and the
+JaCoCo example
+([bin/xml2lcov](https://github.com/linux-test-project/lcov/blob/v2.6/bin/xml2lcov)).
 
 ## CI shape
 
@@ -153,7 +156,7 @@ supported path.
     path: target/site/jacoco/
 
 - name: Convert to LCOV for SaaS
-  run: xml2lcov target/site/jacoco/jacoco.xml > target/jacoco.info
+  run: xml2lcov -o target/jacoco.info -s src/main/java target/site/jacoco/jacoco.xml
 
 - name: Upload to coverage SaaS
   uses: codecov/codecov-action@v5

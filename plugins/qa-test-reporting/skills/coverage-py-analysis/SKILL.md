@@ -115,14 +115,14 @@ output = coverage.lcov
 output = coverage.json
 ```
 
-Per [coveragepy-docs][cov], the four key `[run]` settings:
+Per [coveragepy-docs][cov], the key settings:
 
 | Setting    | Use                                                              |
 |------------|------------------------------------------------------------------|
-| `source`   | Restricts coverage to specific paths (avoids inflating from third-party). |
-| `branch`   | Enables branch coverage (Step 2).                                 |
-| `omit`     | Excludes files (tests, migrations, generated code).               |
-| `fail_under` | Fails `coverage report` if the total drops below the threshold. |
+| `[run] source`   | Restricts measurement to these paths and reports files that never ran ([source docs][cov-source]). |
+| `[run] branch`   | Enables branch coverage (Step 2).                                 |
+| `[run] omit`     | Excludes files (tests, migrations, generated code).               |
+| `[report] fail_under` | Exits with status 2 if the total is below the threshold; every reporting command (`report`, `xml`, `lcov`, `json`, `html`) applies it ([config docs][cov-config], [cmdline.py][cov-cmdline]). |
 
 `exclude_lines` patterns let the team mark unreachable / not-meant-to-be-tested
 code with magic comments (`# pragma: no cover`) and sentinel patterns
@@ -130,24 +130,36 @@ like `raise NotImplementedError`.
 
 ## Step 4 - Combine parallel runs
 
-Pytest-xdist runs tests across multiple processes; each process
-writes its own `.coverage.<host>.<pid>.<rand>` file. Per
-[coveragepy-docs][cov], `coverage combine` merges them:
+Pytest-xdist runs tests in worker processes that `coverage run`
+did not start, so they are not measured unless coverage starts itself
+in subprocesses. Set `[run] patch = subprocess` (coverage.py 7.10+);
+it also turns on `parallel = True`, so each process writes its own
+`.coverage.<host>.<pid>.<rand>` file ([subprocess docs][cov-sub]):
+
+```ini
+[run]
+patch = subprocess
+```
 
 ```bash
-coverage run --parallel -m pytest -n auto
+coverage run -m pytest -n auto
 coverage combine
 coverage report
 coverage xml
 coverage lcov
 ```
 
-`--parallel` (or `parallel = True` in `.coveragerc`) makes coverage
-write per-process files instead of overwriting `.coverage`.
-`coverage combine` then merges them into the final `.coverage`.
+`coverage combine` merges the per-process files into the final
+`.coverage`. Since coverage.py 7.14.0 the reporting commands also
+combine pending parallel data files implicitly
+([changelog][cov-changes]); run `combine` explicitly on older
+versions or when you need the combined file itself. `pytest --cov=src
+-n auto` (pytest-cov) measures and combines xdist workers on its own
+([pytest-cov xdist][pytest-cov-xdist]).
 
-**Without combine, only the last process's data survives** - the
-most common new-user mistake.
+**Without `patch = subprocess` (or pytest-cov), xdist workers are not
+measured** - only the controller process is, so code the tests
+exercise shows as missed.
 
 ## Step 5 - Pick the output format
 
@@ -200,17 +212,24 @@ for path, requirements in CRITICAL_PATHS.items():
     if not f:
         failures.append(f"{path}: file not found in coverage report")
         continue
-    line_pct   = f['summary']['percent_covered']
-    branch_pct = f['summary'].get('percent_covered_branches', 100)
+    line_pct   = f['summary']['percent_statements_covered']
+    branch_pct = f['summary'].get('percent_branches_covered')  # only with branch = True
     if line_pct < requirements['lines']:
         failures.append(f"{path}: line% {line_pct:.1f} < {requirements['lines']}")
-    if branch_pct < requirements['branches']:
+    if branch_pct is None:
+        failures.append(f"{path}: no branch data - enable branch = True")
+    elif branch_pct < requirements['branches']:
         failures.append(f"{path}: branch% {branch_pct:.1f} < {requirements['branches']}")
 
 if failures:
     print('\n'.join(failures))
     sys.exit(1)
 ```
+
+`percent_covered` is the combined statements-plus-branches figure;
+the separate `percent_statements_covered` and
+`percent_branches_covered` totals exist since coverage.py 7.12.0
+([jsonreport.py][cov-json], [changelog][cov-changes]).
 
 Per-file gates beat global gates for the same reason as in Jest:
 critical paths get a strict floor; the rest gets a refactor-friendly
@@ -231,9 +250,12 @@ Use sparingly. Each `pragma: no cover` is a confession that the
 code is excluded from coverage - make sure the exclusion is
 intentional and reviewable.
 
-The default `exclude_lines` patterns (Step 3) auto-exclude
-`raise NotImplementedError` and `if __name__ == "__main__":` blocks
-that are typically untested boilerplate.
+The only built-in line exclusions are `# pragma: no cover` and lines
+holding only `...` ([excluding docs][cov-exclude]). The
+`raise NotImplementedError` and `if __name__ == .__main__.:` patterns
+in Step 3 are additions; because `exclude_lines` replaces the default
+list, Step 3 re-lists `pragma: no cover` (`exclude_also` adds to the
+defaults instead).
 
 ## Step 8 - CI shape
 
@@ -246,14 +268,14 @@ that are typically untested boilerplate.
 
 - name: Run tests with coverage (parallel)
   run: |
-    coverage run --parallel -m pytest -n auto
+    coverage run -m pytest -n auto   # needs [run] patch = subprocess (Step 4)
     coverage combine
 
 - name: Emit reports
   run: |
-    coverage xml
-    coverage lcov
-    coverage json
+    coverage xml --fail-under=0    # fail_under applies to every report
+    coverage lcov --fail-under=0   # command; gate only on the last one
+    coverage json --fail-under=0
     coverage report --fail-under=80
 
 - name: Per-file gate
@@ -276,8 +298,8 @@ that are typically untested boilerplate.
 
 | Anti-pattern                                                            | Why it fails                                                              | Fix |
 |-------------------------------------------------------------------------|---------------------------------------------------------------------------|-----|
-| Forgetting `coverage combine` after parallel runs                        | Only one process's data survives; coverage drops mysteriously.            | Always `combine` after `--parallel` (Step 4). |
-| Not setting `source = src`                                              | Coverage measures every Python file imported, including stdlib + deps; numbers meaningless. | Set `source` to the project's own code (Step 3). |
+| xdist under `coverage run` without `patch = subprocess`                  | Worker processes aren't measured; coverage drops mysteriously.            | `[run] patch = subprocess` + `combine`, or pytest-cov (Step 4). |
+| Not setting `source = src`                                              | Coverage measures all code run from the checkout (tests, conftest, scripts); only stdlib and installed packages are skipped by default, and never-imported files are missing from the report. | Set `source` to the project's own code (Step 3). |
 | Statement coverage only (no `--branch`)                                  | Misses missing branch arms; correctness regressions invisible.            | Enable branch coverage globally (Step 2). |
 | `# pragma: no cover` as escape hatch for "I'm too lazy to test this"     | Coverage number stays high; risk hidden.                                  | Reserve pragmas for truly unreachable / untestable; review each addition. |
 | Running coverage in production / staging                                  | Instrumentation overhead; coverage's tracer slows the program.            | Coverage is for tests only. |
@@ -307,6 +329,27 @@ that are typically untested boilerplate.
   `combine` workflow, branch coverage, `.coveragerc` config
   (`source`, `omit`, `branch`, `fail_under`), output formats
   (text, HTML, XML, LCOV, JSON), supported Python versions.
+- [Managing processes][cov-sub] and [`[run] patch`][cov-config] -
+  `patch = subprocess` for subprocess and xdist workers.
+- [Specifying source files][cov-source] and
+  [inorout.py][cov-inorout] - default measurement skips only the
+  stdlib and installed third-party packages.
+- [Excluding code][cov-exclude] - built-in exclusions.
+- [CHANGES.rst][cov-changes] - 7.12.0 separate JSON totals; 7.14.0
+  implicit combine in reporting commands.
+- [jsonreport.py][cov-json] and [cmdline.py][cov-cmdline] - JSON
+  summary keys; `fail_under` exit status 2 on every reporting command.
+- [pytest-cov xdist][pytest-cov-xdist] - distributed coverage.
+
+[cov-sub]: https://coverage.readthedocs.io/en/latest/subprocess.html
+[cov-config]: https://coverage.readthedocs.io/en/latest/config.html
+[cov-source]: https://coverage.readthedocs.io/en/latest/source.html
+[cov-exclude]: https://coverage.readthedocs.io/en/latest/excluding.html
+[cov-changes]: https://github.com/coveragepy/coveragepy/blob/main/CHANGES.rst
+[cov-json]: https://github.com/coveragepy/coveragepy/blob/main/coverage/jsonreport.py
+[cov-cmdline]: https://github.com/coveragepy/coveragepy/blob/main/coverage/cmdline.py
+[cov-inorout]: https://github.com/coveragepy/coveragepy/blob/main/coverage/inorout.py
+[pytest-cov-xdist]: https://pytest-cov.readthedocs.io/en/latest/xdist.html
 - `lcov-analysis` - coverage.py
   `coverage lcov` produces the LCOV file this parser consumes.
 - `lcov-analysis` (references/cobertura.md) - coverage.py

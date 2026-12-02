@@ -26,9 +26,11 @@ is the balancing decision and this audit does not answer it. If the question is
 agreed to**, that is this audit.
 
 The audit needs a target as input. If the team documented one, use it verbatim.
-If it did not, say plainly in the output which target you applied and that the
-team never committed to it, because the severity numbers below are meaningless
-without naming the baseline they are measured against.
+If it did not, ask for one: a target the team agrees to for this audit counts,
+and the output says it was agreed rather than documented. Never substitute a
+default of your own. With no target, documented or agreed, the verdict is
+`Cannot assess` (see below), because the severity numbers below are meaningless
+without a baseline the team owns.
 
 ## Step 1 - Classify each test file by tier
 
@@ -248,8 +250,8 @@ Emit one Markdown block, in this order.
 ## Suite health verdict: <Healthy | Needs pruning | Needs refactor | Cannot assess>
 
 **Suite:** <identifier>   **Window:** <dates, run count>
-**Target ratio applied:** <unit/int/e2e> (<documented by the team | applied as a
-default because none was documented>)
+**Target ratio applied:** <unit/int/e2e> (<documented by the team | agreed for
+this audit, not yet documented>)
 **Tier classification confidence:** <n>% of <total> files tiered cleanly
 
 | Axis | Severity | Finding | Remediation shape |

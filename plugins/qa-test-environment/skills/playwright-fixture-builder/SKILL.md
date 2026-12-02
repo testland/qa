@@ -62,7 +62,7 @@ declare `{ scope: 'worker' }` for state shared across a worker's tests
 | Fixture                   | Scope      | Why                                                                              |
 |---------------------------|------------|----------------------------------------------------------------------------------|
 | Authenticated user        | `worker`   | Auth handshake is expensive (UI login, cookie set, OTP); state is shareable.    |
-| Storage-state file path   | `worker`   | One storageState per worker keeps server-side cohorts isolated.                 |
+| Storage-state file path   | `worker`   | One file per worker keeps server-side cohorts isolated; the built-in `storageState` option that reads it stays `test`. |
 | Page object (TodoPage)    | `test`     | Each test needs a clean DOM and navigation start.                                |
 | Test-DB snapshot          | `test`     | Per-test isolation requires per-test restore.                                    |
 | Feature-flag overrides    | `test`     | Different tests may want different flag combos (compose with feature-flag-test-harness). |
@@ -74,18 +74,25 @@ cause a test to fail, scope it `test`. Otherwise scope it `worker`.
 
 ## Fixture recipes, composition, output
 
-A complete worker-scoped `storageState` auth fixture - signs in once
-per worker and reuses the cookie / localStorage snapshot across that
-worker's tests:
+A complete per-worker auth fixture - signs in once per worker and
+reuses the cookie / localStorage snapshot across that worker's tests.
+The built-in `storageState` option is test-scoped, so redeclaring it
+with `{ scope: 'worker' }` fails to load; a separate worker fixture
+logs in and the option reads its file, as in [pw-auth][pw-auth]'s
+one-account-per-worker recipe:
 
 ```typescript
 // fixtures/auth.ts
 import { test as base } from '@playwright/test';
 import path from 'node:path';
 
-export const test = base.extend<{}, { storageState: string }>({
-  storageState: [async ({ browser }, use, workerInfo) => {
-    const username = `user${workerInfo.workerIndex}`;
+export const test = base.extend<{}, { workerStorageState: string }>({
+  // Built-in option stays test-scoped and reads this worker's file.
+  storageState: ({ workerStorageState }, use) => use(workerStorageState),
+
+  workerStorageState: [async ({ browser }, use, workerInfo) => {
+    // parallelIndex (0..workers-1) is kept across worker restarts.
+    const username = `user${workerInfo.parallelIndex}`;
     const fileName = path.resolve(`playwright/.auth/${username}.json`);
 
     const page = await browser.newPage({ storageState: undefined });
@@ -116,9 +123,10 @@ log in through the UI, reset the test DB, then set a feature flag.
 That block re-authenticates once per test, so the run spends ~12s
 just logging in.
 
-Refactor it into four fixtures. `storageState` moves to **worker**
-scope keyed by `user${workerInfo.workerIndex}`, so each worker logs
-in once (~1.2s) instead of every test. `cleanDb` is **test**-scoped
+Refactor it into four fixtures. A **worker**-scoped
+`workerStorageState` signs in as `user${workerInfo.parallelIndex}`
+and the test-scoped `storageState` option reads its file, so each
+worker logs in once (~1.2s) instead of every test. `cleanDb` is **test**-scoped
 with `{ auto: true }` so every spec starts from a restored snapshot
 without listing it. `flags` is **test**-scoped and restores an empty
 provider on teardown so a leaked override can't poison the next
@@ -138,7 +146,7 @@ combinations isolated.
 The full anti-pattern table (wrong-scope fixtures, `beforeAll` in a
 parallel suite, manual `context.close()`, committing auth files, one
 mega-fixture) and the limitations (no mid-test scope changes, session
-storage not auto-captured, teardown failures don't fail the test,
+storage not auto-captured, teardown errors fail the test,
 per-fixture timeout) are in
 [references/anti-patterns-and-limits.md](references/anti-patterns-and-limits.md).
 
@@ -150,6 +158,11 @@ per-fixture timeout) are in
 - [pw-auth][pw-auth] - `storageState` pattern, per-worker
   authentication via `parallelIndex`, role-based auth files,
   security note on `.gitignore`.
+- [pw-workerinfo][pw-workerinfo] - `parallelIndex` (0 to workers-1,
+  kept when a worker restarts) vs `workerIndex` (new on restart).
+- [pw-fixtures-src][pw-fixtures-src] - Playwright source: overriding a
+  fixture with a different scope is a load error ("Fixture ... has
+  already been registered as a { scope: 'test' } fixture").
 - `feature-flag-test-harness` - the matrix-shard pattern that complements per-test `flags`
   fixture overrides.
 - `testcontainers`,
@@ -157,3 +170,5 @@ per-fixture timeout) are in
   underlying stack the fixtures point at.
 
 [pw-auth]: https://playwright.dev/docs/auth
+[pw-workerinfo]: https://playwright.dev/docs/api/class-workerinfo
+[pw-fixtures-src]: https://github.com/microsoft/playwright/blob/main/packages/playwright/src/common/fixtures.ts

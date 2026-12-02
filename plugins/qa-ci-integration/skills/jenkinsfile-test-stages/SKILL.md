@@ -120,16 +120,23 @@ Deeper stage recipes are split into reference files:
 ## When to retry
 
 ```groovy
-stage('Test') {
+stage('Install') {
     steps {
-        retry(2) {
-            sh 'npm test'
+        retry(3) {
+            timeout(time: 5, unit: 'MINUTES') {
+                sh 'npm ci'   // registry blips: safe to repeat
+            }
         }
     }
 }
 ```
 
-Use sparingly - retries hide flake. Prefer
+`retry(N)` runs the body up to N times ([retry step][retry-step]);
+a `timeout` inside it ends a hung attempt and the next attempt starts
+(a timeout is not treated as a user abort -
+[TimeoutStepExecution][timeout-exec]). Retry only steps that fail for
+reasons outside the code under test, such as dependency downloads.
+Don't wrap test commands - retries hide flake. Prefer
 `flaky-test-quarantine` (in the qa-flake-triage plugin).
 
 ## Worked example
@@ -180,6 +187,18 @@ builds, and test reports plus notifications on every outcome.
 ## References
 
 - Jenkins Declarative Pipeline at `jenkins.io/doc/book/pipeline/`.
+- [Pipeline syntax][jk-syntax] - `post` conditions (`unstable` is
+  "usually caused by test failures, code violations, etc."), `options`,
+  `matrix`.
+- [retry step][retry-step] and [TimeoutStepExecution][timeout-exec] -
+  retry semantics and how a timeout inside `retry` is retried.
+- [Pipeline: Declarative changelog][pmd-changelog] - Matrix released
+  in plugin version 1.5.0.
+
+[jk-syntax]: https://www.jenkins.io/doc/book/pipeline/syntax/
+[retry-step]: https://github.com/jenkinsci/workflow-basic-steps-plugin/blob/master/src/main/resources/org/jenkinsci/plugins/workflow/steps/RetryStep/help.html
+[timeout-exec]: https://github.com/jenkinsci/workflow-basic-steps-plugin/blob/master/src/main/java/org/jenkinsci/plugins/workflow/steps/TimeoutStepExecution.java
+[pmd-changelog]: https://github.com/jenkinsci/pipeline-model-definition-plugin/blob/master/CHANGELOG.md
 - [references/parallel-and-matrix.md](references/parallel-and-matrix.md),
   [references/post-actions.md](references/post-actions.md),
   [references/environment-and-triggers.md](references/environment-and-triggers.md) -

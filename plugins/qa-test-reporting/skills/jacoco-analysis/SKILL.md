@@ -272,5 +272,7 @@ that. The full GitHub Actions workflow (verify, artifact upload,
   parser; JaCoCo XML can convert to Cobertura XML for sibling tooling.
 - `lcov-analysis` - sister parser; JaCoCo
   can convert to LCOV for cross-language aggregation.
+- [lcov bin/xml2lcov](https://github.com/linux-test-project/lcov/blob/v2.6/bin/xml2lcov) -
+  JaCoCo XML to LCOV (lcov 2.6+): output via `-o`, source directories via `-s`.
 - `coverage-diff-reporter`,
   `test-coverage-targeter` - downstream skills consuming the parsed JaCoCo output.

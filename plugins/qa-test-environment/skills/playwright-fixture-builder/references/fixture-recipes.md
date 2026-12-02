@@ -2,24 +2,35 @@
 
 [pw-fix]: https://playwright.dev/docs/test-fixtures
 [pw-auth]: https://playwright.dev/docs/auth
+[pw-workerinfo]: https://playwright.dev/docs/api/class-workerinfo
+[pw-fixtures-src]: https://github.com/microsoft/playwright/blob/main/packages/playwright/src/common/fixtures.ts
 
 ## Auth fixture (`storageState` per worker)
 
 Per [pw-auth][pw-auth], the storageState pattern signs in once and
-reuses cookies + localStorage across tests:
+reuses cookies + localStorage across tests. The built-in
+`storageState` option is test-scoped; overriding it with
+`{ scope: 'worker' }` is a load error ("Fixture "storageState" has
+already been registered as a { scope: 'test' } fixture",
+[pw-fixtures-src][pw-fixtures-src]). So a worker fixture logs in and the
+test-scoped option reads its file, as in [pw-auth][pw-auth]'s
+one-account-per-worker recipe:
 
 ```typescript
 // fixtures/auth.ts
-import { test as base, type BrowserContext } from '@playwright/test';
+import { test as base } from '@playwright/test';
 import path from 'node:path';
 
-type AuthFixtures = {
-  storageState: string;
+type AuthWorkerFixtures = {
+  workerStorageState: string;
 };
 
-export const test = base.extend<{}, AuthFixtures>({
-  storageState: [async ({ browser }, use, workerInfo) => {
-    const username = `user${workerInfo.workerIndex}`;
+export const test = base.extend<{}, AuthWorkerFixtures>({
+  // Test-scoped built-in option: every test reads its worker's file.
+  storageState: ({ workerStorageState }, use) => use(workerStorageState),
+
+  workerStorageState: [async ({ browser }, use, workerInfo) => {
+    const username = `user${workerInfo.parallelIndex}`;
     const fileName = path.resolve(`playwright/.auth/${username}.json`);
 
     const page = await browser.newPage({ storageState: undefined });
@@ -42,23 +53,22 @@ Per [pw-auth][pw-auth], the storageState pattern uses
 the cookie/localStorage snapshot, and tests pick it up via
 `storageState: 'playwright/.auth/user.json'` on the test or project.
 
-Per [pw-fix][pw-fix], `workerInfo.workerIndex` is the canonical way
-to derive per-worker unique values:
+For accounts that exist per worker slot (`user0`..`userN-1`), use
+`workerInfo.parallelIndex`: it runs from 0 to `workers - 1` and a
+restarted worker keeps it, while `workerIndex` changes on restart
+([pw-workerinfo][pw-workerinfo]); [pw-auth][pw-auth]'s per-worker recipe
+uses `parallelIndex`. For resources the fixture creates itself (a new
+account, a database name), `workerInfo.workerIndex` also works; per
+[pw-fix][pw-fix]: "To generate unique accounts, we'll use the
+workerInfo.workerIndex that is available to any test or fixture."
 
-> "A common use case is accessing `workerInfo.workerIndex` to create
-> unique resources per worker."
-
-For per-worker accounts (when each worker mutates its own
-server-side state), **`user${workerInfo.workerIndex}`** is the
-canonical pattern.
-
-### Wire it via `test.use`
+### Use it in specs
 
 ```typescript
 // tests/dashboard.spec.ts
 import { test, expect } from './fixtures/auth';
 
-test.use({ storageState: ({ storageState }, use) => use(storageState) });
+// No test.use needed: this `test` already feeds storageState per worker.
 
 test('shows the user dashboard', async ({ page }) => {
   await page.goto('/dashboard');
@@ -66,7 +76,9 @@ test('shows the user dashboard', async ({ page }) => {
 });
 ```
 
-Or set globally in `playwright.config.ts`:
+For a single shared account (tests that don't modify server-side
+state, per [pw-auth][pw-auth]), set the saved file globally in
+`playwright.config.ts` instead:
 
 ```typescript
 projects: [

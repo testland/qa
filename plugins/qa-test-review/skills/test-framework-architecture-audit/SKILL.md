@@ -342,7 +342,13 @@ Anti-patterns that force FAIL on their own:
   attempts the run stops distinguishing an infrastructure blip from a real
   intermittent defect, and the "flaky" outcome the runner reports
   ([Playwright, Test retries](https://playwright.dev/docs/test-retries)) becomes
-  the normal outcome rather than a signal.
+  the normal outcome rather than a signal. Two retries are not flagged here:
+  Playwright's own example configuration retries twice on CI
+  (`retries: process.env.CI ? 2 : 0`,
+  [Playwright, Test configuration](https://playwright.dev/docs/test-configuration)).
+  `ci-test-job-conventions` sets a stricter house rule of at most one
+  framework-level retry; that is a team policy, not a documented limit, so an
+  audit that applies it states the cut it used in the conventions section.
 - **Credentials committed to the repository**, including a `.env.test` file. A
   secret in git is a secret regardless of which branch it is on.
 - **A fixed sleep in CI setup or a global setup hook.** Same defect as A6,
@@ -457,4 +463,4 @@ Each is cited inline above at the claim it supports; this is the index only.
 - [JUnit, Test Instance Lifecycle](https://docs.junit.org/current/writing-tests/test-instance-lifecycle.html) - A3 per-method default, `PER_CLASS` shared instance.
 - [Cypress, Best Practices](https://docs.cypress.io/app/core-concepts/best-practices) - A5 selector guidance, A6 arbitrary-wait anti-pattern.
 - [GitHub, Use secrets in workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) - A8 secret store.
-- Playwright docs: [Fixtures](https://playwright.dev/docs/test-fixtures) (A3 test versus worker scope, on-demand setup), [Best Practices](https://playwright.dev/docs/best-practices) (A5 user-facing attributes, A6 web-first assertions), [Test retries](https://playwright.dev/docs/test-retries) (A6 and A8 retry policy, the "flaky" outcome), [Trace viewer](https://playwright.dev/docs/trace-viewer) (A8 `on-first-retry` capture), [Sharding](https://playwright.dev/docs/test-sharding) (A8 `--shard=x/y` and merged reports), [Reporters](https://playwright.dev/docs/test-reporters) (A8 JUnit XML output).
+- Playwright docs: [Fixtures](https://playwright.dev/docs/test-fixtures) (A3 test versus worker scope, on-demand setup), [Best Practices](https://playwright.dev/docs/best-practices) (A5 user-facing attributes, A6 web-first assertions), [Test retries](https://playwright.dev/docs/test-retries) (A6 and A8 retry policy, the "flaky" outcome), [Trace viewer](https://playwright.dev/docs/trace-viewer) (A8 `on-first-retry` capture), [Test configuration](https://playwright.dev/docs/test-configuration) (A8 the documented example of two CI retries), [Sharding](https://playwright.dev/docs/test-sharding) (A8 `--shard=x/y` and merged reports), [Reporters](https://playwright.dev/docs/test-reporters) (A8 JUnit XML output).

@@ -8,6 +8,7 @@ equivalent of combining Faker's value generation with a factory library's
 referential integrity.
 
 [readme]: https://github.com/bchavez/Bogus
+[xunit]: https://xunit.net/docs/running-tests-in-parallel
 
 ## When to use
 
@@ -173,7 +174,7 @@ NUnit and MSTest wire identically - Bogus is framework-agnostic.
 | Anti-pattern                                                | Why it fails                                                       | Fix |
 |-------------------------------------------------------------|---------------------------------------------------------------------|-----|
 | `RuleFor` for some properties only, no `StrictMode`          | New property added; factory silently leaves it default; tests pass against unrealistic state. | Always `StrictMode(true)`. |
-| Same `Faker<T>` instance shared across parallel tests       | xUnit runs collections in parallel; shared faker = race condition; flaky failures. | Construct per-test (`new Faker<T>`) or annotate with `[Collection("NoParallel")]`. |
+| Same seeded `Faker<T>` instance shared across tests          | Every test draws from one shared sequence, so the values a test gets depend on which tests ran before it; xUnit runs test collections in parallel by default ([xunit-parallel][xunit]), so that order changes between runs and a failure stops reproducing. | Construct per-test (`new Faker<T>`) or annotate with `[Collection("NoParallel")]`. |
 | Hard-coded `UseSeed(42)` in every factory                   | Same data in every test = N tests assert against the same name; coincidental passes. | Per-test seed or per-collection seed; document the convention. |
 | `Generate(10000)` in unit tests                              | Slow; CI cost adds up.                                              | Use `GenerateLazy(10000)` or seed the DB via raw SQL bulk insert. |
 | Inline `new Faker()` for every property                     | The same generator can't share state across properties; randomized values mismatch. | One `Faker<T>` builder per entity; chain `RuleFor` calls. |
@@ -193,4 +194,5 @@ NUnit and MSTest wire identically - Bogus is framework-agnostic.
 
 - [bogus-readme][readme] - canonical: install, `Faker<T>`, `RuleFor`,
   `Generate` / `GenerateBetween` / `GenerateLazy`, `UseSeed`.
+- [xunit-parallel][xunit] - xUnit runs test collections in parallel by default.
 - `faker-data` - the family default for plain field values.

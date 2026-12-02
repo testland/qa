@@ -65,8 +65,16 @@ guaranteed never to deliver to real mailboxes:
 - `*.example` (any subdomain)
 - `*.test` / `*.invalid` / `*.localhost` (TLDs reserved for testing)
 
-Faker / mimesis / Bogus all default to RFC 2606 domains. **Never
-override to a real domain in synthetic-PII mode** - even if your
+Only Python Faker defaults to them: `email()` has `safe=True` and draws
+from `example.org` / `example.com` / `example.net`
+([faker-internet](https://github.com/joke2k/faker/blob/master/faker/providers/internet/__init__.py)).
+mimesis `Person.email()` defaults to real free-mail domains such as
+`gmail.com` unless you pass `domains=['example.com']`
+([mimesis-domains](https://github.com/lk-geimfari/mimesis/blob/master/mimesis/datasets/int/internet.py)),
+and Bogus `Internet.Email()` uses free-mail providers while
+`Internet.ExampleEmail()` uses `example.com`
+([bogus-internet](https://github.com/bchavez/Bogus/blob/master/Source/Bogus/DataSets/Internet.cs)).
+**Never override to a real domain in synthetic-PII mode** - even if your
 test fixture has good intentions, an integration that actually
 sends email will spam real recipients.
 
@@ -81,8 +89,8 @@ fake.email(domain='gmail.com')     # NEVER - could spam real users
 
 These need reserved test ranges, not generator defaults - a
 format-valid random SSN, phone, or card can collide with a real one.
-Emit the documented safe constants (US SSN in the IRS `900-XX-XXXX`
-range, issuer-published Luhn-valid test card BINs, regional fictional
+Emit the documented safe constants (US SSNs in an area SSA never
+assigns, processor-published test card numbers, regional fictional
 phone ranges) from the lookup tables:
 [references/pii-lookup-tables.md](references/pii-lookup-tables.md).
 
@@ -123,9 +131,9 @@ users:
   - id: u1
     email: alice.doe-synthetic@example.com    # Suffix 'synthetic' for clarity
     name: Alice Doe
-    phone: '+1 (555) 0123'                    # Test range
-    ssn: '900-12-3456'                        # IRS test range
-    card: '4111 1111 1111 1111'               # Stripe Visa test card
+    phone: '+1 202-555-0123'                  # 555-01XX fictional block
+    ssn: '666-12-3456'                        # Area 666: never assigned by SSA
+    card: '4242 4242 4242 4242'               # Stripe Visa test card
     _synthetic: true                          # Marker for audit
 ```
 
@@ -150,18 +158,18 @@ real production data).
 
 - All emails use RFC 2606 reserved domains.
 - All phones use region-specific test ranges.
-- All SSNs use the IRS test range (`900-XX-XXXX`).
-- All cards use issuer-published Luhn-valid test BINs.
+- All SSNs use an area number SSA never assigns (`000` or `666`).
+- All cards are processor-published test card numbers, used verbatim.
 - All rows tagged `_synthetic: true`.
 
 ### Verification commands
 
 ```bash
-# Confirm no email matches a real-looking domain
-jq -r '.users[].email' fixtures/users-test.yaml | grep -v '@example\.\(com\|org\|net\)' && echo 'WARNING: non-test domain found'
+# Confirm every email is on an RFC 2606 name (yq reads YAML; jq only reads JSON)
+yq '.users[].email' fixtures/users-test.yaml | grep -Ev '@(example\.(com|org|net)|([a-z0-9-]+\.)*(example|test|invalid|localhost))$' && echo 'WARNING: non-test domain found'
 
-# Confirm SSN range
-jq -r '.users[].ssn' fixtures/users-test.yaml | grep -v '^9[0-9]{2}-' && echo 'WARNING: SSN outside IRS test range'
+# Confirm every SSN uses an area SSA never assigns
+yq '.users[].ssn' fixtures/users-test.yaml | grep -Ev '^(000|666)-' && echo 'WARNING: SSN outside the never-assigned areas'
 ```
 ````
 
@@ -170,8 +178,8 @@ jq -r '.users[].ssn' fixtures/users-test.yaml | grep -v '^9[0-9]{2}-' && echo 'W
 | Anti-pattern                                                | Why it fails                                                       | Fix |
 |-------------------------------------------------------------|---------------------------------------------------------------------|-----|
 | Faker email with `domain='gmail.com'`                        | Generates `<random>@gmail.com` - could match a real Gmail user.    | Always RFC 2606 domains. |
-| Real-format SSN without test-range constraint                | Random 9-digit numbers occasionally hit a real-issuance range.    | Always use the IRS test range. |
-| Real card number ranges                                      | Even "fake" 16-digit Luhn-valid numbers can match a real BIN.     | Use issuer-published test BINs only. |
+| Real-format SSN without test-range constraint                | Random 9-digit numbers occasionally hit a real-issuance range.    | Always use an area SSA never assigns (`000`, `666`); not `9XX`, which the IRS issues as ITINs. |
+| Real card number ranges                                      | Even "fake" 16-digit Luhn-valid numbers can match a real BIN.     | Use processor-published test card numbers verbatim; never generate Luhn-valid numbers. |
 | Copying production database to staging "for realism"          | Compliance violation; PII bleeds; legal exposure.                  | Always synthetic; never copy production rows. |
 | Skipping the `_synthetic: true` marker                        | Cleanup scripts can't distinguish synthetic from real data.        | Always tag synthetic rows. |
 | Generating PII for ID fields the system stores indefinitely  | Synthetic value persists even after the fixture lifecycle.         | Use predictable identifiers (e.g. `test-user-001`) for IDs; reserve synthetic generation for human-facing fields. |
@@ -179,7 +187,7 @@ jq -r '.users[].ssn' fixtures/users-test.yaml | grep -v '^9[0-9]{2}-' && echo 'W
 ## Limitations
 
 - **Real-format vs. real-validation drift.** A bank's KYC validator
-  may flag the IRS test SSN range as invalid. Test against your
+  may reject the never-assigned `000` / `666` SSN areas. Test against your
   validators; if they reject test ranges, choose another safe
   pattern.
 - **Locale / regulatory coverage.** Some jurisdictions don't have
@@ -193,11 +201,16 @@ jq -r '.users[].ssn' fixtures/users-test.yaml | grep -v '^9[0-9]{2}-' && echo 'W
 ## References
 
 - [references/pii-lookup-tables.md](references/pii-lookup-tables.md) - phone, government-ID, and card test-range lookup tables.
-- RFC 2606 - reserved top-level DNS names (`example.com` etc.).
-- IRS reserved test SSN ranges - IRS Publication 17 reference.
-- Stripe testing - https://stripe.com/docs/testing - canonical test
+- RFC 2606 - reserved top-level DNS names (`example.com` etc.) - https://www.rfc-editor.org/rfc/rfc2606.html
+- SSA SSN randomization (areas 000, 666 and 900-999 never assigned as SSNs) - https://www.ssa.gov/employer/randomization.html
+- IRS Publication 4757 (ITINs begin with 9; 4th-5th digits 50-65, 70-88, 90-92, 94-99) - https://www.irs.gov/pub/irs-pdf/p4757.pdf
+- Stripe testing - https://docs.stripe.com/testing - canonical test
   cards.
-- Adyen testing - https://docs.adyen.com/development-resources/testing - alternative test card set.
+- Adyen test card numbers - https://docs.adyen.com/development-resources/testing/test-card-numbers - alternative test card set.
+- Python Faker `email()` safe default - https://github.com/joke2k/faker/blob/master/faker/providers/internet/__init__.py
+- mimesis default email domains - https://github.com/lk-geimfari/mimesis/blob/master/mimesis/datasets/int/internet.py
+- Bogus `Internet.Email()` / `ExampleEmail()` - https://github.com/bchavez/Bogus/blob/master/Source/Bogus/DataSets/Internet.cs
+- yq output (scalars unwrapped by default) - https://mikefarah.gitbook.io/yq/usage/output-format
 - NIST SP 800-122 - Guide to Protecting the Confidentiality of PII.
 - `faker-data`,
   `synthetic-data-toolkit` - value-engine skills.

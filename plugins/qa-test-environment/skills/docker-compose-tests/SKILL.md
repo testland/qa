@@ -112,9 +112,15 @@ healthcheck:
   start_period: 40s
 ```
 
-For tests, use **shorter** intervals (2s vs the 1m30s default) and
-**more retries** so the gate trips quickly when the service is up
-but waits long enough for cold starts.
+For tests, use **shorter** intervals (2s vs the 30s default) and
+**more retries** (default 3) so the gate trips quickly when the
+service is up but waits long enough for cold starts. Unset fields
+take the Dockerfile `HEALTHCHECK` defaults ([compose-workload][wl],
+[dockerfile-healthcheck][hc]); the `1m30s` above is only the docs'
+example value.
+
+[wl]: https://docs.docker.com/reference/compose-file/workload-spec/
+[hc]: https://docs.docker.com/reference/dockerfile/#healthcheck
 
 ## Step 3 - Migrations as one-shot dependencies
 
@@ -189,9 +195,14 @@ the in-file `name:` per CI job.
 ## Step 5 - Gate the test step on readiness
 
 Two `up` flags pair for "block until everything is healthy": `--wait`
-("Wait for services to be running|healthy. Implies detached mode.")
-and `--wait-timeout <seconds>` ("Maximum duration in seconds to wait
-for the project to be running|healthy") ([compose-up][up]). The full
+("Wait for services to be running|healthy, streaming their logs unless
+--detach is set") and `--wait-timeout <seconds>` ("Maximum duration in
+seconds to wait for the project to be running|healthy")
+([compose-up][up]). Either way `up --wait` returns once the services
+are healthy and leaves them running ([compose source][up-src]); older
+releases described `--wait` as implying detached mode.
+
+[up-src]: https://github.com/docker/compose/blob/main/pkg/compose/up.go The full
 flag table (`--abort-on-container-exit`, `--abort-on-container-failure`,
 `--exit-code-from`) is in [references/compose-flags.md](references/compose-flags.md).
 

@@ -146,8 +146,8 @@ Per the same conventions as `test-case-ideation-from-story`: import as CSV into 
 - [references/heuristics.md](references/heuristics.md) - the bundled catalog of HTSM / SFDPOT / Whittaker / FEW HICCUPPS / ISO 25010 this skill consumes.
 - James Bach - Heuristic Test Strategy Model: https://www.satisfice.com/download/heuristic-test-strategy-model
 - Michael Bolton - DevelopSense (FEW HICCUPPS, exploratory testing): https://developsense.com/
-- Exploratory testing - Kaner's 1984 definition; Whittaker "How to Break Software" attack catalog: https://en.wikipedia.org/wiki/Exploratory_testing
-- ISO/IEC 25010 - quality characteristics: https://en.wikipedia.org/wiki/ISO/IEC_25010
+- James A. Whittaker - *How to Break Software: A Practical Guide to Testing* (Addison-Wesley, 2002, ISBN 978-0-201-79619-3), the attack-based approach the Whittaker overlay adapts: https://research.google/pubs/how-to-break-software/
+- ISO/IEC 25010 - product quality characteristics: 2011 edition (eight) https://www.iso.org/standard/35733.html; 2023 edition (nine) https://www.iso.org/standard/78176.html
 - Cucumber documentation - Better Gherkin (declarative phrasing for the `Steps` column): https://cucumber.io/docs/bdd/better-gherkin/
 - ISTQB glossary - test case: https://glossary.istqb.org/en_US/term/test-case
 - ISTQB glossary - exploratory testing: https://glossary.istqb.org/en_US/term/exploratory-testing

@@ -70,15 +70,16 @@ export const test = base.extend({
 
 | Fixture          | Scope   | Auto | Boxed | Setup cost | Teardown |
 |------------------|---------|------|-------|------------|----------|
-| `storageState`   | worker  | no   | no    | ~1.2s      | none     |
+| `workerStorageState` | worker | no | no  | ~1.2s      | none     |
 | `cleanDb`        | test    | yes  | yes   | ~0.4s      | none     |
 | `flags`          | test    | no   | no    | ~5ms       | restore empty provider |
 | `todoPage`       | test    | no   | no    | ~50ms      | `removeAll()` |
 
 ### Scope rationale
 
-- `storageState`: worker-scope cuts ~600ms × N tests. Per-worker
-  index avoids cross-worker auth conflicts.
+- `workerStorageState`: worker-scope cuts ~600ms × N tests; the
+  built-in `storageState` option stays test-scoped and reads its file.
+  Per-worker `parallelIndex` avoids cross-worker auth conflicts.
 - `cleanDb`: test-scope + auto: every test starts clean; reviewer
   doesn't have to remember to wire it.
 - `flags`: test-scope: different tests want different combinations;

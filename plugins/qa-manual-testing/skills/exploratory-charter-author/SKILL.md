@@ -97,9 +97,9 @@ error-state gaps.
 - Coverage notes: areas with time / areas without
 ```
 
-The mission uses the SBTM "Explore <area> with <resources> to discover
-<what to learn>" pattern (cited in the `exploratory-testing` charter
-template). Bach defines exploratory testing as testing while learning
+The mission uses Elisabeth Hendrickson's charter template, "Explore
+<target> with <resources> to discover <information>" ([Explore It!, A
+Simple Charter Template][hendrickson]). Bach defines exploratory testing as testing while learning
 ([satisfice.com][sbtm]), so the "to discover" clause is what makes it a
 mission.
 
@@ -143,8 +143,12 @@ Do **not** emit a charter that violates any of these:
 
 - Bach J. + Bach J., "Session-Based Test Management" - charter, session,
   debrief vocabulary: [satisfice.com][sbtm]
+- Hendrickson E., *Explore It!* (Pragmatic Bookshelf, 2013) - the
+  target / resources / information mission template:
+  [A Simple Charter Template][hendrickson]
 - `exploratory-testing` - owns the charter
   card template, tour catalog, session sheet, and PROOF debrief this workflow
   fills.
 
 [sbtm]: https://www.satisfice.com/exploratory-testing
+[hendrickson]: https://www.oreilly.com/library/view/explore-it/9781941222584/f_0019.html

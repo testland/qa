@@ -35,7 +35,7 @@ Coverage check: a feature passed through SFDPOT that has zero notes under one gu
 
 ## Model 2 - Whittaker "How to Break Software" attack patterns
 
-James Whittaker's [*How to Break Software*](https://en.wikipedia.org/wiki/Exploratory_testing) (cited in the exploratory-testing literature as the canonical attack-pattern catalog) organises adversarial test ideas as **attacks** - explicit ways the software can fail. The canonical attack categories:
+James Whittaker's *How to Break Software: A Practical Guide to Testing* (Addison-Wesley, 2002; [publication record](https://research.google/pubs/how-to-break-software/)) organises adversarial test ideas as **attacks** - explicit ways the software can fail. The categories below are this catalog's grouping of attack ideas in that style, not a reproduction of the book's chapter list:
 
 | Attack | What you do | Typical bug surface |
 |---|---|---|
@@ -70,7 +70,7 @@ A finding that violates at least one consistency lens is a defensible bug report
 
 ## Model 4 - ISO/IEC 25010 quality characteristics
 
-The canonical quality-attribute taxonomy from [ISO/IEC 25010](https://en.wikipedia.org/wiki/ISO/IEC_25010) (the system / software product quality model, successor to ISO 9126). The eight characteristics define *what kinds of quality* a feature can have - beyond "does it work":
+The canonical quality-attribute taxonomy from ISO/IEC 25010, the system / software product quality model. The 2011 edition's product quality model has eight characteristics ([ISO/IEC 25010:2011](https://www.iso.org/standard/35733.html)); they define *what kinds of quality* a feature can have - beyond "does it work":
 
 | Characteristic | What to probe |
 |---|---|
@@ -83,7 +83,7 @@ The canonical quality-attribute taxonomy from [ISO/IEC 25010](https://en.wikiped
 | **Maintainability** | Modularity, reusability, analysability, modifiability, testability. |
 | **Portability** | Adaptability, installability, replaceability. |
 
-The 2023 revision adds **Safety** and **Interaction Capability** as additional top-level characteristics (cite by stable ID - ISO/IEC 25010:2023; the canonical ISO page sits behind a Cloudflare challenge). Apply 25010 alongside SFDPOT: SFDPOT enumerates *what to cover*; 25010 enumerates *which kinds of quality to test for*. A feature can be functionally correct but fail on performance, security, or usability - and 25010 is the prompt that reminds the tester to check.
+The 2023 edition has nine characteristics ([ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)): it adds **Safety**, and replaces Usability and Portability with **Interaction capability** and **Flexibility** respectively (Foreword, [ISO/IEC 25010:2023 preview](https://webstore.ansi.org/preview-pages/ISO/preview_ISO+IEC+25010-2023.pdf)). Name the edition when citing a characteristic. Apply 25010 alongside SFDPOT: SFDPOT enumerates *what to cover*; 25010 enumerates *which kinds of quality to test for*. A feature can be functionally correct but fail on performance, security, or usability - and 25010 is the prompt that reminds the tester to check.
 
 ## How to combine the models
 
@@ -152,7 +152,7 @@ Whittaker walk into a structured test-case matrix.
 
 ## References
 
-Each model's primary source is cited inline at its section: HTSM / SFDPOT (satisfice.com), FEW HICCUPPS (developsense.com), ISO/IEC 25010 (Wikipedia), and Whittaker's attack patterns (via the exploratory-testing article). Additional references, not repeated inline:
+Each model's primary source is cited inline at its section: HTSM / SFDPOT (satisfice.com), FEW HICCUPPS (developsense.com), ISO/IEC 25010 (iso.org, 2011 and 2023 editions), and Whittaker's attack patterns (the book's publication record). Additional references, not repeated inline:
 
 - James Bach blog - heuristics category (SFDPOT, CRUSSPIC STMPL, consistency heuristics): https://www.satisfice.com/blog/archives/category/heuristics
 - ISTQB glossary - exploratory testing: https://glossary.istqb.org/en_US/term/exploratory-testing

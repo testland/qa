@@ -2,7 +2,8 @@
 
 Source docs: [compose CLI reference](https://docs.docker.com/reference/cli/docker/compose/),
 [compose up](https://docs.docker.com/reference/cli/docker/compose/up/),
-[compose services schema](https://docs.docker.com/reference/compose-file/services/).
+[compose services schema](https://docs.docker.com/reference/compose-file/services/),
+[compose `up` source](https://github.com/docker/compose/blob/main/pkg/compose/up.go) (`--wait` returns once services are healthy).
 
 ## `depends_on` conditions
 
@@ -16,7 +17,7 @@ Source docs: [compose CLI reference](https://docs.docker.com/reference/cli/docke
 
 | Flag                           | Effect                                                              |
 |--------------------------------|--------------------------------------------------------------------|
-| `--wait`                       | "Wait for services to be running\|healthy. Implies detached mode." |
+| `--wait`                       | "Wait for services to be running\|healthy, streaming their logs unless --detach is set" (returns once healthy, services left running; older releases: "Implies detached mode.") |
 | `--wait-timeout <seconds>`     | "Maximum duration in seconds to wait for the project to be running\|healthy" |
 | `--abort-on-container-exit`    | "Stops all containers if any container was stopped." (Foreground.) |
 | `--abort-on-container-failure` | "Stops all containers if any container exited with failure."       |

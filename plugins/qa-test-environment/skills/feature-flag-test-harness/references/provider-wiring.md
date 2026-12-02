@@ -55,14 +55,20 @@ def with_flags(flags: dict):
 
 ```java
 import dev.openfeature.sdk.OpenFeatureAPI;
-import dev.openfeature.contrib.providers.memory.InMemoryProvider;
+import dev.openfeature.sdk.providers.memory.InMemoryProvider;  // ships in the core java-sdk
 
 @BeforeAll
 static void wireFlags() {
-    var flags = parseEnv(System.getenv("FLAGS_JSON"));  // your JSON parser
+    // Map<String, Flag<?>>, one Flag.builder().variant("configured", v)
+    //   .defaultVariant("configured").build() per entry of FLAGS_JSON
+    var flags = parseEnv(System.getenv("FLAGS_JSON"));
     OpenFeatureAPI.getInstance().setProvider(new InMemoryProvider(flags));
 }
 ```
+
+Source: [`InMemoryProvider`](https://github.com/open-feature/java-sdk/blob/main/src/main/java/dev/openfeature/sdk/providers/memory/InMemoryProvider.java)
+and [`Flag`](https://github.com/open-feature/java-sdk/blob/main/src/main/java/dev/openfeature/sdk/providers/memory/Flag.java)
+in the OpenFeature java-sdk (constructor takes `Map<String, Flag<?>>`).
 
 ## Evaluation API
 

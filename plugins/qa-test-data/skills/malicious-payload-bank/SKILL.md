@@ -240,7 +240,7 @@ For each class, the canonical mitigation:
 | Path traversal   | Canonicalize paths; assert resolved path is under the allowed root. |
 | Command injection | Avoid `exec`/`system` with user input; use `argv` arrays not strings. |
 | XXE              | Disable DTD processing in the XML parser. |
-| Prototype pollution | `Object.create(null)` for user-data objects; `--disable-proto` Node flag. |
+| Prototype pollution | `Object.create(null)` for user-data objects; Node's `--disable-proto=delete` (or `=throw`) flag, which requires a mode ([node-cli](https://nodejs.org/api/cli.html#--disable-protomode)). |
 | ReDoS            | Use linear-time regex engines (re2); set timeouts. |
 | Unicode confusables | NFKC-normalize before comparison; reject mixed-script identifiers. |
 | Header injection | Strip `\r\n` from header values; use a header library that does this for you. |
@@ -250,6 +250,7 @@ For each class, the canonical mitigation:
 - [owasp-top-10][owasp] - canonical attack-class reference.
 - [cwe-top-25][cwe] - CWE Top 25 most-dangerous weaknesses.
 - OWASP Cheat Sheet Series - https://cheatsheetseries.owasp.org/
+- Node.js CLI `--disable-proto=mode` - https://nodejs.org/api/cli.html#--disable-protomode
 - Unicode confusables - https://www.unicode.org/Public/security/latest/confusables.txt
 - `negative-test-generator` - sibling skill that generates rejection-path tests; consumes
   this catalog as input.

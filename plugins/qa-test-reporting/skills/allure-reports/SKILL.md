@@ -123,12 +123,20 @@ matches by message regex, trace regex, and result statuses
 ]
 ```
 
-Per [allure-categories][cats], category objects also support
-`traceRegex` (matches against stack trace) and `flaky` (boolean) to
-mark a category as flaky-by-default.
+Per [allure-categories-file][catsfile], category objects also support
+`traceRegex` (matches against stack trace) and `flaky` (boolean). `flaky`
+is a match condition, not a label: Allure 2 matches the category only
+when the result's flaky flag equals it ([allure2-categories-src][catsrc]).
 
-> "The array order determines the matching sequence Allure applies
-> when categorizing test results." ([allure-categories][cats])
+[catsfile]: https://allurereport.org/docs/how-it-works-categories-file/
+[catsrc]: https://github.com/allure-framework/allure2/blob/main/allure-generator/src/main/java/io/qameta/allure/category/CategoriesPlugin.java
+
+> "The order of objects in the array is the order in which Allure will
+> try to match a test result against the categories."
+> ([allure-categories-file][catsfile])
+
+Allure 2 assigns each result to the first matching category only
+([allure-categories][cats]).
 
 So order from most-specific to least-specific. A "DB connection
 refused" category should precede a generic "Infrastructure" category.
@@ -216,11 +224,16 @@ jobs:
         with: { node-version: '20' }
 
       - name: Restore previous Allure history
-        uses: actions/download-artifact@v4
+        # actions/download-artifact only sees the current run unless given
+        # run-id + github-token; this action looks up main's latest run.
+        uses: dawidd6/action-download-artifact@v28
         with:
+          workflow: test-with-allure.yml
+          branch: main
+          workflow_conclusion: completed   # red runs carry history too
           name: allure-history
           path: previous-allure-report
-        continue-on-error: true   # First run on a branch has no history
+          if_no_artifact_found: warn       # First run has no history
 
       - name: Seed history into results dir
         run: |
@@ -257,7 +270,14 @@ jobs:
 ```
 
 `if: always()` on the report-generation steps is critical - Allure
-matters most on failure.
+matters most on failure. The restore step needs a cross-run download:
+`actions/download-artifact` reads only the current workflow run unless
+it is given `run-id` and `github-token` ([download-artifact][dla]);
+[`dawidd6/action-download-artifact`][dda] selects the run by
+`workflow`, `branch` and `workflow_conclusion` (default `success`).
+
+[dla]: https://github.com/actions/download-artifact
+[dda]: https://github.com/dawidd6/action-download-artifact
 
 For Allure history hosted on GitHub Pages, the `simple-elf/allure-report-action` GitHub Action automates the publish-to-Pages
 workflow (third-party, not first-party Allure tooling).
@@ -305,7 +325,7 @@ selling point.
 | Allure as a substitute for JUnit XML in PR gating                        | Allure's report is for humans, not gating; JUnit XML is the gate.         | Emit both; gate on JUnit; surface Allure as artifact. |
 | One Allure adapter version + a different CLI version                     | Schema drift between adapter (results writer) and CLI (results reader); empty / corrupt report. | Pin both to compatible versions; bump together per [allure-docs][allure]. |
 | Adapter installed but no metadata                                        | Report is a flat pass/fail list - same value as JUnit XML.                | Add severity / epic / feature / story (Step 7). |
-| Treating `<uuid>-result.json` files as durable                            | The file naming and schema are per-Allure-version internal contracts.    | Don't post-process raw `allure-results/` files; consume the generated `allure-report/data/*.json` instead. |
+| Counting or editing raw `<uuid>-result.json` files as if they were the report | Each file is one run of one test ([allure-result-file][rf]); retries, categories and history are applied only by `allure generate`, so raw counts double-count retries. | Read the documented format when you need it, but take totals from the generated report and never delete result files to de-duplicate. |
 
 ## Limitations
 
@@ -329,9 +349,19 @@ selling point.
 - [allure-history][hist] - history ID mechanism, copy-history-between-runs
   routine for Allure 2, Allure 3 JSONL pattern, retries vs history
   distinction.
-- [allure-categories][cats] - `categories.json` schema (`name`,
+- [allure-categories][cats] - Allure 2 first-match rule, Allure 3
+  categories config.
+- [allure-categories-file][catsfile] - `categories.json` schema (`name`,
   `messageRegex`, `traceRegex`, `matchedStatuses`, `flaky`),
   matching order, sample.
+- [allure2-categories-src][catsrc] - Allure 2 source: first match wins,
+  `flaky` is a match condition.
+- [allure-result-file][rf] - the documented `{uuid}-result.json` format
+  (one file per run of a single test).
+- [download-artifact][dla], [dawidd6/action-download-artifact][dda] -
+  current-run default vs cross-run artifact download.
+
+[rf]: https://allurereport.org/docs/how-it-works-test-result-file/
 - `junit-xml-analysis` - leaner
   alternative when only pass/fail + flake detection is needed.
 - `coverage-diff-reporter`,
