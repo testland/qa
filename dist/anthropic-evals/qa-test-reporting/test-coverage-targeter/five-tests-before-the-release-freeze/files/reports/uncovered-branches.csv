@@ -1,0 +1,13 @@
+path,line,condition,arms_uncovered,arms_total
+src/auth/permissions.js,48,"if (role === 'billing_admin' && !org.ssoEnforced)",1,2
+src/pricing/discounts.js,88,"switch (code.type) case 'BOGO'",1,5
+src/pricing/discounts.js,121,"if (stacked && code.exclusive)",1,2
+src/checkout/totals.js,40,"if (line.currency !== cart.currency)",1,2
+src/api/refunds.js,131,"catch (err) /* gateway timeout */",1,2
+src/services/inventory.js,64,"if (reserved > onHand)",1,2
+src/components/CheckoutSummary.jsx,72,"if (cart.giftCards.length > 1)",1,2
+src/utils/format.js,12,"if (locale === 'de-CH')",1,2
+src/legacy/csv-export.js,30,"if (opts.delimiter === ';')",1,2
+src/legacy/csv-export.js,57,"if (row.notes)",1,2
+src/legacy/fax-gateway.js,22,"if (resp.code === 'BUSY')",1,2
+src/legacy/fax-gateway.js,80,"if (pages > 20)",1,2

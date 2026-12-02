@@ -6,12 +6,16 @@ format, with the same PR-gating shape as LCOV but a different parser.
 Cobertura is "a free Java tool that calculates the percentage of code
 accessed by tests" ([cobertura-home][cob-home]). Its XML report format -
 sometimes called **coverage-04.dtd** after its DTD - became the de-facto JVM
-coverage interchange and is now emitted by JaCoCo, coverage.py (`--xml`),
+coverage interchange and is now emitted by coverage.py (`coverage xml`),
 Jest's `cobertura` reporter, Istanbul, gocover-cobertura, .NET's `coverlet`,
-and many CI plugins.
+and many CI plugins. JaCoCo is not one of them: its report goal writes only
+HTML, XML (JaCoCo's own schema) and CSV ([jacoco-report][jacoco-report]), so
+JaCoCo data reaches this parser only through a converter.
 
 [cob-home]: https://cobertura.github.io/cobertura/
 [cob-dtd]: https://github.com/cobertura/cobertura/blob/master/cobertura/src/site/htdocs/xml/coverage-04.dtd
+[jacoco-report]: https://www.jacoco.org/jacoco/trunk/doc/report-mojo.html
+[cov-xmlreport]: https://github.com/coveragepy/coveragepy/blob/main/coverage/xmlreport.py
 
 ## Schema (coverage-04.dtd)
 
@@ -43,10 +47,15 @@ Required attributes per [cobertura-dtd][cob-dtd]:
 
 Two important nuances:
 
-- **`line-rate` and `branch-rate` are decimals 0 - 1**, not
-  percentages. `0.85` = 85%.
+- **`line-rate` and `branch-rate` are written as fractions 0 - 1**,
+  not percentages: `0.85` = 85%. The DTD itself types them only as
+  `CDATA` ([cobertura-dtd][cob-dtd]); the 0 - 1 range is the emitters'
+  convention (for example coverage.py's [xmlreport.py][cov-xmlreport]).
 - **`class` is a misnomer** - it usually maps to one source file.
-  Non-Java emitters set `name = filename` for clarity.
+  `name` is not a unique key: coverage.py writes the path relative to
+  the package directory (often just the basename), so two `utils.py`
+  in different packages share a `name`; `filename` holds the
+  repo-relative path ([xmlreport.py][cov-xmlreport]).
 
 ## Sample document
 
@@ -185,11 +194,10 @@ language-agnostic.
 ## CI shape
 
 ```yaml
-# Java with JaCoCo emitting Cobertura
+# Java with JaCoCo: the report goal writes HTML, XML and CSV only, so
+# convert jacoco.xml (see jacoco-analysis references/gradle-parsing-and-ci.md)
 - run: ./mvnw -B verify
-- run: |
-    # JaCoCo's Cobertura output (via maven-jacoco-plugin's report goal):
-    cat target/site/jacoco/cobertura.xml > coverage.xml
+- run: python cover2cover.py target/site/jacoco/jacoco.xml src/main/java > coverage.xml
 
 # Python with coverage.py
 - run: |
@@ -208,8 +216,8 @@ language-agnostic.
 
 | Anti-pattern                                                       | Why it fails                                                                  | Fix |
 |--------------------------------------------------------------------|-------------------------------------------------------------------------------|-----|
-| Treating `line-rate` as a percentage                                | The DTD specifies decimal 0 - 1 ([cobertura-dtd][cob-dtd]); code mistakes 0.85 for 85 / 100 mid-pipeline. | Multiply by 100 only in display layer; preserve decimal in storage. |
-| Pivoting on `class@name` instead of `class@filename`                 | "name" can be a Java FQCN that overlaps two physical files (inner classes).   | Pivot on `filename`. |
+| Treating `line-rate` as a percentage                                | Emitters write a 0 - 1 fraction (the DTD only says `CDATA`); code mistakes 0.85 for 85 / 100 mid-pipeline. | Multiply by 100 only in display layer; preserve decimal in storage. |
+| Pivoting on `class@name` instead of `class@filename`                 | "name" is not unique: same-named files in different packages (coverage.py basenames) or inner classes collide. | Pivot on `filename`. |
 | Ignoring `condition-coverage`                                        | Branch coverage drops invisible; line% looks fine while branch% degrades.     | Parse the `pct (hit/total)` form; gate branch% separately. |
 | Mixing Cobertura + LCOV without normalization                       | Branch coverage definitions differ; cross-tool sums lie.                      | Normalize first (above). |
 | Using `coverage` root's summary blindly                              | Some emitters miscompute the summary on multi-package merges.                | Recompute by summing `lines-covered` / `lines-valid` from all `class` records. |
@@ -239,5 +247,10 @@ language-agnostic.
   attribute declarations: `coverage`, `sources`, `packages`,
   `package`, `classes`, `class`, `methods`, `method`, `lines`,
   `line` with required attributes.
+- [jacoco-report][jacoco-report] and
+  [AbstractReportMojo.java](https://github.com/jacoco/jacoco/blob/master/jacoco-maven-plugin/src/org/jacoco/maven/AbstractReportMojo.java) -
+  JaCoCo `report` goal: formats HTML, XML and CSV only.
+- [coverage.py xmlreport.py][cov-xmlreport] - how coverage.py fills
+  `class@name`, `class@filename` and the 0 - 1 rates.
 - `jacoco-analysis` - JVM-specific JaCoCo native XML (when Cobertura
   conversion isn't desired).

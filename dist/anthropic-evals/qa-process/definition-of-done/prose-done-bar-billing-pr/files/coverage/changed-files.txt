@@ -1,0 +1,4 @@
+Coverage for files changed in PR-2291 (CI run for 7e21c9d, from lcov.info)
+file                          LF    LH    rate
+src/billing/proration.ts      128   117   91.4%
+src/billing/invoiceLines.ts    44    32   72.7%

@@ -1,0 +1,14 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+billing-core,com.acme.billing.api,InvoiceController,178,1302,22,74,34,276,16,66,2,32
+billing-core,com.acme.billing.api,InvoiceRequest,12,198,0,0,2,46,1,21,1,21
+billing-core,com.acme.billing.api,InvoiceResponse,8,172,0,0,1,40,1,18,1,18
+billing-core,com.acme.billing.domain,Invoice,215,1935,49,211,34,368,30,160,3,57
+billing-core,com.acme.billing.domain,InvoiceLine,46,714,9,55,8,142,7,51,1,25
+billing-core,com.acme.billing.domain,RefundPolicy,32,368,4,36,7,81,4,28,0,10
+billing-core,com.acme.billing.domain,TaxCalculator,132,1188,38,172,21,224,27,101,0,18
+billing-core,com.acme.billing.domain,Money,11,509,2,32,2,102,2,38,0,23
+billing-core,com.acme.billing.persistence,JdbcInvoiceRepository,264,1626,40,140,44,316,32,88,3,27
+billing-core,com.acme.billing.persistence,InvoiceRowMapper,26,404,4,26,4,78,3,22,0,6
+billing-core,com.acme.billing.export,LegacyCsvExport,676,304,108,12,129,61,58,16,8,6
+billing-core,com.acme.billing.export,PdfRenderer,210,1210,36,130,35,245,22,80,2,23
+billing-core,com.acme.billing.config,BillingConfig,90,250,0,0,18,52,4,12,4,12

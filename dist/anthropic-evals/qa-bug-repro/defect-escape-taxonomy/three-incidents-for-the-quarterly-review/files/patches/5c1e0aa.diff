@@ -1,0 +1,17 @@
+--- a/src/export/csv.js
++++ b/src/export/csv.js
+@@ -1,10 +1,15 @@
+ 'use strict';
+
++function quote(value) {
++  const s = value == null ? '' : String(value);
++  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
++}
++
+ function toCsv(rows, columns) {
+-  const header = columns.join(',');
+-  const lines = rows.map((row) => columns.map((c) => (row[c] == null ? '' : String(row[c]))).join(','));
++  const header = columns.map(quote).join(',');
++  const lines = rows.map((row) => columns.map((c) => quote(row[c])).join(','));
+   return [header, ...lines].join('\r\n') + '\r\n';
+ }

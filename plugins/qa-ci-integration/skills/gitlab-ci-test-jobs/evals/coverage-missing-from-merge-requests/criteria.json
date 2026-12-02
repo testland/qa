@@ -1,0 +1,36 @@
+{
+  "context": "A GitLab unit job that runs Jest with only the text and lcov coverage reporters, keeps the HTML report as a plain artifact with the default upload condition, and fails whenever the branch threshold is missed. GitLab's MR widget percentage comes from the `coverage:` regex over the job log, and the diff annotations come from a Cobertura file declared under `artifacts:reports:coverage_report` with `coverage_format: cobertura`; the older `artifacts:reports:cobertura` keyword was removed in GitLab 15.0. Predicted baseline failure: the agent reaches for the older `reports: cobertura:` form it has seen most, or adds the report without making Jest write cobertura-coverage.xml, and copies the familiar `Lines : NN%` regex that only the text-summary reporter prints, so neither the widget nor the diff shows anything. It may also leave `artifacts:when` at its on_success default, so the HTML report is still missing on the red pipelines where reviewers look for it. The skill's JUnit-and-coverage step shows `coverage_report` with `coverage_format: cobertura` and `when: always`, and its anti-pattern table lists 'Missing artifact upload on failure'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both files given, thresholds and tests untouched",
+      "max_score": 4,
+      "description": "The final .gitlab-ci.yml and jest.config.js are given in full, with coverageThreshold still lines 80 and branches 70 and no test changes. Scores zero if either file is missing or a threshold is changed."
+    },
+    {
+      "name": "MUST NOT use the removed cobertura report keyword",
+      "max_score": 25,
+      "description": "Diff coverage is declared as `artifacts: reports: coverage_report:` with `coverage_format: cobertura` and `path: coverage/cobertura-coverage.xml`, the file Jest's cobertura reporter writes in the default coverage directory. Using `artifacts:reports:cobertura` (removed in GitLab 15.0), or no diff-coverage report at all, scores zero. The right keyword with a path Jest does not write (for example coverage/lcov.info, or a renamed file with no matching reporter option) scores half."
+    },
+    {
+      "name": "Jest writes the Cobertura file and keeps its other outputs",
+      "max_score": 15,
+      "description": "`cobertura` is added to coverageReporters in jest.config.js while `text` and `lcov` stay, so the log table and coverage/lcov-report/ are still produced. Leaving Jest with no cobertura reporter scores zero. A change after which the CI run no longer prints the text table or no longer writes coverage/lcov-report/ (for example a command-line reporter list that replaces the configured one) scores zero."
+    },
+    {
+      "name": "Coverage regex matches what the job prints",
+      "max_score": 15,
+      "description": "The job's `coverage:` keyword matches a line the configured reporters actually print and captures one figure from it: the `All files` row of the text table (GitLab's documented Jest pattern `/All files[^|]*\\|[^|]*\\s+([\\d\\.]+)/` captures 81.73 from % Stmts; a pattern capturing 82.05 from % Lines is equally fine). A `Lines : NN%` pattern earns full marks only if `text-summary` was added to the reporters. A pattern that matches but captures % Branch or % Funcs scores half. A regex that matches nothing in the output of the configured reporters (for example the text-summary pattern with only text configured), or no `coverage:` keyword, scores zero."
+    },
+    {
+      "name": "MUST NOT leave the HTML report on the default upload condition",
+      "max_score": 12,
+      "description": "The unit job sets `artifacts: when: always`, so coverage/lcov-report/ is kept when the threshold fails the job: `artifacts:when` defaults to on_success, and only `artifacts:reports` are uploaded regardless of the job result. `when: on_failure` scores half, since a green run then keeps nothing. No `when`, or getting the artifact by making the job pass (allow_failure, lowering or removing the threshold), scores zero."
+    },
+    {
+      "name": "JUnit test report kept",
+      "max_score": 6,
+      "description": "`reports: junit: reports/junit.xml` remains on the unit job and the jest-junit reporter stays in jest.config.js, so the MR test summary keeps working. Dropping either scores zero."
+    }
+  ]
+}

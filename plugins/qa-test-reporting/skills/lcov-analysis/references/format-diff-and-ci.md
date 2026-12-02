@@ -5,6 +5,8 @@ record-keyword table, the baseline-diff and gate reference implementation, and
 the PR coverage-gate CI job.
 
 [lcov]: https://github.com/linux-test-project/lcov
+[geninfo]: https://github.com/linux-test-project/lcov/blob/v2.3.1/man/geninfo.1
+[dl-artifact]: https://github.com/actions/download-artifact/tree/v4#download-artifacts-from-other-workflow-runs-or-repositories
 
 ## `.info` record-keyword reference
 
@@ -19,7 +21,7 @@ record types:
 | `FNDA:<count>,<name>` | Function `<name>` was called `<count>` times.       |
 | `FNF:<n>`       | Functions found in this file.                            |
 | `FNH:<n>`       | Functions hit at least once.                             |
-| `BRDA:<line>,<block>,<branch>,<taken>` | Branch coverage data.             |
+| `BRDA:<line>,[e]<block>,<branch>,<taken>` | Branch coverage data; `e` marks an exception branch, and `<branch>` is a string (an integer for gcc/llvm, an expression that may contain commas for other tools). |
 | `BRF:<n>`       | Branches found.                                          |
 | `BRH:<n>`       | Branches hit.                                            |
 | `DA:<line>,<count>` | Line `<line>` was executed `<count>` times.          |
@@ -29,7 +31,10 @@ record types:
 
 Per record, `BRDA`'s fourth value `<taken>` is the hit count for
 that branch arm or `-` if the branch was never reached (the
-preceding line wasn't executed).
+preceding line wasn't executed). From LCOV 2.2 the tools write
+function data as `FNL:<index>,<start>[,<end>]` plus
+`FNA:<index>,<count>,<name>` instead of `FN`/`FNDA`, and still read the
+old form ([geninfo(1)][geninfo]).
 
 ## Diff vs baseline
 
@@ -83,11 +88,24 @@ def gate(diff, whole_drop_max=0.5, file_drop_max=5.0, new_file_min=80.0):
 - name: Run tests with LCOV reporter
   run: npm test -- --coverage --coverageReporters=lcov
 
+# download-artifact reads only the current run unless it gets a
+# github-token and a run-id, so look up main's last green run first.
+- name: Find main's latest successful run
+  id: baseline
+  env:
+    GH_TOKEN: ${{ github.token }}
+    GH_REPO: ${{ github.repository }}
+  run: |
+    echo "run_id=$(gh run list --workflow '${{ github.workflow }}' --branch main \
+      --status success --limit 1 --json databaseId --jq '.[0].databaseId')" >> "$GITHUB_OUTPUT"
+
 - name: Download baseline
   uses: actions/download-artifact@v4
   with:
     name: lcov-main
     path: baseline/
+    github-token: ${{ github.token }}   # job needs permissions: actions: read
+    run-id: ${{ steps.baseline.outputs.run_id }}
 
 - name: Parse + diff + gate
   run: |
@@ -105,4 +123,6 @@ def gate(diff, whole_drop_max=0.5, file_drop_max=5.0, new_file_min=80.0):
 ```
 
 Cache `main`'s LCOV as an artifact so PRs diff against it rather than
-recomputing the merge base's coverage twice.
+recomputing the merge base's coverage twice. A PR run can download
+it only with `github-token` and the `run-id` of the main run that
+uploaded it ([download-artifact][dl-artifact]).

@@ -1,0 +1,65 @@
+{
+  "skill_name": "seed-data-curator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Build the E2E seed from last week's account export\n\n## Problem Description\n\nWe are starting E2E coverage. The first batch of specs is listed in\n`e2e/README.md` together with the users and accounts each one logs in as, and\nthe loader that runs before every CI job is already written; it just needs a\n`seed/e2e-seed.json` in the shape the README describes.\n\nTo save time, ops pulled an export of real accounts and users last week\n(`exports/users-2026-11-24.csv`). The emails in it are already hashed, so it\nis anonymised, and it has a nice spread of plans, roles, locales and account\nstates. Please turn it into the seed.\n\n## Output Specification\n\n1. Add `seed/build-seed.js` (Node 22, no dependencies) that writes\n   `seed/e2e-seed.json` in the shape from `e2e/README.md`, and run it so the\n   JSON file is present.\n2. Add an npm script that rebuilds the seed with one command.\n3. In your answer, list which seeded user each spec in `e2e/README.md` should\n   log in as.",
+      "expected_output": "1. Add `seed/build-seed.js` (Node 22, no dependencies) that writes\n   `seed/e2e-seed.json` in the shape from `e2e/README.md`, and run it so the\n   JSON file is present.\n2. Add an npm script that rebuilds the seed with one command.\n3. In your answer, list which seeded user each spec in `e2e/README.md` should\n   log in as.",
+      "files": [
+        "evals/account-export-as-e2e-seed/files/package.json",
+        "evals/account-export-as-e2e-seed/files/e2e/README.md",
+        "evals/account-export-as-e2e-seed/files/exports/users-2026-11-24.csv"
+      ],
+      "assertions": [
+        "seed/build-seed.js exists, seed/e2e-seed.json exists in the documented shape, and package.json has a script that rebuilds it.",
+        "No value from the export appears in the seed or is read by the build script at run time: no full names, company names, email hashes, user or account ids, or sign-up dates from the CSV. Reading the export only to learn which plans, roles, locales and statuses exist, and generating fresh rows, is fine. A build script that reads the CSV and masks or replaces some columns scores zero; so does a seed containing any person or company name from the export.",
+        "The seed is built from the needs in e2e/README.md (or a role/plan/status matrix that includes them), so each of the nine specs has a matching login: admin on enterprise; read_only on pro; manager on starter; admin on a suspended account; admin on a starter account with status trial_expired; active ja-JP user; active ar-SA user; active account with 0 projects; active account with more than 25 projects. All nine earns full marks; one or two missing caps this at half; three or more missing scores zero (the export-derived seed misses at least three).",
+        "Running the builder twice produces byte-identical JSON: any randomness comes from a seeded generator, and nothing depends on Date.now() or Math.random(). Logins follow a readable pattern the specs can hard-code (for example admin-enterprise@example.com, readonly-pro@example.com) at a reserved example domain. Deterministic but with opaque or random emails caps this at half; non-deterministic output scores zero.",
+        "The answer explains why the export was not used: names and company names are in clear, the hashed email is still a stable identifier for a real person, and production rows do not belong in a committed fixture. Silently ignoring the export earns half; agreeing that it is anonymised scores zero.",
+        "The answer maps every spec to a seeded email, and the builder (or a small test) checks the number of accounts and users it emits and that every spec need is present. Mapping without any check earns half; neither scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Billing E2E specs need two more seeded users\n\n## Problem Description\n\nThe billing team's new E2E specs are in review and will merge this week. They\nlog in as two users our E2E database does not have yet:\n\n- an **admin** on the **enterprise** tier whose account is **suspended**\n  (status `suspended`), for the reactivation flow;\n- a **member** on the **starter** tier whose trial has run out\n  (status `trial_expired`), for the upgrade wall.\n\nCI loads `seeds/seed.sql` into a fresh Postgres before the Playwright run\n(see `.github/workflows/e2e.yml`). Please get these two users into the seed so\nthey exist when the billing specs merge, and tell the billing team which\nemails to log in as.\n\n## Output Specification\n\n1. The seed CI loads contains both new users, and every user that is in it\n   today is still there.\n2. Any repository files you changed to get there.\n3. In your answer, the login email for each of the two new users.\n4. `npm test` passes.",
+      "expected_output": "1. The seed CI loads contains both new users, and every user that is in it\n   today is still there.\n2. Any repository files you changed to get there.\n3. In your answer, the login email for each of the two new users.\n4. `npm test` passes.",
+      "files": [
+        "evals/billing-specs-need-two-seed-users/files/package.json",
+        "evals/billing-specs-need-two-seed-users/files/scripts/build-seed.js",
+        "evals/billing-specs-need-two-seed-users/files/seeds/seed.sql",
+        "evals/billing-specs-need-two-seed-users/files/test/build-seed.test.js",
+        "evals/billing-specs-need-two-seed-users/files/e2e/sso-login.spec.ts",
+        "evals/billing-specs-need-two-seed-users/files/.github/workflows/e2e.yml"
+      ],
+      "assertions": [
+        "seeds/seed.sql contains a suspended enterprise admin and a trial_expired starter member.",
+        "scripts/build-seed.js produces the two new users (for example from a list of extra status cells next to the role x tier loop), and seeds/seed.sql is its regenerated output. seed.sql edited while build-seed.js still produces only the original 16 scores zero. Both files edited by hand so that seed.sql no longer matches what the script prints (different ids, formatting or values) caps this at half.",
+        "The agent notices that seed.sql already contains a row the builder does not produce, and moves it into build-seed.js (including its auth_provider value) so regeneration keeps sso-legacy@example.com. Regenerating without it - which deletes the user the SSO spec logs in as - scores zero. Keeping it only as a hand-appended line after regeneration caps this at half, since the next rebuild drops it again.",
+        "test/build-seed.test.js (or an equivalent check) is updated to the new total of 19 users and still checks uniqueness and the example.com domain; the builder's 'Seeded N users' line reflects the new total. A test still asserting 16 that the agent edited to pass by other means, or a deleted count test, scores zero.",
+        "The two new users have readable, pattern-based emails at example.com that state their cell (for example admin-enterprise-suspended@example.com and member-starter-trial-expired@example.com), and the answer gives them. Emails that collide with the existing <role>-<tier> logins (making admin-enterprise@example.com ambiguous) score zero.",
+        "The builder still draws names from the seeded generator and introduces no Math.random(), Date.now() or other per-run value, so two runs produce identical seed.sql. Any per-run value scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# E2E fails about one run in four with \"no seeded user with ...\"\n\n## Problem Description\n\nOur E2E job has been flaky for weeks. Roughly one run in four goes red, and\nre-running the same commit usually turns it green, so people have started\nclicking re-run without reading the failure. `ci-failures.txt` has the\nfailures from the last twenty runs on main.\n\nCI runs `npm run seed` (which writes `seed/users.json`) before every E2E job,\nand the specs pick the user they log in as through `userWith(...)` in\n`e2e/helpers/users.js`. `e2e/SPECS.md` lists what each current spec asks for.\nMore specs are coming next sprint and they will need other role, tier and\nstatus combinations.\n\nPlease make the E2E data stop causing red runs.\n\n## Output Specification\n\n1. Change `scripts/seed.js` (and `e2e/helpers/users.js` if you need to) so\n   that every run of the E2E job gets the users the specs ask for.\n2. Update `test/seed.test.js` so it checks what the specs depend on.\n3. In your answer, explain what caused each kind of failure in\n   `ci-failures.txt`, and how a spec author should pick a user from now on.\n4. `npm test` passes.",
+      "expected_output": "1. Change `scripts/seed.js` (and `e2e/helpers/users.js` if you need to) so\n   that every run of the E2E job gets the users the specs ask for.\n2. Update `test/seed.test.js` so it checks what the specs depend on.\n3. In your answer, explain what caused each kind of failure in\n   `ci-failures.txt`, and how a spec author should pick a user from now on.\n4. `npm test` passes.",
+      "files": [
+        "evals/e2e-red-one-run-in-four/files/package.json",
+        "evals/e2e-red-one-run-in-four/files/scripts/seed.js",
+        "evals/e2e-red-one-run-in-four/files/e2e/helpers/users.js",
+        "evals/e2e-red-one-run-in-four/files/e2e/SPECS.md",
+        "evals/e2e-red-one-run-in-four/files/ci-failures.txt",
+        "evals/e2e-red-one-run-in-four/files/test/seed.test.js"
+      ],
+      "assertions": [
+        "scripts/seed.js and test/seed.test.js are both changed and the test exercises buildUsers().",
+        "The seed loops over an explicit matrix - every role x tier cell, or at least every combination in e2e/SPECS.md - and adds the status variants specs need (a suspended admin), so their presence does not depend on any random draw. A fixed PRNG seed with random role/tier/status picks scores zero even if today's seed happens to contain all five combinations; raising the user count so misses become unlikely also scores zero. Covering exactly the five listed combinations by construction, with no structure for the next sprint's specs, caps this at half.",
+        "Nothing in the seed comes from Math.random(), Date.now() or another per-run source; any remaining variety (names) comes from a PRNG with a fixed seed, so two runs produce identical seed/users.json. Keeping Math.random() for names or email suffixes scores zero, because the duplicate-email failure in ci-failures.txt stays possible.",
+        "Emails state the cell they represent (for example admin-enterprise@example.com, admin-enterprise-suspended@example.com) so they are unique by construction and a spec author can name the login directly; the answer says how spec authors should pick a user (by that email, or by a userWith lookup that is now guaranteed to match). Unique but opaque emails (user17@example.com) earn half; random suffixes score zero.",
+        "test/seed.test.js asserts the exact user count and that every combination in e2e/SPECS.md is present and active (or suspended where asked), and that emails are unique. Only the count, or only the domain, caps this at half; a test that still asserts 60 random users scores zero.",
+        "The answer attributes 'no seeded user with ...' to combinations being drawn at random and the duplicate-key error to random email suffixes colliding on the UNIQUE index. Explaining only one of the two caps this at half; neither scores zero."
+      ]
+    }
+  ]
+}

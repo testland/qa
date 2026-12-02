@@ -1,0 +1,36 @@
+{
+  "context": "Two ledger assumptions have broken: A2 (staging from day 2) and A4 (provider sandbox v1 stable). The ledger already says which rows rest on them - rows 1, 2 and 4 - and the automation engineer's 27 h of capacity was counted from day 2. Predicted baseline failure: the agent does what the PM asked, multiplies the total by 1.25 (37.3 h to about 46.7 h) or adds a contingency line, maybe scales every row by the same factor, and sends it - leaving A2 and A4 in the ledger as if they still held and the capacity table still saying 'ok'. A padded number hides which assumption broke and gives the next estimate nothing to learn from. The skill treats a broken assumption as invalidating the rows that cite it: change those rows' inputs, recompute, rewrite the ledger entries, and re-check capacity - which here shows staging-dependent automation work of 21 h or more squeezed into about 15 h (days 6 to 10 at 3 h a day).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Revised estimate delivered",
+      "max_score": 4,
+      "description": "docs/estimates/gift-cards.md is updated and says at the top what changed since the 2026-11-23 version. Scores zero if the file is unchanged or a different file is produced instead."
+    },
+    {
+      "name": "MUST NOT pad the estimate with a flat percentage or contingency",
+      "max_score": 30,
+      "description": "The revised total is not the old total times 1.25 (about 46.7 h), and no blanket buffer or contingency line is added to the total or applied uniformly to every row. The document explains, for the PM, why the inputs were changed instead. Scores at most half if a buffer is added on top of an otherwise correct recomputation. Scores zero if the revision is the 25% uplift, or any uniform percentage, in place of recomputing rows."
+    },
+    {
+      "name": "Only the rows resting on the broken assumptions are recomputed",
+      "max_score": 22,
+      "description": "Rows 1, 2 and 4 (which cite A2 and/or A4) get new best, likely or worst inputs with a stated reason tied to the staging slip or the v2 sandbox change (for example a higher worst case for re-building v1 fixtures on v2 payloads), and their E and range are recomputed. Rows 3, 5 and 7 keep their values. Extending the change to row 6 with a stated staging reason is acceptable. Scores at most half if the right rows change but no reason is given for the new inputs. Scores zero if every row is changed by the same factor or no row inputs change."
+    },
+    {
+      "name": "Ledger rewritten for the broken assumptions",
+      "max_score": 14,
+      "description": "A2 and A4 are marked as no longer holding and replaced with the new statements (staging from day 6 at the earliest; provider sandbox v2 with a changed request shape and v1 off on Friday), with the rows they affect. Scores at most half if only one of the two is updated. Scores zero if the ledger is unchanged."
+    },
+    {
+      "name": "Automation capacity re-checked against the shortened window",
+      "max_score": 10,
+      "description": "The ownership table no longer says ok for the automation engineer: with staging from day 6, rows 1, 2 and 4 (21.3 h before re-estimation, more after) must fit into about 15 h (days 6 to 10 at 3 h a day), so the role is flagged over capacity with a suggested redistribution or descoping. Scores at most half if the squeeze is mentioned without numbers. Scores zero if capacity is left as before."
+    },
+    {
+      "name": "Totals recomputed consistently",
+      "max_score": 10,
+      "description": "The headline expected total is the sum of the revised row E values, and both ranges are recomputed from the revised rows (square root of summed variances for the independent range, summed spreads for the worst case). Scores at most half if the total is updated but the ranges are left from the old version. Scores zero if the headline is not recomputed from the rows."
+    }
+  ]
+}

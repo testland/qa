@@ -1,0 +1,18 @@
+$ coverage report
+Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+conftest.py                  18      0   100%
+src/orders/__init__.py        0      0   100%
+src/orders/api.py            64     11    83%   41-44, 88-92, 120, 131
+src/orders/pricing.py        88     17    81%   57-63, 101-108, 140, 152
+src/orders/refunds.py        71     31    56%   22-30, 44-64, 96
+src/orders/repository.py     53      6    89%   70-75
+src/orders/validation.py     40      4    90%   33-36
+tests/__init__.py             0      0   100%
+tests/test_api.py            96      0   100%
+tests/test_pricing.py       121      0   100%
+tests/test_refunds.py        38      0   100%
+tests/test_repository.py     61      2    97%   88-89
+tests/test_validation.py     47      0   100%
+-------------------------------------------------------
+TOTAL                       697     71    90%

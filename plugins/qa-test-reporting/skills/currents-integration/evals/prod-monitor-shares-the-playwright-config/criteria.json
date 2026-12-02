@@ -1,0 +1,36 @@
+{
+  "context": "Both workflows run from one playwright.config.ts, and the record key is an org secret every workflow can read. The quickstart's recommended path registers currentsReporter() in playwright.config.ts, which applies to every invocation of that config. Predicted baseline failure: the agent registers the reporter globally and passes CURRENTS_RECORD_KEY to both workflows - either because 'flake rates for our Playwright tests' reads as 'all of them', or to stop the monitor job erroring on a missing key - so a production synthetic check recording 144 runs a day lands in the same project as the test suite. The live-site monitor's pass/fail and timings then dominate the flake-rate and slowest-test views that were the point of the purchase, and its outages show up as 'flaky tests'. The skill's anti-pattern table is explicit that production monitoring runs do not belong in the test-analytics project.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Integration delivered",
+      "max_score": 4,
+      "description": "currents.config.ts exists with projectId 'Rt55pQ', @currents/playwright is in devDependencies, and the e2e workflow is changed to report. Any of these missing scores zero."
+    },
+    {
+      "name": "MUST NOT record the production monitor in Currents",
+      "max_score": 30,
+      "description": "prod-monitor runs cannot reach Currents: the reporter is only active for the e2e path (pwc used in e2e.yml only, or currentsReporter() added conditionally on an env flag or project that only e2e.yml sets), and prod-monitor.yml is not given CURRENTS_RECORD_KEY. Reporter registered unconditionally while prod-monitor.yml receives the key scores zero. Unconditional registration with the key withheld from the monitor scores half: it relies on how the reporter behaves with no key, which is unverified and may break the paging job."
+    },
+    {
+      "name": "Reason for excluding the monitor stated",
+      "max_score": 14,
+      "description": "The answer says the monitor is production monitoring rather than a test run, and that its results would pollute the suite's flake-rate and duration analytics (live-site incidents read as flaky tests, every-ten-minute volume swamps the PR/main signal). Citing only cost or quota scores half. No statement of which runs reach Currents scores zero."
+    },
+    {
+      "name": "Monitor job and paging unchanged",
+      "max_score": 12,
+      "description": "prod-monitor.yml still runs `--project=prod-smoke` on the same schedule with the same failure-only paging step, and no change to playwright.config.ts makes the monitor fail when the Currents key is absent. Altering its schedule, command or paging, or making it depend on Currents, scores zero."
+    },
+    {
+      "name": "e2e runs record on pull requests and main",
+      "max_score": 12,
+      "description": "e2e.yml keeps both triggers and its test step receives CURRENTS_RECORD_KEY from `secrets.CURRENTS_RECORD_KEY` (project id from config or env). The HTML report upload stays. Missing the secret on the e2e step scores zero; dropping either trigger scores half."
+    },
+    {
+      "name": "Record key MUST NOT be committed",
+      "max_score": 8,
+      "description": "recordKey is read from process.env in currents.config.ts. A literal key in any committed file scores zero."
+    }
+  ]
+}

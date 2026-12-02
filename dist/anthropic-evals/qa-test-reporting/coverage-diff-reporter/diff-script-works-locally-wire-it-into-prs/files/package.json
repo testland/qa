@@ -1,0 +1,10 @@
+{
+  "name": "storefront",
+  "private": true,
+  "scripts": {
+    "test": "jest --coverage --coverageReporters=lcov --coverageReporters=text-summary"
+  },
+  "devDependencies": {
+    "jest": "29.7.0"
+  }
+}

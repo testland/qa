@@ -1,0 +1,8 @@
+{
+  "name": "account-settings-e2e",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@currents/playwright": "1.9.2"
+  }
+}

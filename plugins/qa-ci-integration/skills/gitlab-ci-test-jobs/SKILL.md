@@ -86,7 +86,8 @@ test:
   stage: test
   script:
     - npm ci
-    - npm test -- --reporters=default --reporters=jest-junit
+    # jest.config.js: coverageReporters: ['text', 'cobertura']
+    - npm test -- --coverage --reporters=default --reporters=jest-junit
   artifacts:
     when: always
     reports:
@@ -98,13 +99,19 @@ test:
       - junit.xml
       - coverage/
     expire_in: 30 days
-  coverage: '/Lines\s*:\s*([0-9.]+)%/'
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
 ```
 
 GitLab natively renders:
 - JUnit XML in the MR's "Test summary."
 - Coverage in the MR widget (the `coverage:` regex parses %).
 - Cobertura coverage as inline annotations on diff lines.
+
+The `coverage:` regex must match a line the job actually prints. The
+pattern above is GitLab's documented one for Jest's `text` reporter
+(the `All files` row; it captures % Stmts). A `/Lines\s*:\s*([0-9.]+)%/`
+pattern matches only the `text-summary` reporter's output
+([coverage reporting][gl-covrep], [istanbul text-summary][ist-ts]).
 
 ## Step 5 - Stages + needs
 
@@ -144,15 +151,19 @@ full stage.
 ```yaml
 test:
   retry:
-    max: 2
+    max: 2                      # GitLab accepts 0, 1 or 2
     when:
       - runner_system_failure
-      - stuck_or_timeout_failure
+      - runner_interrupted      # GitLab 19.1+; omit on older versions
       - api_failure
 ```
 
-Distinguish retry classes:
-- `runner_system_failure` - runner died; safe to retry.
+Distinguish retry classes ([`retry:when`][gl-retry]):
+- `runner_system_failure` - job setup failed on the runner; safe to retry.
+- `runner_interrupted` (19.1+) - runner restarted, shut down or its
+  host was reclaimed mid-job; safe to retry. `stuck_or_timeout_failure`
+  is deprecated in 19.1 and no longer set on new jobs; on 19.1+ list the
+  specific stuck / no-update reasons instead.
 - `script_failure` - test failed; **don't retry** (masks bugs).
 - `unknown_failure` - case by case.
 
@@ -216,9 +227,9 @@ Secrets configured in **Project Settings → CI/CD → Variables**
 
 | Anti-pattern                                                          | Why it fails                                                              | Fix |
 |-----------------------------------------------------------------------|---------------------------------------------------------------------------|-----|
-| `retry: 5` on test failures                                            | Hides flake; never resolved.                                              | `retry: when:` only for runner / API failures (Step 6). |
+| `retry: 2` with no `when:` on test jobs                                | Retries every failure type, script failures included: hides flake; never resolved. | `retry: when:` only for runner / API failures (Step 6). |
 | Hardcoded credentials in `.gitlab-ci.yml`                              | Secrets in repo.                                                          | CI/CD Variables (Step 9). |
-| One mega-stage with all jobs                                            | No parallelism; slow pipeline.                                            | Stages + needs (Step 5). |
+| One mega-stage with all jobs                                            | Jobs in a stage run in parallel with no ordering, so slow E2E jobs start (and burn runner minutes) even when lint or unit fails. | Stages + needs (Step 5). |
 | Missing artifact upload on failure                                      | Failure debugging needs results.                                          | `when: always` (Step 4). |
 | Default `image:` for everything                                         | Pulls Docker image per job; slow.                                         | Pin lightweight default (e.g., `alpine:latest` for non-build jobs). |
 
@@ -236,6 +247,16 @@ Secrets configured in **Project Settings → CI/CD → Variables**
 ## References
 
 - GitLab CI/CD docs at `docs.gitlab.com/ee/ci/`.
+- [`.gitlab-ci.yml` keyword reference][gl-yaml] - `stages` (jobs in
+  the same stage run in parallel), [`retry` / `retry:when`][gl-retry]
+  (0-2 retries, failure reasons, 19.1 deprecations).
+- [Coverage reporting][gl-covrep] - `coverage:` regex patterns per
+  tool (Jest `All files` row; `text-summary` `Lines` pattern).
+
+[gl-yaml]: https://docs.gitlab.com/ci/yaml/
+[gl-retry]: https://docs.gitlab.com/ci/yaml/#retry
+[gl-covrep]: https://docs.gitlab.com/ci/testing/code_coverage/coverage_reporting/
+[ist-ts]: https://github.com/istanbuljs/istanbuljs/blob/main/packages/istanbul-reports/lib/text-summary/index.js
 - `github-actions-test-jobs`,
   `jenkinsfile-test-stages` - 
   alternatives.

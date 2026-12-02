@@ -1,0 +1,8 @@
+# git log --since='90 days ago' --name-only --format= -- src | sort | uniq -c | sort -rn
+     22 src/pricing/discounts.js
+     19 src/auth/permissions.js
+     15 src/components/CheckoutSummary.jsx
+     12 src/api/refunds.js
+      9 src/services/inventory.js
+      8 src/checkout/totals.js
+      1 src/utils/format.js

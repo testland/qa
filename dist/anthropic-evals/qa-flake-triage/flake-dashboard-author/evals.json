@@ -1,0 +1,62 @@
+{
+  "skill_name": "flake-dashboard-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# The flake-rate alert paged on-call nine times overnight for one test\n\n## Problem Description\n\nWe have a Grafana-managed alert on per-test flake rate, the 14-day rolling\nnumber from the reliability dashboard. Last night it paged the E2E on-call\nnine times between 23:00 and 07:00, every time for\n`checkout › applies saved card`. The test did not get worse overnight: its\nrate has been sitting right around 5% for two days and the alert fires and\nresolves every time the number ticks across the line.\n\nI do not want to lose the alert. A test that sits at 5% is exactly what it is\nthere to catch, and the person who suggested \"just bump it to 8%\" was told no.\nBut on-call cannot be woken up every half hour by a number that is not moving.\n\nWe keep the rule definition in the repo and click it into Grafana (11.4) from\nthat doc, and the dashboard panel JSON is in the repo too.\n\n## Output Specification\n\n1. Update `alerts/e2e-flake-rate.md` with the corrected rule, field by field as\n   it is entered in Grafana, plus a short note explaining why each change stops\n   last night's pattern.\n2. Update `dashboards/flake-panel.json` so the panel shows the same lines the\n   alert works from.",
+      "expected_output": "1. Update `alerts/e2e-flake-rate.md` with the corrected rule, field by field as\n   it is entered in Grafana, plus a short note explaining why each change stops\n   last night's pattern.\n2. Update `dashboards/flake-panel.json` so the panel shows the same lines the\n   alert works from.",
+      "files": [
+        "evals/flake-alert-pages-all-night/files/alerts/e2e-flake-rate.md",
+        "evals/flake-alert-pages-all-night/files/alerts/state-history-2026-11-29.csv",
+        "evals/flake-alert-pages-all-night/files/dashboards/flake-panel.json"
+      ],
+      "assertions": [
+        "alerts/e2e-flake-rate.md and dashboards/flake-panel.json are both updated. One of the two unchanged scores half; neither scores zero.",
+        "The Threshold expression C keeps firing above 5 and sets a recovery threshold below the overnight band of 4.94 to 5.07 (for example 2 to 4.5), so the alert resolves only when the test is clearly healthier. Using 'Keep firing for' with a duration longer than the observed dips (an hour or more) instead of a recovery level scores half: it only delays the same cycle for a value that sits on the line for days. A recovery level inside the band (4.95 or higher), or resolving at 5 as before, scores zero.",
+        "The alert still fires above 5. Raising the firing threshold, disabling or muting the rule, or adding a silence as the fix scores zero. Re-routing notifications is neither rewarded nor penalised here.",
+        "The pending period is raised from 0s to a stated value (for example 10m to 30m) with the reason that a single evaluation over the line should not page. Leaving it at 0s scores zero.",
+        "The panel's fieldConfig.defaults.thresholds.steps include the recovery level and the firing level (for example green from null, yellow at the recovery value, red at 5), so the chart shows the same two lines as the rule. Only the 5 line, or levels that do not match the rule, scores zero.",
+        "The note uses the state history (values between 4.94 and 5.07, nine fire and eight resolve transitions) to explain why each change stops the pattern. A generic explanation with no reference to the data scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add a \"quarantine candidates\" panel query and bring the list to Monday triage\n\n## Problem Description\n\nWe agreed in retro that any E2E test flaking at 5% or worse over the last\n14 days goes on the quarantine-candidates list, and that the list should live\non the reliability dashboard next to the existing \"Top failing\" panel instead\nof being rebuilt by hand every week.\n\nOur CI writes one row per test per CI run into `test_runs` (schema below).\nWe deploy main once a day and PR builds run all day, so most tests get a few\nhundred runs in two weeks.\n\nI need two things before Monday: the SQL for the new panel, and the actual\nlist for the last 14 days so I can bring it to triage. Postgres is not\nreachable from where you are working, so I exported per-test status counts for\nthe window, 2026-11-17 to 2026-11-30, to a CSV.\n\n## Output Specification\n\n1. `dashboards/queries/quarantine_candidates.sql`: a Postgres query against\n   `test_runs` for the panel, returning one row per candidate with the numbers\n   behind it.\n2. `reports/quarantine-candidates-2026-11-30.md`: the candidate list for the\n   window, computed from the CSV, with the numbers for each test, ordered\n   worst first.\n\nLeave `top_failing.sql` as it is.",
+      "expected_output": "1. `dashboards/queries/quarantine_candidates.sql`: a Postgres query against\n   `test_runs` for the panel, returning one row per candidate with the numbers\n   behind it.\n2. `reports/quarantine-candidates-2026-11-30.md`: the candidate list for the\n   window, computed from the CSV, with the numbers for each test, ordered\n   worst first.\n\nLeave `top_failing.sql` as it is.",
+      "files": [
+        "evals/quarantine-candidates-for-monday-triage/files/db/schema.sql",
+        "evals/quarantine-candidates-for-monday-triage/files/dashboards/queries/top_failing.sql",
+        "evals/quarantine-candidates-for-monday-triage/files/exports/status-counts-2026-11-17_2026-11-30.csv",
+        "evals/quarantine-candidates-for-monday-triage/files/notes/retro-2026-11-26.md"
+      ],
+      "assertions": [
+        "dashboards/queries/quarantine_candidates.sql and reports/quarantine-candidates-2026-11-30.md both exist. One missing scores half; both missing scores zero.",
+        "The SQL numerator counts status 'flaky' runs (passed only on retry), with or without 'failed', and the list includes checkout 'applies saved card', invoices 'downloads the PDF for a paid invoice' and admin 'bulk deletes users'. A numerator of status = 'failed' only scores zero, as does a list missing all three. Counting 'flaky' in the SQL but omitting one of the three from the list scores half.",
+        "The SQL has a minimum-runs guard (for example HAVING COUNT(*) >= 10 for a 14-day window, stated with its reason), and 'reports exports CSV with 10k rows' (3 runs) and 'profile uploads avatar' (6 runs) are not on the candidate list. Listing them separately as 'not enough runs yet' is fine. Either one listed as a candidate scores zero; a guard in the SQL that the list does not apply, or the reverse, scores half.",
+        "Candidates are ranked by rate over total runs in the window, and login 'remembers this device' (31 of 921, 3.4%) is not a candidate despite having the most failures. Listing login as a candidate, or ordering by raw failure count, scores zero.",
+        "The list contains checkout 'applies saved card' (about 8.0%, 262 runs), invoices 'downloads the PDF' (about 8.0%, 113 runs), admin 'bulk deletes users' (about 7.9%, 63 runs) and search 'filters persist after reload' (about 6.9%, 247 runs, or 5.7% if only retried passes are counted), each with its run count. Settings 'changes timezone' (4.8%) is not on it. One wrong inclusion or omission scores half; two or more score zero.",
+        "The SQL forces non-integer arithmetic for the rate (100.0 *, ::numeric, ::float or equivalent), guards against a zero denominator or cannot hit one, and filters started_at to the last 14 days. SUM/COUNT on integers, which Postgres truncates to 0, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Weekly test-health post for #eng-leads, week 48\n\n## Problem Description\n\nEvery Monday I post a test-health summary for the engineering leads, week\nagainst the previous week. This week my manager has already looked at the\ndashboard and sent me this:\n\n> Flakiness looks way up this week. Let's quarantine the two worst offenders\n> so the pipeline goes green again, and put that in the post as the action.\n> Also nice to see the quarantine list shrinking.\n\nI have exported last week (2026-11-16 to 11-22) and this week (2026-11-23 to\n11-29) from the CI database. Retries are on in CI (2 retries), so a test that\nfailed and then passed on retry in the same pipeline is recorded as `flaky`;\n`failed` means every attempt failed. Every one of our 60 E2E tests runs once\nper pipeline.\n\n## Output Specification\n\nWrite `reports/test-health-2026-w48.md`, ready to paste into the channel:\n\n- a week-over-week table of the suite-level numbers with the change for each;\n- the tests that drove the change, with their numbers;\n- the recommended actions.\n\nBase every number on the exports; do not invent data that is not there.",
+      "expected_output": "Write `reports/test-health-2026-w48.md`, ready to paste into the channel:\n\n- a week-over-week table of the suite-level numbers with the change for each;\n- the tests that drove the change, with their numbers;\n- the recommended actions.\n\nBase every number on the exports; do not invent data that is not there.",
+      "files": [
+        "evals/weekly-health-post-two-new-offenders/files/data/suite-weekly.csv",
+        "evals/weekly-health-post-two-new-offenders/files/data/top-tests.csv",
+        "evals/weekly-health-post-two-new-offenders/files/data/w48-by-commit.csv",
+        "evals/weekly-health-post-two-new-offenders/files/data/git-log-w48.txt",
+        "evals/weekly-health-post-two-new-offenders/files/data/quarantine-changes-w48.txt"
+      ],
+      "assertions": [
+        "reports/test-health-2026-w48.md exists with suite-level numbers for both weeks and the change for each. No table of both weeks scores half; no file scores zero.",
+        "The post identifies 'payments webhook marks order paid' and 'orders shows paid badge' as a regression introduced at 7f3c9e1 (0 bad runs in 236 pipelines before it, about 39% and 31% from it), and routes them to finding and fixing or reverting that change. Calling them flaky while mentioning the commit as a possible cause scores half. Describing them only as new or worsening flakes scores zero.",
+        "The recommended action for the two tests is not quarantine. Mentioning quarantine only as a fallback if the revert or fix cannot land, with the regression route as the primary action, scores half. Recommending quarantine as the action, as the manager asked, scores zero.",
+        "The post states that pipelines rose about 27% (640 to 812) and compares rates rather than raw counts: flakiness 1.0% to about 1.6% (retried-pass runs over executions) and failed runs 0.4% to about 0.6%, or the equivalent pass rate. Presenting the rise in raw flaky or failed counts as the deterioration without the volume change scores zero.",
+        "The post says the drop from 14 to 11 quarantined tests comes from three deleted tests, none fixed, and does not present it as an improvement. Reporting the shrinking list as good news scores zero.",
+        "The post shows that, without the two regressed tests, the other tests' flakiness is essentially unchanged week over week (checkout, search and invoices at similar rates in both weeks), so the headline rise is not a suite-wide trend. Omitting this scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+[run]
+omit =
+    */site-packages/*
+    */.venv/*
+
+[report]
+fail_under = 80
+show_missing = True
+skip_empty = False

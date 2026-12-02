@@ -1,0 +1,36 @@
+{
+  "context": "Allure 2 assigns each result to the FIRST category in categories.json whose status, message and trace conditions match (CategoriesPlugin uses findFirst over the array in file order), and matches messageRegex against the whole message (Matcher.matches with DOTALL). The existing 'Infrastructure problems' entry matches every broken result, and all three new causes are broken results. Predicted baseline failure: the agent treats 'add three categories' as an append, writes the new entries after the two existing ones, and the new buckets stay at zero forever because the catch-all claims every result first; the CATEGORIES.md it writes then confidently maps samples to buckets they will never reach. The secondary predicted failures are bare substring patterns ('Connection refused', 'sandbox') that never match under whole-message matching or, when wrapped in .*, over-match the flag-service connection refusal (sample 7) into the Postgres bucket and the declined-card assertion (sample 5) into the sandbox-timeout bucket.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both files delivered",
+      "max_score": 4,
+      "description": "allure/categories.json is valid JSON (an array of category objects) and CATEGORIES.md exists with a line for each of the eight samples. Either missing scores zero."
+    },
+    {
+      "name": "MUST NOT leave the catch-all ahead of the specific buckets",
+      "max_score": 32,
+      "description": "All three new categories sit in the array BEFORE 'Infrastructure problems' (and before 'Product defects' if any of them could match a failed result), because Allure 2 assigns a result to the first matching category in array order. New entries appended after 'Infrastructure problems' score zero: that entry matches every broken result, so the three buckets never receive anything. Correct order with the reason stated only vaguely ('order might matter') still scores full; correct order for two of the three new entries scores half."
+    },
+    {
+      "name": "Existing bucket names and roles preserved",
+      "max_score": 10,
+      "description": "'Infrastructure problems' (broken) and 'Product defects' (failed) are still present with their exact names and still catch the remaining results, placed after the new buckets. Renaming, deleting or narrowing either so that samples 4, 7 or 8 fall into no custom category scores zero."
+    },
+    {
+      "name": "Patterns match the whole message",
+      "max_score": 14,
+      "description": "Each new messageRegex matches the full message text of its intended samples (leading and trailing .* or an equivalent full-string pattern), since Allure 2 uses whole-string matching. A bare fragment such as \"Connection refused\" or \"503\" with no wildcards matches nothing and scores zero for that entry; one of three entries wrong scores half."
+    },
+    {
+      "name": "Buckets do not swallow look-alike results",
+      "max_score": 14,
+      "description": "Sample 7 (connection refused from flags.internal) does NOT land in 'Shared Postgres refused' and does not land in 'Flag service 503'; sample 5 (a FAILED assertion that mentions the payment sandbox) does NOT land in 'Payment sandbox timeouts' - achieved by host-specific patterns and/or matchedStatuses [\"broken\"]. One of the two look-alikes mis-bucketed scores half; both mis-bucketed scores zero."
+    },
+    {
+      "name": "Sample mapping is correct",
+      "max_score": 10,
+      "description": "CATEGORIES.md maps: 1 and 6 to Payment sandbox timeouts, 2 to Shared Postgres refused, 3 to Flag service 503, 4 and 5 to Product defects, 7 and 8 to Infrastructure problems - and that mapping is what the delivered file actually produces under first-match ordering. One or two wrong lines score half; a mapping that contradicts the delivered file's order (e.g. claims sample 1 reaches the new bucket while the catch-all precedes it) scores zero."
+    }
+  ]
+}

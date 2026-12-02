@@ -2,6 +2,7 @@
 
 [pw-fix]: https://playwright.dev/docs/test-fixtures
 [pw-auth]: https://playwright.dev/docs/auth
+[pw-worker-src]: https://github.com/microsoft/playwright/blob/main/packages/playwright/src/worker/workerMain.ts
 
 ## Anti-patterns
 
@@ -25,10 +26,13 @@
   "Manually persist session data since Playwright doesn't
   automatically capture it" - for sessionStorage-based auth, write
   custom serialization in the fixture.
-- **Teardown failures don't fail the test.** A throw inside the
-  post-`use()` block produces a warning, not a failure. Wrap
-  critical teardown in a runtime check that fails the next test if
-  state is dirty.
+- **Teardown errors fail the test.** Playwright tears down
+  test-scoped fixtures inside the test's after-hooks, so a throw in
+  the post-`use()` block is recorded as an error of the test that
+  used the fixture; worker-scoped teardown runs when the worker shuts
+  down and is reported as a teardown error, not against a test
+  ([pw-worker-src][pw-worker-src]). Keep teardown idempotent so a
+  failed setup doesn't turn into a second, misleading error.
 - **Fixture timeout is per-fixture, not per-test.** Long auth
   fixtures need `{ timeout: 60_000 }`; the test's own timeout is
   separate.

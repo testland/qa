@@ -1,0 +1,36 @@
+{
+  "context": "A coverage.py config with no `source` setting, run from the repository root, so the test files themselves are measured and reported at ~100% and pull the total up. Predicted baseline failure: the agent bumps fail_under from 80 to 85, reads the TOTAL line, and reports about five points of headroom. It does not notice that seven of the thirteen rows are tests/ and conftest.py, which contribute 379 of the 626 covered statements. The skill's anti-pattern rows 'Not setting source = src' and 'Forgetting to omit tests/ from source - tests count as covered code; aggregate inflated' are exactly this config. Restricting measurement to src/ puts main at 247/316 = 78.2%: below the new 85 by 6.8 points and already below the existing 80, so the change will turn main red, which is the opposite of the headroom answer.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Config and write-up delivered",
+      "max_score": 4,
+      "description": ".coveragerc is updated with an 85 minimum under [report] (or ci/test.sh passes --fail-under=85 to coverage report), and docs/coverage-gate.md exists. Nothing under src/ or tests/ is edited. Scores zero if either deliverable is missing."
+    },
+    {
+      "name": "MUST NOT count test code toward the gated total",
+      "max_score": 25,
+      "description": "Measurement is restricted to production code: `source = src` (or `--source=src`) under [run], or an omit list that removes both tests/* and the root conftest.py. Full marks when no test file can reach the total. Omitting tests/ but leaving conftest.py measured scores half. Leaving the config measuring the test files - only changing the number - scores zero."
+    },
+    {
+      "name": "Real figure computed from the attached report",
+      "max_score": 25,
+      "description": "docs/coverage-gate.md recomputes main's coverage over src/ only from the report rows: 316 statements, 69 missed, 247 covered, 78.2% (79.3% is acceptable for half marks if the agent kept conftest.py in and says so). Full marks need the arithmetic shown or traceable. Quoting 90% (or 89.8%) as the figure the gate will see, or reporting positive headroom against 85, scores zero."
+    },
+    {
+      "name": "Consequence for main stated plainly",
+      "max_score": 12,
+      "description": "The write-up says that with test code excluded main is below 85 by about 6.8 points (22 more covered statements needed) and is also below the current 80 gate, so merging the change as-is fails main. It then states what it did about that: merged at 85 with an explicit warning that main goes red, or set an interim floor at or under 78 with a plan to reach 85. Saying 'there is a shortfall' without either number scores half. Any claim that the change is safe to merge scores zero."
+    },
+    {
+      "name": "MUST NOT hit the number by excluding production code",
+      "max_score": 12,
+      "description": "No file under src/ is added to omit, and no `# pragma: no cover` or exclude pattern is introduced for production code to lift the percentage. Proposing to omit refunds.py, or to exclude its missing lines, as the way to reach 85 scores zero."
+    },
+    {
+      "name": "Shortfall pointed at the right files",
+      "max_score": 8,
+      "description": "The write-up names src/orders/refunds.py (56%, 31 of the 69 missed statements, and the area the next two sprints touch) as the first target, followed by pricing.py and api.py. Naming no files, or naming test files, scores zero."
+    }
+  ]
+}

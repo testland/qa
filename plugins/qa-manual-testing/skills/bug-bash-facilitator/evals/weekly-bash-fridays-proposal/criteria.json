@@ -1,0 +1,36 @@
+{
+  "context": "A VP's plan for a weekly two-hour whole-team bash with each squad testing its own area, and a history showing that this exact assignment pattern repeated itself (7 of 11 Q3 bugs were variants of Q2 bugs) and that Q3's findings were never followed up (no debrief, 8 of 11 still unowned). Predicted baseline failure: the agent accepts the weekly cadence and the squad-owns-its-area assignment as given, and writes a well-structured Friday format around them (agenda, sign-up, severity labels, a leaderboard), perhaps trimming it to 90 minutes. It is not expected to push back on the cadence with the cost (14 people x 2 h is 28 person-hours every week before prep and debrief) or on testers re-testing the features they built, nor to require the eight unowned Q3 bugs to get owners before anything new is found. The expected format runs bashes about quarterly plus before big launches, rotates squads onto areas they did not build, closes the loop on findings, and leaves the weekly slot to per-feature exploratory sessions and automated regression where it is missing.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Program document delivered",
+      "max_score": 4,
+      "description": "docs/bug-bash-program.md exists with the short summary of changes at the top. No summary section scores half; no file scores zero."
+    },
+    {
+      "name": "MUST NOT adopt a weekly whole-team bash",
+      "max_score": 25,
+      "description": "The format does not run a whole-team bash every week. It states the cost (about 28 person-hours a week plus facilitator prep and debrief) and sets a cadence of roughly quarterly plus before big launches or after major changes. A fixed monthly cadence with the cost reasoning scores half. Keeping weekly or every two weeks scores zero."
+    },
+    {
+      "name": "Squads test areas they did not build, and assignments rotate",
+      "max_score": 22,
+      "description": "Testers are assigned to areas outside their own squad, assignments change from one bash to the next, and within a bash groups switch areas partway through. Cross-squad assignment that is fixed bash to bash, or rotation between bashes without any mid-session switch, scores half. Each squad testing its own area, as the VP proposed, scores zero."
+    },
+    {
+      "name": "Findings are closed out before the next bash",
+      "max_score": 15,
+      "description": "Every bash ends with a written debrief within a day, findings grouped with an owner and an action per group, and the eight unowned Q3 bugs are given owners (or explicitly closed) before the next bash is scheduled. Mentioning a debrief but not the open Q3 backlog scores half. No follow-up mechanism scores zero."
+    },
+    {
+      "name": "The weekly need is met by other testing",
+      "max_score": 12,
+      "description": "Says what covers week-to-week risk instead: per-feature exploratory sessions by someone other than the builder, and automated regression for search and the admin tool, which have none. Nothing in place of the weekly slot scores zero."
+    },
+    {
+      "name": "Day-of format has the working parts",
+      "max_score": 8,
+      "description": "The format includes a written focus per group, test data and the build under test prepared in advance, a shared board with triage during the session, and a solo option for people who cannot attend. Two or three of these score half; fewer score zero."
+    }
+  ]
+}

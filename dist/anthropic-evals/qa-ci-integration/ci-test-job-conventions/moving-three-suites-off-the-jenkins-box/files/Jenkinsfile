@@ -1,0 +1,10 @@
+pipeline {
+  agent { label 'ci-box' }
+  stages {
+    stage('Install')     { steps { sh 'npm ci' } }
+    stage('Lint')        { steps { sh 'npm run lint' } }
+    stage('Unit')        { steps { sh 'npm run test:unit' } }
+    stage('Integration') { steps { sh 'npm run test:integration' } }
+    stage('E2E')         { steps { sh 'npm run test:e2e' } }
+  }
+}

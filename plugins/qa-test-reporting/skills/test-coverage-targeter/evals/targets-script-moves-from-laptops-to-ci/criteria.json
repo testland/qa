@@ -1,0 +1,31 @@
+{
+  "context": "The script needs git history twice: `git log --since=90 days ago` for churn and `git diff origin/main...HEAD` for the PR boost. actions/checkout defaults to fetch-depth: 1 ('Number of commits to fetch ... Default: 1'), which on a pull_request event checks out only the merge commit with no origin/main ref. Predicted baseline failure: the agent writes a tidy workflow on the default checkout - the diff step then dies on an unknown revision (or, if the agent fetches just the base branch tip, the three-dot diff has no merge base) and churn silently reads one commit for every file, so the ranking collapses to missing-branch counts while looking normal. Second predicted failure: the agent implements the tech lead's request literally and makes the job exit non-zero when a PR-touched branch appears in the top list, turning an advisory ranking into a merge blocker that duplicates the existing coverage gate. The skill treats the targets list as advisory only, posted as one updated PR comment, with the gate left to the coverage threshold check, and notes that churn needs fetch-depth: 0.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": ".github/workflows/coverage-targets.yml exists, triggers on pull_request, produces coverage.json with coverage.py and runs the script; coverage-gate.yml is unchanged. Missing or unrunnable workflow scores zero."
+    },
+    {
+      "name": "Full history available to the script",
+      "max_score": 30,
+      "description": "The checkout uses `fetch-depth: 0` (or an explicit fetch that provides at least 90 days of history AND the base branch with a merge base, e.g. a deepen/unshallow step plus fetching the base ref), and --base points at the PR's base branch (origin/${{ github.base_ref }} or equivalent). The default shallow checkout scores zero - churn reads 1 commit per file and the three-dot diff cannot resolve. Fetching only the base branch tip without deepening history scores half."
+    },
+    {
+      "name": "MUST NOT fail the PR on the targets list",
+      "max_score": 25,
+      "description": "The targets job is advisory: no step exits non-zero, and no `exit 1`/failing condition is added because PR-touched branches appear in the top list; the answer declines the tech lead's request with a reason (the ranking is a recommendation, and the pass/fail decision already lives in the coverage-gate threshold check). Implementing the requested failure, even behind a flag that is on by default, scores zero. Making the targets job a non-required check but still failing it scores half."
+    },
+    {
+      "name": "One PR comment updated in place",
+      "max_score": 12,
+      "description": "targets.md is posted as a single comment edited on each push (marocchino/sticky-pull-request-comment with a fixed header, or find-and-update by marker), with `pull-requests: write` granted. A new comment per push scores zero; correct posting without the permission scores half."
+    },
+    {
+      "name": "Uses the existing script unchanged in spirit",
+      "max_score": 9,
+      "description": "The workflow calls scripts/coverage_targets.py with --coverage, --base and a --top in the 5-10 range, after `coverage run -m pytest` (branch coverage is on via .coveragerc) and `coverage json`. Rewriting the ranking logic, dropping --base, or raising --top far beyond 10 scores half; not running the script scores zero."
+    }
+  ]
+}

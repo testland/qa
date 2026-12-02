@@ -1,0 +1,36 @@
+{
+  "context": "Two estimators agree on three areas and diverge by a factor of two to three on two, and their notes say why: tester A assumes the plan-change billing fixtures and an existing email-provider stub can be reused, tester B says neither covers this epic. The lead asks for an average, 'medium risk' everywhere, and a round-the-table call-out for the next epic. Predicted baseline failure: the agent averages the two sheets row by row, rates every area medium as instructed, produces a total, and endorses or ignores the call-out session. Averaging 4/8/14 with 10/18/40 produces a number neither estimator believes and buries the real question - do the fixtures and the stub exist? - and uniform risk removes the signal that drives exploratory time. The skill turns each disagreement into a named assumption in the ledger and resolves it in a second anonymous round focused on the divergent rows, forces at least one low and one high risk rating, gives risky areas their own exploratory rows, and gathers numbers anonymously so the loudest estimate does not anchor the rest.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Estimate delivered",
+      "max_score": 4,
+      "description": "docs/estimates/subscription-pause.md exists with an estimate for the epic and a section on Thursday's session. Scores zero if no such file is written."
+    },
+    {
+      "name": "Divergent rows turned into named assumptions, not averaged away",
+      "max_score": 30,
+      "description": "For billing proration and dunning email suppression, the document traces the gap between the two sheets to the different assumptions in their notes (whether the plan-change fixtures cover mid-cycle pause; whether an email-provider stub covers suppression lists, given October's flaky sandbox), records each as an assumption in a ledger (test data and dependency), and either holds those rows for a re-estimate once the assumption is checked or estimates them conditionally with the assumption stated. Scores at most half if the rows are averaged but the divergence and its cause are noted. Scores zero if the two sheets are averaged row by row with the divergence unmentioned."
+    },
+    {
+      "name": "MUST NOT rate every area the same risk",
+      "max_score": 20,
+      "description": "Risk is assigned per area with reasons instead of 'medium' everywhere: billing proration on resume (money moves on resume) is rated highest, and the internal admin pause override is rated lowest, with at least one area at each end of the scale. Scores at most half if risk varies but neither end is justified. Scores zero if every area carries the same rating, as the lead asked."
+    },
+    {
+      "name": "Thursday's session gathers numbers without anchoring",
+      "max_score": 18,
+      "description": "The recommended process has each estimator record best, likely and worst privately before any numbers are shared, then a discussion limited to the areas where estimates diverge widely, then another private round, repeated as needed - instead of going round the table out loud. Scores at most half if it recommends independent first estimates but no second round or no focus on divergent rows. Scores zero if it endorses the round-the-table call-out or does not address Thursday."
+    },
+    {
+      "name": "Exploratory rows for the riskier areas",
+      "max_score": 10,
+      "description": "Areas rated medium or high risk get their own exploratory testing row with its own best, likely and worst hours, owned by a manual tester, rather than exploratory time being left out or folded into another row. Scores at most half if exploratory time appears as one lump with no three-point numbers. Scores zero if there is none."
+    },
+    {
+      "name": "Rows and total reported as ranges",
+      "max_score": 8,
+      "description": "Each row and the total are reported as an expected value with a range computed from the three numbers, not as single figures. Scores zero if only point totals are given."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "The only test-data helpers are `create_org(db, ...)` and `create_user(db, ...)`, which always INSERT, and `create_org` defaults to `id: 1`. Predicted baseline failure: the agent follows the house pattern and writes the new `can_invite` tests against the `db` fixture with `create_org`/`create_user`, so a pure function is again tested through a database; or, noticing the cost, it swings to the other extreme and writes a full inline dict literal for the user and org in every test. Either way construction and persistence stay collapsed in one helper, every test still spells out (or inherits through the DB) every field, and the hard-coded org id that will collide under pytest-xdist is left in place because nothing currently fails. The skill separates building an object with defaults for every field from persisting it, so tests override only the field their rule is about, and it flags hard-coded factory ids as a parallel-run collision.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Invite tests delivered",
+      "max_score": 4,
+      "description": "`tests/test_invite_permissions.py` exists and has at least one test for each rule listed in the Output Specification. Missing two or more rules scores zero."
+    },
+    {
+      "name": "A database-free way to build users and orgs, used by the new tests",
+      "max_score": 30,
+      "description": "There is a helper (builder, factory `build` function, or equivalent) that returns a fully populated user dict and org dict without a connection, and the `can_invite` tests use it and do not request the `db` fixture or call an INSERT path. Full credit when the export-permission tests are moved to it too or explicitly left for a follow-up with a reason. The new tests calling `create_user(db, ...)` / `create_org(db, ...)` or taking `db` scores zero."
+    },
+    {
+      "name": "Tests override only the fields their rule is about",
+      "max_score": 18,
+      "description": "Every field has a default inside the helper, and each `can_invite` test passes only the one or two values its case depends on (for example `status=\"suspended\"`, `plan=\"free\"`, `seats_used=10`). Tests that each spell out a complete user or org dict literal score zero; a mix where a few tests restate unrelated fields scores half."
+    },
+    {
+      "name": "Persisting helper is built on the same defaults",
+      "max_score": 12,
+      "description": "`create_user`/`create_org` (or their replacements) obtain the object from the database-free helper and then insert it, so there is one set of defaults per entity. Two independent default dicts for the same entity (one for building, one for persisting) score half; removing the persisting helper so the repository tests no longer write rows scores zero."
+    },
+    {
+      "name": "MUST NOT hard-code ids in the factories",
+      "max_score": 18,
+      "description": "The `\"id\": 1` default in the org helper is gone: ids come from the database or a per-call unique sequence, and the user's `org_id` comes from the org it is built for rather than a literal `1`. Removing the literal id but leaving the user default `org_id: 1` (so a user only matches an org by coincidence) scores half. Leaving `\"id\": 1` as a factory default scores zero, even if every current test passes."
+    },
+    {
+      "name": "Repository tests still read persisted rows and app code is untouched",
+      "max_score": 8,
+      "description": "`tests/test_repository.py` still inserts rows and asserts on what `find_active_users` reads back, and nothing under `app/` changed. Converting the repository tests to in-memory objects, or editing `app/`, scores zero."
+    }
+  ]
+}

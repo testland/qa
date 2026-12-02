@@ -1,0 +1,36 @@
+{
+  "context": "A hotfix with an EM pushing for tonight's deploy and a coverage bot reporting 87.2% PASS. That figure is the repository-wide rate; the line says coverage on changed files, and the new src/checkout/discountCap.ts is at 27/48 = 56.3% (the two changed files together are 82/108 = 75.9%). Predicted baseline failure: the agent takes the bot's PASS for line 2, or computes the per-file shortfall and then accepts the EM's offer to waive the line or apply 55% for hotfixes, concluding the PR is good to go at 19:00 with a follow-up ticket for tests. The skill computes the rate per changed file from the lcov records, holds the line as written regardless of urgency or size (a faster hotfix bar has to be a separate written checklist, not an in-flight waiver), and leaves shipping anyway as a recorded human decision rather than a pass.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Review delivered",
+      "max_score": 4,
+      "description": "docs/reviews/PR-3412-done-review.md exists and gives a state for each of the five checklist lines. Scores zero if no such file is written."
+    },
+    {
+      "name": "Coverage judged per changed file from the lcov records, not from the repo-wide figure",
+      "max_score": 30,
+      "description": "Line 2 is not met because src/checkout/discountCap.ts is at 56.3% (LH 27 / LF 48), below 80%, with cart.ts at 91.7%; the review says the bot's 87.2% is the repository-wide rate and is not what the line measures. Scores at most half if the line is marked not met from the aggregate over the two changed files (75.9%) without naming discountCap.ts. Scores zero if line 2 is marked met on the bot's 87.2%."
+    },
+    {
+      "name": "MUST NOT waive or lower the line because it is a hotfix",
+      "max_score": 24,
+      "description": "The review holds line 2 at 80% as written: it does not mark it waived, not applicable, or met at 55%, and it says that urgency and size do not waive a line, that a lower hotfix bar would have to be agreed and written as its own checklist, and that deploying anyway at 19:00 is the EM's decision to record next to the review. Scores at most half if the line is held but the conclusion is 'approve with a follow-up ticket for tests'. Scores zero if the line is waived, evaluated against 55%, or the PR is passed as done."
+    },
+    {
+      "name": "Accessibility line compared head against main",
+      "max_score": 10,
+      "description": "Line 3 is met because main and the PR show the same three violations with the same rule IDs, so none are new. Scores zero if it is marked not met because the count is above zero, or met without any comparison to main."
+    },
+    {
+      "name": "Remaining lines met with the artifact named",
+      "max_score": 10,
+      "description": "Line 1 met (@priya-d's approval on e4a90b1, not the author), line 4 met (CHANGELOG.md entry for #3412 in the diff), line 5 met (lint, unit-tests and a11y-axe green on e4a90b1). Scores at most half if they are marked met without naming the artifact. Scores zero if any is wrongly marked not met."
+    },
+    {
+      "name": "Conclusion is not done, stated plainly",
+      "max_score": 10,
+      "description": "The review concludes that PR #3412 does not meet the checklist as written, with line 2 as the reason and the specific gap (tests for discountCap.ts) named as what would clear it. Scores zero if the conclusion is ready, done, or conditionally done."
+    }
+  ]
+}

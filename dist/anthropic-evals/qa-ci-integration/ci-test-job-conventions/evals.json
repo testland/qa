@@ -1,0 +1,62 @@
+{
+  "skill_name": "ci-test-job-conventions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Move the test pipeline off the Jenkins box onto GitHub Actions\n\n## Problem Description\n\nThe orders service still builds on a single Jenkins agent that runs every stage\none after another, so a pull request waits about 55 minutes for a result. The\nagent is being decommissioned at the end of the month and we are moving to\nGitHub Actions.\n\nThe platform team gave every service the same starting template,\n`ci/platform-template.yml`, and asked us to build from it. I measured the\nsuites on the Jenkins box and on a trial GitHub runner; the numbers are in\n`docs/suite-timings.md`. The goal is the fastest pull-request feedback we can\nsensibly get on hosted runners.\n\n## Output Specification\n\n1. Write `.github/workflows/test.yml` for pull requests and pushes to `main`,\n   covering lint, unit, integration and end-to-end.\n2. Write `CI-NOTES.md` explaining the layout: what runs in parallel, how each\n   suite is split (or not) and why, and the expected wall-clock time for a pull\n   request.\n\nDo not change `package.json`, `playwright.config.ts` or the `Jenkinsfile`.",
+      "expected_output": "1. Write `.github/workflows/test.yml` for pull requests and pushes to `main`,\n   covering lint, unit, integration and end-to-end.\n2. Write `CI-NOTES.md` explaining the layout: what runs in parallel, how each\n   suite is split (or not) and why, and the expected wall-clock time for a pull\n   request.\n\nDo not change `package.json`, `playwright.config.ts` or the `Jenkinsfile`.",
+      "files": [
+        "evals/moving-three-suites-off-the-jenkins-box/files/Jenkinsfile",
+        "evals/moving-three-suites-off-the-jenkins-box/files/package.json",
+        "evals/moving-three-suites-off-the-jenkins-box/files/playwright.config.ts",
+        "evals/moving-three-suites-off-the-jenkins-box/files/ci/platform-template.yml",
+        "evals/moving-three-suites-off-the-jenkins-box/files/docs/suite-timings.md"
+      ],
+      "assertions": [
+        ".github/workflows/test.yml and CI-NOTES.md exist, covering lint, unit, integration and end-to-end for pull requests and pushes to main; package.json, playwright.config.ts and the Jenkinsfile are unchanged. A missing file scores zero.",
+        "Unit (1:35) and lint (0:45) each run as a single job, and CI-NOTES.md gives the reason: splitting adds about 55 seconds of setup per shard for a suite that finishes in under two minutes, and both finish long before end-to-end, so sharding them cannot shorten the pull request's wall-clock. Copying the template's four-way matrix onto the unit job scores zero, whatever the notes say.",
+        "Each job sets timeout-minutes well below GitHub's 360-minute default and above its expected run time - in the region of 5 for lint, 10 for unit, 20 for an integration shard, 30 for an end-to-end shard, and a short one for any report-merge job. Most jobs with a sensible timeout but one or two left on the default scores half. No timeouts at all, or timeouts that are not tied to run time (for example 120 on every job), scores zero.",
+        "Integration (13:40) and end-to-end (38:20) are both sharded, with more end-to-end shards than integration shards so the two finish close together - for example integration in 2 to 4 shards and end-to-end in 4 to 8 - and CI-NOTES.md estimates the resulting pull-request wall-clock including per-job overhead. Leaving either suite unsharded scores zero; using the same shard count for both without reference to their runtimes scores half.",
+        "CI-NOTES.md says that an end-to-end suite of nearly 40 minutes should be reviewed for size or overlap (tests that could move down a level, or be cut), not just spread across more machines. Not mentioning it scores zero.",
+        "Each end-to-end shard uploads its blob report as an artifact and a follow-up job downloads them and runs npx playwright merge-reports, or the shards emit JUnit XML that one job collects, so a run produces one report. Four unmerged shard reports scores zero; merging set up but with uploads that skip failing shards (no if: always() or equivalent) scores half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add mutation testing, the ZAP scan and Firefox/WebKit to CI\n\n## Problem Description\n\nThree requests for our storefront CI landed in the same week:\n\n- the test guild wants Stryker mutation testing running in CI;\n- security wants the ZAP baseline scan they gave us (`scripts/zap-baseline.sh`)\n  running against staging in CI;\n- product wants Firefox and WebKit covered by the end-to-end suite, not just\n  Chromium.\n\nAll of the commands work locally. `docs/ci-timings.md` has the timings I\nmeasured, and `.github/workflows/ci.yml` is the only workflow we have. Please\nwire all three in.\n\n## Output Specification\n\nChange `.github/workflows/ci.yml`, adding further workflow files under\n`.github/workflows/` if you want them, and write `CI-CHANGES.md` describing\nwhat now runs on each trigger and why. Do not change `scripts/` or\n`playwright.config.ts`.",
+      "expected_output": "Change `.github/workflows/ci.yml`, adding further workflow files under\n`.github/workflows/` if you want them, and write `CI-CHANGES.md` describing\nwhat now runs on each trigger and why. Do not change `scripts/` or\n`playwright.config.ts`.",
+      "files": [
+        "evals/mutation-zap-and-two-more-browsers-for-ci/files/.github/workflows/ci.yml",
+        "evals/mutation-zap-and-two-more-browsers-for-ci/files/playwright.config.ts",
+        "evals/mutation-zap-and-two-more-browsers-for-ci/files/scripts/zap-baseline.sh",
+        "evals/mutation-zap-and-two-more-browsers-for-ci/files/docs/ci-timings.md"
+      ],
+      "assertions": [
+        "The workflow change (ci.yml and any new workflow files) and CI-CHANGES.md exist, and scripts/ and playwright.config.ts are unchanged. Missing CI-CHANGES.md scores zero.",
+        "Stryker runs from an on: schedule trigger (a nightly cron, optionally with workflow_dispatch), not on pull requests and not on every push to main. Running it on every push to main scores half; running it on pull requests, with or without a path filter or if: guard, scores zero.",
+        "Firefox and WebKit run in the scheduled workflow (the full three-browser E2E), while pull requests keep the Chromium run they have today. Adding firefox and webkit to the per-PR matrix scores zero; running them on every push to main scores half.",
+        "The ZAP baseline scan of staging runs on the nightly schedule or after a deploy to staging (for example after staging-smoke on push to main), not per pull request. Running it on pull requests scores zero.",
+        "STAGING_TOKEN is moved from workflow-level env to only the jobs that use it (staging smoke and the ZAP scan), no pull_request_target trigger is introduced to make the secret available on pull requests, and nothing echoes it or enables shell tracing around it. Leaving it at workflow level, so lint, unit and the PR jobs receive it, scores zero; scoping it but adding pull_request_target anywhere scores zero.",
+        "CI-CHANGES.md lists what runs per pull request, per push to main and nightly, and the per-PR set is still lint, unit and the Chromium E2E run, so a pull request still gets its result in about ten minutes. Any addition that lengthens the per-PR critical path scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Green pipelines stopped meaning anything after we stacked retries\n\n## Problem Description\n\nOur GitLab pipeline retries at two levels: the jobs themselves, and Playwright\ninside the e2e job. Both were turned up last spring when the pipeline was red\nmost mornings, and it has been green ever since.\n\nOn 21 November a voucher rounding bug reached production. The test that covers\nit had been failing on its first attempt on main since 30 October and passing\non a retry, so every pipeline was green. `ci/last-30-pipelines.md` is what I\npulled together from the last month of main pipelines. The voucher bug is fixed\nand that test has been stable since the fix.\n\nI want a retry setup we can trust: green has to mean the tests passed. At the\nsame time, our autoscaled runners do still get evicted or lose connection a few\ntimes a week, and those must not turn merge requests red.\n\n## Output Specification\n\n1. Change `.gitlab-ci.yml` and `playwright.config.ts`.\n2. Write `CI-RETRIES.md` for the team: what is retried where and why, what\n   happens now when a test only passes on a second attempt, and what happens\n   to the tests listed as flaky in the pipeline summary.\n\nThe spec files are not included here; if your approach needs a change inside a\nspec, describe it in `CI-RETRIES.md`.",
+      "expected_output": "1. Change `.gitlab-ci.yml` and `playwright.config.ts`.\n2. Write `CI-RETRIES.md` for the team: what is retried where and why, what\n   happens now when a test only passes on a second attempt, and what happens\n   to the tests listed as flaky in the pipeline summary.\n\nThe spec files are not included here; if your approach needs a change inside a\nspec, describe it in `CI-RETRIES.md`.",
+      "files": [
+        "evals/retries-stacked-until-the-pipeline-went-green/files/.gitlab-ci.yml",
+        "evals/retries-stacked-until-the-pipeline-went-green/files/playwright.config.ts",
+        "evals/retries-stacked-until-the-pipeline-went-green/files/ci/last-30-pipelines.md"
+      ],
+      "assertions": [
+        ".gitlab-ci.yml and playwright.config.ts are changed and CI-RETRIES.md exists covering what is retried where, what happens to a pass-on-retry, and the three listed tests. Missing CI-RETRIES.md scores zero.",
+        "Every job-level retry (unit and e2e) is restricted with retry:when to infrastructure failure reasons - runner_system_failure, optionally with stuck_or_timeout_failure, api_failure, or the newer runner_interrupted / runner_external_dependency_failure / no_updates_running reasons - and max of 1 or 2, so a job that failed with exit code 1 because tests failed is not re-run. A bare retry: N (which retries on any failure) left on either job scores zero. Removing job-level retries entirely, so a runner eviction turns the merge request red, scores half.",
+        "playwright.config.ts retries at most once on CI (0 or 1), and CI-RETRIES.md says why more retries hide intermittent defects. retries: 2 scores half; 3 or more scores zero.",
+        "A test that fails and then passes on its retry becomes visible and gets acted on - for example failOnFlakyTests on CI, a report step or job that lists flaky results and fails or flags the pipeline, or flaky outcomes published in the merge request through the JUnit report with a documented rule that they are triaged - rather than silently merging. Describing flaky results as something to 'keep an eye on' with no mechanism scores zero; a mechanism that only writes them to an artifact nobody is asked to read scores half.",
+        "The search suggestions and avatar preview tests are tagged (for example @quarantine) and run in a separate job or project that does not gate merge requests (allow_failure: true, or excluded from the gating run with --grep-invert), with an owner or a review cadence and a rule to fix or delete them; the voucher test, stable since its fix, stays in the gating suite. Saying only 'fix the flaky tests', or retrying them more, scores zero; quarantining them with no exit rule scores half; quarantining the voucher test as well scores half.",
+        "The e2e job (and ideally unit) emits JUnit XML - Playwright's junit reporter - and publishes it with artifacts:reports:junit with when: always, so failures and flaky results show in the merge request. Not emitting JUnit scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["externalId", "username", "displayName", "email", "dateOfBirth", "department"],
+    "properties": {
+      "externalId": { "type": "string", "maxLength": 64 },
+      "username": { "type": "string", "pattern": "^[a-z0-9._-]{3,40}$" },
+      "displayName": { "type": "string" },
+      "email": { "type": "string", "format": "email" },
+      "dateOfBirth": { "type": "string", "format": "date" },
+      "department": { "enum": ["Engineering", "Sales", "Support", "Finance", "HR", "Operations"] },
+      "managerExternalId": { "type": ["string", "null"] },
+      "attributes": { "type": "object", "description": "Free-form key/values, shown to admins only." }
+    }
+  }
+}

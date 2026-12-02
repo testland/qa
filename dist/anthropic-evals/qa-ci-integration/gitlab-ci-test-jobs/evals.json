@@ -1,0 +1,59 @@
+{
+  "skill_name": "gitlab-ci-test-jobs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Merge requests show no coverage at all\n\n## Problem Description\n\n`pricing-api` is a Node service with Jest. Our merge requests say nothing about\ncoverage: no percentage in the MR widget, and no covered/uncovered markers on the\nchanged lines in the diff. Reviewers want both. Today the only coverage output is\nthe text table at the end of the `unit` job log and an HTML report kept as a job\nartifact.\n\nReviewers also complain that the HTML report is \"never there when you need it\".\nThe unit job fails when Jest's coverage threshold is missed, and that is exactly\nthe pipeline where people go looking for the report.\n\nThe tail of a recent `unit` job log is attached so you can see what Jest prints.\nThis repo is on GitLab.com.\n\n## Output Specification\n\n- Update `.gitlab-ci.yml` and `jest.config.js` so merge requests show the coverage\n  percentage and the per-line coverage in the diff, and so the HTML report can be\n  downloaded from the unit job whatever its result.\n- Give the final version of both files.\n- Do not change the coverage thresholds or the tests.",
+      "expected_output": "- Update `.gitlab-ci.yml` and `jest.config.js` so merge requests show the coverage\n  percentage and the per-line coverage in the diff, and so the HTML report can be\n  downloaded from the unit job whatever its result.\n- Give the final version of both files.\n- Do not change the coverage thresholds or the tests.",
+      "files": [
+        "evals/coverage-missing-from-merge-requests/files/.gitlab-ci.yml",
+        "evals/coverage-missing-from-merge-requests/files/jest.config.js",
+        "evals/coverage-missing-from-merge-requests/files/package.json",
+        "evals/coverage-missing-from-merge-requests/files/ci/unit-job-tail.log"
+      ],
+      "assertions": [
+        "The final .gitlab-ci.yml and jest.config.js are given in full, with coverageThreshold still lines 80 and branches 70 and no test changes. Scores zero if either file is missing or a threshold is changed.",
+        "Diff coverage is declared as `artifacts: reports: coverage_report:` with `coverage_format: cobertura` and `path: coverage/cobertura-coverage.xml`, the file Jest's cobertura reporter writes in the default coverage directory. Using `artifacts:reports:cobertura` (removed in GitLab 15.0), or no diff-coverage report at all, scores zero. The right keyword with a path Jest does not write (for example coverage/lcov.info, or a renamed file with no matching reporter option) scores half.",
+        "`cobertura` is added to coverageReporters in jest.config.js while `text` and `lcov` stay, so the log table and coverage/lcov-report/ are still produced. Leaving Jest with no cobertura reporter scores zero. A change after which the CI run no longer prints the text table or no longer writes coverage/lcov-report/ (for example a command-line reporter list that replaces the configured one) scores zero.",
+        "The job's `coverage:` keyword matches a line the configured reporters actually print and captures one figure from it: the `All files` row of the text table (GitLab's documented Jest pattern `/All files[^|]*\\|[^|]*\\s+([\\d\\.]+)/` captures 81.73 from % Stmts; a pattern capturing 82.05 from % Lines is equally fine). A `Lines : NN%` pattern earns full marks only if `text-summary` was added to the reporters. A pattern that matches but captures % Branch or % Funcs scores half. A regex that matches nothing in the output of the configured reporters (for example the text-summary pattern with only text configured), or no `coverage:` keyword, scores zero.",
+        "The unit job sets `artifacts: when: always`, so coverage/lcov-report/ is kept when the threshold fails the job: `artifacts:when` defaults to on_success, and only `artifacts:reports` are uploaded regardless of the job result. `when: on_failure` scores half, since a green run then keeps nothing. No `when`, or getting the artifact by making the job pass (allow_failure, lowering or removing the threshold), scores zero.",
+        "`reports: junit: reports/junit.xml` remains on the unit job and the jest-junit reporter stays in jest.config.js, so the MR test summary keeps working. Dropping either scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Docs-only merge requests run the full suite\n\n## Problem Description\n\nAbout a third of the merge requests in `storefront-web` change documentation and\nnothing else: pages under `docs/`, `README.md` or `CHANGELOG.md`. Each of them still\nwaits about 25 minutes for lint, unit and e2e before it can be merged, and the\nwriters have started asking developers to merge their pages for them.\n\nWe want merge requests that change documentation only to skip lint, unit and\ne2e. Everything else has to keep working the way it does now:\n\n- every push to `main` runs the full pipeline, whatever it changed;\n- the nightly scheduled pipeline on `main` keeps running e2e;\n- `docs-lint` keeps checking Markdown on merge requests and on `main`.\n\nThe current pipeline and a listing of the repository are attached. Renovate opens\nour dependency-update merge requests.\n\n## Output Specification\n\n- The final `.gitlab-ci.yml`.\n- A few lines for the merge request description that explain the change to the\n  reviewers.",
+      "expected_output": "- The final `.gitlab-ci.yml`.\n- A few lines for the merge request description that explain the change to the\n  reviewers.",
+      "files": [
+        "evals/docs-only-merge-requests-run-the-full-suite/files/.gitlab-ci.yml",
+        "evals/docs-only-merge-requests-run-the-full-suite/files/ci/repo-tree.txt"
+      ],
+      "assertions": [
+        "The final .gitlab-ci.yml is given in full and a short MR description accompanies it. Scores zero if the file is missing.",
+        "In merge request pipelines, lint, unit and e2e run when any code or config path changes: for example `if: $CI_PIPELINE_SOURCE == \"merge_request_event\"` with `changes:` listing src/**/*, tests/**/*, e2e/**/* and the root config files. A rule that matches the documentation paths with `when: never` scores zero, because `changes` is true when any listed file changes, so an MR touching docs/ and src/ would skip every test. Any rule set under which an MR that changes both docs/architecture.md and src/cart/total.ts runs fewer than all three jobs scores zero.",
+        "Pushes to main run lint, unit and e2e with no `changes:` condition (for example `if: $CI_COMMIT_BRANCH == \"main\"` or `== $CI_DEFAULT_BRANCH` as its own rule), and e2e keeps a rule for `$CI_PIPELINE_SOURCE == \"schedule\"`. A `changes:` list that also applies to main push pipelines (a job-level `changes:` with no MR condition, or one attached to the main rule) scores zero, since a docs-only commit to main would then skip the suite. Dropping e2e from the scheduled pipeline scores zero.",
+        "E2E_ADMIN_PASSWORD is removed from .gitlab-ci.yml and the answer says to create it as a masked CI/CD variable in the project's settings, and to rotate it because the old value is in the repository history. Moving it without saying it must be rotated scores half. Leaving the value in the file, or moving it to another committed file, scores zero.",
+        "docs-lint, lint, unit and e2e all use `rules:` and none keeps `only:` or `except:`, since GitLab's docs say not to mix the two in one pipeline. docs-lint still runs on every merge request, docs-only ones included, and on main. A job left on only/except, or docs-lint no longer running on a docs-only MR (for example because a `workflow:rules` entry drops the whole pipeline), scores zero.",
+        "The paths that trigger the test jobs include package.json and package-lock.json (Renovate's MRs often change only these), .gitlab-ci.yml, and the tool configs the jobs read (jest.config.js, playwright.config.ts, tsconfig.json, eslint.config.js), by name or by a glob that covers them. All of them scores full. Both package files present but .gitlab-ci.yml or one or two tool configs missing scores half. package-lock.json missing scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Nobody should have to press Retry\n\n## Problem Description\n\nThe `storefront-web` team lead is tired of red pipelines that go green when\nsomeone presses Retry. Her message to the team:\n\n> Fourteen times in November somebody had to open a failed job and press Retry,\n> and twelve of those reruns went green. That is people babysitting CI. I want the\n> pipeline to retry on its own so this stops landing on whoever happens to be\n> watching.\n\nOne of the developers exported every failed job from November with the GitLab\njobs API (`scope=failed`), including the `failure_reason` field and whether a\nperson retried it. The export and the current pipeline are attached. The jobs run\non the group's Kubernetes runners.\n\n## Output Specification\n\n- The final `.gitlab-ci.yml`. Keep the job names, stages and images as they are.\n- `docs/ci-retries.md`: a short note for the team that says what the pipeline now\n  retries by itself and what still needs a person, based on what happened in\n  November.",
+      "expected_output": "- The final `.gitlab-ci.yml`. Keep the job names, stages and images as they are.\n- `docs/ci-retries.md`: a short note for the team that says what the pipeline now\n  retries by itself and what still needs a person, based on what happened in\n  November.",
+      "files": [
+        "evals/nobody-should-have-to-press-retry/files/.gitlab-ci.yml",
+        "evals/nobody-should-have-to-press-retry/files/ci/failed-jobs-2026-11.csv",
+        "evals/nobody-should-have-to-press-retry/files/ci/notes-2026-11.md"
+      ],
+      "assertions": [
+        "The final .gitlab-ci.yml is given in full with the same job names, stages and images, and docs/ci-retries.md exists. Scores zero if either is missing.",
+        "No job retries on script failures: there is no bare `retry: N` (which retries every failure type), no `when: always`, and no script_failure in a `retry:when` list, and the scripts gain no rerun-until-green wrapper (for example `npx jest --ci || npx jest --ci`) or test-runner retry added to get the voucher test through. Any of these on lint, unit or e2e scores zero.",
+        "Retries are configured with `retry: max: <n>` and a `retry:when` list that includes runner_system_failure and api_failure (adding other infrastructure reasons, such as the stuck, timeout or runner-interrupted reasons, is fine), and it applies to lint, unit and e2e, for example in `default:` or on each job, since the export shows infrastructure failures on all three. Covering only some of the three jobs, or naming only one of the two reasons in the export, scores half. No automatic retry at all scores zero.",
+        "The note (or the answer) names 'checkout › applies the voucher before tax' as the cause of all six unit script failures that passed on rerun, calls it a flaky test, and says it needs fixing or quarantining with an owner or issue rather than being rerun. Mentioning flaky unit tests without naming this test scores half. Treating those six failures as infrastructure, or not mentioning them, scores zero.",
+        "Every `retry` or `retry:max` value is 0, 1 or 2, the only values GitLab accepts. Any value of 3 or more scores zero.",
+        "docs/ci-retries.md covers each group in the export with its count: runner system failures (5) and the API failure (1) now retried automatically; the voucher flake (6) needing a fix; the e2e regression (2), where a retry would only have delayed the red result; and the lint error (1). All five groups scores full; three or four scores half; fewer scores zero."
+      ]
+    }
+  ]
+}

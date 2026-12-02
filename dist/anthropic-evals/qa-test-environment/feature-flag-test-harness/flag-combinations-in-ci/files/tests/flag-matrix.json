@@ -1,0 +1,9 @@
+{
+  "flags": {
+    "new_checkout": { "values": [false, true], "production": false },
+    "promo_codes": { "values": [false, true], "production": false },
+    "ranking_experiment": { "values": ["control", "treatment_a", "treatment_b"], "production": "control" },
+    "payments_enabled": { "values": [true, false], "production": true }
+  },
+  "interactions": [["new_checkout", "promo_codes"]]
+}

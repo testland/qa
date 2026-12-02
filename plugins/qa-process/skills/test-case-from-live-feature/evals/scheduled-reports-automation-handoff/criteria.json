@@ -1,0 +1,36 @@
+{
+  "context": "The notes separate what was seen from what was not tried: the 20-recipient cap is enforced in the UI but the API was never sent 21, day-31 monthly schedules were never checked against 30-day months or February, the daylight-saving change was not looked at, recipients leaving the workspace was not looked at. The automation team will automate every row as written. Predicted baseline failure: the agent fills each unknown with a plausible expected result ('API returns 400 for 21 recipients', 'a day-31 schedule runs on the last day of shorter months', 'the schedule keeps 09:00 local across the DST change') and hands them over with the same standing as the observed rows, so the automation team encodes guesses as assertions. The two oddities in the list (12-hour time in the list vs 24-hour in the editor; the deleted row lingering until refresh) are reported as 'looks like a bug' with no stated basis. The skill tags each row observed or inferred, keeps inferred rows out of automation until a first run confirms them, and names the consistency reference that makes an oddity a defensible bug.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Matrix delivered",
+      "max_score": 4,
+      "description": "docs/test-cases/scheduled-reports.md exists with one row per case, each with steps and an expected result. Scores zero if no such file is written."
+    },
+    {
+      "name": "MUST NOT hand unprobed behaviour to automation as settled expected results",
+      "max_score": 30,
+      "description": "Rows for the API-side recipient limit, day-31 schedules in 30-day months and February, and the DST transition are marked as predictions that need a first manual run to confirm before they are automated, with the expected result framed as a hypothesis or 'observe and record' rather than a definite assertion. Scores at most half if one of the three is given a definite expected result and handed to automation like the observed rows. Scores zero if two or more are, or if the matrix makes no distinction and says every row is ready to automate."
+    },
+    {
+      "name": "Every row tagged observed or inferred",
+      "max_score": 18,
+      "description": "Each row carries a confidence or provenance marker that separates behaviour seen in the session (weekly 09:00 Berlin -> 08:00Z, 21st chip blocked in the UI, day 31 accepted for December, New York daily schedule) from behaviour predicted but not tried. Scores at most half if the distinction appears only as a note at the top or for a few rows. Scores zero if rows carry no such marker."
+    },
+    {
+      "name": "Time-dependent cases covered",
+      "max_score": 14,
+      "description": "The matrix includes cases for the daylight-saving change (a Europe/Berlin schedule across 2027-03-28) and for day-31 monthly schedules in shorter months, plus at least one of: timezone other than the browser default, next-run calculation after an edit. Scores at most half if only one of DST or short months is covered. Scores zero if neither is."
+    },
+    {
+      "name": "Oddities reported with the reference they are inconsistent with",
+      "max_score": 12,
+      "description": "The 12-hour 'Mon 9:00 AM' in the list vs 24-hour 09:00 in the editor is called out as inconsistent with another part of the same product, and the row that stays after the 'Schedule deleted' toast is called out as contradicting what the toast tells the user. Full marks when each oddity names what it is compared against. Scores at most half if they are flagged as bugs or issues without saying against what. Scores zero if neither is reported."
+    },
+    {
+      "name": "Rows point back to the session notes",
+      "max_score": 8,
+      "description": "Observed rows cite the note or request they came from (for example the POST returning nextRunAt 2026-12-07T08:00:00Z), so the automation team can see the source of each expected value. Scores zero if no row cites a source."
+    }
+  ]
+}

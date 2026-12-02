@@ -97,11 +97,13 @@ add_results(run_id, [                                 # add_results_for_cases (b
 ])
 ```
 
-`status_id: 1` is Passed per the stock convention (1 Passed /
-2 Blocked / 3 Untested / 4 Retest / 5 Failed) - but read
-`get_statuses` at script init and verify every ID in your map exists,
-because TestRail accepts unknown IDs and writes to the wrong status
-silently. Full script, per-result fields, and CI wiring:
+`status_id: 1` is Passed per the built-in statuses (1 Passed /
+2 Blocked / 3 Untested / 4 Retest / 5 Failed); 3 Untested is "not
+allowed when adding a new result" ([testrail-results][trres]), so
+leave skipped tests without a result or map them to a status the team
+chose. Read `get_statuses` at script init and verify every ID in your
+map exists - installations add custom statuses of their own
+([testrail-statuses][trstat]). Full script, per-result fields, and CI wiring:
 [references/testrail.md](references/testrail.md).
 
 4. Open the run in TestRail to see `C1234` marked Passed with the
@@ -118,8 +120,8 @@ is a Test Cycle fed by `POST /testexecutions`
 
 | Anti-pattern                                                              | Why it fails                                                                  | Fix |
 |---------------------------------------------------------------------------|-------------------------------------------------------------------------------|-----|
-| Per-test result POSTs                                                     | N API calls trip every vendor's rate limit (TestRail 180 req/min, Zephyr 60 req/min). | Batch (TestRail `add_results_for_cases`, Xray format import) or bound concurrency (Zephyr). |
-| Hard-coded status IDs / names                                             | Custom statuses break the mapping silently.                                   | Fetch the status list at script init; build the map dynamically. |
+| Per-test result POSTs                                                     | N API calls trip every vendor's rate limit (TestRail Cloud 180 or 300 req/min per instance ([testrail-api][trapi]), Zephyr 60 req/min). | Batch (TestRail `add_results_for_cases`, Xray format import) or bound concurrency (Zephyr). |
+| Hard-coded status IDs / names                                             | A project's custom statuses are invisible to a hard-coded map.               | Fetch the status list at script init; build the map dynamically. |
 | Auto-creating cases / issues from CI                                      | Every renamed test creates a new case; the project fills with orphans.        | Pre-create cases; sync references existing IDs only. |
 | Posting credentials as URL params or logging tokens                        | Secrets leak in proxy logs / CI logs.                                          | Auth headers only; mask tokens (`::add-mask::`). |
 | Closing every run, including PR runs                                       | Closed runs can't accept the rerun after a flake fix.                          | Close / finalize only `main` runs. |
@@ -146,3 +148,8 @@ is a Test Cycle fed by `POST /testexecutions`
 - [references/zephyr.md](references/zephyr.md) - Zephyr Scale variant disambiguation, Bearer auth, Test Cycles, `/testexecutions`, bounded-concurrency batching, bulk JUnit import.
 - `junit-xml-analysis` - upstream parser for the input every sync script consumes.
 - `currents-integration` - different role: test analytics over time, not test management.
+- [testrail-api][trapi], [testrail-results][trres], [testrail-statuses][trstat] - TestRail API introduction (rate limits), Results and Statuses endpoints.
+
+[trapi]: https://support.testrail.com/hc/en-us/articles/7077083596436
+[trres]: https://support.testrail.com/hc/en-us/articles/7077819312404
+[trstat]: https://support.testrail.com/hc/en-us/articles/7077935129364

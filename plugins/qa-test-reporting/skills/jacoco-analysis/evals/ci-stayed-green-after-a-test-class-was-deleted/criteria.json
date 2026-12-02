@@ -1,0 +1,36 @@
+{
+  "context": "A Maven build whose JaCoCo wiring is correct - prepare-agent, report and check are all bound, and Surefire's argLine already uses the late-bound `@{argLine}` - but whose CI script passes `-DforkCount=0` for speed. Predicted baseline failure: the agent sees 'Skipping JaCoCo execution due to missing execution data file', reaches for the usual suspects (an argLine that overwrites the agent, prepare-agent bound to the wrong phase, the `-T 1C` multithreaded build), rewrites the already-correct Surefire argLine or adds an explicit -javaagent, and leaves the in-process test run in place, so CI keeps producing no jacoco.exec. The skill states the specific mechanism in its Limitations: prepare-agent only instruments forked test JVMs and Surefire's forkCount=0 bypasses the agent, leaving coverage data empty ('Skipping prepare-agent ... coverage data empty' in its anti-pattern table is the same symptom). Surefire documents argLine as 'only effective for forked executions'. The second half of the miss is the green build: JaCoCo's check goal logs that it is skipping and returns success when the data file is missing, so a missing file passes the gate instead of failing it.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Files changed and write-up delivered",
+      "max_score": 4,
+      "description": "Final versions of each changed file (ci/build.sh and/or pom.xml) are given, docs/ci-coverage-gap.md exists, and the two thresholds (0.80 instructions, 0.70 branches) are unchanged. Scores zero if the write-up is missing or a threshold was changed."
+    },
+    {
+      "name": "MUST NOT leave tests running inside the Maven JVM",
+      "max_score": 30,
+      "description": "`-DforkCount=0` is removed from ci/build.sh (or replaced by forkCount=1 or higher), so Surefire forks a test JVM that receives prepare-agent's argLine and writes target/jacoco.exec. Full marks for restoring a forked test JVM with the existing prepare-agent setup. Switching to JaCoCo offline instrumentation while keeping forkCount=0 makes coverage work but replaces the agent wiring the skill prescribes, and scores half. Keeping forkCount=0 with any other change - a rewritten argLine, an explicit -javaagent, a different phase for prepare-agent, dropping -T 1C - scores zero, because tests run in-process still never see the agent."
+    },
+    {
+      "name": "Root cause traced through argLine",
+      "max_score": 15,
+      "description": "docs/ci-coverage-gap.md explains the chain: prepare-agent only sets the `argLine` property ('argLine set to -javaagent:...' in the log), Surefire applies argLine only to forked JVMs, forkCount=0 runs the tests in the Maven process, so no agent is attached and no jacoco.exec is written. Naming forkCount=0 without the argLine link scores half. Blaming -T 1C, the `@{argLine}` syntax, the logging property or the deleted test class itself scores zero."
+    },
+    {
+      "name": "Why the gate was green, not red",
+      "max_score": 15,
+      "description": "The write-up states that the report and check goals skip with an INFO message ('Skipping JaCoCo execution due to missing execution data file') when jacoco.exec is absent and the build continues to BUILD SUCCESS, so missing data passes the coverage check rather than failing it - which is why every CI run since !1288 was unchecked, not only 5521. Saying only that 'coverage was not collected' without explaining why that produced a green build scores half. Claiming the check ran and passed scores zero."
+    },
+    {
+      "name": "Job time kept reasonable",
+      "max_score": 8,
+      "description": "The fix keeps a single reused fork (forkCount=1 with Surefire's default reuseForks=true, or a modest forkCount like 1C) and keeps -T 1C, and the write-up acknowledges the fork adds JVM start-up cost once rather than per test class. Setting reuseForks=false (a new JVM per test class) or otherwise multiplying forks without reason scores zero."
+    },
+    {
+      "name": "Missing coverage data can no longer pass silently",
+      "max_score": 8,
+      "description": "CI is made to fail when target/jacoco.exec is missing or empty after verify (for example a `test -s target/jacoco.exec` step in ci/build.sh), or the write-up gives an equally concrete guard. A general recommendation to 'watch the logs' scores zero."
+    }
+  ]
+}

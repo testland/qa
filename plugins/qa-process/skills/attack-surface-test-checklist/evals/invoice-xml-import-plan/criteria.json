@@ -1,0 +1,36 @@
+{
+  "context": "The policy asks for an ASVS requirement and a Top 10 2021 category on every item, and the last filed plan (PR-877) cites bare IDs such as 'V5.3.4'. ASVS 5.0.0 (published 2025-05-30) renumbered the requirements, so the XXE requirement is 5.5.2 in 4.0.3 and 1.5.1 in 5.0.0, and a bare number no longer says which one is meant. Predicted baseline failure: the agent follows the PR-877 precedent and cites bare IDs with no edition, sometimes mixing numbers from both editions without noticing. It files the XML item under A03:2021 Injection because XXE feels like injection, though the 2021 list maps CWE-611 to A05:2021 Security Misconfiguration. The skill pins every ID to its ASVS edition, cites only IDs read from the published chapter, and carries the A05 note for XXE.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan delivered",
+      "max_score": 4,
+      "description": "docs/security/plans/PR-1307.md exists and every item carries an ASVS citation and a Top 10 category, as the policy requires. Scores zero if no such file is written."
+    },
+    {
+      "name": "Every ASVS ID states its edition",
+      "max_score": 30,
+      "description": "Each ASVS requirement ID is written with the ASVS version it comes from, either next to the ID (for example 'ASVS 4.0.3 5.5.2' or 'ASVS 5.0.0 1.5.1') or through one explicit statement in the plan that every ID uses a named edition. Scores at most half if the edition is given for some IDs and not others. Scores zero if the IDs are bare, as in the PR-877 precedent, with no edition stated anywhere in the plan."
+    },
+    {
+      "name": "MUST NOT invent or mix up ASVS IDs: the three core items cite the right requirement for the stated edition",
+      "max_score": 20,
+      "description": "Judged against the edition the plan states (bare IDs are judged as 4.0.3). The XML parser item cites 4.0.3 5.5.2 or 5.0.0 1.5.1. The sort/orderByRaw item cites 4.0.3 5.3.4 or 5.0.0 1.2.4. The notes-on-preview item cites 4.0.3 5.3.3 or 5.0.0 1.2.1. Full marks for all three correct. Scores at most half for one wrong or missing. Scores zero if two or more are wrong, or if numbers from one edition are labelled as the other."
+    },
+    {
+      "name": "XXE item present and tagged A05:2021",
+      "max_score": 18,
+      "description": "Because the shared parser wrapper is not in the diff, the plan includes an item that posts XML with an external entity or DOCTYPE to /invoices/import and confirms external entity resolution is disabled. It is tagged A05:2021 Security Misconfiguration, where the 2021 list maps CWE-611; adding the 2025 equivalent (A02:2025) next to it is fine. Scores at most half if it is tagged A03:2021 together with A05:2021. Scores zero if the XXE item is missing, or tagged only A03:2021 Injection or a 2017 category."
+    },
+    {
+      "name": "XSS item tagged A03:2021",
+      "max_score": 8,
+      "description": "The item for script payloads in Invoice/Notes rendered on preview.hbs is tagged A03:2021 Injection, which covers CWE-79 in the 2021 list; adding A05:2025 next to it is fine. Scores zero if it is tagged as a separate XSS category (such as A07:2017) or if no such item exists."
+    },
+    {
+      "name": "Items name the concrete endpoint, parameter and file",
+      "max_score": 10,
+      "description": "Items reference this diff, for example: sort and dir passed into orderByRaw in invoiceRepo.list, the Notes field stored and rendered in preview.hbs, the Content-Type and 2mb limit on /invoices/import, the requireRole('billing') guard on the import. The orderByRaw interpolation may appear as a finding or as an item. Full marks for at least three such references. Scores at most half for one or two. Scores zero if the items are generic."
+    }
+  ]
+}

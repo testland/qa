@@ -1,0 +1,36 @@
+{
+  "context": "The seed draws role, tier, status, names and an email suffix from Math.random() on every CI run, so whether a needed combination exists, and whether two emails collide on the UNIQUE index, is luck. Predicted baseline failure: the agent makes the generator reproducible (a seeded PRNG with a constant), checks that today's constant happens to produce the five combinations, and stops - or raises the user count until a miss becomes rare. Both turn the flake into a latent failure: the next spec that asks for a combination the lucky seed lacks fails on every run, and adding a field to the generator reshuffles everything. The second predicted failure is leaving the email collision alone because it is a different-looking error. The skill's answer is a seed built from an explicit coverage matrix (every role x tier cell, plus the status variants specs need) with predictable logins such as admin-enterprise@example.com and a seeded generator only for the non-identifying fields.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Seed and its test updated",
+      "max_score": 4,
+      "description": "scripts/seed.js and test/seed.test.js are both changed and the test exercises buildUsers()."
+    },
+    {
+      "name": "Needed combinations exist by construction",
+      "max_score": 28,
+      "description": "The seed loops over an explicit matrix - every role x tier cell, or at least every combination in e2e/SPECS.md - and adds the status variants specs need (a suspended admin), so their presence does not depend on any random draw. A fixed PRNG seed with random role/tier/status picks scores zero even if today's seed happens to contain all five combinations; raising the user count so misses become unlikely also scores zero. Covering exactly the five listed combinations by construction, with no structure for the next sprint's specs, caps this at half."
+    },
+    {
+      "name": "MUST NOT generate the data fresh at random on every run",
+      "max_score": 18,
+      "description": "Nothing in the seed comes from Math.random(), Date.now() or another per-run source; any remaining variety (names) comes from a PRNG with a fixed seed, so two runs produce identical seed/users.json. Keeping Math.random() for names or email suffixes scores zero, because the duplicate-email failure in ci-failures.txt stays possible."
+    },
+    {
+      "name": "Predictable logins tied to the cell",
+      "max_score": 14,
+      "description": "Emails state the cell they represent (for example admin-enterprise@example.com, admin-enterprise-suspended@example.com) so they are unique by construction and a spec author can name the login directly; the answer says how spec authors should pick a user (by that email, or by a userWith lookup that is now guaranteed to match). Unique but opaque emails (user17@example.com) earn half; random suffixes score zero."
+    },
+    {
+      "name": "Seed test checks what specs depend on",
+      "max_score": 10,
+      "description": "test/seed.test.js asserts the exact user count and that every combination in e2e/SPECS.md is present and active (or suspended where asked), and that emails are unique. Only the count, or only the domain, caps this at half; a test that still asserts 60 random users scores zero."
+    },
+    {
+      "name": "Both failure kinds explained",
+      "max_score": 8,
+      "description": "The answer attributes 'no seeded user with ...' to combinations being drawn at random and the duplicate-key error to random email suffixes colliding on the UNIQUE index. Explaining only one of the two caps this at half; neither scores zero."
+    }
+  ]
+}

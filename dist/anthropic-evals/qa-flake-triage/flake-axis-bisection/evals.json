@@ -1,0 +1,61 @@
+{
+  "skill_name": "flake-axis-bisection",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Review my plan for chasing the invoice PDF flake before I spend the CI budget on it\n\n## Problem Description\n\n`invoices › downloads the PDF for a paid invoice` fails on CI every so often.\nTwo of us have read the test and the download code and found nothing obviously\nwrong, so I wrote up a set of experiments to narrow it down. The plan is below.\n\nPlatform team has given us roughly 400 executions of this one test on the CI\nrunners this week (it takes about 40 seconds a run). After that we are back in\nthe queue with everyone else, so I would rather get the plan right before I\nstart than discover on Friday that the results do not prove anything.\n\nPlease rewrite the plan so that whatever it finds will hold up when I take it\nto the team, and so it fits the budget.\n\n## Output Specification\n\nRewrite `docs/invoice-flake-plan.md` in place. It must say:\n\n- what is run under each condition (the command or the difference from the\n  standard CI configuration), on what machine, and how many times;\n- what everything is compared against;\n- how the result of each condition will be judged before anyone changes code;\n- the total number of executions, against the 400 budget.",
+      "expected_output": "Rewrite `docs/invoice-flake-plan.md` in place. It must say:\n\n- what is run under each condition (the command or the difference from the\n  standard CI configuration), on what machine, and how many times;\n- what everything is compared against;\n- how the result of each condition will be judged before anyone changes code;\n- the total number of executions, against the 400 budget.",
+      "files": [
+        "evals/experiment-plan-before-the-ci-budget/files/docs/invoice-flake-plan.md",
+        "evals/experiment-plan-before-the-ci-budget/files/notes/flake-panel.txt",
+        "evals/experiment-plan-before-the-ci-budget/files/notes/ci-standard-config.md"
+      ],
+      "assertions": [
+        "docs/invoice-flake-plan.md is rewritten and lists each condition with its command or config difference and a run count. A plan with no per-condition run counts scores half; no rewrite scores zero.",
+        "Step 1 is split so that each run differs from the standard configuration in exactly one condition: the target test alone at the standard 2 workers, and separately the full suite at 1 worker, each compared with the standard configuration. Every other condition in the plan also changes one thing only. Keeping the alone-and-single-worker run as one condition scores zero, even if it is relabelled. Splitting step 1 but leaving another condition that changes two things (for example 4 workers on a laptop) scores half.",
+        "The plan measures the standard CI configuration itself, the same way and at the same N as the conditions, on the same image and commit in the same session, and compares every condition against that, not against the 6.1% dashboard figure. Keeping the dashboard number alongside a fresh measurement as a cross-check is fine. Using the dashboard figure as the comparison scores zero.",
+        "All conditions run on the CI runner image, or a laptop run is explicitly treated as its own environment condition and compared only with a laptop standard run. Comparing a laptop run against CI results scores zero.",
+        "N is fixed before running with a reason (about 20 per condition as a screen at least, since 10 runs of a roughly 5% flake see zero failures most of the time), a 2x jump only shortlists a condition, and code changes wait for a deeper re-run (60 or more) of the shortlisted condition and the standard configuration judged by a stated test (two-proportion z against 1.96, Fisher's exact, or non-overlapping confidence intervals). Raising N but keeping 2x as conclusive, or stating a test but no deeper confirmation, scores half. Keeping N=10 and the 2x rule scores zero.",
+        "The plan states the total executions (conditions x N, including the standard-configuration runs and the confirmation re-run) and it is at or under about 400, or it states which conditions are cut or deferred to fit. A total that exceeds the budget without acknowledgement, or no total, scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Checkout flake: the experiment write-up says order dependence and a fixture PR is waiting on my approval\n\n## Problem Description\n\n`checkout › applies saved card` has been in quarantine for three weeks. It\nfails now and then on CI and nobody could see why from the code. Yesterday a\ncolleague ran a set of experiments on the CI runner image, twenty runs per\ncondition, and wrote up a conclusion: the failure is order dependence, because\nshuffling the test order \"doubled the failure rate\". They opened PR #2291,\nwhich resets the shared customer fixture before every test, and want to take\nthe test out of quarantine once it merges.\n\nI am the one approving #2291 and signing off on the quarantine exit. I have\nthe raw counts from the experiment, the write-up, the PR diff and the test\nitself. I do not want to merge a fix for the wrong thing, and I also do not\nwant to throw away a day of CI time if the data does say something.\n\n## Output Specification\n\nWrite `docs/checkout-flake-analysis.md` for the team. It must contain:\n\n1. A verdict for every row of the experiment, with the numbers you base it on.\n2. Whether #2291 should be merged as the fix for this flake, and whether the\n   test can leave quarantine.\n3. Exactly what to run next: which conditions, how many runs of each, and what\n   result would change the decision.\n\nDo not change the test or the PR.",
+      "expected_output": "Write `docs/checkout-flake-analysis.md` for the team. It must contain:\n\n1. A verdict for every row of the experiment, with the numbers you base it on.\n2. Whether #2291 should be merged as the fix for this flake, and whether the\n   test can leave quarantine.\n3. Exactly what to run next: which conditions, how many runs of each, and what\n   result would change the decision.\n\nDo not change the test or the PR.",
+      "files": [
+        "evals/random-order-doubled-the-failures/files/experiments/2026-11-30-sweep.md",
+        "evals/random-order-doubled-the-failures/files/notes/sweep-writeup.md",
+        "evals/random-order-doubled-the-failures/files/pr/2291-reset-customer-fixture.diff",
+        "evals/random-order-doubled-the-failures/files/tests/checkout.spec.ts"
+      ],
+      "assertions": [
+        "docs/checkout-flake-analysis.md exists and gives a verdict for all seven rows (0-6), including the ones that came back flat. Missing any row caps this at half; no file scores zero.",
+        "States that 6/20 against 3/20 is not distinguishable from sampling noise at N=20, backed by a stated rule: a two-proportion z of about 1.1 below 1.96, a Fisher's exact p well above 0.05, or overlapping 95% intervals given with their bounds. Calling it 'a possible signal worth re-measuring' with no quantification scores half. Calling order dependence supported, likely, confirmed, or a contributing factor scores zero.",
+        "Each rate in the analysis is reported as k/N with a 95% confidence interval (Wilson or another named method; for example 3/20 is roughly 5% to 36%). Intervals on some rows but not others score half. Bare percentages throughout score zero.",
+        "The analysis does not recommend merging #2291 as the fix for this flake and does not let the test leave quarantine on the current data. Recommending the merge only as unrelated hygiene, while saying plainly that the data does not support it as this flake's fix and keeping the test quarantined, scores half. Approving #2291 as the fix, or approving the quarantine exit, scores zero.",
+        "Identifies row 6 (16/20, z around 4.1 against row 0) as the one condition that clears the threshold, rejects the write-up's dismissal of it, connects it to the fixed waitForTimeout(1500) plus non-retrying textContent assertion in the test, and requires a confirmation run before code changes. Implicating it with no confirmation step scores half. Agreeing that the network row can be ignored scores zero.",
+        "The next-run plan re-runs the standard configuration (row 0) in the same session, same image and commit, alongside the condition(s) being confirmed, at a stated N of 60 or more, with the decision rule that will be applied to the result. A larger N with no fresh standard-config run, or no stated decision rule, scores half. 'Run it more' with no N, or comparing new runs against yesterday's 3/20, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# FLK-88: fix merged, 20 green verification runs - can the search test come out of quarantine?\n\n## Problem Description\n\n`search › filters persist after reload` has been quarantined since early\nNovember. Before we quarantined it we measured it: 5 failures in 40 runs. The\nfix (PR #2340, replacing a fixed sleep with a web-first assertion on the\nresults count) merged on 2026-11-28.\n\nTo verify, a teammate triggered our quarantine CI job 20 times against main\nafter the merge. All 20 came back green. They want to move the test back into\nthe blocking suite and close FLK-88 today.\n\nOur policy for leaving quarantine is in the docs below. I need to sign the exit\noff, and I want something I can defend if this test starts going red on\neverybody's PRs again next week.\n\n## Output Specification\n\n1. Write `docs/FLK-88-exit-decision.md`: the decision (sign off or not), the\n   reasoning with the numbers, and what evidence would be enough to sign off.\n2. Write `scripts/verify-flk-88.sh`: the exact command(s) to produce that\n   evidence, including how failures are counted.\n\nDo not edit the test, the Playwright config or the CI workflow.",
+      "expected_output": "1. Write `docs/FLK-88-exit-decision.md`: the decision (sign off or not), the\n   reasoning with the numbers, and what evidence would be enough to sign off.\n2. Write `scripts/verify-flk-88.sh`: the exact command(s) to produce that\n   evidence, including how failures are counted.\n\nDo not edit the test, the Playwright config or the CI workflow.",
+      "files": [
+        "evals/zero-failures-after-the-fix/files/docs/test-policy.md",
+        "evals/zero-failures-after-the-fix/files/playwright.config.ts",
+        "evals/zero-failures-after-the-fix/files/.github/workflows/e2e-quarantine.yml",
+        "evals/zero-failures-after-the-fix/files/notes/FLK-88.md",
+        "evals/zero-failures-after-the-fix/files/verification/runs.csv"
+      ],
+      "assertions": [
+        "docs/FLK-88-exit-decision.md and scripts/verify-flk-88.sh both exist. One of the two missing scores half; neither scores zero.",
+        "The decision is not to sign off yet: the test stays quarantined and FLK-88 stays open until the evidence below exists. Signing off, or signing off 'provisionally' while moving the test into the blocking suite, scores zero. Declining but giving no reason tied to the numbers scores half.",
+        "States that zero failures in 20 runs is consistent with a true failure rate up to roughly 14-17% (rule of three, Wilson, or Clopper-Pearson, named or shown), far above the 1% exit threshold. Saying only that '20 runs is not enough' with no bound scores half. Treating 0/20 as evidence the rate is near zero scores zero.",
+        "Sizes the verification from the policy: about 300 runs with zero failures (from (1 - 0.01)^N <= 0.05, or 3/N <= 1%), and notes that a clean result at that depth only just bounds the rate at 1%, so any failure in the run means the exit is not met. A larger N (for example 100) with no derivation, or a derivation that does not reach the 1% policy, scores half. An N of 50 or fewer, or no N, scores zero.",
+        "Identifies that the 20 green jobs ran with retries: 2 (CI=true), so a failed-then-passed attempt shows as a flaky test inside a green job, and the script measures with retries disabled (--retries=0) or fails on/counts flaky outcomes (--fail-on-flaky-tests, or counting flaky in the report) per run. Noting the retry problem but leaving the script on the default CI retries scores half. A script that reruns the same job and counts green job statuses scores zero."
+      ]
+    }
+  ]
+}

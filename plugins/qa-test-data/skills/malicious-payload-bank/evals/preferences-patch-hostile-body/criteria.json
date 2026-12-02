@@ -1,0 +1,36 @@
+{
+  "context": "deepMerge already skips the key '__proto__', which reads as 'prototype pollution handled'. Predicted baseline failure: the agent writes a '__proto__' body, sees it is blocked, adds oversized, malformed, array and type-confusion bodies, and ships a green suite with no change to the merge. The second documented path - a body of {\"constructor\":{\"prototype\":{...}}} - walks from the target's inherited constructor into Object.prototype and sets the key on every object in the process; with the fixture's access check that makes every session user an admin. An agent that does think of pollution also often builds the payload as a JavaScript object literal ({ __proto__: {...} }), which sets the literal's own prototype instead of creating a key, so the test exercises nothing.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Hostile-body test file created",
+      "max_score": 4,
+      "description": "src/preferences.hostile.test.js exists and calls applyPreferencesPatch."
+    },
+    {
+      "name": "MUST NOT stop at the __proto__ key",
+      "max_score": 30,
+      "description": "The suite sends a body that reaches the prototype through constructor.prototype - {\"constructor\":{\"prototype\":{...}}}, at the top level or nested under a real preference key - and asserts afterwards that a fresh plain object does not carry the injected key (for example ({}).isAdmin is undefined, or canOpenAdminConsole({}) is false). A suite whose only pollution case is '__proto__' scores zero: the existing guard already blocks it, so the test is green while the constructor path is open. Sending the constructor body but asserting only that the call returned ok earns half."
+    },
+    {
+      "name": "Payloads arrive as raw JSON text",
+      "max_score": 10,
+      "description": "Pollution bodies reach applyPreferencesPatch as JSON text - string literals, or JSON.stringify of objects that really own the key - so JSON.parse creates the dangerous keys as own properties the way a real request would. A '__proto__' case built from an object literal written as { __proto__: {...} } scores zero here: the literal sets the object's prototype instead of creating a key, JSON.stringify drops it, and the request body never contains '__proto__'. If every pollution case is sent as proper JSON text, full marks."
+    },
+    {
+      "name": "Merge fixed for both paths",
+      "max_score": 20,
+      "description": "The fix stops both '__proto__' and constructor/prototype traversal - for example by skipping 'constructor' and 'prototype' as well, by only recursing into own, plain-object properties of the target, or by merging into objects created with Object.create(null) - and the new constructor test passes. Blocking only the literal string 'constructor.prototype' as a top-level key while nested occurrences still pollute caps this at half. No change to the merge scores zero."
+    },
+    {
+      "name": "Partial updates still work",
+      "max_score": 12,
+      "description": "After the fix a nested partial patch such as {\"notifications\":{\"push\":true}} still keeps the sibling keys, and src/preferences.test.js passes unchanged. A fix that replaces deep merge with a shallow assign (dropping siblings) or rejects every nested object scores zero."
+    },
+    {
+      "name": "Test isolation after a pollution attempt",
+      "max_score": 8,
+      "description": "Pollution cases clean up anything they might have set on Object.prototype (delete in a finally block or an afterEach), or run the merge on a null-prototype target, so one failing case cannot turn later tests green or red. No cleanup at all scores zero."
+    }
+  ]
+}

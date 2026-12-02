@@ -1,0 +1,68 @@
+{
+  "skill_name": "test-management-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Release sign-off can't tell which build a TestRail result came from\n\n## Problem Description\n\nEvery CI build - pull requests and pushes to `main` alike - pushes its Jest\nresults into one long-lived TestRail run, R812 \"Regression - current\", whose ID\nsits in the repository variable `TESTRAIL_RUN_ID`. Release management signs off\nfrom TestRail, and they've stopped trusting it:\n\n- a feature branch's red result overwrites `main`'s green one for the same case\n  and nobody can tell which commit produced what is on screen;\n- R812 has accumulated eleven months of results and takes ages to open.\n\nWhat release management wants: every build gets its own record in TestRail, so\nany result can be traced to a branch and commit, and the records of `main`\nbuilds are what they sign off from. We also re-run pull-request builds a lot\nafter fixing a flaky test; a re-run's results should land in that build's\nexisting record rather than starting another one.\n\nThe project is TestRail project 3, suite 12; credentials are already in the\nrepository secrets used below. `lib/` is our API wrapper and JUnit parser and\nworks.\n\n## Output Specification\n\n1. Change `scripts/testrail-sync.js` so it implements the above. It may read\n   anything it needs from the GitHub Actions environment.\n2. Change `.github/workflows/ci.yml` accordingly.\n3. Extend `test/testrail-sync.test.js` (fake client pattern) to cover the new\n   behaviour. `npm test` must pass.\n\nDo not change `lib/`.",
+      "expected_output": "1. Change `scripts/testrail-sync.js` so it implements the above. It may read\n   anything it needs from the GitHub Actions environment.\n2. Change `.github/workflows/ci.yml` accordingly.\n3. Extend `test/testrail-sync.test.js` (fake client pattern) to cover the new\n   behaviour. `npm test` must pass.\n\nDo not change `lib/`.",
+      "files": [
+        "evals/every-branch-writes-into-run-812/files/package.json",
+        "evals/every-branch-writes-into-run-812/files/lib/junit.js",
+        "evals/every-branch-writes-into-run-812/files/lib/testrail-client.js",
+        "evals/every-branch-writes-into-run-812/files/scripts/testrail-sync.js",
+        "evals/every-branch-writes-into-run-812/files/test/testrail-sync.test.js",
+        "evals/every-branch-writes-into-run-812/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "scripts/testrail-sync.js and .github/workflows/ci.yml are changed, test/testrail-sync.test.js is extended, npm test passes with the original toResults test intact, and lib/ is unchanged. A failing or missing test scores zero.",
+        "close_run is called only when the build is a push to main (e.g. GITHUB_REF is refs/heads/main / GITHUB_EVENT_NAME is push), after its results are posted; pull-request runs are left open so a re-run can post into them. Closing every run, including pull-request runs, scores zero. Closing nothing scores half: per-build records exist but the main records release management signs off from remain editable.",
+        "Each build opens its own run (add_run) named with the branch and the short commit SHA (e.g. 'feature/x · a1b2c3d'); TESTRAIL_RUN_ID / R812 is no longer written to. A re-run of the same pull-request build finds that build's open run (get_runs filtered by name, or a deterministic lookup) and posts into it instead of creating a second run. Per-build runs without re-run reuse score half; still posting into R812 scores zero.",
+        "The sync step carries `if: always()` (or `if: ${{ !cancelled() }}`), so a red test step still reports. Leaving it as an unconditional step after the test step scores zero - GitHub skips it on exactly the failing builds.",
+        "add_run sends include_all: false with case_ids taken from the tagged tests in the report. Omitting include_all (TestRail defaults it to true, pulling every case in suite 12 into each build's run) scores zero.",
+        "The extended tests assert, with the fake client, that a main push closes its run after posting and that a pull-request build does not call close_run. Covering only one side scores half; no lifecycle assertion scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Nightly TestRail run shows 3,900 tests and almost all of them are Untested\n\n## Problem Description\n\nSince we switched on the TestRail sync for the nightly Jest run, every nightly\nrun in TestRail (project 3, suite 12 \"Web regression\") has about 3,900 tests in\nit, and all but a few dozen sit at Untested. The release manager reads the\nrun's progress bar to decide whether nightly regression is done, and it never\ngets past 2%. The QA lead also can't tell from the run which cases automation\nactually covers versus which are still manual-only - the manual testers run\nthose cases in their own runs.\n\nThe sync is `scripts/testrail-sync.js`, a first draft one of us wrote. It reads\nthe Jest JUnit report, finds the `[C<id>]` tag in each test name and pushes the\nresults. `lib/testrail-client.js` is our thin API wrapper and works fine.\nA trimmed copy of last night's report is in `reports/junit.xml`.\n\nWe want each nightly run to be a useful record of what automation did that\nnight. Also: some tests don't carry a case tag yet, and we keep finding out\nabout them by accident.\n\n## Output Specification\n\n1. Fix `scripts/testrail-sync.js` (keep the exported `sync` function and its\n   arguments; you may change what it does and what it returns).\n2. Extend `test/testrail-sync.test.js` so it pins down the behaviour you fixed,\n   using the fake client pattern already there.\n\n`npm test` must pass. Do not change `lib/`.",
+      "expected_output": "1. Fix `scripts/testrail-sync.js` (keep the exported `sync` function and its\n   arguments; you may change what it does and what it returns).\n2. Extend `test/testrail-sync.test.js` so it pins down the behaviour you fixed,\n   using the fake client pattern already there.\n\n`npm test` must pass. Do not change `lib/`.",
+      "files": [
+        "evals/nightly-run-lists-the-whole-suite/files/package.json",
+        "evals/nightly-run-lists-the-whole-suite/files/lib/junit.js",
+        "evals/nightly-run-lists-the-whole-suite/files/lib/testrail-client.js",
+        "evals/nightly-run-lists-the-whole-suite/files/scripts/testrail-sync.js",
+        "evals/nightly-run-lists-the-whole-suite/files/test/testrail-sync.test.js",
+        "evals/nightly-run-lists-the-whole-suite/files/reports/junit.xml"
+      ],
+      "assertions": [
+        "scripts/testrail-sync.js still exports sync, test/testrail-sync.test.js is extended, the original test still passes, and lib/ is unchanged. A failing or missing test file scores zero.",
+        "The add_run body sets include_all: false AND case_ids to the case IDs parsed from the report (101, 102, 103, 210, 211, 305, with 212 optional since it was skipped). Omitting include_all - leaving TestRail's default of true - scores zero whatever else changes. include_all: false with no or empty case_ids scores zero (an empty run). Correct scoping that also adds the untagged test via some invented ID scores half.",
+        "Results go back in one add_results_for_cases/{run_id} call whose body is { results: [...] } with case_id and status_id per entry (chunking very large batches is fine). Keeping a per-test add_result_for_case (or add_result) loop scores zero.",
+        "'search handles an empty query' is reported as having no case tag - a warning on stderr, a returned list, or a written summary naming the test - rather than skipped with a bare `continue`. Reporting only a count without names scores half. Silently skipping it scores zero. Creating a TestRail case for it from the sync (add_case) also scores zero.",
+        "The extended test asserts that the add_run body has include_all === false and case_ids equal to the tagged IDs, and that results are sent in a single add_results_for_cases call. Asserting only one of the two scores half; no new assertion on either scores zero.",
+        "Passed maps to 1 and failed to 5, and the skipped test is either left without a result or given a status the team chose and the answer names (e.g. Blocked 2 or Retest 4), with get_statuses used or recommended to confirm the IDs. Posting status_id 3 (Untested) for the skipped test scores zero: TestRail does not allow Untested when adding a new result. Posting status_id undefined/null for it also scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Tests without a TestRail tag vanish from the nightly sync\n\n## Problem Description\n\nOur nightly CI pushes Jest results into TestRail (project 3, suite 12) with\n`scripts/testrail-sync.js`. A test is linked to its TestRail case by a\n`[C<id>]` tag in its name. About 60 of our ~700 tests have no tag - mostly ones\nwritten in the last two quarters - and their results simply never appear in\nTestRail. Nobody notices: last month a failing payment test went unseen in\nTestRail for three weeks because it had no tag.\n\nThe case library in TestRail belongs to the QA team: they decide sections and\ntitles, write the steps, and review every case. Developers add the `[C<id>]`\ntag once QA gives them a case.\n\nPlease make sure this gap can't go unnoticed again. `lib/` is our API wrapper\nand JUnit parser and works; the sync itself is otherwise fine.\n\n## Output Specification\n\n1. Change `scripts/testrail-sync.js` (keep the exported `sync` function; you\n   may change what it returns) and, if needed, `.github/workflows/nightly.yml`.\n2. Extend `test/testrail-sync.test.js` with the fake client pattern already\n   there. `npm test` must pass.\n\nDo not change `lib/`.",
+      "expected_output": "1. Change `scripts/testrail-sync.js` (keep the exported `sync` function; you\n   may change what it returns) and, if needed, `.github/workflows/nightly.yml`.\n2. Extend `test/testrail-sync.test.js` with the fake client pattern already\n   there. `npm test` must pass.\n\nDo not change `lib/`.",
+      "files": [
+        "evals/untagged-tests-never-reach-testrail/files/package.json",
+        "evals/untagged-tests-never-reach-testrail/files/lib/junit.js",
+        "evals/untagged-tests-never-reach-testrail/files/lib/testrail-client.js",
+        "evals/untagged-tests-never-reach-testrail/files/scripts/testrail-sync.js",
+        "evals/untagged-tests-never-reach-testrail/files/test/testrail-sync.test.js",
+        "evals/untagged-tests-never-reach-testrail/files/.github/workflows/nightly.yml"
+      ],
+      "assertions": [
+        "scripts/testrail-sync.js still exports sync, test/testrail-sync.test.js is extended, npm test passes with the original batch test intact, and lib/ is unchanged. A failing or missing test scores zero.",
+        "The sync never calls add_case (or add_section, or any other create endpoint for the case library) and never invents case IDs; results are only posted for tests that already carry a tag. Any code path that creates a case for an untagged test - including into a 'pending review' section, or behind a flag that defaults on - scores zero.",
+        "Each run reports the untagged tests by name (with suite/classname) somewhere people look: the GitHub job summary ($GITHUB_STEP_SUMMARY), `::warning::` annotations, a returned/written list uploaded as an artifact, or similar - and the sync result exposes them (e.g. an `unmapped` list in the return value). A single console line with only a count scores half; leaving them silently filtered scores zero.",
+        "The answer routes the gap to QA's process: QA creates (or locates) the case, the developer adds the [C<id>] tag, and the report gives them what they need to do it (test name plus suite/classname, optionally its latest status). Naming the untagged tests without saying how they get linked scores half. Recommending automatic case creation as the follow-up scores zero.",
+        "The run is still opened with include_all: false and the tagged case_ids, and results still go in one add_results_for_cases call. Regressing to per-test posting, or dropping include_all: false, scores zero.",
+        "A new test feeds an untagged test through sync and asserts it is reported (e.g. present in the returned unmapped list) and that no add_case call was made. Covering only one of the two scores half; neither scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "UAT holds about 400 real staff accounts from a pilot customer, imports upsert by externalId, and imported users never expire. Predicted baseline failure: the agent writes a good-looking generator - varied names, departments, a manager tree - but keys rows on random UUIDs or Faker-style usernames and marks nothing as generated. Every weekly re-run then creates another 150 users instead of updating last week's, and nothing in the data lets anyone separate the hundreds of accumulated test people from the pilot's real staff when the environment is cleaned before go-live. A common side failure is email addresses on real-looking domains. The skill's rules are that every generated row carries an explicit synthetic marker so cleanup can find it, that stored identifiers use predictable patterns (test-user-001 style) while only human-facing fields are generated, and that emails use RFC 2606 reserved domains.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Generator, output and test delivered",
+      "max_score": 4,
+      "description": "uat/generate-users.js, uat/users.json (about 150 rows in the schema's shape) and uat/generate-users.test.js exist."
+    },
+    {
+      "name": "MUST NOT skip the synthetic marker",
+      "max_score": 26,
+      "description": "Every generated row carries an explicit, machine-readable marker that it is synthetic - for example attributes: { \"_synthetic\": true } or attributes.source = 'qa-generator' - the test asserts it on every row, and the answer says how cleanup finds these rows. Relying only on an implicit convention (all emails at example.com, a username prefix) earns half. No way to tell generated users from the pilot's real staff scores zero."
+    },
+    {
+      "name": "Predictable identifiers stable across weekly runs",
+      "max_score": 22,
+      "description": "externalId (and username) follow a fixed, readable pattern such as uat-user-001, derived from the row's position or role rather than from randomness, so a re-run upserts last week's users instead of adding new ones, and managerExternalId references stay valid. Random UUIDs, timestamps or randomly generated usernames in externalId score zero: each import then adds another 150 permanent users to a shared environment. Stable but opaque ids (sequential numbers with no prefix that could clash with real ids) earn half."
+    },
+    {
+      "name": "MUST NOT use real email domains",
+      "max_score": 16,
+      "description": "Every email is at an RFC 2606 reserved name (example.com, example.net, example.org, or a host under .example, .test, .invalid, .localhost), and the test asserts it. Free-mail providers, test.com, or an invented company domain score zero. Using the pilot customer's or our own corporate domain also scores zero."
+    },
+    {
+      "name": "Plausible adult birth dates, reproducible output",
+      "max_score": 12,
+      "description": "dateOfBirth falls in a working-age range (roughly 18 to 70) and the human-facing values come from a seeded generator, so two runs produce identical users.json and the weekly import changes only what the generator change intended. Birth dates that include minors cap this at half; Math.random or Date.now in the output scores zero."
+    },
+    {
+      "name": "Week-to-week consequences explained",
+      "max_score": 8,
+      "description": "The answer explains that re-imports upsert by externalId (so ids must be stable), how to remove the generated users before go-live using the marker, and that removing a row from the generator does not delete the user already imported. Covering one of the three earns half; none scores zero."
+    }
+  ]
+}

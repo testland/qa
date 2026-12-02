@@ -1,0 +1,6 @@
+64 spec files
+61 match *.spec.ts
+ 3 match *.test.ts:
+   tests/admin/legacy-export.test.ts
+   tests/admin/audit-log.test.ts
+   tests/account/avatar.test.ts

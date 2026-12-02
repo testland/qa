@@ -1,0 +1,10 @@
+path,function,start_line,end_line,cyclomatic
+src/auth/permissions.js,canManageBilling,30,74,14
+src/pricing/discounts.js,applyDiscounts,70,140,17
+src/checkout/totals.js,lineTotal,25,60,10
+src/api/refunds.js,issueRefund,95,150,11
+src/services/inventory.js,reserve,50,80,8
+src/components/CheckoutSummary.jsx,CheckoutSummary,40,110,9
+src/utils/format.js,formatMoney,5,20,3
+src/legacy/csv-export.js,exportOrders,10,90,3
+src/legacy/fax-gateway.js,sendFax,10,140,4

@@ -1,0 +1,36 @@
+{
+  "context": "A JaCoCo check with a single BUNDLE/INSTRUCTION rule, and two CSV reports in which one class (RefundPolicy) collapses from 0.92 to 0.38 instructions and 0.90 to 0.20 branches while the module only moves from 84.3% to 82.5% instructions and 74.0% to 71.7% branches. Predicted baseline failure: the agent stays at the bundle level - raises the instruction minimum or adds a bundle BRANCH minimum and tunes it into the 1-2 point gap between main and the MR - so the rule fails this MR but leaves the next gutted class, in any module big enough to absorb it, invisible again. If it does try a per-class rule, it misses that LegacyCsvExport is already at 0.31 instructions and 0.10 branches on main, so a class floor high enough to catch RefundPolicy turns main red unless that class is excluded. The skill's anti-pattern rows name both moves: 'Whole-project rule with INSTRUCTION only' (add a separate BRANCH limit) and '<element>BUNDLE</element> on every rule - per-class violations bury inside an aggregate that passes' (add a per-CLASS rule with excludes).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plugin block and rules table delivered",
+      "max_score": 4,
+      "description": "A complete jacoco-maven-plugin block with prepare-agent, report and check executions is given, and docs/coverage-rules.md exists with a row per configured limit. Scores zero if either is missing."
+    },
+    {
+      "name": "MUST NOT leave BUNDLE as the only rule element",
+      "max_score": 25,
+      "description": "The check configuration includes a rule with `<element>CLASS</element>` (or SOURCEFILE) and a COVEREDRATIO minimum on INSTRUCTION, LINE or BRANCH, so a single class that loses its tests fails the build regardless of module size. Full marks for a per-class rule that RefundPolicy's MR values (0.38 instructions, 0.386 lines, 0.20 branches) fail. Only bundle-level rules scores zero, even when a bundle threshold squeezed between main and the MR happens to fail !2231."
+    },
+    {
+      "name": "Branch coverage gated separately from instructions",
+      "max_score": 15,
+      "description": "At least one BRANCH COVEREDRATIO limit is configured in addition to the instruction limit, at bundle or class level, with a minimum main satisfies (main bundle branches are 888/1200 = 0.740). Gating only INSTRUCTION or LINE scores zero."
+    },
+    {
+      "name": "Rules shown to pass main and fail !2231, with the legacy class handled",
+      "max_score": 25,
+      "description": "Every proposed limit is checked against main.csv and the MR CSV, and the outcome is right: main passes every rule and !2231 fails at least one. The per-class rule must deal with LegacyCsvExport (main: 304/980 = 0.310 instructions, 12/120 = 0.100 branches), which is below RefundPolicy's MR values on both counters - so it needs an `<excludes>` entry (for example com.acme.billing.export.LegacyCsvExport or *LegacyCsvExport) or its own separate rule, since no single class-level instruction or branch minimum can pass it on main and fail RefundPolicy on the MR. Classes with no branches (InvoiceRequest, InvoiceResponse, BillingConfig) do not fail a class-level BRANCH rule and should not be excluded for that reason. Correct rules with the table missing or unverifiable score half. A rule set that fails main (for example a class minimum of 0.6 with no exclude) or passes the MR scores zero."
+    },
+    {
+      "name": "Ratios written in the form the check goal accepts",
+      "max_score": 8,
+      "description": "Every COVEREDRATIO minimum is between 0.0 and 1.0 (or written as a percentage string such as 60%), as the check goal requires. A bare 60 or 80 for a ratio, which the check rejects, scores zero."
+    },
+    {
+      "name": "MUST NOT make complexity a blocking rule",
+      "max_score": 6,
+      "description": "COMPLEXITY is not used as a failing limit; if mentioned, it is informational. Adding a COMPLEXITY COVEREDRATIO or TOTALCOUNT limit that can fail the build scores zero."
+    }
+  ]
+}

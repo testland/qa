@@ -1,0 +1,8 @@
+Grafana > E2E reliability > Flake rate (30 days, all branches)
+
+  invoices > downloads the PDF for a paid invoice     6.1%   (118 runs)
+  invoices > lists overdue invoices                   0.0%   (121 runs)
+  checkout > applies saved card                       4.3%   (2,904 runs)
+
+Panel query counts a run as flaky if the test failed at least once in it,
+including runs where a retry then passed.

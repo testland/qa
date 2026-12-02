@@ -10,11 +10,15 @@ The `stubFor` DSL composes a request-matcher chain:
 | `urlPathMatching("/users/[0-9]+")`     | Regex on path.                                            |
 | `withHeader("Content-Type", containing("json"))` | Header value matcher.                          |
 | `withQueryParam("status", equalTo("active"))`     | Query parameter matcher.                       |
-| `withRequestBody(matchingJsonPath("$.amount", greaterThan(0)))` | JSON-path body matcher.            |
+| `withRequestBody(matchingJsonPath("$[?(@.amount > 0)]"))` | JSON-path body matcher (filter expression, [request matching](https://wiremock.org/docs/request-matching/)). |
 | `withCookie("session", equalTo("abc"))` | Cookie matcher.                                           |
 
-Stubs are **first-match-wins** by default; the most specific stub
-should be registered first.
+When several stubs match a request, WireMock uses the **most recently
+added** one by default, so register a catch-all first and specific
+stubs after it, or set `.atPriority(n)` explicitly (1 is highest;
+unset priority is 5) ([wiremock-stubbing][stubbing]).
+
+[stubbing]: https://wiremock.org/docs/stubbing/
 
 ## Response shaping
 
@@ -37,7 +41,9 @@ Common helper response builders:
 | `ok()`                                | 200 OK with empty body.                          |
 | `okJson("...")`                       | 200 + `Content-Type: application/json` + body.   |
 | `notFound()`, `badRequest()`, `serverError()` | 404 / 400 / 500.                       |
-| `temporaryRedirect("/new")`           | 307 + Location.                                  |
+| `temporaryRedirect("/new")`           | 302 + Location ([`WireMock.java`][wm-src]).      |
+
+[wm-src]: https://github.com/wiremock/wiremock/blob/master/wiremock-core/src/main/java/com/github/tomakehurst/wiremock/client/WireMock.java
 
 ## Stateful stubs (scenarios)
 

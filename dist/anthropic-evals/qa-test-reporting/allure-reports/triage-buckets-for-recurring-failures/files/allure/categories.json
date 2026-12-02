@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Infrastructure problems",
+    "matchedStatuses": ["broken"]
+  },
+  {
+    "name": "Product defects",
+    "matchedStatuses": ["failed"]
+  }
+]

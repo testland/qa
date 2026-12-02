@@ -1,0 +1,12 @@
+$ ./mvnw verify
+[INFO] --- surefire:3.5.2:test (default-test) @ invoice-service ---
+[INFO] Tests run: 187, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- jacoco:0.8.13:report (report) @ invoice-service ---
+[INFO] Loading execution data file /work/invoice-service/target/jacoco.exec
+[INFO] Analyzed bundle 'invoice-service' with 64 classes
+[INFO] --- jacoco:0.8.13:check (check) @ invoice-service ---
+[INFO] Loading execution data file /work/invoice-service/target/jacoco.exec
+[INFO] Analyzed bundle 'invoice-service' with 64 classes
+[WARNING] Rule violated for bundle invoice-service: branches covered ratio is 0.64, but expected minimum is 0.70
+[INFO] BUILD FAILURE
+[ERROR] Failed to execute goal org.jacoco:jacoco-maven-plugin:0.8.13:check (check) on project invoice-service: Coverage checks have not been met. See log for details.

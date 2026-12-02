@@ -1,0 +1,16 @@
+$ npx jest --ci --coverage
+PASS test/cart.test.js
+PASS test/price.test.js
+PASS test/refund.test.js
+-------------|---------|----------|---------|---------|-------------------
+File         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------|---------|----------|---------|---------|-------------------
+All files    |   81.73 |    68.42 |   86.36 |   82.05 |
+ cart.js     |    93.1 |    83.33 |     100 |   92.85 | 41,57
+ price.js    |   88.46 |       75 |     100 |      88 | 19,33-35
+ refund.js   |   52.17 |    36.36 |   57.14 |   54.54 | 12-18,27,40-44
+-------------|---------|----------|---------|---------|-------------------
+Jest: "global" coverage threshold for branches (70%) not met: 68.42%
+Test Suites: 3 passed, 3 total
+Tests:       41 passed, 41 total
+ERROR: Job failed: exit code 1

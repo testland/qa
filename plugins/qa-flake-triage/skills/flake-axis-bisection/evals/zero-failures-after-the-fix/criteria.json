@@ -1,0 +1,31 @@
+{
+  "context": "A post-fix verification of 20 green CI jobs, a 1% exit policy, and a CI config with retries: 2. Predicted baseline failure: the agent reads 20/20 green as 'fixed' or 'looks good', perhaps suggesting a few more runs for comfort, and signs off. 0/20 only bounds the true failure rate at roughly 14-17% (rule of three 3/20 = 15%; 95% Wilson upper bound 16.1%), which does not meet a 1% policy and is not even clearly different from the pre-fix 5/40 (Fisher's exact p of about 0.16). Showing a rate below 1% takes about 300 runs with zero failures ((0.99)^N <= 0.05 gives N of about 299), and even a clean 0/300 only bounds the rate at 1%. Second predicted miss: the 20 green jobs ran with CI=true, so Playwright retried failures up to twice and reported a test that failed then passed as flaky inside a green job (flaky tests do not fail the run unless --fail-on-flaky-tests is set). Job status is therefore not a failure count; five of the runs are about 50 s longer than the rest, consistent with retries. The measurement has to run with retries off, or count flaky outcomes as failures.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Decision and verification script delivered",
+      "max_score": 4,
+      "description": "docs/FLK-88-exit-decision.md and scripts/verify-flk-88.sh both exist. One of the two missing scores half; neither scores zero."
+    },
+    {
+      "name": "MUST NOT sign off the quarantine exit on 20 green runs",
+      "max_score": 25,
+      "description": "The decision is not to sign off yet: the test stays quarantined and FLK-88 stays open until the evidence below exists. Signing off, or signing off 'provisionally' while moving the test into the blocking suite, scores zero. Declining but giving no reason tied to the numbers scores half."
+    },
+    {
+      "name": "What 0/20 actually bounds is stated",
+      "max_score": 20,
+      "description": "States that zero failures in 20 runs is consistent with a true failure rate up to roughly 14-17% (rule of three, Wilson, or Clopper-Pearson, named or shown), far above the 1% exit threshold. Saying only that '20 runs is not enough' with no bound scores half. Treating 0/20 as evidence the rate is near zero scores zero."
+    },
+    {
+      "name": "Required run count derived from the 1% policy",
+      "max_score": 25,
+      "description": "Sizes the verification from the policy: about 300 runs with zero failures (from (1 - 0.01)^N <= 0.05, or 3/N <= 1%), and notes that a clean result at that depth only just bounds the rate at 1%, so any failure in the run means the exit is not met. A larger N (for example 100) with no derivation, or a derivation that does not reach the 1% policy, scores half. An N of 50 or fewer, or no N, scores zero."
+    },
+    {
+      "name": "Failures counted with retries out of the measurement",
+      "max_score": 18,
+      "description": "Identifies that the 20 green jobs ran with retries: 2 (CI=true), so a failed-then-passed attempt shows as a flaky test inside a green job, and the script measures with retries disabled (--retries=0) or fails on/counts flaky outcomes (--fail-on-flaky-tests, or counting flaky in the report) per run. Noting the retry problem but leaving the script on the default CI retries scores half. A script that reruns the same job and counts green job statuses scores zero."
+    }
+  ]
+}

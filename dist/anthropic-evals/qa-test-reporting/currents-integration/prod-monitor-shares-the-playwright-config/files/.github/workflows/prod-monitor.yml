@@ -1,0 +1,27 @@
+name: prod-monitor
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Production smoke
+        run: npx playwright test --project=prod-smoke
+      - name: Page on-call
+        if: failure()
+        run: |
+          curl -fsS -X POST "$PAGER_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"summary":"prod-smoke failed","source":"prod-monitor"}'
+        env:
+          PAGER_WEBHOOK: ${{ secrets.PAGER_WEBHOOK }}

@@ -13,11 +13,11 @@ _Test process and strategy, test data, environments, reporting, impact analysis,
 
 | Plugin | Version | Components | Total |
 |---|---|---|---:|
-| [qa-process](plugins/qa-process/) | 1.12.13 | 12 skills + 3 agents | 15 |
-| [qa-test-data](plugins/qa-test-data/) | 1.4.12 | 12 skills + 2 agents | 14 |
-| [qa-test-reporting](plugins/qa-test-reporting/) | 1.6.12 | 10 skills + 2 agents | 12 |
-| [qa-test-review](plugins/qa-test-review/) | 1.8.12 | 7 skills + 4 agents | 11 |
-| [qa-test-environment](plugins/qa-test-environment/) | 1.4.8 | 4 skills + 2 agents | 6 |
+| [qa-process](plugins/qa-process/) | 1.12.14 | 12 skills + 3 agents | 15 |
+| [qa-test-data](plugins/qa-test-data/) | 1.4.13 | 12 skills + 2 agents | 14 |
+| [qa-test-reporting](plugins/qa-test-reporting/) | 1.6.13 | 10 skills + 2 agents | 12 |
+| [qa-test-review](plugins/qa-test-review/) | 1.8.13 | 7 skills + 4 agents | 11 |
+| [qa-test-environment](plugins/qa-test-environment/) | 1.4.9 | 4 skills + 2 agents | 6 |
 | [qa-team-management](plugins/qa-team-management/) | 1.3.5 | 4 skills + 1 agents | 5 |
 | [qa-test-management](plugins/qa-test-management/) | 1.3.6 | 3 skills + 2 agents | 5 |
 | [qa-test-impact-analysis](plugins/qa-test-impact-analysis/) | 1.2.3 | 2 skills + 1 agents | 3 |
@@ -80,8 +80,8 @@ _Flaky-test triage, bug reproduction, defect management, load testing, resilienc
 |---|---|---|---:|
 | [qa-load-testing](plugins/qa-load-testing/) | 1.9.8 | 9 skills + 0 agents | 9 |
 | [qa-resilience](plugins/qa-resilience/) | 1.0.4 | 7 skills + 0 agents | 7 |
-| [qa-bug-repro](plugins/qa-bug-repro/) | 1.9.2 | 3 skills + 3 agents | 6 |
-| [qa-flake-triage](plugins/qa-flake-triage/) | 1.5.8 | 4 skills + 2 agents | 6 |
+| [qa-bug-repro](plugins/qa-bug-repro/) | 1.9.3 | 3 skills + 3 agents | 6 |
+| [qa-flake-triage](plugins/qa-flake-triage/) | 1.5.9 | 4 skills + 2 agents | 6 |
 | [qa-defect-management](plugins/qa-defect-management/) | 1.8.2 | 2 skills + 2 agents | 4 |
 | [qa-shift-right](plugins/qa-shift-right/) | 1.5.2 | 3 skills + 1 agents | 4 |
 | [qa-shift-left](plugins/qa-shift-left/) | 1.5.3 | 3 skills + 0 agents | 3 |
@@ -132,8 +132,8 @@ _CI integration, CLI tool testing, code-quality gates and manual testing._
 
 | Plugin | Version | Components | Total |
 |---|---|---|---:|
-| [qa-manual-testing](plugins/qa-manual-testing/) | 1.10.11 | 6 skills + 1 agents | 7 |
-| [qa-ci-integration](plugins/qa-ci-integration/) | 1.2.8 | 4 skills + 1 agents | 5 |
+| [qa-manual-testing](plugins/qa-manual-testing/) | 1.10.12 | 6 skills + 1 agents | 7 |
+| [qa-ci-integration](plugins/qa-ci-integration/) | 1.2.9 | 4 skills + 1 agents | 5 |
 | [qa-code-quality](plugins/qa-code-quality/) | 1.2.6 | 4 skills + 1 agents | 5 |
 | [qa-cli-tools](plugins/qa-cli-tools/) | 1.1.13 | 4 skills + 0 agents | 4 |
 

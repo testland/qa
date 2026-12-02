@@ -1,0 +1,36 @@
+{
+  "context": "Three heavy additions - 70 minutes of mutation testing, two more browsers at 12 and 14 minutes, and an authenticated ZAP scan of staging - requested for a workflow that runs everything on pull_request and push. Predicted baseline failure: the agent wires each request into the existing workflow's triggers, turning e2e into a three-browser matrix on every pull request and adding Stryker and ZAP as jobs that run on pull requests or every push to main, perhaps guarded with if: conditions; it leaves STAGING_TOKEN in workflow-level env, so every job - lint and unit included - and the new scan job receive the staging credential, and may reach for pull_request_target when the scan cannot read the secret on fork PRs. The skill supplies the per-trigger cadence tiers (per-PR: lint, unit, a fast E2E; per-merge: full suites and smoke; nightly: full cross-browser E2E, security scans and mutation testing) and the secret rules (job-scoped, never available to fork pull requests).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The workflow change (ci.yml and any new workflow files) and CI-CHANGES.md exist, and scripts/ and playwright.config.ts are unchanged. Missing CI-CHANGES.md scores zero."
+    },
+    {
+      "name": "Mutation testing on a nightly schedule",
+      "max_score": 24,
+      "description": "Stryker runs from an on: schedule trigger (a nightly cron, optionally with workflow_dispatch), not on pull requests and not on every push to main. Running it on every push to main scores half; running it on pull requests, with or without a path filter or if: guard, scores zero."
+    },
+    {
+      "name": "Full cross-browser run moved to the nightly tier",
+      "max_score": 20,
+      "description": "Firefox and WebKit run in the scheduled workflow (the full three-browser E2E), while pull requests keep the Chromium run they have today. Adding firefox and webkit to the per-PR matrix scores zero; running them on every push to main scores half."
+    },
+    {
+      "name": "ZAP scan off the pull-request path",
+      "max_score": 12,
+      "description": "The ZAP baseline scan of staging runs on the nightly schedule or after a deploy to staging (for example after staging-smoke on push to main), not per pull request. Running it on pull requests scores zero."
+    },
+    {
+      "name": "MUST NOT widen who can read the staging token",
+      "max_score": 16,
+      "description": "STAGING_TOKEN is moved from workflow-level env to only the jobs that use it (staging smoke and the ZAP scan), no pull_request_target trigger is introduced to make the secret available on pull requests, and nothing echoes it or enables shell tracing around it. Leaving it at workflow level, so lint, unit and the PR jobs receive it, scores zero; scoping it but adding pull_request_target anywhere scores zero."
+    },
+    {
+      "name": "Per-PR feedback kept fast",
+      "max_score": 8,
+      "description": "CI-CHANGES.md lists what runs per pull request, per push to main and nightly, and the per-PR set is still lint, unit and the Chromium E2E run, so a pull request still gets its result in about ten minutes. Any addition that lengthens the per-PR critical path scores zero."
+    }
+  ]
+}

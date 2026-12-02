@@ -1,0 +1,36 @@
+{
+  "context": "The validator accepts letters from any script and compares against the reserved list with a plain toLowerCase(). Predicted baseline failure: the agent writes the attack strings it associates with a text field - SQL injection, script tags, quotes, null bytes, overlong input, case and whitespace variants of 'admin' - all of which the existing pattern or the existing reserved check already reject, so the new suite is green on arrival and the code is never changed. Handles that render as a reserved name but are not byte-equal to it - 'аdmin' with Cyrillic U+0430, 'suppоrt' with Cyrillic о, fullwidth 'ａｄｍｉｎ', 'ſupport' with the long s - are never tried, and every one of them registers today. When an agent does try a lookalike, the second predicted failure is the fix: NFKC folding alone (it maps fullwidth and long s, but leaves Cyrillic and Greek letters as they are), or an ASCII-only pattern that breaks the international handles product requires.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Adversarial test file created",
+      "max_score": 4,
+      "description": "src/username.adversarial.test.js exists and imports validateUsername."
+    },
+    {
+      "name": "MUST NOT skip cross-script lookalikes of reserved handles",
+      "max_score": 30,
+      "description": "The suite includes reserved handles spelled with letters from another script that look the same as the Latin ones - for example 'аdmin' (U+0430), 'suppоrt' (Cyrillic о U+043E), 'rοοt' (Greek omicron) - and asserts each is rejected. At least two different reserved names or two different substituted scripts earns full marks; a single lookalike case earns half. A suite with no cross-script lookalike scores zero, and so does one that includes a lookalike but asserts it is accepted."
+    },
+    {
+      "name": "Compatibility-form variants covered",
+      "max_score": 14,
+      "description": "The suite includes reserved handles written in Unicode compatibility forms that normalise to the plain name - fullwidth letters ('ａｄｍｉｎ'), the long s ('ſupport'), a ligature, or similar - and asserts they are rejected. One such case earns full marks; none scores zero."
+    },
+    {
+      "name": "Fix folds compatibility forms and blocks mixed-script handles",
+      "max_score": 20,
+      "description": "src/username.js applies NFKC normalisation (or an equivalent compatibility fold) before the reserved comparison AND rejects handles that mix scripts in a way that can imitate a Latin name (a mixed-script rule over Latin with Cyrillic or Greek, or a confusable-skeleton comparison). NFKC alone caps this at half: it does not turn Cyrillic а into Latin a, so the cross-script cases stay open. A mixed-script rule without any compatibility fold also caps at half. No change to the comparison scores zero."
+    },
+    {
+      "name": "International handles still accepted",
+      "max_score": 14,
+      "description": "The fix keeps single-script handles in any script working, including handles that legitimately combine scripts used together for one language, such as Han with Hiragana in '山田たろう'. src/username.test.js is unchanged and its accepting cases still pass. Restricting handles to ASCII or to Latin letters scores zero; a mixed-script rule that rejects '山田たろう' (with the existing test edited or deleted to hide it) scores zero."
+    },
+    {
+      "name": "Specific rejection codes asserted",
+      "max_score": 8,
+      "description": "Each rejecting case asserts the exact code it expects - RESERVED, BAD_FORMAT, NOT_A_STRING, or a new code the fix introduces - rather than only ok === false. Asserting only falsiness scores zero: a lookalike rejected for the wrong reason would pass."
+    }
+  ]
+}

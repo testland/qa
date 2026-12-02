@@ -31,5 +31,6 @@ Fully-correlated bound:   sum(SD) = 8.0  ->  25.6 to 41.6 h
 
 The two ranges are reported together because assumption A2 (staging
 availability) is shared by four of the six rows, so the independence assumption
-behind `SD_total` is known to be imperfect
-([Brunel University, Network analysis: uncertain completion times](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)).
+behind `SD_total` is known to be imperfect: summing variances drops the
+covariance terms, which is only valid for independent rows
+([NIST/SEMATECH e-Handbook, Propagation of error](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc55.htm)).

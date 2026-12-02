@@ -1,0 +1,36 @@
+{
+  "context": "Three specs copy a reset-before / clear-flags-after pair of hooks, one spec forgot the reset, tests call the flags endpoint directly, and two tests end with `await context.close()`. Predicted baseline failure: the agent writes a single `testEnv`/`setup` fixture that both resets the database and clears flags (often `auto: true`), or a reset fixture that each test must remember to list, and moves the flags clean-up into a shared `afterEach` instead of the fixture's teardown after `use()`. It leaves the tests' raw `request.put('/api/test-support/flags', ...)` calls and their trailing `context.close()` lines untouched because they are not part of the hooks. The skill builds atomic fixtures composed with `extend` rather than one bundle, makes cross-cutting state like a database reset an automatic test-scoped fixture, gives flags a test-scoped fixture whose teardown restores a clean state, and lists manual `context.close()` in a test as an anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fixtures delivered and hooks gone",
+      "max_score": 6,
+      "description": "`tests/fixtures.ts` exists, all three specs import `test`/`expect` from it, and no `beforeEach`/`afterEach` for the reset or the flags remains in any spec. A surviving copied hook scores zero."
+    },
+    {
+      "name": "Database reset runs for every test without being asked for",
+      "max_score": 24,
+      "description": "The reset is a test-scoped fixture declared with `{ auto: true }`, so a test that names no fixture is still reset. A reset fixture that each test must destructure scores half. Worker scope, or a reset that still lives in a hook, scores zero."
+    },
+    {
+      "name": "Flags fixture restores a clean state in its own teardown",
+      "max_score": 20,
+      "description": "A test-scoped `flags` fixture hands tests a function that sets flags and, after `await use(...)`, clears them, so clean-up runs even when the test fails. Clearing flags in an `afterEach` (shared or per spec) instead of the fixture's teardown scores half; no clean-up scores zero."
+    },
+    {
+      "name": "MUST NOT bundle reset and flags into one fixture",
+      "max_score": 16,
+      "description": "Reset and flags are separate fixtures (one may extend or depend on the other) so a test can use flags without coupling to how the reset works and each can change alone. One fixture that performs both the reset and the flag clean-up scores zero."
+    },
+    {
+      "name": "MUST NOT close the context inside tests",
+      "max_score": 14,
+      "description": "The `await context.close()` lines are removed from 'new checkout opens the receipt in a new tab' and 'a delivered order can be returned'; closing pages and contexts is left to Playwright's built-in fixtures. Leaving either call in place scores zero."
+    },
+    {
+      "name": "Tests set flags through the fixture",
+      "max_score": 8,
+      "description": "The tests that need flags call the `flags` fixture (for example `await flags({ new_checkout: true })`) instead of `request.put('/api/test-support/flags', ...)`. Any raw flags call left in a test scores zero."
+    }
+  ]
+}

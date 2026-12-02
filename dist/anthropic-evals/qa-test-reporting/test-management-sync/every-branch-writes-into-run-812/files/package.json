@@ -1,0 +1,5 @@
+{
+  "name": "web-ci",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

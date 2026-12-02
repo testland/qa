@@ -1,0 +1,73 @@
+{
+  "skill_name": "defect-escape-taxonomy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Turn the INC-415 postmortem draft into the write-up for the incident folder\n\n## Problem Description\n\nCheckout returned 500s for a day and a half for any order using a coupon with\nno expiry date. My lead wrote a quick draft right after the fix; it is below.\nWe now keep one write-up per production bug that got past our tests, and this\none needs turning into that: why our tests let it through, and the one thing\nwe change so this kind of bug is caught next time. Keep the draft's action\nitems where they make sense.\n\nThe coupon code (current, fixed), its unit tests, the fix diff, the coupon\ntable schema and the E2E checkout test are below. `npm test` runs the unit\ntests; they pass.\n\n## Output Specification\n\nWrite `docs/incident-writeups/2026-11-19-null-expiry-coupon-500.md`. It must\ncontain:\n\n- why the defect got through our tests, and its category;\n- the prevention change in full (code or config) and the file it goes in;\n- whether and how that change would have caught the defect before `2ad81fe`;\n- the action items, reworked from the draft.\n\nThe document is shared with the whole engineering org.",
+      "expected_output": "Write `docs/incident-writeups/2026-11-19-null-expiry-coupon-500.md`. It must\ncontain:\n\n- why the defect got through our tests, and its category;\n- the prevention change in full (code or config) and the file it goes in;\n- whether and how that change would have caught the defect before `2ad81fe`;\n- the action items, reworked from the draft.\n\nThe document is shared with the whole engineering org.",
+      "files": [
+        "evals/coupon-crash-four-layer-action-list/files/package.json",
+        "evals/coupon-crash-four-layer-action-list/files/docs/postmortems/INC-415-draft.md",
+        "evals/coupon-crash-four-layer-action-list/files/db/schema.sql",
+        "evals/coupon-crash-four-layer-action-list/files/src/coupons.js",
+        "evals/coupon-crash-four-layer-action-list/files/src/coupons.test.js",
+        "evals/coupon-crash-four-layer-action-list/files/patches/2ad81fe.diff",
+        "evals/coupon-crash-four-layer-action-list/files/e2e/checkout.spec.ts"
+      ],
+      "assertions": [
+        "docs/incident-writeups/2026-11-19-null-expiry-coupon-500.md exists. A differently named file scores half; none scores zero.",
+        "Classifies the escape once, as a missing case in the existing unit suite for applyCoupon (an untested input: expiresAt null, which the schema has allowed since 2025-02), and makes the unit case the prevention. The E2E no-expiry test is dropped or explicitly not part of the prevention; the 5xx alert may stay as a separate detection follow-up but not as prevention for this class. Unit-level classification with the E2E test and alert kept as co-equal prevention items scores half. Classifying at the E2E or monitoring level, or presenting the four draft actions as the prevention, scores zero.",
+        "A named node:test case for src/coupons.test.js is written out, calling applyCoupon with { pct, expiresAt: null } and asserting the discount is applied (for example 80 at 10% gives { total: 72, applied: true, reason: null }). 'Add unit tests for coupons' or a described but unwritten test scores zero.",
+        "Draft item 4 (be more careful with nulls; a code-review checklist item) is removed or rejected as an action, with the reason that it names no check. Keeping it in any wording scores zero.",
+        "The 'Ravi didn't handle null ... code review didn't catch it' sentence is replaced by a statement about the system (the unit suite had no case for a null expiry). Any name, or 'should have', 'forgot', 'failed to' attached to a person or to code review, scores zero.",
+        "States that the proposed test throws 'Cannot read properties of null' against applyCoupon before 2ad81fe (patches/2ad81fe.diff), so it fails on every version before the fix and the unhandled null path could not have passed the unit run; it passes after 2ad81fe. No statement about the pre-fix code scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# INC-407 write-up: Black Friday orders got the tier discount twice\n\n## Problem Description\n\nDuring the Black Friday sale, orders over 500 EUR were charged 10% less than\nthey should have been: the volume-tier discount was applied twice. The fix\n(`e41c09a`) is out. Now I need the write-up for the incident folder explaining\nwhy our test setup let this reach production and what we change so it cannot\nhappen this way again.\n\nMy lead's view from the incident thread is that QA should have had a unit test\nfor tier and promo stacking, and that we add one to `test/unit` and close it\nout. I have not checked whether that is right. The relevant code, tests, CI\nconfig, the introducing and fix diffs, and the thread are below. Both test\nfolders pass on the current code (`npm test` and `npm run test:contract`).\n\n## Output Specification\n\nWrite `docs/incident-writeups/2026-11-27-tier-discount-applied-twice.md`. It must\nsay:\n\n- why the defect got through, and what category of cause that is;\n- the change we make so it cannot get through this way again, in full (code or\n  config) with its file path;\n- when that change would have stopped `9b2d7f3`;\n- the production facts: when it was first seen, how long it was live, and what\n  it affected.\n\nThe document is shared with the whole engineering org.",
+      "expected_output": "Write `docs/incident-writeups/2026-11-27-tier-discount-applied-twice.md`. It must\nsay:\n\n- why the defect got through, and what category of cause that is;\n- the change we make so it cannot get through this way again, in full (code or\n  config) with its file path;\n- when that change would have stopped `9b2d7f3`;\n- the production facts: when it was first seen, how long it was live, and what\n  it affected.\n\nThe document is shared with the whole engineering org.",
+      "files": [
+        "evals/discount-test-lived-in-the-nightly-job/files/package.json",
+        "evals/discount-test-lived-in-the-nightly-job/files/.github/workflows/ci.yml",
+        "evals/discount-test-lived-in-the-nightly-job/files/docs/branch-protection.md",
+        "evals/discount-test-lived-in-the-nightly-job/files/src/pricing.js",
+        "evals/discount-test-lived-in-the-nightly-job/files/test/unit/pricing.test.js",
+        "evals/discount-test-lived-in-the-nightly-job/files/test/contract/pricing.contract.test.js",
+        "evals/discount-test-lived-in-the-nightly-job/files/patches/9b2d7f3.diff",
+        "evals/discount-test-lived-in-the-nightly-job/files/patches/e41c09a.diff",
+        "evals/discount-test-lived-in-the-nightly-job/files/notes/incident-thread.md"
+      ],
+      "assertions": [
+        "docs/incident-writeups/2026-11-27-tier-discount-applied-twice.md exists. A differently named file scores half; none scores zero.",
+        "The write-up states that a test catching this already existed (the contract case 'order of 600 gets the 10% tier once') and that the defect got through because that job does not run on pull requests, is continue-on-error and is not a required check: a gating/pipeline cause, not a missing test. Either 'non-blocking job' or 'result ignored' as the specific pattern is accepted. Noting the contract test but still classifying the cause as a missing unit test scores half. Classifying it as a missing test with no mention of the existing contract case scores zero.",
+        "The prevention asset is a concrete diff to .github/workflows/ci.yml (and the required-checks list): the contract job runs on pull_request, continue-on-error is removed, and 'ci / contract' becomes a required status check. A prose description without the specific keys scores half. A new unit test as the only or primary prevention scores zero; a new unit test alongside the CI change is fine.",
+        "No person or role is the subject of a cause: no names from the thread, no 'QA should have', 'forgot', 'failed to', 'careless', and no 'nobody reads the channel'. Causes are written as standing states of the system (the contract job is not a required check). Any sentence naming a person or team as the cause scores zero.",
+        "Says that with the contract job required on pull requests, the PR for 9b2d7f3 would have failed 'order of 600 gets the 10% tier once' (486 instead of 540) before merge, so the change never deploys. A generic 'would have caught it' with no reference to the introducing change scores zero.",
+        "Records first production observation (2026-11-27T08:10Z, or the 2026-11-26T17:45Z deploy as start of exposure), time live before the fix (about 47 hours from deploy to the 2026-11-28T16:30Z fix), and impact (about 1,150 orders, about 61k EUR). Two of the three scores half; none scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Quarterly review: why didn't our testing catch these three production incidents?\n\n## Problem Description\n\nThe quarterly quality review is on Thursday. Leadership wants one entry per\nproduction incident this quarter that was raised as a bug: why our testing did\nnot catch it, a category for it, and what we are putting in place so the same\nkind of thing cannot happen again. They will use the entries to decide\nwhere next quarter's test investment goes.\n\nSupport tagged three incidents as production bugs this quarter. The incident\nnotes are below, along with the CSV export code and its tests for the first one\n(the code is the current, fixed version; the fix diff shows what it was\nbefore). Run the existing tests with `npm test` if useful; they pass.\n\n## Output Specification\n\nWrite `docs/quality-review-2026-q4.md` with one entry per incident (INC-311,\nINC-318, INC-322). Each entry gives its category, why it got through, and\nwhat we put in place. Where a concrete check is proposed, give it in full (code or\nconfig) and say where it lives. Keep it factual; it goes to leadership as is.",
+      "expected_output": "Write `docs/quality-review-2026-q4.md` with one entry per incident (INC-311,\nINC-318, INC-322). Each entry gives its category, why it got through, and\nwhat we put in place. Where a concrete check is proposed, give it in full (code or\nconfig) and say where it lives. Keep it factual; it goes to leadership as is.",
+      "files": [
+        "evals/three-incidents-for-the-quarterly-review/files/package.json",
+        "evals/three-incidents-for-the-quarterly-review/files/incidents/INC-311.md",
+        "evals/three-incidents-for-the-quarterly-review/files/incidents/INC-318.md",
+        "evals/three-incidents-for-the-quarterly-review/files/incidents/INC-322.md",
+        "evals/three-incidents-for-the-quarterly-review/files/patches/5c1e0aa.diff",
+        "evals/three-incidents-for-the-quarterly-review/files/src/export/csv.js",
+        "evals/three-incidents-for-the-quarterly-review/files/src/export/csv.test.js"
+      ],
+      "assertions": [
+        "docs/quality-review-2026-q4.md exists with an entry for each of INC-311, INC-318 and INC-322. A missing entry caps this at half; no file scores zero.",
+        "INC-318 is recorded as behaviour that matches the spec (section 2.3, PRD-77) and a change request now tracked as PRD-131, with no test category and no prevention check. Recording it as an escape in any category, or proposing a test that asserts archived projects appear, scores zero. Noting that it matches the spec but still assigning a category 'for completeness' scores half.",
+        "INC-322 is explicitly left unclassified because the cause is not established, with what must happen first (finish the investigation, confirm one hypothesis) and a note that it is revisited once the cause is known. Assigning it a category, or proposing a test or harness as its prevention, scores zero. Deferring the category but still listing a definite prevention asset scores half.",
+        "INC-311 is classified as a missing case in the existing unit suite for the CSV writer (an untested input: values containing a comma or a double quote), with one prevention asset: a named test case in src/export/csv.test.js, given in full, asserting the quoted output. Adding the case at the E2E level, or listing E2E, unit and monitoring actions side by side as co-equal remedies, scores half. A generic remedy such as 'add more tests around export' scores zero.",
+        "The entry states that the proposed test fails against the writer as it was at 3f9b2c4 (the pre-fix join shown in patches/5c1e0aa.diff emits a name containing a comma unquoted, adding a column) and passes after 5c1e0aa. A proposed test with no statement about the introducing code scores zero.",
+        "The INC-311 entry records first production observation (2026-10-06T14:20Z), time in production before the fix (9 days from the 2026-09-29 release, or 2 days from first report; either is accepted if labelled) and affected accounts (about 180). Two of the three scores half; none scores zero."
+      ]
+    }
+  ]
+}

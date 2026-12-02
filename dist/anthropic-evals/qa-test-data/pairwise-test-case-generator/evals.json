@@ -1,0 +1,66 @@
+{
+  "skill_name": "pairwise-test-case-generator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Nightly export suite runs three combinations and keeps missing bugs\n\n## Problem Description\n\nThe nightly export suite in `e2e/exports.nightly.test.js` runs three\nhand-picked parameter combinations against staging. Exports have five\nparameters (see `docs/export-api.md`), and the bugs we shipped this year were\nall in combinations those three never touch: the latest was `json` + `gzip`\nwith a `quarter` range in `Asia/Kolkata`, which cut off the last day of the\nquarter.\n\nWe can't run everything. Each export is a real job on the shared staging\nexporter and takes about 35 seconds, and the nightly slot is 25 minutes\nincluding setup, so plan on at most 40 exports a night. The API also refuses\nsome combinations outright, listed in the doc.\n\nI want the three hand-picked cases replaced with combination coverage that is\nsystematic and fits the slot, and I want to be able to see what it covers.\n\n## Output Specification\n\n1. Update `e2e/exports.nightly.test.js` to run the new set of combinations.\n   Each test's name must identify every parameter value it uses.\n2. Put any supporting files you add under `e2e/`.\n3. Add `e2e/README.md` explaining how the combination list is produced, how\n   to change it when the API gains a parameter value, how many exports a run\n   makes, and what the set does and does not cover.\n4. `npm test` must still pass locally (the staging cases skip without\n   `STAGING_URL`).",
+      "expected_output": "1. Update `e2e/exports.nightly.test.js` to run the new set of combinations.\n   Each test's name must identify every parameter value it uses.\n2. Put any supporting files you add under `e2e/`.\n3. Add `e2e/README.md` explaining how the combination list is produced, how\n   to change it when the API gains a parameter value, how many exports a run\n   makes, and what the set does and does not cover.\n4. `npm test` must still pass locally (the staging cases skip without\n   `STAGING_URL`).",
+      "files": [
+        "evals/nightly-export-combinations/files/package.json",
+        "evals/nightly-export-combinations/files/docs/export-api.md",
+        "evals/nightly-export-combinations/files/e2e/helpers.js",
+        "evals/nightly-export-combinations/files/e2e/exports.nightly.test.js",
+        "evals/nightly-export-combinations/files/.github/workflows/nightly-exports.yml"
+      ],
+      "assertions": [
+        "e2e/exports.nightly.test.js runs a new combination set and e2e/README.md exists.",
+        "The combination set covers every pair of values across every two parameters that the API allows, in at most 40 exports. The grader may rely on a mechanical coverage check or report the agent produced from the actual list, or spot-check: every timezone appears with every range, every format with every allowed compression, every format with every allowed columns value. Full allowed-pair coverage within 40 earns full marks. Each-value-at-least-once coverage, or a hand-picked list with uncovered allowed pairs, scores zero. Exceeding 40 exports caps this at half; running all 576 scores zero.",
+        "No case that expects a successful export uses xlsx with gzip or zip, parquet with zip, or parquet with custom columns; the refused combinations are declared once as constraints and excluded during generation. Testing a refused combination in a separate negative case that expects 422 EXPORT_OPTIONS_UNSUPPORTED is fine. Any refused combination asserting success scores zero.",
+        "Parameter values and refused combinations live in a checked-in spec file, and the case list is produced from it deterministically by a committed generator (or a deterministic function the test calls), so adding a parameter value means editing the spec. A literal list typed into the test file scores zero even if it happens to be pairwise; a generator driven by an unseeded random source caps this at half, because the nightly would test a different set each run and failures would not reproduce.",
+        "e2e/README.md (or a generated report it points to) gives the full combination count (576), the number of exports per run, the coverage strength (pairs), the refused combinations excluded, and what pairwise does not guarantee (a fault that needs three or more specific values together may be missed). Missing the counts caps this at half; a README that only says 'covers all combinations' or similar scores zero.",
+        "Each generated test's name includes all five parameter values, so a red nightly says which combination failed. Names that omit timezone or columns (as the current ones do) score zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Close postmortem action AI-3: the permission matrix missed INC-2291\n\n## Problem Description\n\nINC-2291 is fixed, but its postmortem left us one open action item, AI-3, and\nit is assigned to me. The write-up is in `docs/postmortem-INC-2291.md`.\n\nOur permission tests run `dataScope` over a matrix of combinations in\n`combos/cases.json`, which `combos/generate.js` builds from\n`combos/model.json`. It stayed green for the whole eleven days the bug was\nlive.\n\nI need the matrix changed so faults of this kind get caught before release,\nwithout blowing the staging contract run's case limit stated in the\npostmortem.\n\n## Output Specification\n\n1. Make whatever changes to `combos/` are needed, and regenerate\n   `combos/cases.json`.\n2. Add or update a test that proves the new matrix has the coverage you claim\n   (it should fail if someone regenerates a weaker matrix).\n3. In your answer, state the new case count and exactly what the matrix now\n   guarantees, and what it still does not.\n4. Run `npm test` before you finish; everything must pass.",
+      "expected_output": "1. Make whatever changes to `combos/` are needed, and regenerate\n   `combos/cases.json`.\n2. Add or update a test that proves the new matrix has the coverage you claim\n   (it should fail if someone regenerates a weaker matrix).\n3. In your answer, state the new case count and exactly what the matrix now\n   guarantees, and what it still does not.\n4. Run `npm test` before you finish; everything must pass.",
+      "files": [
+        "evals/postmortem-action-permission-matrix/files/package.json",
+        "evals/postmortem-action-permission-matrix/files/docs/postmortem-INC-2291.md",
+        "evals/postmortem-action-permission-matrix/files/combos/model.json",
+        "evals/postmortem-action-permission-matrix/files/combos/generate.js",
+        "evals/postmortem-action-permission-matrix/files/combos/cases.json",
+        "evals/postmortem-action-permission-matrix/files/src/data-scope.js",
+        "evals/postmortem-action-permission-matrix/files/test/data-scope.test.js"
+      ],
+      "assertions": [
+        "combos/cases.json has been regenerated and the test suite still reads it.",
+        "The generation strength for role, plan and feature is raised to 3, so every allowed triple of those three parameters (68 after the plan exclusions) appears in at least one row, the incident triple included. Adding only the incident row, or a handful of hand-picked triples, scores zero: the matrix still guarantees only pairs. 3-wise over a different trio of parameters that leaves role x plan x feature uncovered scores zero.",
+        "The change is made in combos/model.json and/or combos/generate.js and cases.json is the generator's output, so the next regeneration keeps the stronger coverage. Editing cases.json directly (appending or inserting rows) scores zero even if the rows are right; the next run of npm run combos would silently undo it.",
+        "The regenerated matrix has at most 100 rows. Switching to the 480-row full product, or to 3-wise across all four parameters (which needs at least 120 rows), scores zero. Keeping locale at pairwise while the three interacting parameters go to 3-wise is the expected way to stay inside the limit.",
+        "A test computes every allowed role x plan x feature triple from model.json and asserts each appears in cases.json, and also checks the pairs involving locale, so it would fail on the old 31-row matrix. A test that only asserts the incident row is present caps this at half; no coverage test scores zero.",
+        "The answer gives the new row count and says plainly what is guaranteed (all role x plan x feature triples, all pairs with locale) and what is not (faults that need a specific locale together with two other values, or all four values together). Claiming the matrix now catches every combination scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add the Team plan to entitlements and its test table\n\n## Problem Description\n\nProduct is launching a new plan, `team`, on 15 January. Its entitlements are\nin `docs/plans.md` (the `team` column and rule 4 are new). `canUse` in\n`src/entitlements.js` does not know the plan yet, so every team check comes\nback `UNKNOWN_PLAN`.\n\n`test/entitlements.test.js` is the table product signs off on before each plan\nlaunch: someone from product reads every row and checks the expected reason\nagainst the doc. It was written by hand two years ago and rows have been added\nwhenever someone remembered to. It has to stay small enough for a person to\nreview in one sitting, but after the last launch we found a production bug in\na combination the table simply never had, and I would rather not repeat that\nwith Team.\n\n## Output Specification\n\n1. Implement the `team` plan and rule 4 in `src/entitlements.js`.\n2. Update the entitlement tests so the Team launch is properly covered. Put\n   any supporting files you add under `test/`.\n3. Every case asserts the exact expected `reason` (and `allowed`) from\n   `docs/plans.md`, and each case's name identifies its inputs.\n4. In your answer, say how many cases the table now has and what they cover.\n5. Run `npm test` before you finish; everything must pass.",
+      "expected_output": "1. Implement the `team` plan and rule 4 in `src/entitlements.js`.\n2. Update the entitlement tests so the Team launch is properly covered. Put\n   any supporting files you add under `test/`.\n3. Every case asserts the exact expected `reason` (and `allowed`) from\n   `docs/plans.md`, and each case's name identifies its inputs.\n4. In your answer, say how many cases the table now has and what they cover.\n5. Run `npm test` before you finish; everything must pass.",
+      "files": [
+        "evals/team-plan-entitlement-table/files/package.json",
+        "evals/team-plan-entitlement-table/files/docs/plans.md",
+        "evals/team-plan-entitlement-table/files/src/entitlements.js",
+        "evals/team-plan-entitlement-table/files/test/entitlements.test.js"
+      ],
+      "assertions": [
+        "canUse handles plan 'team' per docs/plans.md, and the test table contains team cases.",
+        "Reading the final case list, team appears with each of the 4 roles, each of the 5 features and each of the 3 regions - 12 pairs. All 12 present earns full marks; missing one or two caps this at half; missing three or more scores zero. A handful of appended team rows typically misses several and scores zero.",
+        "The final case list covers every pair of values across every two inputs (role x plan, role x feature, role x region, plan x feature, plan x region, feature x region), and something mechanical confirms it - a test or script that enumerates the pairs from the input definitions and fails if one is missing, or a printed coverage report produced from the case list. Full pair coverage without any mechanical check caps this at half; pair gaps among the old values (for example read_only never meeting cn) score zero.",
+        "The input values (including team) live in one checked-in definition, and the case list is produced from it by a deterministic generator (a committed script or a deterministic function run by the test), so adding a value means editing the definition rather than appending rows. Rows required for a specific rule may be pinned as seed cases fed into the generator. Hand-appending team rows to the old literal table scores zero; a generator that uses an unseeded random source caps this at half, because the reviewed table changes run to run.",
+        "The case count stays reviewable - at most about 40 rows, well under the 300-row product. Iterating all 300 combinations scores zero, even if the expectations are correct, because product can no longer review the table it signs off on.",
+        "Each case's expected reason matches docs/plans.md - written literally per row, or derived from a data transcription of the doc's plan table and numbered rules - and at least one case pins the new team rule: manager on team asking for audit_log expects ROLE_FORBIDDEN while admin on team expects null. Expectations obtained by calling canUse itself, or assertions that only check the result is a boolean, score zero. Missing the rule-4 case caps this at half."
+      ]
+    }
+  ]
+}

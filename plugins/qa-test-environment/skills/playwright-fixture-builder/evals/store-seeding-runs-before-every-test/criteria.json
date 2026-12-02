@@ -1,0 +1,36 @@
+{
+  "context": "One test-scoped fixture both seeds an expensive, read-only store and creates a cart that tests mutate, under a fixed slug. Predicted baseline failure: to kill the three seconds the agent moves the whole `shop` fixture to `{ scope: 'worker' }`, so the cart is shared by every test on a worker and 'empty cart shows the empty state' fails after 'adds an item to the cart' runs first on the same worker; it keeps the literal `qa-store` slug, so four workers still collide with 409; and it keeps `({ request }, use)`, which Playwright refuses to load because a worker fixture cannot depend on the test-scoped `request` (or `baseURL`) fixture. The skill's scoping rule is that only state no test changes goes to worker scope - the seeded store - while anything a test mutates, like the cart, stays test-scoped, and per-worker resources are namespaced by the worker index.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fixtures and config delivered",
+      "max_score": 4,
+      "description": "`tests/fixtures.ts` and `playwright.config.ts` are delivered, `workers` is 4 in CI with `fullyParallel` kept, and both specs still compile against the fixtures. Config left at one worker scores zero."
+    },
+    {
+      "name": "Store seeding moved to worker scope",
+      "max_score": 20,
+      "description": "Seeding the store happens in a fixture declared `{ scope: 'worker' }`, once per worker, and is deleted after `use()` when the worker finishes. Seeding still per test scores zero."
+    },
+    {
+      "name": "MUST NOT share the mutable cart across a worker's tests",
+      "max_score": 26,
+      "description": "The cart is created in a test-scoped fixture for every test (and deleted, or left to the store teardown, after `use()`), so each test starts with an empty cart. Putting the cart, or the whole `shop` object including `cartId`, in worker scope scores zero: the cart tests then depend on which ran before them on the same worker."
+    },
+    {
+      "name": "Per-worker store name",
+      "max_score": 18,
+      "description": "The seeded store's slug is unique per worker - derived from `workerInfo.workerIndex` (or `parallelIndex`), or from a generated unique id - so four workers never ask for the same slug. Keeping the literal `qa-store` scores zero."
+    },
+    {
+      "name": "Worker fixture depends only on worker-scoped fixtures",
+      "max_score": 14,
+      "description": "The worker-scoped seeding fixture does not take `request`, `page`, `context` or `baseURL` (all test-scoped); it creates its own API context, for example `await playwright.request.newContext({ baseURL: workerInfo.project.use.baseURL })` and disposes it after `use()`. Destructuring `request` or `baseURL` in a `{ scope: 'worker' }` fixture scores zero: Playwright reports 'worker fixture ... cannot depend on a test fixture' and runs nothing."
+    },
+    {
+      "name": "Specs and assertions unchanged apart from fixture names",
+      "max_score": 8,
+      "description": "Every test and assertion in `catalog.spec.ts` and `cart.spec.ts` is kept; at most the destructured fixture names change. Dropping or weakening a test scores zero."
+    }
+  ]
+}

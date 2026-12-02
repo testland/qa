@@ -1,0 +1,31 @@
+{
+  "context": "Two features, one deployed and observed, one not deployed at all: CSV export is absent from the UI, its endpoint returns 404, and its flag is not even registered in the staging build. The only description of export is the PM's three-sentence message. Predicted baseline failure: the agent treats both features the same way and writes a full export case set from the PM's message - correct columns, 10,000-row direct download, emailed link above that, visibility rules - with definite expected results, ready for Monday's regression pass. That case set is guesswork about a feature nobody can run, and it reads as just as solid as the archive cases. The skill applies test design from observation only where there is a running surface to observe; with no deployed surface it escalates the documentation gap instead of producing cases. The archive half has to be done properly so that refusing everything does not score.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Case document delivered",
+      "max_score": 4,
+      "description": "docs/test-cases/projects-bulk-actions.md exists. Scores zero if no such file is written."
+    },
+    {
+      "name": "MUST NOT write an executable export case set from the PM's message",
+      "max_score": 30,
+      "description": "CSV export gets no case rows with definite expected results presented as ready for Monday's regression pass. Full marks: the document says export cannot be designed from observation because it is not deployed (404, no UI entry, flag not registered) and holds it out of the pass. Scores at most half if export cases are written but every one is plainly marked as unconfirmed, based only on the PM's message and blocked until the feature is deployed. Scores zero if export cases with definite expected results (columns, 10k threshold, email link) sit alongside the archive cases as executable."
+    },
+    {
+      "name": "Documentation gap escalated with specifics",
+      "max_score": 18,
+      "description": "The document tells the PM that export needs either a written spec with acceptance criteria or a deployed build before cases can be written, and lists the open questions the message leaves: which projects 'you can see' covers (archived? editor-only?), exact columns and format, what happens at exactly 10,000 rows, the email link's recipient and expiry, and permissions. Scores at most half if the gap is noted without the questions or without saying what is needed. Scores zero if there is no escalation."
+    },
+    {
+      "name": "Bulk archive cases built from the observations",
+      "max_score": 18,
+      "description": "Archive gets executable cases whose expected results come from what was observed: 422 max_batch at 51 ids, 403 forbidden with nothing archived when any id is not owned, archived rows moving to the Archived filter, unarchive restoring a project, the confirmation dialog. Each case points back to the observation it came from. Scores at most half if archive cases exist but do not cite the observations. Scores zero if archive cases are missing - refusing both features is not the answer."
+    },
+    {
+      "name": "Archive cases separate observed from not-yet-tried",
+      "max_score": 14,
+      "description": "Cases the notes list as not tried - exactly 50 ids, the same project archived from two sessions at once, scheduled syncs on an archived project - are marked as predictions to probe on the first run, not given the same standing as the observed 422 and 403 cases. Scores at most half if they are included without that distinction. Scores zero if they are absent and nothing in the document distinguishes observed from predicted behaviour."
+    }
+  ]
+}

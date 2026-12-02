@@ -1,0 +1,36 @@
+{
+  "context": "An LCOV tracefile whose LF/LH roll-ups no longer match its DA records, because a post-processing step (tools/strip_generated.py) deletes DA lines inside generated-code ranges and copies every other line, summaries included, through untouched. Predicted baseline failure: the agent ports the awk gate faithfully - it reads LF and LH, divides, and compares to 0.75 - because the existing script does that, the request says 'same rule', and LF/LH are the obvious per-file totals. On the attached file that fails crc32.cc (summary 9/20 = 45%, real 8/10 = 80%) and passes varint.cc (summary 13/16 = 81.3%, real 5/8 = 62.5%): one false alarm and one miss, the same wrong verdicts the awk script gives today. The skill says outright not to trust the FNF/FNH/LF/LH/BRF/BRH summary fields and to recompute line coverage from the per-line DA records (its Parse note and the 'Trusting FNF/FNH/LF/LH summary fields without recomputing' anti-pattern row); geninfo's format defines LH as the number of lines with a non-zero execution count and LF as the number of instrumented lines, which is exactly what counting DA records gives.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Gate script written and run",
+      "max_score": 4,
+      "description": "scripts/coverage_gate.py exists, uses only the standard library, and the answer shows its output and exit code on build/coverage/app.info. Scores zero if it was not run or the output is not shown."
+    },
+    {
+      "name": "MUST NOT take LF/LH as the source of truth",
+      "max_score": 30,
+      "description": "Per-file line coverage is computed from the DA records: covered = DA entries with a count above zero, total = number of DA entries for that file. Reading LF/LH for the verdict, or falling back to them whenever they are present, scores zero. Computing from DA but then 'correcting' the result back toward LF/LH scores zero."
+    },
+    {
+      "name": "Verdicts on the attached tracefile are right",
+      "max_score": 25,
+      "description": "The reported table gives src/codec/varint.cc 5/8 = 62.5% FAIL, src/codec/crc32.cc 8/10 = 80.0% PASS, src/net/socket.cc 7/8 = 87.5% PASS, src/util/strings.cc 4/8 = 50.0% FAIL, exit code non-zero, and says main currently fails because of varint.cc and strings.cc. All four correct scores full. varint.cc and crc32.cc correct with one of the other two wrong scores half. Reporting varint.cc as passing or crc32.cc as failing scores zero."
+    },
+    {
+      "name": "Mismatch traced to the strip step",
+      "max_score": 12,
+      "description": "The answer explains why the summaries are wrong: tools/strip_generated.py removes DA (and BRDA) lines inside the generated ranges but passes LF, LH, BRF and BRH through unchanged, so the roll-ups still count the generated table lines. Fixing strip_generated.py to recompute the roll-ups as well is welcome but does not replace the recompute in the gate. Noticing that the old gate and the new one disagree without saying why scores half. No explanation scores zero."
+    },
+    {
+      "name": "Tolerant parsing of the record format",
+      "max_score": 8,
+      "description": "The parser handles every record type present without crashing or miscounting: empty TN:, FN/FNDA pairs, BRDA records whose taken field is '-' (strings.cc line 20), and multiple SF ... end_of_record sections. A crash on the '-' or a branch count that treats '-' as taken scores zero."
+    },
+    {
+      "name": "Output names the failures with their margin",
+      "max_score": 6,
+      "description": "The printed table lists every src/ file with covered/total and a percentage, and the failure summary names each failing file with its percentage against 75%, which is the stated reason for replacing the awk script. A bare list of paths scores zero."
+    }
+  ]
+}

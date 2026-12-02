@@ -1,0 +1,4 @@
+{
+  "src/codec/crc32.cc": [[12, 23]],
+  "src/codec/varint.cc": [[10, 21]]
+}

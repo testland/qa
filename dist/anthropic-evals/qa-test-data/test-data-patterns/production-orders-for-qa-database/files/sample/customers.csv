@@ -1,0 +1,4 @@
+customer_id,full_name,email,phone,date_of_birth,street,postcode,marketing_opt_in
+100231,Alex Example,alex.example@example.com,+44 20 7946 0101,1984-03-12,12 Sample Road,SW1A 1AA,true
+100232,Sam Placeholder,sam.p@example.net,+44 20 7946 0102,1991-11-30,4 Fixture Lane,M1 1AE,false
+100233,Riley Sample,riley@example.org,+44 20 7946 0103,1977-07-04,88 Stub Street,EH1 1YZ,true

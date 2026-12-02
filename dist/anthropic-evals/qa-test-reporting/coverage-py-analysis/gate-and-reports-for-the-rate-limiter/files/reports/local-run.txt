@@ -1,0 +1,7 @@
+Name                        Stmts   Miss  Cover   Missing
+---------------------------------------------------------
+src/ratelimit/__init__.py       3      0   100%
+src/ratelimit/bucket.py        30      2    93%   35, 37
+src/ratelimit/window.py        21      1    95%   32
+---------------------------------------------------------
+TOTAL                          54      3    94%

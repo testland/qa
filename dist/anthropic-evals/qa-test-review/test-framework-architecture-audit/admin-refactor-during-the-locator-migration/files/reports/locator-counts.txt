@@ -1,0 +1,7 @@
+# element lookups per area: data-testid / role-or-label
+cart        0 / 18
+search      0 / 12
+checkout    9 / 7
+account    22 / 0
+admin      15 / 0
+total      46 / 37

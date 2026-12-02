@@ -1,0 +1,14 @@
+{
+  "name": "job-queue",
+  "version": "0.18.2",
+  "private": true,
+  "scripts": {
+    "db:migrate": "node-pg-migrate up",
+    "start": "node src/server.js",
+    "test:integration": "node --test test/integration"
+  },
+  "dependencies": {
+    "node-pg-migrate": "7.9.1",
+    "pg": "8.13.1"
+  }
+}

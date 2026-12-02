@@ -94,26 +94,25 @@ cells.
 
 ## Batch results back
 
-The well-known **status ID convention** for stock TestRail
-installations:
+The built-in **system statuses** ([testrail-results][trres]):
 
 | Status   | ID  |
 |----------|----:|
 | Passed   |  1  |
 | Blocked  |  2  |
-| Untested |  3  |
+| Untested |  3 (not allowed when adding a result) |
 | Retest   |  4  |
 | Failed   |  5  |
 
-Custom status IDs (added by the project admin) follow 6+. Read the
-`get_statuses` endpoint at sync-script init to confirm - don't
-hard-code.
+Admins can add custom statuses (Administration > Customizations), each
+with its own ID ([testrail-statuses][trstat]). Read the `get_statuses`
+endpoint at sync-script init to confirm - don't hard-code.
 
 **Verify before batching:** call `get_statuses` and assert every
 `status_id` in your map appears in the returned set. If one is missing
-(a renamed or custom status), fix the map and re-run rather than
-posting - TestRail accepts an unknown `status_id` and writes the result
-to the wrong status silently.
+(a custom status the team expects), fix the map and re-run rather than
+posting. Never map skipped tests to 3 (Untested): TestRail does not
+allow it when adding a new result ([testrail-results][trres]).
 
 ```python
 def add_results(run_id, results):
@@ -129,8 +128,9 @@ def add_results(run_id, results):
 
 **Use `add_results_for_cases` (batch), not `add_result_for_case`
 (per-case)**. A 200-test run is one POST instead of 200 POSTs;
-TestRail's rate limit (180 req/min on shared cloud) makes per-case
-posting flaky.
+TestRail Cloud's rate limit (180 requests per minute per instance on
+Professional, 300 on Enterprise; a 429 carries `Retry-After`
+([testrail-api][trapi])) makes per-case posting flaky.
 
 ### Per-result fields
 
@@ -207,8 +207,8 @@ TestRail cases or naming-pattern fixes.
 
 | Anti-pattern                                                              | Why it fails                                                                  | Fix |
 |---------------------------------------------------------------------------|-------------------------------------------------------------------------------|-----|
-| Per-test `add_result_for_case` calls                                      | N API calls; rate limit (180 req/min on Cloud) trips on suites >180 cases.   | `add_results_for_cases` batch. |
-| Hard-coded status IDs without `get_statuses`                              | Custom statuses break the mapping; "Failed" goes to "Custom Status" silently. | Fetch `get_statuses` at script init; build the map dynamically. |
+| Per-test `add_result_for_case` calls                                      | N API calls; the Cloud rate limit (180/300 req/min per instance) trips on large suites. | `add_results_for_cases` batch. |
+| Hard-coded status IDs without `get_statuses`                              | Custom statuses are invisible to the map; skipped tests get mapped to 3 (Untested), which TestRail does not allow on new results. | Fetch `get_statuses` at script init; build the map dynamically. |
 | `include_all: True` on `add_run`                                          | The run includes every case in the suite, most as Untested; runs become noise. | `include_all: False` + explicit `case_ids: [...]`. |
 | Posting credentials as URL params                                          | Secrets leak in proxy logs.                                                   | Always Basic auth header. |
 | No retry on 5xx                                                            | TestRail Cloud has occasional 502s; one transient failure loses the whole run. | Retry with exponential backoff on 5xx; cap at 3 attempts. |
@@ -223,13 +223,17 @@ TestRail cases or naming-pattern fixes.
 - **Per-step results require a different endpoint.** `custom_step_results`
   is per-installation; the project admin must enable a custom field
   for steps before the API accepts step-level data.
-- **Rate limits.** Cloud installations cap at 180 req/min per IP.
-  Plan batching accordingly.
+- **Rate limits.** TestRail Cloud allows 180 requests per minute per
+  instance (Professional) or 300 (Enterprise); Server has no built-in
+  limit ([testrail-api][trapi]). Plan batching accordingly and honour
+  `Retry-After` on a 429.
 - **TestRail Cloud auth is per-user, not per-app.** OAuth / SSO is
   not supported for API access; the API key is the only mechanism.
-- **No first-party JUnit XML import.** TestRail's own JUnit importer
-  is a separate (deprecated) tool; the sync-script approach here is
-  the modern path.
+- **JUnit XML import also exists first-party.** TestRail's CLI (TRCLI)
+  parses a JUnit XML report and uploads the results with
+  `trcli parse_junit` ([trcli][trcli]); a sync script like this one is
+  the alternative when you want full control of the run lifecycle and
+  per-result fields.
 
 ## References
 
@@ -239,6 +243,15 @@ TestRail cases or naming-pattern fixes.
 - TestRail API Reference:
   `https://support.testrail.com/hc/en-us/sections/7077986539540`
   (Results / Runs / Cases / Statuses endpoints).
+- [testrail-api][trapi] - API introduction: base URL, rate limits, 429 handling.
+- [testrail-results][trres] - Results endpoints, built-in status IDs, Untested restriction.
+- [testrail-statuses][trstat] - `get_statuses`, custom statuses.
+- [trcli][trcli] - TestRail CLI commands reference (`parse_junit`).
 - Per-language client libraries: `testrail` (Python),
   `testrail-java-client` (Java), `testrail-api` (JS) - reference
   implementations of the API shapes above.
+
+[trapi]: https://support.testrail.com/hc/en-us/articles/7077083596436
+[trres]: https://support.testrail.com/hc/en-us/articles/7077819312404
+[trstat]: https://support.testrail.com/hc/en-us/articles/7077935129364
+[trcli]: https://support.testrail.com/hc/en-us/articles/12908518569364

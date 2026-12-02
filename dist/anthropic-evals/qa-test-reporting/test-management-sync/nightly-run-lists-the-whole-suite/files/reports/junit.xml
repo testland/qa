@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="8" failures="2" errors="0" time="41.2">
+  <testsuite name="checkout" tests="3" failures="1" skipped="0" time="18.4">
+    <testcase classname="checkout" name="checkout adds item to cart [C101]" time="4.1"/>
+    <testcase classname="checkout" name="checkout applies promo code [C102]" time="6.9">
+      <failure message="expected 1710 to equal 1800">AssertionError: expected 1710 to equal 1800</failure>
+    </testcase>
+    <testcase classname="checkout" name="checkout rejects expired card [C103]" time="7.4"/>
+  </testsuite>
+  <testsuite name="profile" tests="3" failures="1" skipped="1" time="14.0">
+    <testcase classname="profile" name="profile updates email [C210]" time="3.3"/>
+    <testcase classname="profile" name="profile rejects weak password [C211]" time="5.2">
+      <failure message="expected status 422 but got 200">AssertionError: expected status 422 but got 200</failure>
+    </testcase>
+    <testcase classname="profile" name="profile exports personal data [C212]" time="0">
+      <skipped/>
+    </testcase>
+  </testsuite>
+  <testsuite name="search" tests="2" failures="0" skipped="0" time="8.8">
+    <testcase classname="search" name="search handles an empty query" time="2.0"/>
+    <testcase classname="search" name="search ranks exact match first [C305]" time="6.8"/>
+  </testsuite>
+</testsuites>

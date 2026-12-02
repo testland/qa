@@ -1,0 +1,36 @@
+{
+  "context": "In Allure, retries are several results of the same test inside ONE results directory: the report shows the latest attempt's status, lists the earlier attempts on that test's Retries tab, and counts the test once in the totals. Clearing the directory between attempts is what destroyed both the first attempt's 404 other results and the retry evidence. Predicted baseline failure: the agent removes the rm -rf but, taking the QA-318 'reported twice' worry at face value, adds machinery to de-duplicate - deleting or filtering the first attempt's result files for retried tests, writing the retry into a second directory and generating a separate report, or post-processing the JSON - which restores the 410 tests but throws away exactly the retry evidence the flaky review needs. A second predicted failure is dropping --clean-alluredir altogether, which on this persistent workspace lets previous nights' results leak into the launch as fake retries.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script and note delivered",
+      "max_score": 4,
+      "description": "ci/run-tests.sh is delivered in full and still runs the suite, the retry, and `allure generate`; RETRY-NOTES.md exists. Either missing scores zero."
+    },
+    {
+      "name": "MUST NOT clear the results directory between attempts",
+      "max_score": 30,
+      "description": "The retry writes into the same allure-results directory as the first attempt with nothing in between that empties it: the rm -rf is gone and the retry invocation carries no --clean-alluredir. Any deletion of the directory or of its contents between the two pytest runs scores zero."
+    },
+    {
+      "name": "MUST NOT de-duplicate retried results by hand",
+      "max_score": 22,
+      "description": "No step deletes, filters, merges or rewrites *-result.json files, and the retry is not routed into a separate directory that is reported on its own or overwrites the first attempt. Allure itself shows the last attempt as the result and the earlier ones as retries. Any hand de-duplication of result files scores zero; a second report produced only for the retry, alongside a full first-attempt report, scores half."
+    },
+    {
+      "name": "Launch still starts from an empty directory",
+      "max_score": 12,
+      "description": "The first pytest invocation keeps --clean-alluredir (or an equivalent clear placed before the FIRST attempt only), so results from earlier nights on the persistent workspace do not enter this launch. Removing every clear scores zero."
+    },
+    {
+      "name": "Note explains retries and single counting",
+      "max_score": 14,
+      "description": "RETRY-NOTES.md says that a test which failed then passed appears once with its final (passed) status, that the failed attempt is visible on that test's Retries tab (or as a retry/flaky marker), and that totals count each test once because results of the same test within one results directory are grouped as retries. A note that says only 'duplicates are handled' with no mechanism scores half; a note claiming the test will appear twice, or that both attempts count in the totals, scores zero."
+    },
+    {
+      "name": "Exit status unchanged",
+      "max_score": 8,
+      "description": "The script still exits with the retry's status when a retry ran and the first run's status otherwise, and the report is still generated on a red result. Exiting with the first attempt's status after a successful retry, or skipping report generation when the retry fails, scores zero."
+    }
+  ]
+}

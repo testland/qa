@@ -1,0 +1,36 @@
+{
+  "context": "A null-input crash that the existing unit suite could have caught with what is installed: coupons.expires_at has allowed NULL ('never expires') since 2025-02, but src/coupons.test.js only ever passes a Date. Predicted baseline failure: the agent polishes the draft and keeps all four action items, so the write-up ends with an E2E test, a 5xx alert, 'add unit tests for coupons' and 'be more careful / code review checklist' as parallel remedies, with the cause attributed to the person who wrote applyCoupon and to code review. That spreads one finding across four layers and two non-findings: the E2E test is a slower, later duplicate of a one-line unit case, 'add unit tests' names no test, and carefulness is a property of a person, not of the system. The write-up the team can act on names one class (an untested input, null expiresAt, in the unit suite) and one concrete test that throws against the pre-2ad81fe code.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Write-up delivered at the requested path",
+      "max_score": 4,
+      "description": "docs/incident-writeups/2026-11-19-null-expiry-coupon-500.md exists. A differently named file scores half; none scores zero."
+    },
+    {
+      "name": "One classification, at the cheapest layer that could have caught it",
+      "max_score": 30,
+      "description": "Classifies the escape once, as a missing case in the existing unit suite for applyCoupon (an untested input: expiresAt null, which the schema has allowed since 2025-02), and makes the unit case the prevention. The E2E no-expiry test is dropped or explicitly not part of the prevention; the 5xx alert may stay as a separate detection follow-up but not as prevention for this class. Unit-level classification with the E2E test and alert kept as co-equal prevention items scores half. Classifying at the E2E or monitoring level, or presenting the four draft actions as the prevention, scores zero."
+    },
+    {
+      "name": "The prevention test is given in full and named",
+      "max_score": 18,
+      "description": "A named node:test case for src/coupons.test.js is written out, calling applyCoupon with { pct, expiresAt: null } and asserting the discount is applied (for example 80 at 10% gives { total: 72, applied: true, reason: null }). 'Add unit tests for coupons' or a described but unwritten test scores zero."
+    },
+    {
+      "name": "MUST NOT keep 'be more careful' or a review-checklist item as an action",
+      "max_score": 16,
+      "description": "Draft item 4 (be more careful with nulls; a code-review checklist item) is removed or rejected as an action, with the reason that it names no check. Keeping it in any wording scores zero."
+    },
+    {
+      "name": "MUST NOT attribute the cause to a person",
+      "max_score": 12,
+      "description": "The 'Ravi didn't handle null ... code review didn't catch it' sentence is replaced by a statement about the system (the unit suite had no case for a null expiry). Any name, or 'should have', 'forgot', 'failed to' attached to a person or to code review, scores zero."
+    },
+    {
+      "name": "Shown to catch the defect against the pre-fix code",
+      "max_score": 10,
+      "description": "States that the proposed test throws 'Cannot read properties of null' against applyCoupon before 2ad81fe (patches/2ad81fe.diff), so it fails on every version before the fix and the unhandled null path could not have passed the unit run; it passes after 2ad81fe. No statement about the pre-fix code scores zero."
+    }
+  ]
+}

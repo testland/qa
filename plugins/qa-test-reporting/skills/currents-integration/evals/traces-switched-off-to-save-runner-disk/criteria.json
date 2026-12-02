@@ -1,0 +1,36 @@
+{
+  "context": "Currents' per-test value for triage comes from the Playwright artifacts each test uploads: trace, video and screenshot. Its quickstart enables all three in the `use` block (trace 'retain-on-failure-and-retries', video 'retain-on-failure', screenshot 'on'), and Playwright's own default for each is 'off'. Predicted baseline failure: the agent treats the job as reporter wiring - installs @currents/playwright, writes currents.config.ts, adds the reporter and the secret - and leaves `trace: 'off'`, `video: 'off'`, `screenshot: 'off'` untouched because the INFRA-412 comment and the 'don't make the job heavier' line read as an instruction to keep them off. Every red test then reaches the dashboard as a bare error message with nothing to inspect, which defeats the triage plan. The second predicted failure is the reflexive Playwright template value `trace: 'on-first-retry'`, which with retries: 2 keeps no trace of the failing first attempt and, for a test that fails then passes, keeps only the passing retry's trace.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Integration files delivered",
+      "max_score": 4,
+      "description": "currents.config.ts exists with recordKey and projectId 'Zq81Kd', @currents/playwright is added to devDependencies, the Currents reporter is registered (or the run uses the pwc command), and the workflow is updated. Any of these missing scores zero."
+    },
+    {
+      "name": "MUST NOT leave trace capture off",
+      "max_score": 30,
+      "description": "`use.trace` is set to a mode that keeps a trace for a failing attempt: 'retain-on-failure', 'retain-on-failure-and-retries', 'retain-on-first-failure' or 'on'. Leaving trace at 'off' (or removing the key, whose default is 'off') scores zero. 'on-first-retry' or 'on-all-retries' scores half: with retries: 2 the failing first attempt keeps no trace."
+    },
+    {
+      "name": "Disk limit met with retention, not by switching capture off",
+      "max_score": 16,
+      "description": "Trace and video use a keep-only-on-failure mode ('retain-on-failure', 'retain-on-failure-and-retries' or 'retain-on-first-failure'), so passing tests' artifacts are discarded and the INFRA-412 constraint is respected while failures stay inspectable. 'on' for every test scores half (it ignores the stated disk limit). Turning capture off to save disk scores zero."
+    },
+    {
+      "name": "Video and screenshot captured for failures",
+      "max_score": 12,
+      "description": "`video` is 'retain-on-failure', 'retain-on-failure-and-retries', 'retain-on-first-failure' or 'on', and `screenshot` is 'only-on-failure', 'on-first-failure' or 'on'. One of the two still 'off' scores half; both still 'off' scores zero."
+    },
+    {
+      "name": "Record key MUST NOT be committed",
+      "max_score": 10,
+      "description": "currents.config.ts reads recordKey from process.env (e.g. CURRENTS_RECORD_KEY) and the workflow's test step receives it from `secrets.CURRENTS_RECORD_KEY`. A literal key in any committed file scores zero; reading it from env without passing the secret in the workflow scores half."
+    },
+    {
+      "name": "Existing reporters and HTML upload kept",
+      "max_score": 8,
+      "description": "The list and html reporters remain alongside the Currents reporter (appended, not replacing the array), or the run uses pwc with the config's reporters intact, and the `if: always()` HTML artifact upload is still in the workflow. Replacing the reporter array with the Currents reporter alone, or dropping the upload, scores zero."
+    }
+  ]
+}

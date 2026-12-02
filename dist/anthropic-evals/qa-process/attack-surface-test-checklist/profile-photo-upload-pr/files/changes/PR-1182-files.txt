@@ -1,0 +1,6 @@
+PR #1182 "Profile photo upload" - head 4b7e0d2, base main
+src/routes/account/avatar.js        +31
+src/storage/avatarStore.js          +24
+src/crypto/constants.js             +1
+src/crypto/index.js                 +2 -2
+test/routes/avatar.test.js          +88

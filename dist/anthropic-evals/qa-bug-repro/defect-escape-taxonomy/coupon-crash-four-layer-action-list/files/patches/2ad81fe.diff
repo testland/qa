@@ -1,0 +1,9 @@
+Handle coupons without an expiry date (deployed 2026-11-20T13:10Z)
+--- a/src/coupons.js
++++ b/src/coupons.js
+@@ -3,5 +3,5 @@
+ function applyCoupon(total, coupon, now = new Date()) {
+-  if (coupon.expiresAt.getTime() < now.getTime()) {
++  if (coupon.expiresAt !== null && coupon.expiresAt.getTime() < now.getTime()) {
+     return { total, applied: false, reason: 'EXPIRED' };
+   }

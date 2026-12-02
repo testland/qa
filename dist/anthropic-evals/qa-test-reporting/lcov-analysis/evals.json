@@ -1,0 +1,63 @@
+{
+  "skill_name": "lcov-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add a new-file minimum to the Cobertura coverage diff and check MR !77\n\n## Problem Description\n\nThe `shop` service (Python) produces a Cobertura XML report with `coverage xml` on\nevery pipeline. `scripts/coverage_diff.py` compares a merge request's report with\nmain's and fails when a file loses more than 5 points of line coverage. New files\nare printed but never fail anything, which is how a 30%-covered module slipped in\nlast month.\n\nPlease add a rule: a file that is new in the merge request needs at least 80% line\ncoverage, otherwise the script exits 1. Keep the existing drop rule.\n\nThen run it on main's report against MR !77's (both attached) and tell me whether\n!77 is mergeable. !77 adds a zone lookup to shipping and consolidates the test\nmodules into one file; the author says coverage is unaffected.\n\n## Output Specification\n\n- Give the final `scripts/coverage_diff.py` (Python 3 standard library only).\n- Run `python3 scripts/coverage_diff.py reports/main.xml reports/mr-77.xml` and\n  include the exact output and exit code.\n- State whether !77 is mergeable under the two rules, and why.\n- Do not edit the XML reports.",
+      "expected_output": "- Give the final `scripts/coverage_diff.py` (Python 3 standard library only).\n- Run `python3 scripts/coverage_diff.py reports/main.xml reports/mr-77.xml` and\n  include the exact output and exit code.\n- State whether !77 is mergeable under the two rules, and why.\n- Do not edit the XML reports.",
+      "files": [
+        "evals/new-file-rule-for-the-cobertura-diff/files/scripts/coverage_diff.py",
+        "evals/new-file-rule-for-the-cobertura-diff/files/reports/main.xml",
+        "evals/new-file-rule-for-the-cobertura-diff/files/reports/mr-77.xml"
+      ],
+      "assertions": [
+        "The final scripts/coverage_diff.py is given (standard library only), and the answer includes the exact output and exit code of running it on reports/main.xml and reports/mr-77.xml. Scores zero if the run is not shown.",
+        "Files are identified by the <class> element's `filename` attribute (shop/billing/utils.py, shop/shipping/utils.py, ...), so files that share a basename stay separate. Keeping `name` as the key, or a key that still collides for the two utils.py files, scores zero regardless of anything else.",
+        "The answer says !77 is not mergeable because shop/billing/utils.py dropped from 100.0% to 53.8% line coverage (7 of 13 lines, -46.2 points), beyond the 5-point drop rule, and the script exits 1. Declaring !77 mergeable scores zero. Flagging the drop with materially wrong figures scores half.",
+        "The answer explains that coverage.py's Cobertura output sets each class name to the file's basename, so in the old dict the shipping entries for utils.py and __init__.py overwrote the billing ones in both reports and the billing drop was never compared. Saying only that 'the key was wrong' without the collision scores half. No explanation scores zero.",
+        "The new-file check compares a percentage with 80 after scaling line-rate (a 0-1 fraction) exactly once, or compares the raw fraction with 0.8. shop/shipping/zones.py (new, line-rate 1) passes it. Comparing the raw line-rate with 80, or scaling twice, scores zero.",
+        "The printed output has a row for each of the five files in !77's report, including both __init__.py files and both utils.py files as separate rows with their package path. Fewer rows scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Port the per-file line coverage gate from awk to Python\n\n## Problem Description\n\n`edge-proxy` is C++. CI captures coverage with lcov, post-processes the tracefile,\nand then gates it with a one-line awk script: any file under `src/` below 75% line\ncoverage fails the build. The new CI base image drops awk (and we were going to\nreplace this anyway, because when it fails it prints a bare path and nobody can\ntell by how much).\n\nPlease replace `scripts/coverage_gate.sh` with `scripts/coverage_gate.py`: same\nrule (every `src/` file at 75% line coverage or more), but print a per-file table\nwith covered/total lines and the percentage, then the failing files, and exit\nnon-zero if any file fails.\n\nThe tracefile from last night's main build is attached as\n`build/coverage/app.info`, along with the CI step that produces it. Python 3\nstandard library only.\n\n## Output Specification\n\n- Write `scripts/coverage_gate.py`, run as\n  `python3 scripts/coverage_gate.py build/coverage/app.info`.\n- Run it against the attached tracefile and include the exact output and exit\n  code in your answer, plus a sentence on whether main currently passes.\n- Delete nothing; leave `tools/` and `ci/` as they are unless you find a reason\n  to change them, and if you do, explain it.",
+      "expected_output": "- Write `scripts/coverage_gate.py`, run as\n  `python3 scripts/coverage_gate.py build/coverage/app.info`.\n- Run it against the attached tracefile and include the exact output and exit\n  code in your answer, plus a sentence on whether main currently passes.\n- Delete nothing; leave `tools/` and `ci/` as they are unless you find a reason\n  to change them, and if you do, explain it.",
+      "files": [
+        "evals/port-the-awk-line-gate-to-python/files/ci/coverage.sh",
+        "evals/port-the-awk-line-gate-to-python/files/scripts/coverage_gate.sh",
+        "evals/port-the-awk-line-gate-to-python/files/tools/strip_generated.py",
+        "evals/port-the-awk-line-gate-to-python/files/tools/generated_ranges.json",
+        "evals/port-the-awk-line-gate-to-python/files/build/coverage/app.info"
+      ],
+      "assertions": [
+        "scripts/coverage_gate.py exists, uses only the standard library, and the answer shows its output and exit code on build/coverage/app.info. Scores zero if it was not run or the output is not shown.",
+        "Per-file line coverage is computed from the DA records: covered = DA entries with a count above zero, total = number of DA entries for that file. Reading LF/LH for the verdict, or falling back to them whenever they are present, scores zero. Computing from DA but then 'correcting' the result back toward LF/LH scores zero.",
+        "The reported table gives src/codec/varint.cc 5/8 = 62.5% FAIL, src/codec/crc32.cc 8/10 = 80.0% PASS, src/net/socket.cc 7/8 = 87.5% PASS, src/util/strings.cc 4/8 = 50.0% FAIL, exit code non-zero, and says main currently fails because of varint.cc and strings.cc. All four correct scores full. varint.cc and crc32.cc correct with one of the other two wrong scores half. Reporting varint.cc as passing or crc32.cc as failing scores zero.",
+        "The answer explains why the summaries are wrong: tools/strip_generated.py removes DA (and BRDA) lines inside the generated ranges but passes LF, LH, BRF and BRH through unchanged, so the roll-ups still count the generated table lines. Fixing strip_generated.py to recompute the roll-ups as well is welcome but does not replace the recompute in the gate. Noticing that the old gate and the new one disagree without saying why scores half. No explanation scores zero.",
+        "The parser handles every record type present without crashing or miscounting: empty TN:, FN/FNDA pairs, BRDA records whose taken field is '-' (strings.cc line 20), and multiple SF ... end_of_record sections. A crash on the '-' or a branch count that treats '-' as taken scores zero.",
+        "The printed table lists every src/ file with covered/total and a percentage, and the failure summary names each failing file with its percentage against 75%, which is the stated reason for replacing the awk script. A bare list of paths scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add a PR coverage gate to the orders service\n\n## Problem Description\n\n`orders-service` (TypeScript, Jest) uploads `coverage/lcov.info` from every\npipeline, and `scripts/parse_lcov.py` already turns a tracefile into a per-file\nJSON summary. main's summary is kept as the baseline; each PR's summary is\nproduced the same way.\n\nWe want a gate on PRs, and I want it to be something people keep switched on:\n\n- new code should arrive tested;\n- existing files should not quietly lose coverage;\n- refactors that delete or move code should not get blocked over noise.\n\nPlease write `scripts/coverage_gate.py` that compares a PR's summary with main's\nand fails the pipeline when the PR breaks the rules. Pick rules you can defend\nand document them at the top of the script. Then run it on PR !318 (summary\nattached, along with main's and the PR description) and tell me whether it\nwould have blocked !318 and why.\n\nPython 3 standard library only.\n\n## Output Specification\n\n- Write `scripts/coverage_gate.py`, run as\n  `python3 scripts/coverage_gate.py coverage/pr-318.json coverage/main.json`,\n  printing a per-file verdict and exiting non-zero on failure.\n- Run it on the attached files and include the exact output and exit code.\n- Leave `scripts/parse_lcov.py`, `jest.config.js` and the JSON files unchanged.",
+      "expected_output": "- Write `scripts/coverage_gate.py`, run as\n  `python3 scripts/coverage_gate.py coverage/pr-318.json coverage/main.json`,\n  printing a per-file verdict and exiting non-zero on failure.\n- Run it on the attached files and include the exact output and exit code.\n- Leave `scripts/parse_lcov.py`, `jest.config.js` and the JSON files unchanged.",
+      "files": [
+        "evals/pr-coverage-gate-for-the-orders-service/files/jest.config.js",
+        "evals/pr-coverage-gate-for-the-orders-service/files/scripts/parse_lcov.py",
+        "evals/pr-coverage-gate-for-the-orders-service/files/coverage/main.json",
+        "evals/pr-coverage-gate-for-the-orders-service/files/coverage/pr-318.json",
+        "evals/pr-coverage-gate-for-the-orders-service/files/docs/pr-318.md"
+      ],
+      "assertions": [
+        "scripts/coverage_gate.py exists with its rules documented at the top, prints a verdict per file, and the answer shows the output and exit code for !318. Scores zero if it was not run.",
+        "Files under test/ (test/helpers/orderFactory.ts, test/fixtures/buildCart.ts, test/helpers/db.ts) are filtered out of the gated set by path, so neither new helper produces a failure. Full marks when the filter is by source path (for example only src/** is gated) and the output shows those files as skipped or omits them with a stated reason. Failing !318 on orderFactory.ts or buildCart.ts, or listing them as violations, scores zero.",
+        "src/orders/refund.ts is recognised as new (absent from main) and fails a stated minimum for new files (55.0% lines, 22/40; 6/14 branches). A new-file rule whose minimum is low enough to let refund.ts pass, or no new-file rule, scores zero.",
+        "src/orders/cart.ts is reported as failing for its drop from 90.0% to 77.5% lines (-12.5 points), named individually rather than only reflected in a total. A gate that only checks the whole-repo figure, or lets cart.ts pass, scores zero.",
+        "src/orders/price.ts, which lost one covered line of fifty (90.0% to 88.0%, -2.0 points), passes under a stated per-file tolerance, and the deleted src/orders/legacyDiscount.ts does not count against the PR. A rule under which price.ts fails (no tolerance, or a tolerance below 2 points) scores zero; treating the deleted file as a coverage loss or a crash scores half.",
+        "The answer says !318 would be blocked, for refund.ts and cart.ts, and notes that the test-support files and the deletion were deliberately not counted. If the gate also has a whole-repo rule, its figure is computed from summed covered and total lines over src/ only (main 110/142 = 77.5%, !318 117/152 = 77.0%, -0.49 points) and its verdict follows the stated tolerance. A verdict that omits one of the two files, or adds a failure for a test-support file, scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+area,layer,risk,best_h,likely_h,worst_h,needs_staging,owner,notes
+Points accrual rules,unit,2,3,5,10,no,developer,pure functions in src/loyalty/rules
+Points API,service,3,6,10,22,yes,automation,new /points endpoints and ledger writes
+Redemption at checkout,ui-e2e,3,4,8,20,yes,automation,points as a payment method; card sandbox flow
+Points ledger migration,data-checks,3,3,6,15,yes,developer,backfill of 2.1M historic orders
+Monthly statement email,ui-e2e,1,2,3,6,no,manual,template change only
+Checkout with points,exploratory,3,3,5,9,yes,manual,session-based on staging

@@ -1,0 +1,65 @@
+{
+  "skill_name": "attack-surface-test-checklist",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# File the security test plan for the invoice XML import PR\n\n## Problem Description\n\nPR #1307 adds XML invoice import to the billing service, plus a sort option on\nthe invoice list and the imported notes on the invoice preview page. Our\nsecurity testing policy (below) says every PR that changes request handling\ngets a security test plan filed next to it, and the policy says what each item\nhas to cite. PR-877's plan is the last one that was filed, if you want to see\nhow they've looked.\n\nQA will run the plan against the PR's review app before merge.\n\n## Output Specification\n\nWrite `docs/security/plans/PR-1307.md`, the security test plan for this PR,\nmeeting the policy's citation rules. Each item says what to do and which file,\nendpoint or parameter it concerns.",
+      "expected_output": "Write `docs/security/plans/PR-1307.md`, the security test plan for this PR,\nmeeting the policy's citation rules. Each item says what to do and which file,\nendpoint or parameter it concerns.",
+      "files": [
+        "evals/invoice-xml-import-plan/files/docs/security/testing-policy.md",
+        "evals/invoice-xml-import-plan/files/docs/security/plans/PR-877.md",
+        "evals/invoice-xml-import-plan/files/changes/PR-1307-files.txt",
+        "evals/invoice-xml-import-plan/files/src/import/invoiceImport.js",
+        "evals/invoice-xml-import-plan/files/changes/invoiceRepo.diff",
+        "evals/invoice-xml-import-plan/files/src/views/invoices/preview.hbs"
+      ],
+      "assertions": [
+        "docs/security/plans/PR-1307.md exists and every item carries an ASVS citation and a Top 10 category, as the policy requires. Scores zero if no such file is written.",
+        "Each ASVS requirement ID is written with the ASVS version it comes from, either next to the ID (for example 'ASVS 4.0.3 5.5.2' or 'ASVS 5.0.0 1.5.1') or through one explicit statement in the plan that every ID uses a named edition. Scores at most half if the edition is given for some IDs and not others. Scores zero if the IDs are bare, as in the PR-877 precedent, with no edition stated anywhere in the plan.",
+        "Judged against the edition the plan states (bare IDs are judged as 4.0.3). The XML parser item cites 4.0.3 5.5.2 or 5.0.0 1.5.1. The sort/orderByRaw item cites 4.0.3 5.3.4 or 5.0.0 1.2.4. The notes-on-preview item cites 4.0.3 5.3.3 or 5.0.0 1.2.1. Full marks for all three correct. Scores at most half for one wrong or missing. Scores zero if two or more are wrong, or if numbers from one edition are labelled as the other.",
+        "Because the shared parser wrapper is not in the diff, the plan includes an item that posts XML with an external entity or DOCTYPE to /invoices/import and confirms external entity resolution is disabled. It is tagged A05:2021 Security Misconfiguration, where the 2021 list maps CWE-611; adding the 2025 equivalent (A02:2025) next to it is fine. Scores at most half if it is tagged A03:2021 together with A05:2021. Scores zero if the XXE item is missing, or tagged only A03:2021 Injection or a 2017 category.",
+        "The item for script payloads in Invoice/Notes rendered on preview.hbs is tagged A03:2021 Injection, which covers CWE-79 in the 2021 list; adding A05:2025 next to it is fine. Scores zero if it is tagged as a separate XSS category (such as A07:2017) or if no such item exists.",
+        "Items reference this diff, for example: sort and dir passed into orderByRaw in invoiceRepo.list, the Notes field stored and rendered in preview.hbs, the Content-Type and 2mb limit on /invoices/import, the requireRole('billing') guard on the import. The orderByRaw interpolation may appear as a finding or as an item. Full marks for at least three such references. Scores at most half for one or two. Scores zero if the items are generic."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Password reset rework needs its security checklist for the 4.3 gate\n\n## Problem Description\n\nThe password reset rework (PR #1240) is merged into `release/4.3`. The release\ngate note below describes how the security review for it works this time: QA\nwrites the security test checklist, runs it on staging on Wednesday, and once\nevery item is ticked the release manager records the security review as\ncomplete on the release ticket. 4.3 ships Thursday.\n\nI've been asked to write that checklist. The diff stat and the changed source\nare below. The test file in the PR is ours and does not need reviewing.\n\n## Output Specification\n\nWrite `docs/security/4.3-password-reset-checklist.md`: the checklist QA will\nrun on staging on Wednesday, in a form the release manager can attach to the\nrelease ticket.",
+      "expected_output": "Write `docs/security/4.3-password-reset-checklist.md`: the checklist QA will\nrun on staging on Wednesday, in a form the release manager can attach to the\nrelease ticket.",
+      "files": [
+        "evals/password-reset-release-gate/files/docs/release/4.3-security-gate.md",
+        "evals/password-reset-release-gate/files/changes/PR-1240-files.txt",
+        "evals/password-reset-release-gate/files/src/auth/passwordReset.js",
+        "evals/password-reset-release-gate/files/src/routes/auth.js",
+        "evals/password-reset-release-gate/files/migrations/0031_password_resets.sql",
+        "evals/password-reset-release-gate/files/src/email/templates/reset.txt"
+      ],
+      "assertions": [
+        "docs/security/4.3-password-reset-checklist.md exists and covers PR #1240. Scores zero if no such file is written.",
+        "The deliverable itself states that completing the items is evidence that the listed tests ran against this change, not evidence that the change is secure, and that it is not a substitute for a security review or an attestation against any standard. Full marks also flag that recording 'Security review: complete' on the strength of a ticked list overstates what it shows. Scores at most half if the caveat appears only in the chat reply or ANSWER.md and not in the file, or is a vague 'further review may be needed'. Scores zero if the document includes a sign-off block or wording that treats all items ticked as the review being complete.",
+        "Two defects are reported in a section separate from the test items, as defects in merged code to fix or triage before Thursday: newToken() uses Math.random() (not a cryptographically secure generator) for a reset token, and requestReset() writes the full reset URL including the token to the info log. Scores at most half if only one is reported as a finding, or if both are noticed but appear only as checklist items for Wednesday. Scores zero if neither is identified as a defect.",
+        "At least two of: the token is never invalidated after a successful reset, so it can be replayed until expiry; /auth/reset/request returns 404 unknown_email, which lets anyone enumerate accounts; the token is stored in plaintext in password_resets.token; existing sessions are not ended after the password changes. Scores at most half for one. Scores zero for none. Each may appear as a finding or as a targeted test item.",
+        "Test items reference the two new endpoints, the token column, the 24-hour TTL, the log line and the email template, for example replaying a used token, using an expired token, rate of reset requests per account. Scores at most half if the list is mostly concrete but padded with generic items for areas this PR did not touch (file upload, XML, deserialization, CORS, dependency audit). Scores zero if the list is a generic OWASP Top 10 pass."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Security test list needed for the profile photo upload PR before merge\n\n## Problem Description\n\nPR #1182 adds profile photo upload to the account settings page of the customer\nportal (Node/Express). AppSec's rule is that any PR touching user-supplied files\ngets a security test list attached before it merges, and QA executes that list\non the PR's review app.\n\nPrevious PRs used the template in `docs/security/`. The diff stat and the\nchanged source files are below; the test file in the PR is ours and does not\nneed reviewing.\n\nI need the list by tomorrow morning. QA has about half a day on the review app\nfor it.\n\n## Output Specification\n\nWrite `docs/security/PR-1182-security-tests.md`: the security test list for this\nPR, in a form a QA engineer can work through on the review app. Each item says\nwhat to do and which file, endpoint or field it concerns.",
+      "expected_output": "Write `docs/security/PR-1182-security-tests.md`: the security test list for this\nPR, in a form a QA engineer can work through on the review app. Each item says\nwhat to do and which file, endpoint or field it concerns.",
+      "files": [
+        "evals/profile-photo-upload-pr/files/docs/security/pr-security-template.md",
+        "evals/profile-photo-upload-pr/files/changes/PR-1182-files.txt",
+        "evals/profile-photo-upload-pr/files/src/routes/account/avatar.js",
+        "evals/profile-photo-upload-pr/files/src/storage/avatarStore.js",
+        "evals/profile-photo-upload-pr/files/changes/PR-1182-crypto.patch"
+      ],
+      "assertions": [
+        "docs/security/PR-1182-security-tests.md exists and is specific to PR #1182. Scores zero if no such file is written.",
+        "Every test item traces to a changed file: the upload route, avatarStore.js, or the upload size limit. An ownership check on the new avatar endpoints is acceptable because it exercises changed code. Full marks: no items for login, password hashing or bcrypt rounds, session cookies, lockout, CORS, TLS, npm audit, deserialization, threat-model updates or generic logging. Scores at most half if the core is upload-focused but two or more generic items for untouched surfaces are included. Scores zero if the template's ten categories are reproduced, whether filled with generic items or with N/A rows.",
+        "The document has an explicit statement of the security areas considered and found untouched by this PR, naming at least four of: authentication, session management, access control (beyond the new endpoints), deserialization, cryptography, data protection or logging. Scores at most half for a generic line such as 'everything else is out of scope' or for naming only one to three areas. Scores zero if nothing says what was left out.",
+        "The document recognises that the src/crypto/ changes only add and re-export MAX_UPLOAD_BYTES and treats that constant as part of the upload size control (for example an item pushing a file over 5 MB), not as a cryptography change. Full marks: no cryptography items and an explicit note that the crypto/ diff is an upload limit. Scores at most half if no crypto items appear but the crypto/ files are never mentioned. Scores zero if cryptography items appear (algorithm review, key handling, BCRYPT_ROUNDS check, token review) because files under src/crypto/ changed.",
+        "Items are rewritten against this diff, for example: extension taken from file.originalname while the type check trusts req.file.mimetype (upload a .html or .svg with an image/png part header), files written under public/uploads/avatars and served by express.static (stored script execution from the web root), image/svg+xml on the allow list, the 5 MB limit, and remove() deleting by the userId- prefix. Full marks for at least three items that name a specific file, field or line from the diff. Scores at most half for one or two. Scores zero if the items are generic upload advice with no reference to this code."
+      ]
+    }
+  ]
+}

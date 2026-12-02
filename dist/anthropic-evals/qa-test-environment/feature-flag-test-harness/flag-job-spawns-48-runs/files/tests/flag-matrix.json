@@ -1,0 +1,12 @@
+{
+  "flags": {
+    "new_checkout": { "kind": "release", "values": [false, true], "production": false },
+    "promo_codes": { "kind": "release", "values": [false, true], "production": false },
+    "saved_carts": { "kind": "release", "values": [false, true], "production": false },
+    "ranking_experiment": { "kind": "experiment", "values": ["control", "treatment_a", "treatment_b"], "production": "control" },
+    "payments_enabled": { "kind": "ops", "values": [true, false], "production": true }
+  },
+  "interactions": [
+    ["new_checkout", "promo_codes"]
+  ]
+}

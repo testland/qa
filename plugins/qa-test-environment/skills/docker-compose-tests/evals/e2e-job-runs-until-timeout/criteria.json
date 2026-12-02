@@ -1,0 +1,36 @@
+{
+  "context": "The workflow runs `docker compose up --build` in the foreground, so when the e2e container exits the database and app keep running and the step never returns; teardown is a plain `down` that only runs after success and leaves the named `pgdata` volume on a persistent self-hosted host. Predicted baseline failure: the agent stops the hang with `--abort-on-container-exit` (without naming the service whose exit code the job should take), or switches to `up -d` plus a wait loop and `docker wait`/`logs -f`, and treats the duplicate-key failure as a test-data problem - randomising the seeded email or adding a delete-before-insert - instead of noticing that `down` without `--volumes` keeps yesterday's database. Teardown is often left without `if: always()`, so a red run leaves the stack and the volume behind for the next one. The skill's flag table and anti-patterns cover each piece: foreground `up` in CI without `--abort-on-container-exit` hangs, `--exit-code-from <test-service>` returns the test container's code, and `down --volumes --remove-orphans` runs in an `if: always()` step.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": "`.github/workflows/e2e.yml` is delivered in final form. Missing scores zero."
+    },
+    {
+      "name": "Job ends with the tests and takes the e2e container's exit code",
+      "max_score": 30,
+      "description": "Either `docker compose ... up --build --exit-code-from e2e` (with or without an explicit `--abort-on-container-exit`), or `up -d --build --wait` for db and app followed by `docker compose ... run --rm e2e` whose exit status fails the step. `--abort-on-container-exit` without `--exit-code-from` scores half: the job ends, but nothing documented ties its status to the e2e container rather than whichever container stopped first. Foreground `up` unchanged, or `up -d` followed by a sleep or log-following loop, scores zero."
+    },
+    {
+      "name": "Each run starts from an empty database",
+      "max_score": 20,
+      "description": "Teardown runs `down --volumes` (`-v`), so the named `pgdata` volume is removed after every run. Dropping the named volume from the compose file but tearing down without `-v` scores half (each run then leaves an anonymous volume on the host). Plain `down` with the named volume kept scores zero."
+    },
+    {
+      "name": "MUST NOT make teardown depend on success",
+      "max_score": 14,
+      "description": "The `down` step runs with `if: always()` (or `!cancelled()` plus a cleanup that also runs on cancel), or the whole sequence runs under a shell `trap ... EXIT`. A teardown step without such a condition scores zero: a red or cancelled run leaves the stack and its data for the next run on the persistent host."
+    },
+    {
+      "name": "MUST NOT hide the stale state by changing the test",
+      "max_score": 12,
+      "description": "`returning-customer.spec.js` keeps its fixed seed email and its assertions. Randomising the email, adding a delete-before-insert, or accepting 409 in the test scores zero when it is the only fix for the duplicate-key failure, and half when the volume is also removed."
+    },
+    {
+      "name": "Readiness gating kept",
+      "max_score": 6,
+      "description": "The `service_healthy` dependencies and healthchecks are unchanged and no fixed `sleep` was introduced. Removing a healthcheck or adding a sleep scores zero."
+    }
+  ]
+}

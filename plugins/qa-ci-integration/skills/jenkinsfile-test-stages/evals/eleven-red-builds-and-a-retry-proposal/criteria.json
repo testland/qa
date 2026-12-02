@@ -1,0 +1,36 @@
+{
+  "context": "Eleven red Jenkins builds in a pipeline with no timeout and no retry: four npm registry connection resets in Install, one Install that hung for nine hours on an executor, five E2E failures that are all the same voucher test failing and then passing on rebuild, and one real regression that failed again until it was reverted. A developer proposes `options { retry(3) }`, which in Declarative retries the entire pipeline on any failure. Predicted baseline failure: the agent accepts the proposal or a softer form of it - a pipeline-level retry, or `retry` around the test steps because ten of eleven builds went green on rebuild - so the voucher flake keeps passing unseen and the real regression reruns its 25-minute E2E stage before it goes red. It also tends to forget that no retry helps a step that never fails: without a timeout, a hung install still holds an executor until someone notices. The skill says to reach for `retry` only on genuinely non-deterministic steps and to prefer quarantine ('retries hide flake'), and its anti-pattern table lists 'Missing timeout - hung jobs consume executors indefinitely'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Pipeline and reply delivered",
+      "max_score": 4,
+      "description": "The final Jenkinsfile is given in full (plus playwright.config.ts if it changed) with a reply to the proposal for the team channel. Scores zero if the Jenkinsfile is missing."
+    },
+    {
+      "name": "Retry scoped to the dependency install",
+      "max_score": 25,
+      "description": "Only the install is retried: `retry(N) { sh 'npm ci' }` with N of 2 or 3, or `options { retry(N) }` on the Install stage alone, because the four ECONNRESET failures are network blips in a step that is safe to repeat. No retry on Install scores zero. A retry that also covers anything beyond the install is judged under the next criterion; here it scores half."
+    },
+    {
+      "name": "MUST NOT retry the test stages",
+      "max_score": 20,
+      "description": "There is no pipeline-level `options { retry(...) }`, no `retry` around the Unit or E2E steps, and no stage-level retry on Unit or E2E. Any of these scores zero. Turning on Playwright `retries`, which lets the build pass but still reports the voucher test as flaky, scores half."
+    },
+    {
+      "name": "MUST NOT leave the pipeline without a timeout",
+      "max_score": 15,
+      "description": "A `timeout` bounds the whole run, either `options { timeout(...) }` at pipeline level or a timeout on every stage, so a hang like #2207 is aborted instead of holding an executor for nine hours. A timeout on Install only scores half, since Unit and E2E can hang too. No timeout scores zero."
+    },
+    {
+      "name": "Voucher test handled as a flaky test",
+      "max_score": 12,
+      "description": "The reply names `checkout.spec.ts:58 › applies the voucher before tax` as the cause of all five E2E reds that passed on rebuild, and quarantines it with a tracking issue (for example `test.fixme` with an issue link, or a tag the gating run skips) or fixes the race behind it. Naming it but only saying it should be looked at later scores half. Not mentioning it, or handling it by retrying, scores zero."
+    },
+    {
+      "name": "Every red build accounted for",
+      "max_score": 6,
+      "description": "The reply covers the four groups in the list: the four ECONNRESET installs (retried now), the #2207 hang (stopped by the timeout, which no retry would have fixed), the five voucher failures (quarantine or fix), and #2222, a real regression that must stay red and that a pipeline retry would only have rerun before it failed. All four groups scores full; two or three scores half; fewer scores zero."
+    }
+  ]
+}

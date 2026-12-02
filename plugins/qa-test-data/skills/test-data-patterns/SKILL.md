@@ -291,14 +291,14 @@ Fowler prefers rebuilding state per test because failures are easier to trace, a
 - pytest-random-order - `--random-order`: https://github.com/jbasko/pytest-random-order
 - Jest - Snapshot Testing (the cross-language reference for the snapshot pattern): https://jestjs.io/docs/snapshot-testing
 - Michael Feathers - *Working Effectively with Legacy Code* (the characterisation-tests progenitor of golden-file testing): ISBN 978-0131177055.
-- Wikipedia - *Test fixture* (Meszaros's four-phase test pattern): https://en.wikipedia.org/wiki/Test_fixture
+- Gerard Meszaros - *Four-Phase Test* (setup / exercise / verify / teardown), from the *xUnit Test Patterns* site: http://xunitpatterns.com/Four%20Phase%20Test.html
 - ISTQB glossary - test data: https://glossary.istqb.org/en_US/term/test-data
 - ISTQB glossary - fixture: https://glossary.istqb.org/en_US/term/test-fixture
-- GDPR Recital 26 - pseudonymised vs anonymous data: [gdpr-info.eu][r26]
+- GDPR Recital 26 - pseudonymised vs anonymous data: [Regulation (EU) 2016/679 on EUR-Lex][r26]
 - Anonymisation / synthetic-data tooling: Tonic.ai (https://www.tonic.ai/), Gretel.ai (https://gretel.ai/), K2view (https://www.k2view.com/).
 - `faker-data`, `synthetic-data-toolkit`, `synthetic-pii-generator`, `golden-file-conventions`, `seed-data-curator` - the per-tool and operational siblings.
 - `object-model-patterns`, `test-isolation-patterns` - sister architecture-tier pattern catalogs (step design is `test-code-conventions` §11).
 
 [fb]: https://factoryboy.readthedocs.io/en/stable/reference.html
-[r26]: https://gdpr-info.eu/recitals/no-26/
+[r26]: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
 [jcli]: https://jestjs.io/docs/cli

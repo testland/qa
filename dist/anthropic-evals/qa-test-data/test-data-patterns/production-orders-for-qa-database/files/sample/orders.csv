@@ -1,0 +1,4 @@
+order_id,customer_id,placed_at,total_pence,items,delivery_notes
+A-5531,100231,2026-10-02T18:14:00Z,4599,"SKU-1;SKU-7","Leave with neighbour at no. 14, call Alex on 07700 900101"
+A-5532,100231,2026-10-19T09:02:00Z,1250,SKU-3,
+A-5533,100233,2026-11-01T12:40:00Z,23900,"SKU-9;SKU-9;SKU-2","Gate code 4471, Riley works nights - ring after 2pm"

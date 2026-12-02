@@ -3,7 +3,7 @@ name: flake-dashboard-author
 description: "Use for any question or task about tracking flaky-test rates or test reliability over time, including a weekly or monthly test-health report for management: a flake-rate metric from CI history (JUnit XML or JSON), a Grafana panel or Datadog CI Visibility view, the quarantine-candidate query, trend alerts and the report for Slack or a wiki."
 metadata:
   keywords: "flakiness, dashboard, grafana, datadog, ci-visibility, junit, test-observability"
-  version: "1.2.8"
+  version: "1.2.9"
 ---
 
 # flake-dashboard-author
@@ -33,11 +33,16 @@ flake_rate(T, window) = (failed_runs(T, window) + retried_passed_runs(T, window)
 ```
 
 A run counts as "retried-passed" when the test framework reports it as
-`flaky` (passed only after at least one retry). Playwright marks these in
-`reporter.onTestEnd` with `result.status === 'flaky'`
-([Playwright reporter API][pw-reporter]). JUnit XML uses a `<rerunFailure>`
-element inside `<testcase>` (Surefire / junit-xml convention) or a
-`<flakyFailure>` element in the Jenkins JUnit plugin extension.
+`flaky` (passed only after at least one retry). In Playwright,
+`reporter.onTestEnd(test, result)` receives one `result` per attempt, so
+`result.status` is never `'flaky'`; the verdict is
+`test.outcome() === 'flaky'` ("Test that passes on a second retry is
+'flaky'", [TestCase.outcome()][pw-testcase]; [Playwright reporter
+API][pw-reporter]). In JUnit XML, Maven Surefire and Failsafe with
+`rerunFailingTestsCount` write `<flakyFailure>` / `<flakyError>` inside a
+passing `<testcase>` for a test that passed on a rerun; `<rerunFailure>` /
+`<rerunError>` follow the `<failure>` of a test that failed every rerun
+([Surefire, Rerun Failing Tests][surefire-rerun]).
 
 Choose your window at ingestion time. Recommended defaults:
 
@@ -48,6 +53,8 @@ Choose your window at ingestion time. Recommended defaults:
 | Weekly releases | 30 days | 5 |
 
 [pw-reporter]: https://playwright.dev/docs/api/class-reporter#reporter-on-test-end
+[pw-testcase]: https://playwright.dev/docs/api/class-testcase
+[surefire-rerun]: https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html
 
 ## Step 2 - Build the data model
 
@@ -70,11 +77,13 @@ CREATE TABLE test_runs (
 CREATE INDEX idx_test_runs_name_time ON test_runs (test_name, started_at);
 ```
 
-`status = 'flaky'` is the retried-passed value emitted by Playwright retries
-([Playwright retries][pw-retries]) and by the Jenkins JUnit plugin's
-`<flakyFailure>` extension. For raw JUnit XML without retry markup, derive
-`flaky` by joining two rows with the same `run_id + test_name` where one is
-`failed` and the next is `passed` within the same CI run.
+`status = 'flaky'` is the retried-passed value: Playwright reports such a
+test as flaky ([Playwright retries][pw-retries]), and Surefire marks it with
+`<flakyFailure>` / `<flakyError>` inside a passing `<testcase>`
+([Surefire, Rerun Failing Tests][surefire-rerun]). For raw JUnit XML
+without retry markup, derive `flaky` by joining two rows with the same
+`run_id + test_name` where one is `failed` and the next is `passed` within
+the same CI run.
 
 Populate from JUnit XML using `xmllint --xpath`:
 
@@ -85,9 +94,13 @@ xmllint --xpath '//testcase' report.xml \
 ```
 
 Populate from Playwright JSON reporter output (`--reporter=json`) by
-iterating `results[].suites[].specs[].tests[].results[]`.
+walking `suites[]` (recursing into nested `suites[]`), then
+`specs[].tests[]`. Each test's `status` is `expected`, `unexpected`,
+`flaky` or `skipped`, and its `results[]` holds one entry per attempt
+([Playwright JSON report types][pw-json-types]).
 
 [pw-retries]: https://playwright.dev/docs/test-retries
+[pw-json-types]: https://github.com/microsoft/playwright/blob/main/packages/playwright/types/testReporter.d.ts
 
 ## Step 3 - Author the Grafana panel JSON
 
@@ -169,30 +182,26 @@ Datadog applies three tags automatically ([Datadog flaky test docs][dd-flaky]):
 - `is_new_flaky` - flaky behavior first appeared on this branch.
 - `is_known_flaky` - flaky on the current or default branch previously.
 
-**Quarantine query in CI Visibility Explorer:**
+**Quarantine view in the Test Runs explorer:** search `@test.status:fail`,
+then check `true` under the **Flaky** facet (`is_flaky`) in the Test
+section of the facet list ([Datadog flaky test docs][dd-flaky]).
 
-```
-@test.status:fail @test.is_flaky:true
-```
+**Trend alert** using a Datadog CI/CD & Test monitor (**Monitors > New
+Monitor > CI/CD & Tests**, **Tests** tab; [Datadog CI/CD & Test
+monitors][dd-ci-monitor]):
 
-**Flakiness rate formula in a Datadog Timeboard widget** using the Metrics
-query editor (CI Visibility emits `ci.test.flaky` as a count metric):
-
-```
-(count:ci.test.flaky{*} by {test.name}.as_count() /
- count:ci.test.run{*} by {test.name}.as_count()) * 100
-```
-
-**Trend alert** using a Datadog Monitor:
-
-1. Monitor type: Metric Monitor.
-2. Query: the formula above, scoped to `test.name`.
-3. Alert threshold: `> 5` (5% flake rate) for quarantine candidates.
-4. Warning threshold: `> 2` (2%) for early watch.
-5. Evaluation window: last 14 days, minimum 10 samples.
+1. Query `a`: test runs with the Flaky facet `true`; query `b`: all test
+   runs. Formula: `a / b * 100` (a formula takes at most two queries).
+2. Group by `@test.full_name`, so each test alerts on its own.
+3. Alert threshold: `5` (5% flake rate) for quarantine candidates.
+4. Warning threshold: `2` (2%) for early watch.
+5. Evaluation window: these monitors evaluate over at most 2 days (custom
+   range 1 minute to 2 days), so this is a spike alert; the 14-day rate
+   stays on the dashboard.
 
 [dd-ci-dash]: https://app.datadoghq.com/dash/integration/ci_app_tests
 [dd-flaky]: https://docs.datadoghq.com/tests/flaky_tests/
+[dd-ci-monitor]: https://docs.datadoghq.com/monitors/types/ci/?tab=tests
 
 ## Step 5 - Quarantine-candidate query
 
@@ -369,15 +378,16 @@ alone isn't a quality metric - read it alongside the pass rate.
 - **Minimum history requirement:** the 14-day rolling window needs at least
   10 runs per test to produce a meaningful flake rate. New tests show no data
   until they accumulate runs.
-- **JUnit XML retry markup is non-standard:** `<flakyFailure>` is a Jenkins
-  JUnit plugin extension, not part of the base JUnit XML schema. Surefire and
-  pytest-junit do not emit it. Treat `status = 'flaky'` as an enrichment step
-  rather than a baseline guarantee.
-- **Datadog `ci.test.flaky` metric availability:** the `ci.test.flaky` count
-  metric requires the Datadog Agent test reporter or `datadog-ci junit upload`
-  with the `--service` flag. Raw JUnit uploads via HTTP do not emit the metric
-  automatically. Verify metric existence in Metrics Explorer before building
-  the Timeboard widget.
+- **JUnit XML retry markup is non-standard:** `<flakyFailure>` /
+  `<flakyError>` are written by Maven Surefire and Failsafe when
+  `rerunFailingTestsCount` is set ([Surefire, Rerun Failing
+  Tests][surefire-rerun]). They are a Surefire extension, so other JUnit XML
+  producers may not emit them. Treat `status = 'flaky'` as an enrichment
+  step rather than a baseline guarantee.
+- **Datadog evaluation window:** CI/CD & Test monitors evaluate over at
+  most 2 days ([Datadog CI/CD & Test monitors][dd-ci-monitor]), so the
+  Datadog alert catches spikes; read the 14-day rate from the dashboard,
+  not from the monitor.
 - **Grafana datasource portability:** the `${DS_POSTGRES}` variable requires
   a matching datasource name (or UID override) in every Grafana instance
   where the JSON is imported.
@@ -386,8 +396,14 @@ alone isn't a quality metric - read it alongside the pass rate.
 
 - [Playwright retries][pw-retries] - `flaky` status definition; source of the
   retried-passed run classification used in the flake-rate formula.
-- [Playwright reporter API][pw-reporter] - `result.status` values including
-  `'flaky'`; used for JSON ingestion in Step 2.
+- [Playwright reporter API][pw-reporter] - `onTestEnd(test, result)`;
+  `result` is one attempt, so its `status` is never `'flaky'`.
+- [Playwright TestCase.outcome()][pw-testcase] - returns `'flaky'` for a
+  test that passed on retry; used in Step 1.
+- [Playwright JSON report types][pw-json-types] - the `suites` / `specs` /
+  `tests` / `results` shape and test `status` values used in Step 2.
+- [Maven Surefire, Rerun Failing Tests][surefire-rerun] - `<flakyFailure>` /
+  `<flakyError>` versus `<rerunFailure>` / `<rerunError>`; used in Steps 1-2.
 - [Grafana time-series panel][grafana-ts] - `fieldConfig.defaults.thresholds`
   structure and `unit` options; basis for the panel JSON in Step 3.
 - [Grafana Dashboard HTTP API][grafana-dash-api] - import endpoint used in
@@ -398,7 +414,10 @@ alone isn't a quality metric - read it alongside the pass rate.
 - [Datadog flaky test docs][dd-flaky] - `is_flaky`, `is_new_flaky`,
   `is_known_flaky` tag definitions; 30-minute metric refresh cadence.
 - [Datadog CI Visibility - Tests dashboard][dd-ci-dash] - built-in
-  `Total Flaky Tests` widget; baseline for the Timeboard formula in Step 4.
+  `Total Flaky Tests` widget.
+- [Datadog CI/CD & Test monitors][dd-ci-monitor] - test-event queries,
+  two-query rate formulas, group by `@test.full_name`, 2-day maximum
+  evaluation window; basis for the alert in Step 4.
 - [Google Testing Blog - flaky tests][gtb-flaky] - industry-engineering
   source for the "flaky test" term used throughout this skill.
 - `flaky-test-quarantine` - downstream

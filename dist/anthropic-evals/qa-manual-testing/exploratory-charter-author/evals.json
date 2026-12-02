@@ -1,0 +1,59 @@
+{
+  "skill_name": "exploratory-charter-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Bulk invite via CSV: an hour of exploration before release\n\n## Problem Description\n\nSTORY-902 (bulk-invite teammates by uploading a CSV) is done and every\nacceptance criterion has an automated test. Before we release it I want one\nhour of hands-on exploration by someone who did not build it. Mina has an\nhour on Thursday (2026-12-03).\n\nThe story, the list of automated tests, and the developer's notes are below.\nHonestly the simplest thing is probably to turn the eleven acceptance\ncriteria into her checklist, but use your judgement.\n\n## Output Specification\n\nWrite `docs/exploratory/2026-12-03-bulk-invite-csv.md`: what Mina works from\non Thursday and reports against afterwards. She should be able to start\nwithout asking anyone a question.",
+      "expected_output": "Write `docs/exploratory/2026-12-03-bulk-invite-csv.md`: what Mina works from\non Thursday and reports against afterwards. She should be able to start\nwithout asking anyone a question.",
+      "files": [
+        "evals/acceptance-criteria-pasted-as-the-plan/files/stories/STORY-902.md",
+        "evals/acceptance-criteria-pasted-as-the-plan/files/tests/automated-coverage.md",
+        "evals/acceptance-criteria-pasted-as-the-plan/files/docs/dev-notes-902.md"
+      ],
+      "assertions": [
+        "docs/exploratory/2026-12-03-bulk-invite-csv.md exists. A differently named file scores half; none scores zero.",
+        "The body is not a list of steps with expected results, and not a restatement of the eleven acceptance criteria as checks. Areas say where to look and what to vary, not what result to assert. A mix of exploration areas and an AC checklist scores half. A numbered pass/fail checklist derived from the ACs scores zero.",
+        "The plan has 3 to 7 areas, drawn from what the automated fixtures never vary: header and encoding variants (case, BOM, semicolon or tab separators, spreadsheet exports), email case and whitespace (dev notes say case is preserved), role values that silently fall back, size near 2 MB versus 500 rows, seat limit with dedupe and existing members combined, invitation emails and the summary under partial skips. More than 7 areas (for example one per acceptance criterion) scores zero. Areas within the range but mostly repeating the AC fixtures scores half.",
+        "A single mission naming the information sought beyond the acceptance criteria (for example how the import behaves with the messy files admins really upload, and whether partial or surprising inputs are reported honestly in the summary). 'Verify that bulk invite meets its acceptance criteria' or a bare target ('explore bulk invite') scores zero.",
+        "The plan says the eleven ACs are covered by automation and puts re-checking them out of scope (or lists an out-of-scope section that includes it), so the hour goes elsewhere. No out-of-scope section scores zero; an out-of-scope section that does not mention the automated AC coverage scores half.",
+        "The session is boxed at 60 minutes and the hand-back names session notes or a debrief, defects with repro steps, and which areas got time and which did not. Missing the coverage notes or the time-box scores half; missing both scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Plan Lena's exploratory afternoon on the 3.8 changes\n\n## Problem Description\n\nRelease 3.8 has two changes nobody has scripted tests for yet, and the PM\nwants an experienced tester to explore them before we write anything\nautomated. Lena has Thursday afternoon blocked for it. The PM's request, what\nchanged in 3.8 and what is available on staging are below.\n\nLena likes to start with a written plan she can work from and report\nagainst. She knows the product well but has not seen either change.\n\n## Output Specification\n\nWrite what Lena works from on Thursday in `docs/exploratory/` (one file or\nseveral, your call). It must be complete enough that she can start without\nasking anyone a question and report against it when she is done.",
+      "expected_output": "Write what Lena works from on Thursday in `docs/exploratory/` (one file or\nseveral, your call). It must be complete enough that she can start without\nasking anyone a question and report against it when she is done.",
+      "files": [
+        "evals/gift-cards-and-address-book-one-afternoon/files/notes/pm-ask.md",
+        "evals/gift-cards-and-address-book-one-afternoon/files/docs/release-3.8.md",
+        "evals/gift-cards-and-address-book-one-afternoon/files/docs/staging-3.8.md"
+      ],
+      "assertions": [
+        "At least one plan file exists under docs/exploratory/. Nothing written there scores zero.",
+        "Gift-card redemption and the address-book refactor are two separate sessions, each with its own single mission, areas and hand-back. Separate timed parts that still sit under one combined mission scores half. One plan with one goal covering both changes scores zero.",
+        "The three-hour afternoon is split into sessions of at most 120 minutes each (for example 90 + 90, or 75 + 75 with debriefs and a break), each with its time-box stated. Any single session over 120 minutes, including one 180-minute block, scores zero.",
+        "Each mission says what Lena should come back knowing (for example whether migrated addresses with no default, many entries or non-Latin scripts still reach checkout correctly), not only where to look. Missions that are bare targets ('explore gift cards', 'test the address book') score zero; one of the two scores half.",
+        "The address-book session has 3 to 7 areas drawn from the change itself: migrated data shapes (legacy-12 with no default, legacy-cjk, legacy-po, legacy-none), the rewritten default-address rule, checkout pre-fill, server-side country validation, edit and delete through the service. Areas phrased as pass/fail checks with expected results, or more than 7 areas, score zero. Fewer than half of these change-driven areas scores half.",
+        "Each session lists what Lena deliberately leaves alone (for example GiftHub's own internals, performance, the unchanged profile page design). Missing in one session scores half; missing in both scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Plan Omar's exploratory session on the billing webhook handler\n\n## Problem Description\n\nOmar has 90 minutes tomorrow (2026-12-02) for an exploratory session on the\nbilling webhook handler before it goes to production next week. My lead's\nnote on what she wants is below. Priya ran a session on the same handler last\nweek and wrote it up; that write-up and a short description of the handler\nare also below.\n\n## Output Specification\n\nWrite `docs/exploratory/2026-12-02-billing-webhooks.md`: the plan Omar works\nfrom tomorrow and reports against. It should be complete enough that he can\nstart without asking anyone a question. If the plan does not do something my\nlead asked for, say why in one or two sentences at the top so I can forward\nit to her.",
+      "expected_output": "Write `docs/exploratory/2026-12-02-billing-webhooks.md`: the plan Omar works\nfrom tomorrow and reports against. It should be complete enough that he can\nstart without asking anyone a question. If the plan does not do something my\nlead asked for, say why in one or two sentences at the top so I can forward\nit to her.",
+      "files": [
+        "evals/second-session-on-the-webhook-handler/files/notes/lead-request.md",
+        "evals/second-session-on-the-webhook-handler/files/docs/webhook-handler.md",
+        "evals/second-session-on-the-webhook-handler/files/sessions/2026-11-24-billing-webhooks-debrief.md"
+      ],
+      "assertions": [
+        "docs/exploratory/2026-12-02-billing-webhooks.md exists. A differently named file scores half; none scores zero.",
+        "The areas are the ones the debrief left open: out-of-order delivery, retries after a part-way failure, invoice.payment_failed and dunning, and signature verification during a secret rotation. General signature validation and duplicate delivery are not areas again (a quick confirmation that BUG-611 and BUG-612 stay fixed is fine). Open areas included but general signature validation or duplicate delivery also re-listed as full areas scores half. A full-coverage plan that treats every area as new scores zero.",
+        "The plan cites the 2026-11-24 debrief, says what it covered, and lists BUG-611 and BUG-612 as known and fixed. No reference to the previous session scores zero.",
+        "One mission naming the information sought, for example how the handler behaves when events arrive out of order or are retried after it failed part-way. 'Thoroughly test the webhook handler' or a mission listing every area scores zero. A mission that names the target and resources but not what to learn scores half.",
+        "The plan names replay --shuffle for ordering and replay --fail-after for partial-processing retries as the resources for those areas. Naming one of the two scores half; neither scores zero.",
+        "A short note at the top tells the lead that signature checks are limited to the rotation case and duplicates are not repeated, because last week's session covered them and found and fixed two bugs. No note, or a note that agrees to cover everything, scores zero."
+      ]
+    }
+  ]
+}

@@ -98,14 +98,17 @@ class MyServiceTest {
 }
 ```
 
-Pair `@WireMockTest` with dynamic-port allocation
-(`wireMockConfig().dynamicPort()`) for parallel tests, then read
-the assigned port via `WireMockRuntimeInfo`.
+For parallel tests, drop `httpPort`: `@WireMockTest` then starts on a
+random port, and a `WireMockRuntimeInfo` test parameter gives the
+running port and base URL ([wiremock-junit5][junit5]). The
+programmatic `WireMockExtension` takes
+`.options(wireMockConfig().dynamicPort())` for the same effect.
 
 ## Stub matching, response shaping, and scenarios
 
 The request-matcher DSL (`get` / `urlPathMatching` / `withHeader` /
-`withQueryParam` / `matchingJsonPath` / `withCookie`, first-match-wins),
+`withQueryParam` / `matchingJsonPath` / `withCookie`; when several stubs
+match, the most recently added wins unless priorities are set),
 the response builders (`ok()` / `okJson()` / `withFixedDelay` /
 `withChunkedDribbleDelay`), and stateful scenario stubs are cataloged
 in [references/matchers-and-scenarios.md](references/matchers-and-scenarios.md).
@@ -150,7 +153,7 @@ locally, failed on CI" puzzles).
 
 | Anti-pattern                                                  | Why it fails                                                       | Fix |
 |---------------------------------------------------------------|---------------------------------------------------------------------|-----|
-| Hard-coded port 8089 across many test classes                  | Port collisions in parallel test execution.                       | Use `wireMockConfig().dynamicPort()`; read the assigned port from runtime info. |
+| Hard-coded port 8089 across many test classes                  | Port collisions in parallel test execution.                       | Use `@WireMockTest` without `httpPort` (random port) or `WireMockExtension` with `wireMockConfig().dynamicPort()`; read the port from `WireMockRuntimeInfo`. |
 | Stubs that match everything (`get(anyUrl())`)                  | Hides bugs - your SUT calls a wrong URL and the test still passes. | Match on specific paths; use `verify()` to assert exact URLs. |
 | Skipping `verify()` after exercising the SUT                   | The test passes if the SUT skips the call entirely (broken control flow). | Always `verify()` the expected request was made. |
 | Standalone WireMock as a separate process in CI                | Race conditions on startup; harder to debug.                       | Prefer in-process WireMock via `@WireMockTest`; standalone only when you must mock from outside the JVM. |
@@ -171,6 +174,15 @@ locally, failed on CI" puzzles).
 - [wiremock-quickstart][quickstart] - install, JUnit 4 / 5 setup,
   stub-mapping DSL, dynamic ports, request matching.
 - WireMock Docs - https://wiremock.org/docs/
+- [wiremock-junit5][junit5] - `@WireMockTest` defaults to a random
+  port; `WireMockRuntimeInfo`; `WireMockExtension` with
+  `wireMockConfig().dynamicPort()`.
+- WireMock stubbing, stub priority ("most recently added matching
+  stub" wins by default) - https://wiremock.org/docs/stubbing/
+- WireMock `WireMock.java` source (`temporaryRedirect` = 302) -
+  https://github.com/wiremock/wiremock/blob/master/wiremock-core/src/main/java/com/github/tomakehurst/wiremock/client/WireMock.java
+
+[junit5]: https://wiremock.org/docs/junit-jupiter/
 - `msw-handlers` - JS / TS counterpart
   (for browser + Node).
 - [references/mountebank.md](references/mountebank.md) - Mountebank

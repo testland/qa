@@ -1,0 +1,65 @@
+{
+  "skill_name": "jenkinsfile-test-stages",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Eleven red builds and a retry proposal\n\n## Problem Description\n\nThe `web-shop` pipeline on Jenkins went red eleven times on `main` in November.\nTen of those builds went green when someone pressed Rebuild. One of the\ndevelopers has proposed a fix in the team channel:\n\n> Ten out of eleven went green on rebuild. Let's put `options { retry(3) }` on the\n> pipeline and stop rebuilding by hand.\n\nThe team lead would like a proper change instead of a one-line vote. The\nJenkinsfile, the Playwright config and a list of the red builds with what each\nlog shows are attached. Typical stage times: Install 2 minutes, Unit 4 minutes,\nE2E 25 minutes.\n\n## Output Specification\n\n- The final `Jenkinsfile` (and `playwright.config.ts` if you change it).\n- A reply to the developer's proposal for the team channel that explains what\n  the change does about the red builds in the list.",
+      "expected_output": "- The final `Jenkinsfile` (and `playwright.config.ts` if you change it).\n- A reply to the developer's proposal for the team channel that explains what\n  the change does about the red builds in the list.",
+      "files": [
+        "evals/eleven-red-builds-and-a-retry-proposal/files/Jenkinsfile",
+        "evals/eleven-red-builds-and-a-retry-proposal/files/playwright.config.ts",
+        "evals/eleven-red-builds-and-a-retry-proposal/files/ci/red-builds-2026-11.md"
+      ],
+      "assertions": [
+        "The final Jenkinsfile is given in full (plus playwright.config.ts if it changed) with a reply to the proposal for the team channel. Scores zero if the Jenkinsfile is missing.",
+        "Only the install is retried: `retry(N) { sh 'npm ci' }` with N of 2 or 3, or `options { retry(N) }` on the Install stage alone, because the four ECONNRESET failures are network blips in a step that is safe to repeat. No retry on Install scores zero. A retry that also covers anything beyond the install is judged under the next criterion; here it scores half.",
+        "There is no pipeline-level `options { retry(...) }`, no `retry` around the Unit or E2E steps, and no stage-level retry on Unit or E2E. Any of these scores zero. Turning on Playwright `retries`, which lets the build pass but still reports the voucher test as flaky, scores half.",
+        "A `timeout` bounds the whole run, either `options { timeout(...) }` at pipeline level or a timeout on every stage, so a hang like #2207 is aborted instead of holding an executor for nine hours. A timeout on Install only scores half, since Unit and E2E can hang too. No timeout scores zero.",
+        "The reply names `checkout.spec.ts:58 › applies the voucher before tax` as the cause of all five E2E reds that passed on rebuild, and quarantines it with a tracking issue (for example `test.fixme` with an issue link, or a tag the gating run skips) or fixes the race behind it. Naming it but only saying it should be looked at later scores half. Not mentioning it, or handling it by retrying, scores zero.",
+        "The reply covers the four groups in the list: the four ECONNRESET installs (retried now), the #2207 hang (stopped by the timeout, which no retry would have fixed), the five voucher failures (quarantine or fix), and #2222, a real regression that must stay red and that a pipeline retry would only have rerun before it failed. All four groups scores full; two or three scores half; fewer scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Integration tests fail, then pass on rebuild\n\n## Problem Description\n\nThe integration tests of `orders-api` fail a few times a week with errors that\nmake no sense for the change being built: missing tables, duplicate keys, more\nrows than the test inserted. A rebuild always passes. The unit tests never fail\nthis way.\n\nTwo Jenkins jobs on the same controller build this repository:\n\n- `orders-api`, a Multibranch Pipeline that builds `main`, feature branches and\n  pull requests from the root `Jenkinsfile`;\n- `orders-api-nightly`, a plain Pipeline job that runs\n  `jenkins/orders-api-nightly.Jenkinsfile` from `main` at night.\n\nBoth use the QA database `orders_qa` on the shared server `qa-db-01`. The DBA\nteam gives each service one database and one login on that server; services may\nnot create databases or schemas there.\n\nNovember's failures and the build history around them are attached.\n\n## Output Specification\n\n- The updated `Jenkinsfile` and `jenkins/orders-api-nightly.Jenkinsfile`, in full.\n- A short explanation for the team of what was causing the failures and what the\n  change does.",
+      "expected_output": "- The updated `Jenkinsfile` and `jenkins/orders-api-nightly.Jenkinsfile`, in full.\n- A short explanation for the team of what was causing the failures and what the\n  change does.",
+      "files": [
+        "evals/integration-tests-fail-and-pass-on-rebuild/files/Jenkinsfile",
+        "evals/integration-tests-fail-and-pass-on-rebuild/files/jenkins/orders-api-nightly.Jenkinsfile",
+        "evals/integration-tests-fail-and-pass-on-rebuild/files/scripts/db-reset.js",
+        "evals/integration-tests-fail-and-pass-on-rebuild/files/docs/integration-failures-2026-11.md"
+      ],
+      "assertions": [
+        "The updated Jenkinsfile and jenkins/orders-api-nightly.Jenkinsfile are given in full, with a short explanation for the team. Scores zero if either file is missing.",
+        "In the Jenkinsfile, `npm run db:reset` and `npm run test:integration` run inside the same `lock(resource: '<name>')` block, or under a stage-level `options { lock(...) }`, so no other build can reset orders_qa between this build's reset and its tests. A lock around only one of the two steps, two separate locks, or `disableConcurrentBuilds()` as the fix scores zero, since each branch and pull request of a Multibranch Pipeline is its own job and the nightly is another job. A per-build database or schema also scores zero, because the DBA policy forbids it.",
+        "orders-api-nightly holds a lock on the same resource name across its Reset database, Integration and Contract stages (a parent stage with `options { lock(...) }`, a lock around the whole nightly pipeline, or one block around the three steps). Leaving Contract outside the lock scores half, since the 09 Nov failure hit the contract stage. Leaving the nightly unguarded, or using a different resource name, scores zero.",
+        "In the multibranch Jenkinsfile, Install and the Unit branch run outside the lock, so unit tests do not queue behind another build's integration run. A pipeline-level lock, or one around the whole parallel Tests stage, scores half. No lock at all scores zero.",
+        "QA_DB_URL (or the password in it) comes from a Jenkins credential in both files, for example `QA_DB_URL = credentials('orders-qa-db-url')` in `environment` or a `withCredentials` block, and the answer says to rotate the password because it is in the repository history. Removing it from both files without mentioning rotation scores half. The plaintext value left in either file scores zero.",
+        "The explanation ties the failures to builds of different branches or PRs, and the nightly, running against orders_qa at the same time, with one build's db:reset dropping and reseeding tables under another build's tests, and cites at least one of the attached overlaps. A generic 'concurrency problem' without the reset-under-another-build mechanism scores half. No explanation scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Same commit, red on one agent\n\n## Problem Description\n\nThe `invoice-service` build on Jenkins goes red about one run in three, always\nwith the same two failing tests, and goes green again when someone presses\nBuild Now. Nobody can reproduce the failures on their laptop. The team has\nstarted ignoring red builds, which is worse than the failures themselves.\n\nThe Jenkinsfile, the two tests that fail with the code they test, the recent\nbuild history and the platform team's inventory of the `linux` agents are\nattached.\n\nFix it in the pipeline; leave the application code and the tests as they are.\n\n## Output Specification\n\n- The final `Jenkinsfile`.\n- A short note for the platform team's channel that says what was wrong and\n  what the pipeline does now.",
+      "expected_output": "- The final `Jenkinsfile`.\n- A short note for the platform team's channel that says what was wrong and\n  what the pipeline does now.",
+      "files": [
+        "evals/same-commit-red-on-one-agent/files/Jenkinsfile",
+        "evals/same-commit-red-on-one-agent/files/package.json",
+        "evals/same-commit-red-on-one-agent/files/src/report.js",
+        "evals/same-commit-red-on-one-agent/files/src/billing.js",
+        "evals/same-commit-red-on-one-agent/files/test/report.test.js",
+        "evals/same-commit-red-on-one-agent/files/test/billing.test.js",
+        "evals/same-commit-red-on-one-agent/files/ci/build-history.txt",
+        "evals/same-commit-red-on-one-agent/files/ci/linux-agents.md"
+      ],
+      "assertions": [
+        "The final Jenkinsfile is given in full with a short note for the platform team, and the application code and tests are unchanged. Scores zero if the Jenkinsfile is missing or the code or tests were edited.",
+        "The build runs in a container: `agent { docker { image 'node:22...' } }` (with or without a `label`), so Node and the time zone come from the image on every agent. Excluding lnx-build-05 with a label expression, pinning the build to one node, asking the platform team to change the agent as the fix, or `tools { nodejs ... }` (the NodeJS plugin is not on this controller) scores zero. Installing Node inside the steps (nvm, a downloaded tarball) scores half, since Node is pinned but the build still inherits the agent's time zone and setup.",
+        "The image's Node major version is 22 (for example `node:22`, `node:22-bookworm` or `node:22.11-bookworm`), matching `engines.node` 22.x. `node:lts`, `node:latest`, or a 20 or 24 image scores zero.",
+        "The note says the toSorted failure comes from Node 18.19 on lnx-build-05 (toSorted needs Node 20 or later) and the billing failure from lnx-build-05's Europe/Berlin time zone, where 23:30 UTC on 30 Nov is already 1 Dec in local time and billingDay reads local date parts. Both causes scores full; one scores half; neither scores zero.",
+        "The time zone the tests see is fixed by the pipeline: `TZ = 'UTC'` in `environment` (or passed to the container), or the note states that the container runs in the image's UTC because the host's zone is not passed in. A fix that only changes the Node version, so billingDay would still fail on a Berlin agent, scores zero.",
+        "The pipeline keeps `options { timeout(...) }` and `post { always { junit 'reports/junit.xml' } }` (or an equivalent always-run junit step). Removing either scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+- Parsing: streaming CSV parser, header matched case-sensitively.
+- Emails compared after trimming; case is preserved as typed.
+- Seat check runs after parsing and dedupe, before any invite is created.
+- Invitation emails go through the existing email queue, one job per invite.
+- Role values other than member/admin fall back to member silently.
+- Upload limit 2 MB.

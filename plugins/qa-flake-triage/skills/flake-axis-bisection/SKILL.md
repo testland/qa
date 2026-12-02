@@ -259,12 +259,15 @@ A sweep in which no axis clears the threshold is a real outcome, and it
 is the one most often misreported.
 
 **What a 0/20 licenses you to say:** the failure rate under this
-variation is bounded above. The rule of three states that if an event
-did not occur in a sample of n subjects, "the interval from 0 to 3/n is
-a 95% confidence interval for the rate of occurrences" ([Rule of three
-(statistics)](<https://en.wikipedia.org/wiki/Rule_of_three_(statistics)>),
-which notes the approximation is intended for n greater than 30). So
-0/20 bounds the rate at roughly 15%, 0/50 at 6%, 0/100 at 3%.
+variation is bounded above. With zero events in n trials, the upper 95%
+limit on the rate is approximately 3/n, the "rule of three" from Hanley
+and Lippman-Hand's analysis of zero numerators ([JAMA
+1983;249(13):1743-1745](https://jamanetwork.com/journals/jama/article-abstract/385438);
+restated in [JAMA 1995;274(13):1013](https://jamanetwork.com/journals/jama/article-abstract/389714)
+as an upper limit "approximately 3/N"). It approximates the solution of
+`(1 - p)^n = 0.05` from Step 2, with `ln(0.05)` being about -3. So 0/20 bounds the rate at roughly 15%, 0/50 at 6%,
+0/100 at 3%; the two-sided Wilson limits in the reference table (16.1%,
+7.1%, 3.7%) are slightly wider.
 
 **What it does not license:** "the flake is gone", "the test is
 deterministic", or "the fix worked". A test failing 2% of the time

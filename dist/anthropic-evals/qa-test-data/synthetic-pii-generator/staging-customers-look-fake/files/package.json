@@ -1,0 +1,9 @@
+{
+  "name": "helpdesk-admin",
+  "version": "2.22.0",
+  "private": true,
+  "scripts": {
+    "staging:users": "node scripts/generate-staging-users.js",
+    "test": "node --test"
+  }
+}

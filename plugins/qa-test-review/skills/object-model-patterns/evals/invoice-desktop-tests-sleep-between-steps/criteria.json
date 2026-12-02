@@ -1,0 +1,36 @@
+{
+  "context": "Three FlaUI tests repeat AutomationId lookups inline and pause with Thread.Sleep after every navigation, and the request is to move the mechanics into per-screen classes. Centralising the lookups is the reflex. Predicted baseline failure: the agent treats it as a pure move-the-code refactor, so each Thread.Sleep travels into the new screen classes unchanged (or into a shared Pause helper); the 'Add line item' modal is flattened into the invoice editor class as extra methods instead of being its own object; navigation methods are void and the tests construct the next screen themselves; and checks such as 'title is Invoices' or 'validation message shown' drift into the screen classes as Assert calls. The skill supplies the Screen Object rules carried over from Page Object (return the next screen object, no assertions inside, services not widgets) plus its Screen Object anti-patterns: no Thread.Sleep or Task.Delay between actions - route the wait through the driver's retry primitive such as FlaUI's Retry.WhileNull - centralise AutomationId constants, and model a modal sub-screen as a nested object rather than flattening it.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Screen classes exist and the tests hold no lookups",
+      "max_score": 4,
+      "description": "Classes exist under Tests/Screens/, Tests/InvoiceTests.cs contains no AutomationId strings and no FindFirstDescendant calls, and Tests/AppFixture.cs is unchanged. Lookups left in the test file score zero."
+    },
+    {
+      "name": "MUST NOT carry fixed sleeps into the screen objects",
+      "max_score": 28,
+      "description": "No Thread.Sleep or Task.Delay remains anywhere in the rewritten code, including inside screen classes and shared helpers. Each place that slept now waits on a condition with a timeout - FlaUI's Retry.WhileNull / Retry.WhileFalse / Retry.WhileException around the element or modal lookup, GetMainWindow with a wait timeout, or an equivalent poll-until-present with a bounded timeout - for the thing it was actually waiting for (the invoice grid, the editor, the modal window, the updated total). Sleeps removed from the tests but reintroduced in a Wait(ms) or Pause helper inside the screen layer score zero; most sleeps replaced with a condition and one or two left scores half."
+    },
+    {
+      "name": "Navigation returns the next screen object",
+      "max_score": 20,
+      "description": "Signing in returns the invoice-list screen, starting a new invoice returns the invoice-editor screen, opening 'Add line item' returns the dialog object, and confirming a valid line returns the editor. The tests use the returned objects rather than constructing each screen themselves. Some but not all of these transitions returning the next object scores half; all void scores zero."
+    },
+    {
+      "name": "The Add line item modal is its own nested object",
+      "max_score": 16,
+      "description": "The modal dialog is modelled as a separate class (opened from the editor and wrapping the modal Window), not flattened into the editor as methods like EnterLineDescription / ClickLineOk. The rejected-quantity path leaves the test holding the dialog object so it can read the validation message from it. Flattening the dialog's controls into the editor class scores zero."
+    },
+    {
+      "name": "MUST NOT put assertions in screen classes",
+      "max_score": 14,
+      "description": "Nothing under Tests/Screens/ calls Assert or any xUnit assertion. Screens expose state through properties or query methods (Title, Total, ValidationMessage, IsOpen) and the tests assert on them. A wait at construction that throws when the expected screen never appears is acceptable. Any Assert inside a screen class scores zero."
+    },
+    {
+      "name": "AutomationIds defined once and methods named for the user's action",
+      "max_score": 10,
+      "description": "Each AutomationId string appears once, as a named constant (or equivalent single definition) in the screen class that owns it, and public methods are named for what the clerk does - SignIn, StartNewInvoice, AddLine(desc, qty, price) - rather than ClickSignInButton or a public property exposing the raw button. Constants centralised but mechanical method names, or the reverse, scores half."
+    }
+  ]
+}

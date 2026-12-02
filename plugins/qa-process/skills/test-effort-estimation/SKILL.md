@@ -88,14 +88,20 @@ For each (area, layer) pair, produce three values in hours:
 | `m` | Most likely |
 | `b` | Pessimistic: blockers, missing test data, flaky infrastructure |
 
-These are the standard three-point inputs: `a` is "the best-case estimate", `m`
-is "the most likely estimate", `b` is "the worst-case estimate"
-([Wikipedia, Three-point estimation](https://en.wikipedia.org/wiki/Three-point_estimation)).
+These are the classical PERT inputs: the optimistic time is "the completion time
+if all goes well", the most likely time is "the completion time we would expect
+under normal conditions", and the pessimistic time is "the completion time if
+things go badly" ([Brunel University](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)).
 
 ### Gathering the three points with more than one estimator
 
 When several people could estimate the area, run a **Wideband Delphi** round
-rather than averaging opinions in a meeting ([Wikipedia, Wideband delphi](https://en.wikipedia.org/wiki/Wideband_delphi)). Boehm's sequence, adapted to test effort:
+rather than averaging opinions in a meeting. In the Delphi method developed at
+RAND, experts answer anonymously, receive feedback that represents the group
+response, and revise their answers ([RAND, Delphi Method](https://www.rand.org/topics/delphi-method.html)).
+Boehm's wideband variant for software cost estimation adds discussion among the
+participants ([Valerdi, Convergence of Expert Opinion via the Wideband Delphi Method](https://dspace.mit.edu/handle/1721.1/84556)).
+A sequence adapted to test effort:
 
 1. The coordinator gives each estimator the area description and a blank form.
 2. The group meets and discusses estimation issues, including what is in scope.
@@ -120,8 +126,8 @@ E  = (a + 4m + b) / 6
 SD = (b - a) / 6
 ```
 
-These are the classical PERT definitions, valid on the assumption that a PERT
-distribution governs the data ([Wikipedia, Three-point estimation](https://en.wikipedia.org/wiki/Three-point_estimation); [Brunel University](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)). The 1/6:4/6:1/6 weighting "is essentially
+These are the classical PERT definitions, which rest on the beta and normal
+probability distributions ([Brunel University](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)). The 1/6:4/6:1/6 weighting "is essentially
 fixed and cannot be altered" (Brunel); to weight the pessimistic case more
 heavily, raise `b`, do not rewrite the formula.
 
@@ -143,9 +149,11 @@ E_total  = sum(E_i)
 SD_total = sqrt( sum(SD_i^2) )
 ```
 
-That aggregation assumes the rows are independent. The cited PERT treatment
-makes the same independence assumption explicitly and warns that when it does
-not hold "the probability figures calculated may be inaccurate"
+Summing variances treats the rows as independent: for independent quantities
+the covariance terms are zero ([NIST/SEMATECH e-Handbook, Propagation of error](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc55.htm)).
+The cited PERT treatment states a related assumption for paths, that "the
+critical paths are independent (have no activities in common)", and warns that
+"the probability figures calculated may be inaccurate"
 ([Brunel University, Network analysis: uncertain completion times](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)).
 Test rows are frequently *not* independent: one missing staging environment
 blows out every row at once. When rows share a dependency, also report the
@@ -249,7 +257,7 @@ The full filled template is in
 
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
-| Reporting a single number ("this will take 8 hours") | Hides uncertainty and anchors the team to false precision | Report `E - SD` to `E + SD` for every row ([Wikipedia, Three-point estimation](https://en.wikipedia.org/wiki/Three-point_estimation)) |
+| Reporting a single number ("this will take 8 hours") | Hides uncertainty and anchors the team to false precision | Report `E - SD` to `E + SD` for every row ([Brunel University](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)) |
 | Emitting the table with no assumptions ledger | The range means nothing without knowing what it assumes; nobody can later tell which assumption failed | Require at least one assumption ID per row and all six categories per epic ([IRS IRM 1.33.9.3](https://www.irs.gov/irm/part1/irm_01-033-009)) |
 | Padding hours when an assumption breaks | Destroys the audit trail and makes the next estimate worse | Change the input and recompute the affected rows |
 | Treating `E` as a delivery date | Converts a probability distribution into a promise the estimate does not support | State the invalidating assumptions explicitly next to the total |
@@ -259,7 +267,7 @@ The full filled template is in
 | Estimating without a layer for each row | Hours cannot be mapped to an owner, so the ownership split is unassignable | Attach a layer to every row before computing anything |
 | Re-deriving change shapes inside the estimate | Two components then own the same taxonomy and drift apart | Consume the distribution from [references/change-shape-classifier.md](references/change-shape-classifier.md) unchanged |
 | Leaving exploratory work unestimated | Unestimated work is unbudgeted work and does not happen | Give every risk-2 and risk-3 area its own exploratory row with three points |
-| Collecting three points in an open group meeting | The loudest or most senior estimate anchors everyone else | Use anonymous rounds ([Wikipedia, Wideband delphi](https://en.wikipedia.org/wiki/Wideband_delphi)) |
+| Collecting three points in an open group meeting | The loudest or most senior estimate anchors everyone else | Use anonymous rounds ([RAND, Delphi Method](https://www.rand.org/topics/delphi-method.html)) |
 
 ## Limitations
 
@@ -272,11 +280,11 @@ The full filled template is in
   points-to-hours baseline should apply that conversion after Step 3 and record
   the conversion factor in the ledger.
 - **The PERT distribution assumption may not fit.** The formulas rest on the
-  assumption "that a PERT distribution governs the data"
-  ([Wikipedia, Three-point estimation](https://en.wikipedia.org/wiki/Three-point_estimation)),
-  and a triangular distribution is a documented alternative for some
-  applications (same source). Test work with a long tail of rare blockers is
-  poorly described by any of them.
+  beta and normal distributions ([Brunel University](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html)),
+  and a triangular distribution over the same optimistic, most likely and
+  pessimistic values is a documented alternative for cost and schedule
+  uncertainty ([GAO-20-195G, Appendix X](https://gaoinnovations.gov/cost-guide/appendix-x-common-probability-distributions.html)).
+  Test work with a long tail of rare blockers is poorly described by any of them.
 - **Row independence rarely holds exactly**, which is why the correlated bound
   is reported alongside. When one environment or one person gates most rows, the
   correlated bound is the honest number.
@@ -295,20 +303,26 @@ The full filled template is in
 
 ## References
 
-- [Wikipedia, Three-point estimation](https://en.wikipedia.org/wiki/Three-point_estimation):
-  definitions of `a`, `m`, `b`; `E = (a + 4m + b) / 6`; `SD = (b - a) / 6`; the
-  PERT distribution assumption and the triangular-distribution alternative.
 - [Brunel University, Network analysis: uncertain completion times](https://people.brunel.ac.uk/~mastjjb/jeb/or/netpert.html):
-  the classical PERT expected time `(t1 + 4t2 + t3)/6` and standard deviation
+  definitions of the optimistic, most likely and pessimistic times; the
+  classical PERT expected time `(t1 + 4t2 + t3)/6` and standard deviation
   `(t3 - t1)/6`; use of the beta and normal distributions; the fixed
   1/6:4/6:1/6 weighting; all times possible with an associated probability;
-  variances summed and square-rooted; the independence assumption and its
-  inaccuracy warning.
-- [Wikipedia, Wideband delphi](https://en.wikipedia.org/wiki/Wideband_delphi):
-  Barry Boehm and John A. Farquhar originated the wideband variant in the 1970s;
-  named for "greater interaction and more communication among those
-  participating"; popularized through *Software Engineering Economics* (1981);
-  the six-step anonymous-round sequence.
+  variances summed along the critical path and square-rooted; the assumption
+  that critical paths are independent and its inaccuracy warning.
+- [NIST/SEMATECH e-Handbook of Statistical Methods, 2.5.5 Propagation of error](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc55.htm):
+  for independent quantities the covariance term is zero, which is why
+  variances add only when rows are independent.
+- [GAO-20-195G, Appendix X: Common Probability Distributions](https://gaoinnovations.gov/cost-guide/appendix-x-common-probability-distributions.html):
+  the triangular distribution, characterized by most likely, pessimistic and
+  optimistic values, as an alternative for technical and schedule uncertainty.
+- [RAND, Delphi Method](https://www.rand.org/topics/delphi-method.html):
+  experts answer anonymously, receive feedback representing the group response,
+  and revise their answers.
+- [Valerdi, Convergence of Expert Opinion via the Wideband Delphi Method (MIT DSpace)](https://dspace.mit.edu/handle/1721.1/84556):
+  Boehm (1981, *Software Engineering Economics*) applied a variant to cost
+  estimation that encouraged discussion among participants, named Wideband in
+  contrast to the narrowband-communications RAND Delphi.
 - [IRS Internal Revenue Manual 1.33.9, Cost Estimating Guidelines](https://www.irs.gov/irm/part1/irm_01-033-009):
   the four pillars of a reliable estimate; the well-documented pillar requiring
   rationales, assumptions, source data, and methodologies; documenting the

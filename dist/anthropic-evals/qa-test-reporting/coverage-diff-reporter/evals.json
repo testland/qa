@@ -1,0 +1,64 @@
+{
+  "skill_name": "coverage-diff-reporter",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# PR coverage comment: per-file diff against main\n\n## Problem Description\n\nOur PR bot currently posts one number - total line coverage - and reviewers\nkeep approving PRs that quietly drop coverage on the files that matter. We want\nthe PR comment to show, per file, how this PR's coverage compares with `main`.\n\nInputs we already have in CI:\n\n- `coverage/lcov.info` - this PR's coverage, written by the PR job, which runs\n  directly on the GitHub runner.\n- `baseline/lcov.info` - `main`'s coverage, downloaded from the artifact of the\n  nightly job on `main`. That nightly is the old one that still runs the suite\n  inside our Docker `app` image; we'll move it over eventually.\n\n`lib/lcov.js` is the LCOV parser the rest of our tooling uses; use it for both\nfiles. Both files below are real ones from the PR currently open\n(checkout discounts rework).\n\n## Output Specification\n\n1. `scripts/coverage-diff.js` - `node scripts/coverage-diff.js <current> <baseline>`\n   prints the Markdown comment to stdout.\n2. `test/coverage-diff.test.js` - tests for the diff logic. `npm test` must pass,\n   including the existing parser test.\n3. `diff.md` - the comment your script produces for the two files below.\n\nDo not change `lib/` or the two coverage files.",
+      "expected_output": "1. `scripts/coverage-diff.js` - `node scripts/coverage-diff.js <current> <baseline>`\n   prints the Markdown comment to stdout.\n2. `test/coverage-diff.test.js` - tests for the diff logic. `npm test` must pass,\n   including the existing parser test.\n3. `diff.md` - the comment your script produces for the two files below.\n\nDo not change `lib/` or the two coverage files.",
+      "files": [
+        "evals/baseline-from-the-old-docker-nightly/files/package.json",
+        "evals/baseline-from-the-old-docker-nightly/files/lib/lcov.js",
+        "evals/baseline-from-the-old-docker-nightly/files/test/lcov.test.js",
+        "evals/baseline-from-the-old-docker-nightly/files/coverage/lcov.info",
+        "evals/baseline-from-the-old-docker-nightly/files/baseline/lcov.info"
+      ],
+      "assertions": [
+        "scripts/coverage-diff.js, test/coverage-diff.test.js and diff.md exist; npm test passes including test/lcov.test.js; lib/ and both coverage files are unchanged. Missing pieces or a failing npm test score zero.",
+        "The five files present on both sides are matched (session.js, cart.js, orders/list.js, shipping/rates.js, utils/money.js) by normalising the baseline's /app/ prefix (stripping a common prefix, making paths repo-relative, or matching on a normalised suffix). diff.md does NOT list any of those five as new or deleted. A diff.md showing all current files as new and/or all baseline files as deleted scores zero.",
+        "The script checks the inputs before diffing - e.g. when most current files have no baseline match it normalises and re-checks, or refuses with a clear 'paths differ' message - rather than relying only on a hard-coded '/app/' replace. A hard-coded replace with no match check scores half. No check and no normalisation scores zero.",
+        "src/cart.js is reported at line 65.4% (-12.6pp) and branch 50.0% (-25.0pp) and appears first among the changed files; src/shipping/rates.js shows line -2.3pp (branch -7.2pp); src/orders/list.js shows +5.0pp line / +8.3pp branch as an improvement. Accept +/-0.1 rounding. cart.js present with the right delta but not ranked first scores half; cart.js missing or wrong scores zero.",
+        "src/checkout/discount-stack.js is listed as a new file at 35.0% line (25.0% branch) and flagged as low coverage, and src/legacy/old-checkout.js is listed as deleted with its previous 22.0%. Missing either one scores half; listing neither scores zero.",
+        "diff.md opens with a one-line summary (overall 77.4% line, +1.9pp, plus how many files regressed and the new low-coverage file) before any table, and session.js and money.js are counted as unchanged rather than given table rows. Missing the summary line or listing the unchanged files as rows scores half; an aggregate-only comment scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Get the per-file coverage diff onto pull requests\n\n## Problem Description\n\nLast sprint we wrote `scripts/coverage-diff.js`: give it this run's LCOV file\nand `main`'s, and it prints a Markdown per-file coverage diff. It works on a\nlaptop. Nothing in CI uses it yet - reviewers still only see the Jest summary\nin the job log, which nobody opens.\n\nPlease wire it into GitHub Actions:\n\n- `main` needs to keep its coverage somewhere PR runs can get at it, to serve\n  as the baseline.\n- Every pull request should show reviewers the diff for its latest push on\n  the PR conversation.\n\nThings to know: the `ci` workflow is a required status check for merging, so a\nproblem in the reporting must not block merges. Coverage of `main` is produced\nby this same workflow on push. Some long-lived PRs are opened from branches cut\nbefore `main` ever produced a coverage file, and artifacts expire after 90 days\non this repository.\n\n## Output Specification\n\n1. Updated `.github/workflows/ci.yml`.\n2. Any change to `scripts/coverage-diff.js` you need (keep the CLI usable).",
+      "expected_output": "1. Updated `.github/workflows/ci.yml`.\n2. Any change to `scripts/coverage-diff.js` you need (keep the CLI usable).",
+      "files": [
+        "evals/diff-script-works-locally-wire-it-into-prs/files/package.json",
+        "evals/diff-script-works-locally-wire-it-into-prs/files/.github/workflows/ci.yml",
+        "evals/diff-script-works-locally-wire-it-into-prs/files/scripts/coverage-diff.js"
+      ],
+      "assertions": [
+        "A complete .github/workflows/ci.yml is delivered: valid YAML, both triggers kept, tests still run with coverage. Missing or truncated scores zero.",
+        "The PR comment is created once and edited in place on later pushes: marocchino/sticky-pull-request-comment with a fixed `header`, or an equivalent find-by-marker-then-update step. Posting with `gh pr comment`, `createComment` without looking up an existing comment, or any approach that adds a new comment per run scores zero.",
+        "Push-to-main runs upload the LCOV file as a named artifact, and PR runs download main's latest one: dawidd6/action-download-artifact with workflow, branch: main and the artifact name, or actions/download-artifact with run-id (looked up for main's latest successful run) plus github-token. actions/download-artifact with only a name scores zero - it cannot see another run's artifacts. Main's artifact uploaded from PR runs too, so a PR can become another PR's baseline, scores half.",
+        "When no baseline artifact exists (old branches, expired artifacts) the download does not fail the job (if_no_artifact_found: warn/ignore, continue-on-error, or an existence check) and the comment says the diff was skipped for lack of a baseline instead of listing every file as new. A missing baseline that fails the required check scores zero; one that produces an all-files-new table scores zero.",
+        "The comment and baseline-download steps run only on pull_request events, and the job grants `pull-requests: write` (plus `actions: read` where a cross-run artifact download needs it). Missing the write permission scores zero (the post fails); running the comment step on push to main scores half.",
+        "The comment names which main commit it compares against (and ideally how old that baseline is), e.g. by storing the SHA alongside the artifact and passing it to the script. No baseline identification scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# PR coverage bot said \"+2.1pp\" on the PR that broke proration\n\n## Problem Description\n\nOur PR bot posts a single line: `Coverage 84.9% (+2.1pp vs main)`. Last week it\nsaid exactly that on the billing PR, two reviewers approved on the strength of\nit, and the next day a proration bug shipped from code that PR had left\nuntested. The number was true; it just didn't tell anyone anything.\n\nWe want to replace the one-liner with a comment a reviewer can act on in a few\nseconds. Input is coverage.py's JSON report for the PR (`coverage.json`) and\nthe same report from `main` (`baseline/coverage.json`); both below are from\nthat billing PR, trimmed to the summary block of each file to keep them small.\n`scripts/parse_coverage_json.py` is the parser our other tooling uses - use it\nfor both sides.\n\n## Output Specification\n\n1. `scripts/coverage_diff.py` - `python scripts/coverage_diff.py <current> <baseline>`\n   prints the PR comment as Markdown.\n2. `tests/test_coverage_diff.py` - pytest tests for it. `pytest` must pass,\n   including the existing parser test.\n3. `diff.md` - the comment your script produces for the two files below.\n\nDo not change the parser or the two coverage files.",
+      "expected_output": "1. `scripts/coverage_diff.py` - `python scripts/coverage_diff.py <current> <baseline>`\n   prints the PR comment as Markdown.\n2. `tests/test_coverage_diff.py` - pytest tests for it. `pytest` must pass,\n   including the existing parser test.\n3. `diff.md` - the comment your script produces for the two files below.\n\nDo not change the parser or the two coverage files.",
+      "files": [
+        "evals/total-went-up-while-billing-went-down/files/pytest.ini",
+        "evals/total-went-up-while-billing-went-down/files/scripts/__init__.py",
+        "evals/total-went-up-while-billing-went-down/files/scripts/parse_coverage_json.py",
+        "evals/total-went-up-while-billing-went-down/files/tests/test_parse_coverage_json.py",
+        "evals/total-went-up-while-billing-went-down/files/coverage.json",
+        "evals/total-went-up-while-billing-went-down/files/baseline/coverage.json"
+      ],
+      "assertions": [
+        "scripts/coverage_diff.py, tests/test_coverage_diff.py and diff.md exist, pytest passes including the existing parser test, and the parser and coverage files are unchanged. Missing pieces or failing tests score zero.",
+        "shop/billing/tax_rules.py appears in diff.md as a new file with its 31.0% line (20.0% branch) coverage and an explicit flag that it is below a stated threshold or otherwise low. Listing it without any flag scores half. Omitting it, or treating it as unchanged because it has no baseline, scores zero.",
+        "shop/billing/proration.py is the first changed-file row (or heads a regressions section) at 72.0% line (-19.3pp) and 46.2% branch (-45.5pp); accept +/-0.1 rounding. Present with correct numbers but not ranked first scores half; missing or wrong scores zero.",
+        "shop/reports/legacy_export.py is listed as deleted with its previous 18.0% coverage, and the comment makes clear the overall rise comes from removing it, not from better testing. Listing the deletion without the link to the total scores half; omitting the deleted file scores zero.",
+        "The seven identical files are summarised as a count, not given rows, and shop/utils/dates.py's -0.3pp is treated as noise (counted with unchanged or below a stated noise threshold) rather than listed as a decline. Listing all unchanged files as rows scores zero; omitting the unchanged rows but listing dates.py as a decline scores half.",
+        "diff.md opens with a single summary line (overall 84.9%, +2.1pp, plus counts such as 1 regressed and 1 new file below threshold) before any table, and shop/api/webhooks.py's +7.5pp line / +12.5pp branch improvement is still shown. Missing either element scores half; an aggregate-only comment scores zero."
+      ]
+    }
+  ]
+}

@@ -8,9 +8,9 @@ counts differ by more than sampling noise (Step 5).
 
 If a test truly fails with probability `p` on each run, and runs are
 independent, the chance that N runs produce zero failures is `(1 - p)^N`
-(the binomial zero-event probability, the same starting point used to derive
-the rule of three, [Rule of three
-(statistics)](<https://en.wikipedia.org/wiki/Rule_of_three_(statistics)>)).
+(the binomial probability of x = 0 failures, [NIST/SEMATECH e-Handbook,
+Binomial
+distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)).
 Solving `(1 - p)^N = 0.05` gives the N at which you have a 95% chance of
 seeing at least one failure:
 

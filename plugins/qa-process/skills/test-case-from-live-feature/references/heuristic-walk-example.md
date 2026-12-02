@@ -19,7 +19,7 @@ Each non-empty cell becomes one or more test-case rows.
 
 ## 2b - Whittaker attack overlay
 
-For each function, enumerate the attacks from the [Whittaker catalog](https://en.wikipedia.org/wiki/Exploratory_testing) (in [heuristics.md](heuristics.md)):
+For each function, enumerate the attacks from the Whittaker-style catalog in [heuristics.md](heuristics.md):
 
 - **Input attack on coupon**: empty, 33+ chars (one over the observed UI limit), special characters, SQL-keyword string, leading whitespace, expired (already covered by 422), case mismatch.
 - **UI attack on place-order**: double-click (button disable already observed - verify it actually prevents the second POST), browser-back after charge, refresh during payment redirect.
@@ -38,7 +38,7 @@ For each observation that already looked wrong, pre-classify with [Bolton's FEW 
 
 ## 2d - ISO 25010 quality cross-check
 
-Walk the eight (+2) [ISO/IEC 25010](https://en.wikipedia.org/wiki/ISO/IEC_25010) characteristics; add rows for the quality dimensions SFDPOT didn't surface:
+Walk the [ISO/IEC 25010:2011](https://www.iso.org/standard/35733.html) characteristics (eight; the [2023 edition](https://www.iso.org/standard/78176.html) has nine, see [heuristics.md](heuristics.md)); add rows for the quality dimensions SFDPOT didn't surface:
 
 - **Performance**: place-order latency under load; payment timeout handling.
 - **Security**: PCI scope; address / card data leakage in logs; CSRF token on POST /payment.

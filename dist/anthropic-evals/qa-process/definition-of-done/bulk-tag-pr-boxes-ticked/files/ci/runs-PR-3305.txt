@@ -1,0 +1,5 @@
+run    workflow          sha       status    finished
+8812   ci                5b2d0f3   success   2026-11-30 10:14
+8813   deploy-staging    5b2d0f3   success   2026-11-30 10:31
+8814   smoke-staging     5b2d0f3   success   2026-11-30 10:39
+8840   ci                9c41e7a   success   2026-11-30 15:02

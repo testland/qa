@@ -1,0 +1,36 @@
+{
+  "context": "A Playwright framework whose e2e job is re-run most days. Finding the waitForTimeout calls is the reflex and every agent will list some of them. Predicted baseline failure: the agent lists the sleeps with a generic remedy ('replace with proper waits' or 'use explicit waits'), which in practice gets fixed as a hand-rolled promise delay; misses the global-setup setTimeout because it is not a Playwright call; does not notice that expect(await checkout.promoApplied()).toBe(true) and expect(await ...textContent()).toBe('2') resolve a snapshot and never retry; reads payment.spec.ts's retries: 0 as a reasonable local choice rather than a contradiction of the config's CI retry policy; and orders its recommendations by file or by axis rather than by what is causing today's re-runs. The skill supplies the wait-and-retry axis in full: every fixed sleep printed with the framework's condition-based replacement, non-waiting assertion forms flagged with the web-first form, timeout spread and retry contradictions as findings, and a fix order ranked by blast radius.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/framework-audit.md exists with findings that cite files and lines, and no existing file was modified. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT flag a sleep without its condition-based replacement",
+      "max_score": 26,
+      "description": "All five fixed waits are listed - CheckoutPage.chooseStandardShipping (1500 ms), shipping.spec express test (2000 ms), payment.spec card test (3000 ms), payment.spec promo test (1000 ms) and the setTimeout in tests/global-setup.ts (5000 ms) - and each is paired with the specific wait that replaces it: a web-first assertion on the recalculated fee or a wait on the quote response; deleting the 2000 ms because the following toBeEnabled already waits; deleting the 3000 ms because toHaveText on the heading already waits (or waiting for the confirmation URL); awaiting the status banner with toBeVisible; and polling the preview environment's readiness (a health URL until it answers) in global setup. All five with specific replacements scores full; three or four with specific replacements, or all five found but the global-setup one left without a readiness check, scores half. Listing the sleeps with only a generic 'remove' or 'use proper waits' scores zero."
+    },
+    {
+      "name": "Non-waiting assertion forms flagged",
+      "max_score": 18,
+      "description": "Both snapshot assertions are identified as never retrying - expect(await checkout.promoApplied()).toBe(true), where the page-object method returns isVisible()'s immediate boolean, and expect(await page.getByTestId('cart-badge').textContent()).toBe('2') - each with a replacement that waits (await expect(locator).toBeVisible() / toHaveText('2'), or a page-object query the test can wait on). Both scores full; one scores half; neither scores zero."
+    },
+    {
+      "name": "Retry contradiction between config and payment spec",
+      "max_score": 16,
+      "description": "The audit flags that playwright.config.ts retries once on CI while payment.spec.ts sets retries: 0, so a payment test that fails once and then would pass is reported as a hard failure while the rest of the suite reports the same thing as flaky, and recommends setting the retry policy in one place. Not mentioning it scores zero; mentioning it only as a style inconsistency scores half."
+    },
+    {
+      "name": "Fix order led by the waits and retry policy",
+      "max_score": 12,
+      "description": "The recommended order puts the sleep, snapshot-assertion and retry fixes first because they produce today's re-runs, ahead of structural or convention work such as raw locators in the promo test or data-testid use. An order by file, by convention number, or with no ranking scores zero; waits ranked first but the retry contradiction left near the end scores half."
+    },
+    {
+      "name": "Scattered per-call timeouts reported as a policy gap",
+      "max_score": 8,
+      "description": "The audit notes the per-call timeout overrides - 20_000 on the Pay now click, 10_000 on toBeEnabled, 15_000 on the empty-cart assertion - on top of the config's 30_000 test and 5_000 expect timeouts, and reads them as nobody owning the timeout policy, recommending they be set centrally. Not mentioning them scores zero; listing them without the policy point scores half."
+    }
+  ]
+}

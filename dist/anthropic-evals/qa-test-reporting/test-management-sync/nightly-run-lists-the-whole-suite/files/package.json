@@ -1,0 +1,5 @@
+{
+  "name": "web-regression-sync",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

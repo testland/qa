@@ -1,0 +1,24 @@
+--- a/tests/fixtures/customers.ts
++++ b/tests/fixtures/customers.ts
+@@ -1,9 +1,14 @@
+ import { db } from './db';
+
++export async function resetCustomers() {
++  await db.query('DELETE FROM saved_cards WHERE customer_id LIKE $1', ['seed-%']);
++  await db.query('DELETE FROM customers WHERE id LIKE $1', ['seed-%']);
++}
++
+ export async function seedCustomer(kind: string) {
+   const id = `seed-${kind}`;
+   await db.query('INSERT INTO customers (id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+   await db.query('INSERT INTO saved_cards (customer_id, last4) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, '4242']);
+   return { id };
+ }
+--- a/tests/checkout.spec.ts
++++ b/tests/checkout.spec.ts
+@@ -1,5 +1,7 @@
+ import { test, expect } from '@playwright/test';
+-import { seedCustomer } from './fixtures/customers';
++import { resetCustomers, seedCustomer } from './fixtures/customers';
++
++test.beforeEach(async () => { await resetCustomers(); });

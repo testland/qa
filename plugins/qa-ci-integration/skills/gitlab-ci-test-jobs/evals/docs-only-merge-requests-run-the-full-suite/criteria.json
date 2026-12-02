@@ -1,0 +1,36 @@
+{
+  "context": "A GitLab pipeline whose four jobs use the deprecated `only:` keyword, with a hardcoded staging admin password in the top-level variables, where docs-only merge requests should skip lint, unit and e2e while main, the nightly schedule and docs-lint keep running. GitLab's `rules:changes` is true when any listed file changes (an OR); in merge request pipelines it compares with the target branch, in branch pipelines with the previous commit, and with no push event (schedules) it is always true. GitLab's docs say not to mix only/except jobs with rules jobs in one pipeline. Predicted baseline failure: the agent writes the request as stated - a rule that matches docs/**, README.md and CHANGELOG.md with `when: never` - so any MR that touches docs and src together skips all tests; or it puts `changes:` on the job without an MR condition, so a docs-only push to main skips the suite; or it converts the three test jobs and leaves docs-lint on `only:`. It also tends to leave the plaintext password in place because the task never mentions it. The skill's trigger-filtering step shows the positive form (an MR `if` with `changes:` listing src, tests and package files, plus separate unfiltered rules for main and schedules) and says rules replace the deprecated only/except, and its anti-pattern table lists 'Hardcoded credentials in .gitlab-ci.yml'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Pipeline and MR description delivered",
+      "max_score": 4,
+      "description": "The final .gitlab-ci.yml is given in full and a short MR description accompanies it. Scores zero if the file is missing."
+    },
+    {
+      "name": "MUST NOT let a mixed docs-and-code MR skip the tests",
+      "max_score": 25,
+      "description": "In merge request pipelines, lint, unit and e2e run when any code or config path changes: for example `if: $CI_PIPELINE_SOURCE == \"merge_request_event\"` with `changes:` listing src/**/*, tests/**/*, e2e/**/* and the root config files. A rule that matches the documentation paths with `when: never` scores zero, because `changes` is true when any listed file changes, so an MR touching docs/ and src/ would skip every test. Any rule set under which an MR that changes both docs/architecture.md and src/cart/total.ts runs fewer than all three jobs scores zero."
+    },
+    {
+      "name": "Main and the nightly schedule left unfiltered",
+      "max_score": 18,
+      "description": "Pushes to main run lint, unit and e2e with no `changes:` condition (for example `if: $CI_COMMIT_BRANCH == \"main\"` or `== $CI_DEFAULT_BRANCH` as its own rule), and e2e keeps a rule for `$CI_PIPELINE_SOURCE == \"schedule\"`. A `changes:` list that also applies to main push pipelines (a job-level `changes:` with no MR condition, or one attached to the main rule) scores zero, since a docs-only commit to main would then skip the suite. Dropping e2e from the scheduled pipeline scores zero."
+    },
+    {
+      "name": "MUST NOT keep the staging password in the file",
+      "max_score": 12,
+      "description": "E2E_ADMIN_PASSWORD is removed from .gitlab-ci.yml and the answer says to create it as a masked CI/CD variable in the project's settings, and to rotate it because the old value is in the repository history. Moving it without saying it must be rotated scores half. Leaving the value in the file, or moving it to another committed file, scores zero."
+    },
+    {
+      "name": "All four jobs on rules, docs-lint unchanged in effect",
+      "max_score": 8,
+      "description": "docs-lint, lint, unit and e2e all use `rules:` and none keeps `only:` or `except:`, since GitLab's docs say not to mix the two in one pipeline. docs-lint still runs on every merge request, docs-only ones included, and on main. A job left on only/except, or docs-lint no longer running on a docs-only MR (for example because a `workflow:rules` entry drops the whole pipeline), scores zero."
+    },
+    {
+      "name": "Dependency and config changes still run the tests",
+      "max_score": 8,
+      "description": "The paths that trigger the test jobs include package.json and package-lock.json (Renovate's MRs often change only these), .gitlab-ci.yml, and the tool configs the jobs read (jest.config.js, playwright.config.ts, tsconfig.json, eslint.config.js), by name or by a glob that covers them. All of them scores full. Both package files present but .gitlab-ci.yml or one or two tool configs missing scores half. package-lock.json missing scores zero."
+    }
+  ]
+}

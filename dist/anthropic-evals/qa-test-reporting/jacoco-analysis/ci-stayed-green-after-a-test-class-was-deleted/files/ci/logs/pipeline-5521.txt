@@ -1,0 +1,19 @@
+$ ci/build.sh
+[INFO] Scanning for projects...
+[INFO] Using the MultiThreadedBuilder implementation with a thread count of 4
+[INFO] ----------------< com.acme.billing:invoice-service >----------------
+[INFO] Building invoice-service 4.2.0-SNAPSHOT
+[INFO] --- jacoco:0.8.13:prepare-agent (prepare-agent) @ invoice-service ---
+[INFO] argLine set to -javaagent:/builds/billing/invoice-service/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/builds/billing/invoice-service/target/jacoco.exec
+[INFO] --- compiler:3.13.0:compile (default-compile) @ invoice-service ---
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ invoice-service ---
+[INFO] --- surefire:3.5.2:test (default-test) @ invoice-service ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] Tests run: 187, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- jar:3.4.2:jar (default-jar) @ invoice-service ---
+[INFO] --- jacoco:0.8.13:report (report) @ invoice-service ---
+[INFO] Skipping JaCoCo execution due to missing execution data file.
+[INFO] --- jacoco:0.8.13:check (check) @ invoice-service ---
+[INFO] Skipping JaCoCo execution due to missing execution data file:/builds/billing/invoice-service/target/jacoco.exec
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:12 min (Wall Clock)

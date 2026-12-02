@@ -1,0 +1,8 @@
+{
+  "name": "card-vault",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

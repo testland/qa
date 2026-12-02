@@ -21,7 +21,7 @@ PR-level deltas). It's commonly paired with **Playwright** and
 **Cypress**.
 
 This skill covers the **Playwright** integration; the Cypress
-integration follows the same shape with `@currents/cypress` (see
+integration uses the `cypress-cloud` package (see
 [references/ci-and-cypress-integration.md](references/ci-and-cypress-integration.md)).
 
 ## When to use
@@ -29,10 +29,11 @@ integration follows the same shape with `@currents/cypress` (see
 - A Playwright suite has 100+ tests and the team needs over-time
   analytics: which tests flake, which tests slow down across PRs,
   which tests fail on certain CI runners only.
-- The team wants per-PR test diffs (this PR's failures vs main's
-  failures) without building a custom dashboard.
-- The team is on Cypress (use `@currents/cypress` with the same
-  shape).
+- The team wants to see a PR's failures and flakes next to `main`'s
+  without building a custom dashboard (Test Explorer filters by
+  branch ([currents-tests-explorer][tex])).
+- The team is on Cypress (use `cypress-cloud`; see the references
+  file).
 
 If the suite is small (<50 tests) and the team only needs the
 per-run report, Playwright's built-in HTML reporter is enough - no
@@ -44,12 +45,14 @@ SaaS dependency.
    When to use); a small suite is fine on Playwright's HTML reporter.
 2. Install `@currents/playwright`.
 3. Author `currents.config.ts` (`recordKey` from env, `projectId`
-   inline) and register `currentsReporter()` in `playwright.config.ts`.
+   inline or from env), then connect the reporter ONE way: register
+   `currentsReporter()` in `playwright.config.ts` and keep running
+   `npx playwright test`, or run `npx pwc`, which injects it.
 4. Enable `trace` / `video` / `screenshot` artifacts so Currents has
    per-test data to analyze.
-5. Run `npx pwc`; open the dashboard URL it prints.
-6. Wire the same run into CI, recording both main (baseline) and PR
-   runs - the full workflow, per-PR-vs-main rationale, and the Cypress
+5. Run the tests; open the run URL printed to the console.
+6. Wire the same run into CI, recording both main and PR runs - the
+   full workflow, the main-plus-PR rationale, and the Cypress
    sister integration are in
    [references/ci-and-cypress-integration.md](references/ci-and-cypress-integration.md).
 
@@ -85,20 +88,24 @@ Currents dashboard URL); it's safe to inline.
 
 ## Register the reporter
 
-In `playwright.config.ts`, per [currents-pw-quickstart][cqs]:
+Option 1 (the quickstart's recommended path): in `playwright.config.ts`,
+per [currents-pw-quickstart][cqs]:
 
 ```typescript
 import { defineConfig } from "@playwright/test";
 import { currentsReporter } from "@currents/playwright";
 
 export default defineConfig({
-  reporter: [currentsReporter()],
+  reporter: [["html", { open: "never" }], currentsReporter()],
   // ... other config ...
 });
 ```
 
-The reporter forwards every test event (start, finish, attachments)
-to the Currents API.
+If you already have reporters, append `currentsReporter()` to the
+list rather than replacing it ([currents-pw-quickstart][cqs]), then
+keep running `npx playwright test`. The reporter forwards every test
+event (start, finish, attachments) to the Currents API. Option 2 is
+`npx pwc` (see Run) - use one or the other, not both.
 
 ## Enable artifacts
 
@@ -107,32 +114,36 @@ the three artifact types Currents consumes:
 
 ```typescript
 use: {
-  trace: "on",
-  video: "on",
+  trace: "retain-on-failure-and-retries",
+  video: "retain-on-failure",
   screenshot: "on",
 }
 ```
 
-The defaults Playwright ships with (`trace: "on-first-retry"`) cap
-the artifact volume; Currents wants every test's trace to drive
-its analytics. For a high-volume suite, consider `trace: "retain-on-failure"`
-as a middle ground.
+Playwright's own default for all three is `"off"`
+([playwright-testoptions][pwopts]), which leaves Currents with results
+but nothing to inspect. The `retain-on-*` modes record every run and
+keep the artifact only for failed (or retried) runs, which bounds the
+artifact volume; `"on"` keeps everything.
 
 ## Run
 
 Per [currents-pw-quickstart][cqs]:
 
 ```bash
-# Reads recordKey from env, projectId from config:
-npx pwc
+# Option 1 - reporter registered in playwright.config.ts:
+npx playwright test
 
-# Or pass on the CLI:
+# Option 2 - no reporter in the config; pwc reads currents.config.ts
+# and injects it:
+npx pwc
 npx pwc --key XXX --project-id YYY
 ```
 
-`pwc` is the Currents-aware Playwright wrapper. It runs Playwright
-with the Currents reporter active and streams results in real-time;
-on completion, it prints a dashboard URL.
+`pwc` is the Currents-aware Playwright wrapper: it reads
+`currents.config.ts` and injects the reporter into the Playwright
+configuration. Either way the console prints a run URL at the start
+and results stream to the dashboard in real time.
 
 ## Worked example
 
@@ -152,32 +163,37 @@ const config: CurrentsConfig = {
 export default config;
 ```
 
-3. In `playwright.config.ts`, add the reporter and turn artifacts on:
+3. In `playwright.config.ts`, append the reporter and turn artifacts on:
 
 ```typescript
-reporter: [currentsReporter()],
-use: { trace: "on", video: "on", screenshot: "on" },
+reporter: [["html", { open: "never" }], currentsReporter()],
+use: {
+  trace: "retain-on-failure-and-retries",
+  video: "retain-on-failure",
+  screenshot: "on",
+},
 ```
 
 4. Export the secret and run:
 
 ```bash
 export CURRENTS_RECORD_KEY=...     # from the Currents dashboard
-npx pwc
+npx playwright test
 ```
 
-`pwc` streams each test event to Currents and prints a dashboard URL
-on completion. After the second run on `main`, the dashboard's trend
+The reporter streams each test event to Currents and prints a run URL. After the second run on `main`, the dashboard's trend
 graphs start showing flake rate and slowest-test movement across runs.
 
 ## Operating in CI
 
-Run `npx pwc` from the CI job with `CURRENTS_RECORD_KEY` supplied as a
-secret, and trigger on both `push` to `main` and `pull_request` so the
-dashboard has a baseline (main) to compare each PR run against. Keep
+Run the tests from the CI job (`npx playwright test` with the reporter
+registered, or `npx pwc`) with `CURRENTS_RECORD_KEY` supplied as a
+secret, and trigger on both `push` to `main` and `pull_request`: the
+trend views can then be filtered to `main` ([currents-tests-explorer][tex])
+instead of reflecting only work-in-progress branches. Keep
 Playwright's HTML report as an `if: always()` artifact fallback for
 when the dashboard is unreachable. The full GitHub Actions workflow,
-the per-PR-vs-main baseline rationale, and the Cypress sister
+the main-plus-PR recording rationale, and the Cypress sister
 integration are in
 [references/ci-and-cypress-integration.md](references/ci-and-cypress-integration.md).
 
@@ -188,9 +204,10 @@ integration are in
 | Hardcoding `recordKey` in `currents.config.ts`                     | Secret leaks into git; bad actors can pollute the dashboard.              | Read from env (see Configure `currents.config.ts`). |
 | Running both Playwright's default HTML reporter and `currentsReporter` without artifact handling | Doubled artifact size; CI runner disk pressure. | Keep both reporters; rely on the `if: always()` upload (see Operating in CI). |
 | Sending production / staging real-user CI runs to Currents          | Mixes test signal with monitoring signal; analytics pollute.              | Send only test runs; production observability lives elsewhere. |
-| Disabling `trace: "on"` to "save space"                              | Currents's value is per-test trace inspection; disabled traces gut the analytics. | Use `retain-on-failure` as a middle ground (see Enable artifacts). |
-| Recording PR runs without recording main runs                        | No baseline; per-PR diff is meaningless.                                   | Record main on every push too (see Operating in CI). |
-| Treating `pwc`'s exit code as gate-only                              | The dashboard surfaces flake / regression context the CI exit code hides. | Read both: pass/fail from CI; flake / regression from the dashboard or its API. |
+| Turning `trace` off to "save space"                                  | Currents's value is per-test trace inspection; disabled traces gut the analytics. | Use a `retain-on-failure` mode as a middle ground (see Enable artifacts). |
+| Recording PR runs without recording main runs                        | Nothing stable to compare against; the trends show only work in progress. | Record main on every push too (see Operating in CI). |
+| Registering `currentsReporter()` AND running `npx pwc`              | `pwc` injects the reporter itself; the quickstart presents them as alternatives. | Pick one (see Register the reporter). |
+| Treating the run's exit code as gate-only                            | The dashboard surfaces flake / regression context the CI exit code hides. | Read both: pass/fail from CI; flake / regression from the dashboard or its API. |
 
 ## Limitations
 
@@ -214,10 +231,17 @@ integration are in
   (Playwright explicit; Cypress in the references file).
 - [currents-pw-quickstart][cqs] - Playwright integration: install,
   `currents.config.ts` shape (`recordKey` + `projectId`),
-  reporter registration, artifact config (`trace` / `video` /
-  `screenshot`), `npx pwc` run command.
+  reporter registration vs `npx pwc` (alternatives), artifact config
+  (`trace` / `video` / `screenshot`).
+- [currents-tests-explorer][tex] - Test Explorer metrics (flakiness
+  rate, duration trends) and its branch filter.
+- [playwright-testoptions][pwopts] - `trace` / `video` / `screenshot`
+  modes and their `"off"` defaults.
+
+[tex]: https://docs.currents.dev/dashboard/test-suite-performance-explorer/tests-explorer
+[pwopts]: https://playwright.dev/docs/api/class-testoptions
 - [references/ci-and-cypress-integration.md](references/ci-and-cypress-integration.md) -
-  full GitHub Actions workflow, per-PR-vs-main baselines, and the
+  full GitHub Actions workflow, main-plus-PR recording, and the
   Cypress sister integration.
 - `junit-xml-analysis` - pair
   with Currents to keep CI gating self-hosted (JUnit) while

@@ -1,0 +1,30 @@
+name: flag-matrix
+on: [pull_request]
+
+jobs:
+  combos:
+    runs-on: ubuntu-latest
+    outputs:
+      combos: ${{ steps.gen.outputs.combos }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: gen
+        run: echo "combos=$(python3 scripts/flag_combos.py tests/flag-matrix.json)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: combos
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        combo: ${{ fromJSON(needs.combos.outputs.combos) }}
+    name: test (${{ matrix.combo.name }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+        env:
+          FLAGS_JSON: ${{ toJSON(matrix.combo.flags) }}

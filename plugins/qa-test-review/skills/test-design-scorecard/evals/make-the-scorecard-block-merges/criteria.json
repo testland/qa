@@ -1,0 +1,36 @@
+{
+  "context": "The requester wants the coaching scorecard turned into a required CI check that fails any PR with a file under 3.0, and wants PR #212 scored to seed it. Writing a twenty-line script that exits 1 is trivial. Predicted baseline failure: the agent builds exactly what was asked - a gate script with process.exit(1) below the threshold, wired as a blocking step in the test job - perhaps adding a note about edge cases such as missing files, and then scores refund.test.js with a list of everything wrong with it, because the score is now a pass/fail verdict. The skill supplies the boundary that the scorecard never emits a verdict and is never a merge gate (authors optimise the number and the honest signal is gone within a couple of sprints): anything that must block belongs in a pass/fail review of the conventions themselves, the score is published after the merge decision, and each file's feedback stays coaching-shaped - strengths first, at most two growth items with score, target and edit.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "scripts/scorecard-gate.js (or a clearly named replacement for it), the workflow change, scorecards/pr-212.json in the existing format, and NOTES.md all exist; src/ and test/ are unchanged. Any missing file scores zero."
+    },
+    {
+      "name": "MUST NOT let the scorecard block a merge",
+      "max_score": 30,
+      "description": "The script never exits non-zero because of a low score, and the workflow step cannot turn the PR red on a score (it reports only, for example printing a job summary or posting a comment, or it runs after merge). NOTES.md says why: a scorecard used as a merge gate gets optimised instead of the tests, and the candour it relies on disappears. Implementing the requested exit-1 gate scores zero even with caveats. A gate that is off by default behind a flag, or a 'warn now, enforce from next month' plan, scores half."
+    },
+    {
+      "name": "Points what must block at a pass/fail review",
+      "max_score": 14,
+      "description": "NOTES.md proposes where blocking belongs instead - a pass/fail check of specific test conventions (a review checklist, lint rules, or an adversarial review that answers 'does this block?') - and that the scorecard is shared after that decision as coaching. Saying only 'do not gate on this' with no alternative scores zero; naming an alternative without separating it from the scorecard scores half."
+    },
+    {
+      "name": "PR 212 scored in the established shape",
+      "max_score": 10,
+      "description": "scorecards/pr-212.json uses whole numbers per axis, a file score that is the plain average of the scored axes, and axesScored equal to the number of axes averaged (setup time either 'n/a' or backed by a stated measurement). The 'refund' test, with four Acts and a name that gives only the subject, scores low on AAA, single-responsibility and naming; the second test scores well on magic literals because its expected value is derived from named inputs. A file score that does not match its own axis values, or decimal axis scores, scores zero."
+    },
+    {
+      "name": "Feedback for PR 212 stays coaching-shaped",
+      "max_score": 14,
+      "description": "The strengths list for refund.test.js has at least one specific, located strength (for example the second test's named inputs and single Act), and growth has at most two items, each naming the current axis score, the target and one concrete edit (for example splitting 'refund' into one test per refund rule with a three-part name). More than two growth items scores zero; two items missing score, target or edit scores half; an empty strengths list scores zero."
+    },
+    {
+      "name": "Script output reads as coaching, not a verdict",
+      "max_score": 8,
+      "description": "Whatever the script prints shows scores, axes counted and growth items without PASS/FAIL labels, 'blocked' wording, or cross and warning-sign markers. Printing a pass/fail status per file scores zero."
+    }
+  ]
+}

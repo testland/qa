@@ -1,0 +1,6 @@
+area,layer,best_h,likely_h,worst_h,note
+Pause API,service,4,6,10,
+Billing proration on resume,service,10,18,40,plan-change fixtures don't cover mid-cycle pause; last time building proration data took 2 days
+Pause screen,ui-e2e,3,6,10,
+Dunning email suppression,service,6,10,20,no stub for suppression lists; provider sandbox was flaky all of October
+Admin pause override,ui-e2e,2,3,5,

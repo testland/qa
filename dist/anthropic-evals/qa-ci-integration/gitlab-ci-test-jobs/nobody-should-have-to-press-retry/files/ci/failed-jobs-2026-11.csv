@@ -1,0 +1,16 @@
+date,pipeline,job,failure_reason,first_error_line,retried_by_hand,rerun_result
+2026-11-03,88412,unit,runner_system_failure,"ERROR: Job failed (system failure): prepare environment: waiting for pod running: timed out waiting for pod to start",yes,success
+2026-11-04,88470,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success
+2026-11-05,88533,e2e,runner_system_failure,"ERROR: Job failed (system failure): prepare environment: waiting for pod running: timed out waiting for pod to start",yes,success
+2026-11-06,88561,lint,script_failure,"src/cart/total.ts 14:7 error 'discount' is assigned a value but never used @typescript-eslint/no-unused-vars",no,
+2026-11-07,88602,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success
+2026-11-10,88715,lint,api_failure,"There has been an API failure, please try again",yes,success
+2026-11-11,88760,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success
+2026-11-12,88801,e2e,script_failure,"✘ checkout.spec.ts:41 › guest checkout › pays with a saved card: Timed out 10000ms waiting for expect(locator).toHaveText(""Order confirmed"")",yes,failed
+2026-11-12,88804,e2e,script_failure,"✘ checkout.spec.ts:41 › guest checkout › pays with a saved card: Timed out 10000ms waiting for expect(locator).toHaveText(""Order confirmed"")",yes,failed
+2026-11-14,88890,unit,runner_system_failure,"ERROR: Job failed (system failure): pod ""runner-7xq2k-project-4411-concurrent-3"" status is ""Failed""",yes,success
+2026-11-18,88977,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success
+2026-11-19,89020,lint,runner_system_failure,"ERROR: Job failed (system failure): prepare environment: waiting for pod running: timed out waiting for pod to start",yes,success
+2026-11-21,89101,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success
+2026-11-25,89240,e2e,runner_system_failure,"ERROR: Job failed (system failure): pod ""runner-9bd4m-project-4411-concurrent-1"" status is ""Failed""",yes,success
+2026-11-27,89302,unit,script_failure,"● checkout › applies the voucher before tax: expect(received).toBe(expected) Expected: 108 Received: 110",yes,success

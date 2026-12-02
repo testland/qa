@@ -1,0 +1,11 @@
+week,suite,test,runs,flaky,failed
+2026-w47,payments,webhook marks order paid,640,1,0
+2026-w47,orders,shows paid badge,640,2,0
+2026-w47,checkout,applies saved card,640,19,2
+2026-w47,search,filters persist after reload,640,15,3
+2026-w47,invoices,downloads the PDF for a paid invoice,640,9,1
+2026-w48,payments,webhook marks order paid,812,168,57
+2026-w48,orders,shows paid badge,812,141,38
+2026-w48,checkout,applies saved card,812,22,3
+2026-w48,search,filters persist after reload,812,18,4
+2026-w48,invoices,downloads the PDF for a paid invoice,812,11,2

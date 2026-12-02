@@ -121,10 +121,14 @@ def parse_lcov(path):
                 lineno, hits = line[3:].split(',', 1)
                 cur['lines'][int(lineno)] = int(hits.split(',')[0])  # checksum optional
             elif line.startswith('BRDA:'):
-                lineno, block, branch, taken = line[5:].split(',', 3)
+                # lcov 2.x: <block> may carry an 'e' (exception) prefix and
+                # <branch> is a string that may contain commas, so keep both
+                # as strings and split <taken> off the right.
+                lineno, block, rest = line[5:].split(',', 2)
+                branch, taken = rest.rsplit(',', 1)
                 cur['branches'][int(lineno)].append({
-                    'block': int(block),
-                    'branch': int(branch),
+                    'block': block,
+                    'branch': branch,
                     'taken': 0 if taken == '-' else int(taken),
                 })
             elif line.startswith(('FNF:', 'FNH:', 'LF:', 'LH:', 'BRF:', 'BRH:')):
@@ -190,6 +194,11 @@ coverage-gate CI job are in
 
 - [lcov-readme][lcov] - LCOV toolchain (geninfo / lcov / genhtml),
   `.info` format keywords, language-agnostic converters.
+- [geninfo(1) tracefile format](https://github.com/linux-test-project/lcov/blob/v2.3.1/man/geninfo.1) -
+  `BRDA:<line>,[e]<block>,<branch>,<taken>` with a string `<branch>`;
+  FNL/FNA function records from LCOV 2.2.
+- [actions/download-artifact](https://github.com/actions/download-artifact/tree/v4#download-artifacts-from-other-workflow-runs-or-repositories) -
+  another run's artifact needs `github-token` and `run-id`.
 - [references/format-diff-and-ci.md](references/format-diff-and-ci.md) -
   full `.info` record-keyword table, the baseline-diff + gate
   reference implementation, and the PR coverage-gate CI job.

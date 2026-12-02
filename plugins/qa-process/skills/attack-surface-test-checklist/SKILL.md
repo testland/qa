@@ -110,17 +110,28 @@ requirement (V7.1), not a data protection one, and a checklist that only reads V
 | Cryptography | [A02:2021 Cryptographic Failures](https://owasp.org/Top10/2021/A02_2021-Cryptographic_Failures/) | [4.9 Testing for Weak Cryptography](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/README) |
 | Data protection | [A02:2021](https://owasp.org/Top10/2021/A02_2021-Cryptographic_Failures/), [A05:2021 Security Misconfiguration](https://owasp.org/Top10/2021/A05_2021-Security_Misconfiguration/) | [4.2 Configuration and Deployment Management Testing](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/README) |
 
+**Top 10 edition.** OWASP has since published the Top 10:2025 ([2025 introduction](https://owasp.org/Top10/2025/0x00_2025-Introduction/)).
+The tags above stay on 2021 IDs, so always write the year next to the ID. On a project
+standardized on 2025, translate them: A01:2021 and A10:2021 SSRF become A01:2025 Broken
+Access Control (SSRF was rolled into it), A02:2021 becomes A04:2025 Cryptographic Failures,
+A03:2021 becomes A05:2025 Injection, A04:2021 becomes A06:2025 Insecure Design, A05:2021
+becomes A02:2025 Security Misconfiguration, A07:2021 becomes A07:2025 Authentication
+Failures, and A08:2021 stays A08:2025 Software or Data Integrity Failures.
+
 Three tagging notes that catch people out:
 
 - **XSS is inside A03:2021 Injection.** The 2021 category maps 33 CWEs including CWE-79
   Cross-site Scripting, CWE-89 SQL Injection, and CWE-78 OS Command Injection ([A03:2021](https://owasp.org/Top10/2021/A03_2021-Injection/)). Do not
-  file XSS under a separate category.
+  file XSS under a separate category. In 2025, CWE-79 maps to A05:2025 Injection ([A05:2025](https://top10.owasp.org/2025/A05_2025-Injection/)).
 - **XXE is inside A05:2021 Security Misconfiguration.** Its notable CWEs include CWE-611
   Improper Restriction of XML External Entity Reference ([A05:2021](https://owasp.org/Top10/2021/A05_2021-Security_Misconfiguration/)), even though the test that
-  finds it lives in WSTG 4.7 Input Validation.
-- **`WSTG-<CAT>-<NN>` shorthand IDs are not printed on the stable index pages.** The section
-  numbers used here (4.4.3, 4.5.4, and so on) are what the stable guide publishes, so they are
-  the citable form.
+  finds it lives in WSTG 4.7 Input Validation. In 2025 it sits in A02:2025 Security
+  Misconfiguration, which still lists CWE-611 ([A02:2025](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/)).
+- **WSTG tests have two identifiers.** The chapter index pages list section numbers
+  ([WSTG 4.7 index](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/07-Input_Validation_Testing/)), and each test page also carries a `WSTG-<CAT>-<NN>` ID (4.7.7
+  Testing for XML Injection is WSTG-INPV-07, [test page](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/07-Input_Validation_Testing/07-Testing_for_XML_Injection/)). This skill cites section
+  numbers (4.4.3, 4.5.4, and so on) because the index pages print them; either form identifies
+  the test, so follow whichever one the team already uses.
 
 ## Step 4 - Per-surface test items
 
@@ -275,8 +286,9 @@ Completing these items is evidence that the listed tests ran against this change
 - **Requirement IDs are version-bound.** Every ID here is ASVS 4.0.3. On a project standardized
   on 5.0.0 the chapter names still route correctly but the numbers must be re-resolved against
   that edition ([OWASP ASVS project page](https://owasp.org/www-project-application-security-verification-standard/)).
-- **WSTG shorthand IDs are not used.** The stable guide's index pages publish section numbers,
-  not `WSTG-<CAT>-<NN>` identifiers, so section numbers are what this skill cites.
+- **WSTG section numbers, not test IDs.** The guide's index pages publish section numbers; the
+  `WSTG-<CAT>-<NN>` IDs appear on the individual test pages. This skill cites section numbers;
+  both identify the same test.
 
 ## Source index
 
@@ -286,4 +298,5 @@ browse rather than verify one claim:
 
 - [OWASP ASVS 4.0.3 chapter index](https://github.com/OWASP/ASVS/tree/v4.0.3/4.0/en): chapters V2 through V13, the source of every `ASVS 4.0.3 <n.n.n>` ID here.
 - [OWASP Top 10 2021](https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/): category pages A01 through A10.
+- [OWASP Top 10:2025 introduction](https://owasp.org/Top10/2025/0x00_2025-Introduction/): the 2025 categories and how each 2021 category moved, the source of the edition mapping in Step 3.
 - [OWASP WSTG stable table of contents](https://owasp.org/www-project-web-security-testing-guide/stable/): section 4 test areas 4.1 through 4.12, the source of every `4.x.y` number.

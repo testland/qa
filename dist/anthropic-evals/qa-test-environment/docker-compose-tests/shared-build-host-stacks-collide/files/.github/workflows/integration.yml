@@ -1,0 +1,29 @@
+name: integration
+on: [pull_request]
+
+jobs:
+  integration:
+    runs-on: [self-hosted, linux, docker]
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [orders, billing, search]
+    env:
+      PG_PASSWORD: ${{ secrets.TEST_PG_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Start stack
+        run: docker compose -f compose.test.yaml up -d --build --wait --wait-timeout 180
+      - name: Run suite
+        run: npm run test:integration -- --suite ${{ matrix.suite }}
+        env:
+          DATABASE_URL: postgres://postgres:${{ secrets.TEST_PG_PASSWORD }}@localhost:5432/app_test
+          REDIS_URL: redis://localhost:6379/0
+          API_URL: http://localhost:3000
+      - name: Stop stack
+        if: always()
+        run: docker compose -f compose.test.yaml down --volumes --remove-orphans

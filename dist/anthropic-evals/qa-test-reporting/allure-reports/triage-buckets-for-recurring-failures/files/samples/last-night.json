@@ -1,0 +1,42 @@
+[
+  {
+    "test": "tests/payments/test_capture.py::test_capture_full_amount",
+    "status": "broken",
+    "message": "requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='sandbox.payfast.test', port=443): Read timed out. (read timeout=10)"
+  },
+  {
+    "test": "tests/orders/test_history.py::test_history_paginates",
+    "status": "broken",
+    "message": "psycopg.OperationalError: connection failed: connection to server at \"pg-shared.internal\" (10.4.2.17), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?"
+  },
+  {
+    "test": "tests/checkout/test_flags.py::test_new_checkout_enabled",
+    "status": "broken",
+    "message": "flags.client.FlagServiceError: GET /v2/flags/checkout-v2 returned 503 Service Unavailable"
+  },
+  {
+    "test": "tests/tax/test_rounding.py::test_vat_rounds_half_up",
+    "status": "failed",
+    "message": "AssertionError: assert 1200 == 1210"
+  },
+  {
+    "test": "tests/payments/test_cards.py::test_test_card_is_approved",
+    "status": "failed",
+    "message": "AssertionError: payment sandbox returned status 'declined' for card ending 4242, expected 'approved'"
+  },
+  {
+    "test": "tests/payments/test_refund.py::test_partial_refund",
+    "status": "broken",
+    "message": "requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='sandbox.payfast.test', port=443): Read timed out. (read timeout=10)"
+  },
+  {
+    "test": "tests/checkout/test_flags.py::test_flag_cache_warm",
+    "status": "broken",
+    "message": "requests.exceptions.ConnectionError: HTTPConnectionPool(host='flags.internal', port=80): Max retries exceeded with url: /v2/flags (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x7f3a>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+  },
+  {
+    "test": "tests/search/test_index.py::test_reindex_after_import",
+    "status": "broken",
+    "message": "KeyError: 'shipping_total'"
+  }
+]

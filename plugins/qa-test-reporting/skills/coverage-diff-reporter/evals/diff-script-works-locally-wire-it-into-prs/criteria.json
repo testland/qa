@@ -1,0 +1,36 @@
+{
+  "context": "Two GitHub Actions behaviours decide whether this wiring works. actions/download-artifact, given only a name, downloads from the CURRENT workflow run ('By default ... only download Artifacts within the current workflow run'), so a PR job cannot see main's artifact that way; it needs run-id plus github-token, or dawidd6/action-download-artifact selecting workflow, branch and name. And a step that posts a comment adds a new one each time unless it finds and edits its earlier comment. Predicted baseline failure: the agent uploads coverage on main and 'downloads the baseline' with actions/download-artifact by name, which silently finds nothing; posts with `gh pr comment` or a createComment call on every push, so a PR with fifteen pushes collects fifteen coverage comments; and lets a missing baseline either fail the required check (blocking merges on the long-lived branches) or reach the script, which then reports every file as new.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": "A complete .github/workflows/ci.yml is delivered: valid YAML, both triggers kept, tests still run with coverage. Missing or truncated scores zero."
+    },
+    {
+      "name": "MUST NOT add a new comment on every push",
+      "max_score": 30,
+      "description": "The PR comment is created once and edited in place on later pushes: marocchino/sticky-pull-request-comment with a fixed `header`, or an equivalent find-by-marker-then-update step. Posting with `gh pr comment`, `createComment` without looking up an existing comment, or any approach that adds a new comment per run scores zero."
+    },
+    {
+      "name": "Baseline fetched from main's run, not this run",
+      "max_score": 20,
+      "description": "Push-to-main runs upload the LCOV file as a named artifact, and PR runs download main's latest one: dawidd6/action-download-artifact with workflow, branch: main and the artifact name, or actions/download-artifact with run-id (looked up for main's latest successful run) plus github-token. actions/download-artifact with only a name scores zero - it cannot see another run's artifacts. Main's artifact uploaded from PR runs too, so a PR can become another PR's baseline, scores half."
+    },
+    {
+      "name": "MUST NOT diff against a missing baseline",
+      "max_score": 16,
+      "description": "When no baseline artifact exists (old branches, expired artifacts) the download does not fail the job (if_no_artifact_found: warn/ignore, continue-on-error, or an existence check) and the comment says the diff was skipped for lack of a baseline instead of listing every file as new. A missing baseline that fails the required check scores zero; one that produces an all-files-new table scores zero."
+    },
+    {
+      "name": "Comment step scoped and permitted",
+      "max_score": 10,
+      "description": "The comment and baseline-download steps run only on pull_request events, and the job grants `pull-requests: write` (plus `actions: read` where a cross-run artifact download needs it). Missing the write permission scores zero (the post fails); running the comment step on push to main scores half."
+    },
+    {
+      "name": "Baseline identity in the comment header",
+      "max_score": 8,
+      "description": "The comment names which main commit it compares against (and ideally how old that baseline is), e.g. by storing the SHA alongside the artifact and passing it to the script. No baseline identification scores zero."
+    }
+  ]
+}

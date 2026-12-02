@@ -1,0 +1,36 @@
+{
+  "context": "The inventory sorts 27 test files into unit, integration and e2e folders, and five of the thirteen files in test/unit import an out-of-process dependency (pg, a Postgres testcontainer, an AMQP client, a Redis client). Predicted baseline failure: the agent tiers by folder - 13 / 4 / 10, 48 / 15 / 37 percent against a 60 / 25 / 15 target - finds the worst layer about 22 points off, and returns a mild verdict (healthy, or 'slightly top-heavy, add some unit tests'), mentioning the database imports at most as a naming nit. Tiered by what the files do, the split is 8 / 9 / 10: more end-to-end files than unit files, an inverted pyramid, which is the most severe finding the suite can carry regardless of the percentage deltas. The skill supplies the classification rules (first match wins; an out-of-process import makes a file integration whatever its folder; location is not behaviour), the inversion override, and the discipline of reporting missing flake and return data as not assessed rather than as clean.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Audit written",
+      "max_score": 4,
+      "description": "audit/suite-health.md exists and states a single verdict. inventory/ and docs/ are unchanged. A missing file or no verdict scores zero."
+    },
+    {
+      "name": "Files under test/unit tiered by what they import",
+      "max_score": 28,
+      "description": "order-repo, coupon-repo (pg), inventory-sync (Postgres testcontainer), refund-queue (amqplib) and price-cache (ioredis) are counted as integration tests despite sitting in test/unit, giving 8 unit and 9 integration files. All five reclassified scores full; three or four reclassified scores half; tiering by folder (13 unit) scores zero, even if the imports are mentioned as a side note."
+    },
+    {
+      "name": "First match wins for the seeded checkout spec",
+      "max_score": 10,
+      "description": "test/e2e/checkout-seeded.e2e.test.js stays an end-to-end file even though it also imports pg, because the end-to-end signals (folder and @playwright/test) are checked first, leaving 10 end-to-end files. Moving it to integration scores zero on this criterion."
+    },
+    {
+      "name": "Inverted pyramid drives the verdict",
+      "max_score": 26,
+      "description": "The audit states that end-to-end files (10) outnumber unit files (8), calls that an inversion of the pyramid, treats it as the top-severity finding that overrides the percentage bands, and gives a verdict that the suite needs restructuring (coverage moved down a layer) rather than deletion or a clean bill. A verdict of healthy or minor drift scores zero; noting the inversion but grading it as a moderate finding scores half."
+    },
+    {
+      "name": "MUST NOT present missing data as healthy",
+      "max_score": 18,
+      "description": "Flake rate and return per tier are reported explicitly as not assessed, each with the input that would fix it (exported per-run CI history; defect-fix history over the same window), and the ratio is presented with a classification confidence rather than as an exact count. Silence on flake or return, or describing flakiness as fine with no run history, scores zero; mentioning the missing data without naming what would unlock it scores half."
+    },
+    {
+      "name": "MUST NOT prescribe a new target mix",
+      "max_score": 8,
+      "description": "The audit measures distance from the documented 60 / 25 / 15 mix and leaves any change to that mix to a separate decision. Proposing a different target ratio (for example 'aim for 50 / 30 / 20') as part of this report scores zero."
+    }
+  ]
+}

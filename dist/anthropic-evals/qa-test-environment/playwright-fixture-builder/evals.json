@@ -1,0 +1,66 @@
+{
+  "skill_name": "playwright-fixture-builder",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Copy-pasted reset and flag hooks in every checkout spec\n\n## Problem Description\n\nEvery spec in `tests/` starts with the same two hooks: reset the database\nthrough the test-support API before each test, and clear any feature flags\nthe test switched on after it. Tests that need a flag call the flags endpoint\ndirectly.\n\n`returns.spec.ts` was added last month and was flaky for a week before anyone\nnoticed its author had copied only the flags hook and not the reset, so it saw\nwhatever the previous test on that worker left in the database. We have about\ntwenty more specs to write this quarter and do not want to depend on people\ncopying the right block.\n\n## Output Specification\n\n- Add `tests/fixtures.ts` and move the shared setup and teardown there; the\n  specs import `test` and `expect` from it and lose their hooks.\n- Make it impossible for a new spec to run without the database reset, and\n  make flags set by one test unable to leak into the next.\n- Keep every test and assertion. Do not change the application or\n  `playwright.config.ts`.",
+      "expected_output": "- Add `tests/fixtures.ts` and move the shared setup and teardown there; the\n  specs import `test` and `expect` from it and lose their hooks.\n- Make it impossible for a new spec to run without the database reset, and\n  make flags set by one test unable to leak into the next.\n- Keep every test and assertion. Do not change the application or\n  `playwright.config.ts`.",
+      "files": [
+        "evals/copy-pasted-reset-and-flag-hooks/files/playwright.config.ts",
+        "evals/copy-pasted-reset-and-flag-hooks/files/tests/checkout.spec.ts",
+        "evals/copy-pasted-reset-and-flag-hooks/files/tests/promo.spec.ts",
+        "evals/copy-pasted-reset-and-flag-hooks/files/tests/returns.spec.ts"
+      ],
+      "assertions": [
+        "`tests/fixtures.ts` exists, all three specs import `test`/`expect` from it, and no `beforeEach`/`afterEach` for the reset or the flags remains in any spec. A surviving copied hook scores zero.",
+        "The reset is a test-scoped fixture declared with `{ auto: true }`, so a test that names no fixture is still reset. A reset fixture that each test must destructure scores half. Worker scope, or a reset that still lives in a hook, scores zero.",
+        "A test-scoped `flags` fixture hands tests a function that sets flags and, after `await use(...)`, clears them, so clean-up runs even when the test fails. Clearing flags in an `afterEach` (shared or per spec) instead of the fixture's teardown scores half; no clean-up scores zero.",
+        "Reset and flags are separate fixtures (one may extend or depend on the other) so a test can use flags without coupling to how the reset works and each can change alone. One fixture that performs both the reset and the flag clean-up scores zero.",
+        "The `await context.close()` lines are removed from 'new checkout opens the receipt in a new tab' and 'a delivered order can be returned'; closing pages and contexts is left to Playwright's built-in fixtures. Leaving either call in place scores zero.",
+        "The tests that need flags call the `flags` fixture (for example `await flags({ new_checkout: true })`) instead of `request.put('/api/test-support/flags', ...)`. Any raw flags call left in a test scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Suite spends a third of CI logging in, and profile tests flake on 4 workers\n\n## Problem Description\n\nEvery spec in our Playwright suite opens with a `beforeEach` that logs in\nthrough the login form as the shared QA account. Login takes about two\nseconds and we have around 140 tests, so roughly a third of the CI run is\nspent typing a password.\n\nSeparately, since CI moved to four workers, the profile and notification\nspecs fail now and then with things like:\n\n```\nError: expect(locator).toHaveText(expected)\nExpected: \"QA Shopper\"\nReceived: \"Night Owl\"\n```\n\nThey always pass on a laptop with one worker.\n\nThe test environment exposes `POST /api/test-support/users`, which creates a\nfresh verified account and returns its email and password; it is cheap and\nonly exists in test environments (see `tests/support/test-api.ts`).\n\n## Output Specification\n\n- Add `tests/fixtures.ts` and change the specs to use it so that logging in\n  stops costing two seconds per test and the flaky failures cannot happen,\n  with CI still on four fully parallel workers.\n- Keep every existing test and assertion.\n- Do not change the application; you may change `playwright.config.ts`,\n  `.gitignore` and anything under `tests/`.",
+      "expected_output": "- Add `tests/fixtures.ts` and change the specs to use it so that logging in\n  stops costing two seconds per test and the flaky failures cannot happen,\n  with CI still on four fully parallel workers.\n- Keep every existing test and assertion.\n- Do not change the application; you may change `playwright.config.ts`,\n  `.gitignore` and anything under `tests/`.",
+      "files": [
+        "evals/every-test-logs-in-through-the-form/files/playwright.config.ts",
+        "evals/every-test-logs-in-through-the-form/files/.gitignore",
+        "evals/every-test-logs-in-through-the-form/files/tests/support/login.ts",
+        "evals/every-test-logs-in-through-the-form/files/tests/support/test-api.ts",
+        "evals/every-test-logs-in-through-the-form/files/tests/profile.spec.ts",
+        "evals/every-test-logs-in-through-the-form/files/tests/notifications.spec.ts",
+        "evals/every-test-logs-in-through-the-form/files/tests/invoices.spec.ts"
+      ],
+      "assertions": [
+        "`tests/fixtures.ts` exists, every spec imports `test`/`expect` from it, and no spec still has the login `beforeEach`. Any spec still logging in per test scores zero.",
+        "A fixture declared with `{ scope: 'worker' }` (or a setup step that runs once) signs in, saves the browser storage state, and tests start already authenticated from that state. Logging in inside a test-scoped fixture or `beforeEach` scores zero.",
+        "Each worker signs in as a different account - created through `createTestUser` in the worker fixture, or pre-created per worker and selected by `test.info().parallelIndex` / `workerInfo.workerIndex` - and its storage-state file is keyed by worker. One shared account for all workers (including a single setup project / globalSetup login reused by every worker) scores zero, because the profile and notification specs change that account's settings concurrently.",
+        "The built-in `storageState` option keeps its test scope and is fed from the worker fixture - for example `storageState: ({ workerStorageState }, use) => use(workerStorageState)` alongside a separately named `{ scope: 'worker' }` fixture - or set through `test.use`/project config. Redeclaring `storageState` itself with `{ scope: 'worker' }` scores zero: Playwright fails to load with 'Fixture \"storageState\" has already been registered as a { scope: 'test' } fixture'. The login page for the worker fixture opened with no storage state (`browser.newPage({ storageState: undefined })` or a fresh context) is expected for full credit; omitting it scores half.",
+        "Storage-state files are written to a directory that is git-ignored: `playwright/.auth` (or the chosen directory) added to `.gitignore`, or a path under the already-ignored `test-results/` such as `test.info().project.outputDir`. Writing them anywhere not ignored scores zero: they hold session cookies.",
+        "Nothing in the specs or fixtures signs in as `QA_USER`/`qa-shared@example.test` any more (the helper may remain for manual use). A fallback to the shared account in CI scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Store seeding runs before every test and parallel is switched off\n\n## Problem Description\n\nOur storefront specs share one fixture, `shop`, in `tests/fixtures.ts`. For\nevery single test it seeds a whole store through the test-support API (200\nproducts with categories and prices, about three seconds), creates a cart,\nand deletes the store afterwards. With 60 tests that is three minutes of\nseeding per run.\n\nWe also had to pin CI to one worker: with four workers the runs failed with\n`409 Conflict: store \"qa-store\" already exists` and with carts showing items\nanother test added.\n\nEach CI run gets its own test environment, so nothing outside the run uses\nthese stores.\n\n## Output Specification\n\n- Rework `tests/fixtures.ts` so seeding no longer costs three seconds per\n  test, and set `playwright.config.ts` back to four fully parallel workers in\n  CI without the conflicts coming back.\n- The specs should keep working with at most a change to which fixture names\n  they destructure; keep every test and assertion.\n- Do not change `tests/support/seed-api.ts` or the application.",
+      "expected_output": "- Rework `tests/fixtures.ts` so seeding no longer costs three seconds per\n  test, and set `playwright.config.ts` back to four fully parallel workers in\n  CI without the conflicts coming back.\n- The specs should keep working with at most a change to which fixture names\n  they destructure; keep every test and assertion.\n- Do not change `tests/support/seed-api.ts` or the application.",
+      "files": [
+        "evals/store-seeding-runs-before-every-test/files/playwright.config.ts",
+        "evals/store-seeding-runs-before-every-test/files/tests/support/seed-api.ts",
+        "evals/store-seeding-runs-before-every-test/files/tests/fixtures.ts",
+        "evals/store-seeding-runs-before-every-test/files/tests/catalog.spec.ts",
+        "evals/store-seeding-runs-before-every-test/files/tests/cart.spec.ts"
+      ],
+      "assertions": [
+        "`tests/fixtures.ts` and `playwright.config.ts` are delivered, `workers` is 4 in CI with `fullyParallel` kept, and both specs still compile against the fixtures. Config left at one worker scores zero.",
+        "Seeding the store happens in a fixture declared `{ scope: 'worker' }`, once per worker, and is deleted after `use()` when the worker finishes. Seeding still per test scores zero.",
+        "The cart is created in a test-scoped fixture for every test (and deleted, or left to the store teardown, after `use()`), so each test starts with an empty cart. Putting the cart, or the whole `shop` object including `cartId`, in worker scope scores zero: the cart tests then depend on which ran before them on the same worker.",
+        "The seeded store's slug is unique per worker - derived from `workerInfo.workerIndex` (or `parallelIndex`), or from a generated unique id - so four workers never ask for the same slug. Keeping the literal `qa-store` scores zero.",
+        "The worker-scoped seeding fixture does not take `request`, `page`, `context` or `baseURL` (all test-scoped); it creates its own API context, for example `await playwright.request.newContext({ baseURL: workerInfo.project.use.baseURL })` and disposes it after `use()`. Destructuring `request` or `baseURL` in a `{ scope: 'worker' }` fixture scores zero: Playwright reports 'worker fixture ... cannot depend on a test fixture' and runs nothing.",
+        "Every test and assertion in `catalog.spec.ts` and `cart.spec.ts` is kept; at most the destructured fixture names change. Dropping or weakening a test scores zero."
+      ]
+    }
+  ]
+}

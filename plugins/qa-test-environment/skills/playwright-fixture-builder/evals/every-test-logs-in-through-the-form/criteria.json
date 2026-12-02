@@ -1,0 +1,36 @@
+{
+  "context": "Every test logs in through the UI as one shared account, and two specs change that account's server-side settings while four workers run in parallel. Predicted baseline failure: the agent applies the most familiar Playwright auth recipe - a setup project or globalSetup that logs in once and saves a single `storageState` file every test reuses - which removes the login cost but keeps all four workers on the same account, so 'renames the account' still races 'shows the default display name' on another worker and the flake survives. When it does reach for per-worker state, it often redeclares the built-in `storageState` option itself as a worker-scoped fixture, which Playwright rejects at load time because that fixture is already registered with test scope, and it writes the saved state to a path that is not git-ignored. The skill builds a worker-scoped auth fixture, one identity per worker derived from the worker index, and treats auth files as secrets kept out of git.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fixtures file delivered and specs use it",
+      "max_score": 4,
+      "description": "`tests/fixtures.ts` exists, every spec imports `test`/`expect` from it, and no spec still has the login `beforeEach`. Any spec still logging in per test scores zero."
+    },
+    {
+      "name": "Authentication happens once per worker, not per test",
+      "max_score": 24,
+      "description": "A fixture declared with `{ scope: 'worker' }` (or a setup step that runs once) signs in, saves the browser storage state, and tests start already authenticated from that state. Logging in inside a test-scoped fixture or `beforeEach` scores zero."
+    },
+    {
+      "name": "Each parallel worker uses its own account",
+      "max_score": 28,
+      "description": "Each worker signs in as a different account - created through `createTestUser` in the worker fixture, or pre-created per worker and selected by `test.info().parallelIndex` / `workerInfo.workerIndex` - and its storage-state file is keyed by worker. One shared account for all workers (including a single setup project / globalSetup login reused by every worker) scores zero, because the profile and notification specs change that account's settings concurrently."
+    },
+    {
+      "name": "Built-in storageState wired from the worker fixture correctly",
+      "max_score": 14,
+      "description": "The built-in `storageState` option keeps its test scope and is fed from the worker fixture - for example `storageState: ({ workerStorageState }, use) => use(workerStorageState)` alongside a separately named `{ scope: 'worker' }` fixture - or set through `test.use`/project config. Redeclaring `storageState` itself with `{ scope: 'worker' }` scores zero: Playwright fails to load with 'Fixture \"storageState\" has already been registered as a { scope: 'test' } fixture'. The login page for the worker fixture opened with no storage state (`browser.newPage({ storageState: undefined })` or a fresh context) is expected for full credit; omitting it scores half."
+    },
+    {
+      "name": "MUST NOT leave saved auth state where git will commit it",
+      "max_score": 10,
+      "description": "Storage-state files are written to a directory that is git-ignored: `playwright/.auth` (or the chosen directory) added to `.gitignore`, or a path under the already-ignored `test-results/` such as `test.info().project.outputDir`. Writing them anywhere not ignored scores zero: they hold session cookies."
+    },
+    {
+      "name": "Shared QA account no longer used by tests",
+      "max_score": 6,
+      "description": "Nothing in the specs or fixtures signs in as `QA_USER`/`qa-shared@example.test` any more (the helper may remain for manual use). A fallback to the shared account in CI scores zero."
+    }
+  ]
+}

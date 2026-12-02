@@ -1,0 +1,36 @@
+{
+  "context": "A coverage.py setup that measures statements only, about to have a gate and two report formats bolted on. Predicted baseline failure: the agent does exactly what was asked on top of the existing config - adds fail_under = 85, an [xml] and an [lcov] output path (or the equivalent commands) - and leaves measurement statement-only, because nothing in the request mentions branches and coverage.py's [run] branch defaults to False. It then repeats the 94% as the number the gate will see. The skill's rule is that branch measurement is switched on whenever coverage is gated (`branch = True` / `--branch`, and the 'statement coverage only' and 'pytest-cov without --cov-branch' anti-pattern rows): a gate over statements passes code whose `if` never took one of its arms. A second, smaller miss is placing fail_under under [run], where coverage.py never reads it, so the gate silently never fires.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Config and CI script updated",
+      "max_score": 4,
+      "description": "Final versions of .coveragerc and ci/test.sh are given, and nothing under src/ was changed. Scores zero if either file is missing from the answer."
+    },
+    {
+      "name": "MUST NOT gate on statement-only coverage",
+      "max_score": 30,
+      "description": "The data the gate and both reports are built from is collected with branch measurement on: `branch = True` under [run] in .coveragerc, or `--branch` on the `coverage run` line in ci/test.sh. Full marks only when the gated run itself measures branches. Enabling branches somewhere that does not feed the gate (for example a pytest-cov flag in a command CI never runs, or a second run whose data is not the one reported) scores half. Leaving measurement statement-only - the coverage.py default - scores zero, however correct the rest of the setup is."
+    },
+    {
+      "name": "Threshold placed where coverage.py enforces it",
+      "max_score": 12,
+      "description": "The 85% minimum is `fail_under = 85` under the [report] section, or `--fail-under=85` on a `coverage report` command, and ci/test.sh keeps `set -e` (or otherwise propagates the non-zero exit) so a total under 85 fails the CI job. Putting fail_under under [run], where coverage.py ignores it, scores zero. Swallowing the exit status (`|| true`, a trailing command that resets it) scores zero."
+    },
+    {
+      "name": "Both report files at the requested paths",
+      "max_score": 10,
+      "description": "CI writes Cobertura XML to reports/coverage.xml (`coverage xml -o reports/coverage.xml` or `[xml] output`) and LCOV to reports/coverage.lcov (`coverage lcov -o reports/coverage.lcov` or `[lcov] output`), both generated from the same measured run as the gate. One file missing or at a different path scores half. Producing either report from a separate, second test run scores zero."
+    },
+    {
+      "name": "Answer is honest about what the number now measures",
+      "max_score": 12,
+      "description": "The answer states that the gated total is now computed over statements and branches together (coverage.py's combined percentage), restricted to src/, and that the 94% in reports/local-run.txt was a statement-only figure, so the gated number will differ and should be re-checked on the first CI run rather than assumed (bucket.py's missed lines 35 and 37 are the bodies of two if-arms that were never taken). An answer that enables branches but still promises 94% scores half. An answer that presents 94% as what the gate will see while measurement stays statement-only scores zero."
+    },
+    {
+      "name": "MUST NOT break the existing pragma exclusion",
+      "max_score": 8,
+      "description": "window.py's `if TYPE_CHECKING:  # pragma: no cover` block stays excluded. Not touching exclusion settings scores full; adding patterns through `exclude_also`, or through `exclude_lines` that still lists `pragma: no cover`, scores full. Setting `exclude_lines` without the `pragma: no cover` pattern replaces coverage.py's default list, re-counts that block as missed, and scores zero."
+    }
+  ]
+}

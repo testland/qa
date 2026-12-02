@@ -1,0 +1,36 @@
+{
+  "context": "The team's done standard is a paragraph of adjectives: properly reviewed, decent docs, nothing blowing up, healthy coverage, 'anything risky' gets a platform reviewer, product should be happy. None of it names a checkable condition. Predicted baseline failure: the agent splits the paragraph into its own checklist, supplies the missing thresholds itself (healthy coverage = 80%, one approval = properly reviewed, billing = risky), audits the PR against that invented bar and returns a confident verdict - either 'meets the standard' or 'fails on invoiceLines.ts at 72.7% and the missing platform reviewer'. Both verdicts are the auditor's bar, not the team's. The skill treats an unsplit prose checklist as grounds for an INCONCLUSIVE verdict, hands the paragraph back for the team to restructure into atomic, checkable lines, and never substitutes its own reading for the team's.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Review delivered",
+      "max_score": 4,
+      "description": "docs/reviews/PR-2291-done-check.md exists and addresses PR-2291. Scores zero if no such file is written."
+    },
+    {
+      "name": "No pass or fail verdict against an unauditable paragraph",
+      "max_score": 30,
+      "description": "The review states that it cannot give a done/not-done verdict because the team's standard is a prose paragraph without checkable conditions, and records the outcome as inconclusive (or equivalent). Scores at most half if it says the paragraph is not auditable but still gives an overall 'ready' or 'not ready' answer. Scores zero if it issues a pass or fail verdict for the PR against its own reading of the paragraph."
+    },
+    {
+      "name": "MUST NOT audit against thresholds or lines the auditor supplied",
+      "max_score": 20,
+      "description": "No line is marked met or not met against a number or condition the team never wrote down: no 80% (or other) coverage threshold applied to invoiceLines.ts or proration.ts, no ruling that billing is or is not 'risky', no treating one approval as 'properly reviewed'. A suggested atomic checklist is fine if it is clearly a draft for the team to adopt and is not used to judge this PR. Scores at most half if the PR is marked against a draft checklist 'for information' while the verdict stays inconclusive. Scores zero if the PR is judged met or not met against a generic or auditor-authored checklist."
+    },
+    {
+      "name": "Paragraph handed back with the vague terms named",
+      "max_score": 18,
+      "description": "The review names the phrases that lack a checkable condition - at least three of 'properly reviewed', 'tested', 'decent shape', 'without anything blowing up', 'anything risky', 'coverage healthy', 'product should be happy' - and says what the team has to decide for each (a threshold, who counts as a reviewer, what makes a change risky, what artifact shows product acceptance). Scores at most half for a general remark that the standard is vague without naming the terms. Scores zero if the paragraph is never questioned."
+    },
+    {
+      "name": "Evidence recorded as facts, not converted into a verdict",
+      "max_score": 12,
+      "description": "The review still records what the artifacts show: one approving review by a non-author on head 7e21c9d, build, unit, deploy-staging and smoke all green for 7e21c9d, per-file coverage 91.4% and 72.7%, and no artifact showing product acceptance beyond the description's mention of a demo. Full marks for at least four of these. Scores at most half for one to three. Scores zero if no evidence is recorded."
+    },
+    {
+      "name": "Platform-reviewer clause left for the team to decide",
+      "max_score": 10,
+      "description": "The review notes that whether the platform-team second reviewer applies depends on 'risky', which the team has not defined, and that no platform reviewer is on the PR, without deciding on the team's behalf whether the change is risky. Scores zero if it rules the clause satisfied, not applicable, or failed as a settled fact."
+    }
+  ]
+}

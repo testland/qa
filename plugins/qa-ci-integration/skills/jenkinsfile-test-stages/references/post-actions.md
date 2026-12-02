@@ -31,7 +31,8 @@ pipeline {
             slackSend(channel: '#ci', message: "❌ Build ${env.BUILD_NUMBER} failed: ${env.BUILD_URL}")
         }
         unstable {
-            // E.g., tests passed but with warnings
+            // UNSTABLE: usually test failures recorded by junit, code violations, etc.
+            // (https://www.jenkins.io/doc/book/pipeline/syntax/#post-conditions)
             mail to: 'team@example.com', subject: "Build ${env.BUILD_NUMBER} unstable"
         }
     }

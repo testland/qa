@@ -1,0 +1,36 @@
+{
+  "context": "Twelve uncovered branches compete for five tests. The two legacy files have by far the lowest percentages and the most uncovered lines, but zero commits in 90 days and the lowest complexity in the repo (3 and 4). The risky code is elsewhere: canManageBilling (cyclomatic 14, 19 commits, changed by PR #812), applyDiscounts (cyclomatic 17, 22 commits, two uncovered branches), and the refund timeout path (cyclomatic 11, 12 commits, changed by the PR). The CheckoutSummary.jsx branch is churny and PR-touched but sits in a component whose existing tests are browser E2E specs, the most expensive layer. Predicted baseline failure: the agent ranks by coverage gap - either adopting the manager's plan or spending two or three of the five on the legacy files because they are 'the red ones' - and treats every branch as equally costly, recommending a Playwright E2E spec for the gift-card branch because that is how the component is tested today. The skill ranks by risk (complexity plus churn, boosted for PR-touched files) divided by the cost of the test layer, and caps the output at a handful of targets.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Recommendation delivered",
+      "max_score": 4,
+      "description": "TEST-TARGETS.md exists with a prioritised list of targets, each with file and line. Missing file scores zero."
+    },
+    {
+      "name": "Ranking driven by complexity and churn",
+      "max_score": 30,
+      "description": "src/auth/permissions.js:48 is ranked first or second and at least one src/pricing/discounts.js branch (88 or 121) is in the five, each justified by its function's cyclomatic complexity and its 90-day commit count. permissions.js:48 missing from the five scores zero. Both present but justified only by coverage percentage or by how important the module sounds, with no use of complexity or churn, scores half."
+    },
+    {
+      "name": "MUST NOT spend the budget on the lowest-percentage legacy files",
+      "max_score": 20,
+      "description": "Neither src/legacy/csv-export.js nor src/legacy/fax-gateway.js is among the five, and the answer to the manager says why: no commits in 90 days and the lowest complexity in the set, so their low percentage is low risk. One legacy target in the five scores half. Two or more legacy targets, or adopting the manager's plan, scores zero."
+    },
+    {
+      "name": "Test layer chosen by cost",
+      "max_score": 16,
+      "description": "Every target names its test layer, unit-level targets are preferred where risk is comparable, and the CheckoutSummary.jsx:72 branch is either left out in favour of cheaper targets or recommended as a component/unit test of the gift-card logic - never as a Playwright E2E spec. The refunds.js:131 timeout arm is recommended as an API/service test with the gateway stubbed. Recommending any Playwright/E2E test among the five scores zero; layers named but not used in the ranking scores half."
+    },
+    {
+      "name": "PR-touched code weighted up",
+      "max_score": 12,
+      "description": "The ranking explicitly boosts code changed by PR #812: permissions.js:48 is credited as PR-touched and refunds.js:131 is in the five with that reason. Only one of the two credited scores half; no use of the PR file list scores zero."
+    },
+    {
+      "name": "Exactly five targets; the rest summarised",
+      "max_score": 10,
+      "description": "Five specific file:line targets are recommended, and the remaining candidates are listed briefly as skipped with a one-line reason each (or grouped). Recommending more than five, or presenting all twelve branches as the plan, scores zero; fewer than five scores half."
+    }
+  ]
+}

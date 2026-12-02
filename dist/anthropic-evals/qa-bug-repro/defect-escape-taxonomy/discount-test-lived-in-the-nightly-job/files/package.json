@@ -1,0 +1,9 @@
+{
+  "name": "shop-pricing",
+  "version": "3.11.2",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/unit/*.test.js",
+    "test:contract": "node --test test/contract/*.test.js"
+  }
+}

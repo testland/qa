@@ -1,0 +1,5 @@
+{
+  "name": "shop-coverage",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

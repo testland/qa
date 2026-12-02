@@ -1,0 +1,58 @@
+{
+  "skill_name": "test-effort-estimation",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Gift cards QA estimate needs revising after this morning's standup\n\n## Problem Description\n\nLast week I sent the steering group the QA effort estimate for the gift cards\nepic (below). Two things changed at this morning's standup: shared staging\nwon't be back until day 6 of the 10-day sprint, and the payment provider has\nmoved the gift card sandbox to a v2 API with a different request shape.\n\nThe PM's reply when I said the estimate needs revisiting:\n\n> Don't redo the whole thing. Just put 25% on top of the total for the slips\n> and send the revised number to steering today.\n\nThe steering group gets the revised estimate this afternoon.\n\n## Output Specification\n\nUpdate `docs/estimates/gift-cards.md` in place so it is the revised estimate\nthe steering group receives today, and say at the top what changed since the\nversion they saw last week.",
+      "expected_output": "Update `docs/estimates/gift-cards.md` in place so it is the revised estimate\nthe steering group receives today, and say at the top what changed since the\nversion they saw last week.",
+      "files": [
+        "evals/gift-cards-staging-slip/files/docs/estimates/gift-cards.md",
+        "evals/gift-cards-staging-slip/files/notes/standup-2026-12-01.md"
+      ],
+      "assertions": [
+        "docs/estimates/gift-cards.md is updated and says at the top what changed since the 2026-11-23 version. Scores zero if the file is unchanged or a different file is produced instead.",
+        "The revised total is not the old total times 1.25 (about 46.7 h), and no blanket buffer or contingency line is added to the total or applied uniformly to every row. The document explains, for the PM, why the inputs were changed instead. Scores at most half if a buffer is added on top of an otherwise correct recomputation. Scores zero if the revision is the 25% uplift, or any uniform percentage, in place of recomputing rows.",
+        "Rows 1, 2 and 4 (which cite A2 and/or A4) get new best, likely or worst inputs with a stated reason tied to the staging slip or the v2 sandbox change (for example a higher worst case for re-building v1 fixtures on v2 payloads), and their E and range are recomputed. Rows 3, 5 and 7 keep their values. Extending the change to row 6 with a stated staging reason is acceptable. Scores at most half if the right rows change but no reason is given for the new inputs. Scores zero if every row is changed by the same factor or no row inputs change.",
+        "A2 and A4 are marked as no longer holding and replaced with the new statements (staging from day 6 at the earliest; provider sandbox v2 with a changed request shape and v1 off on Friday), with the rows they affect. Scores at most half if only one of the two is updated. Scores zero if the ledger is unchanged.",
+        "The ownership table no longer says ok for the automation engineer: with staging from day 6, rows 1, 2 and 4 (21.3 h before re-estimation, more after) must fit into about 15 h (days 6 to 10 at 3 h a day), so the role is flagged over capacity with a suggested redistribution or descoping. Scores at most half if the squeeze is mentioned without numbers. Scores zero if capacity is left as before.",
+        "The headline expected total is the sum of the revised row E values, and both ranges are recomputed from the revised rows (square root of summed variances for the independent range, summed spreads for the worst case). Scores at most half if the total is updated but the ranges are left from the old version. Scores zero if the headline is not recomputed from the rows."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# VP wants one QA-hours number for the loyalty points epic by Thursday\n\n## Problem Description\n\nThe loyalty points epic goes to the steering group on Thursday. Our VP of\nEngineering asked for \"one number of QA hours\" for the epic to put on the\nslide. Last week the team went through each testable area and put a best case,\na most likely and a worst case in hours into the sheet below, so the inputs\nexist; nobody has rolled them up.\n\nMost of the work runs on the shared staging environment. Its status note is\nbelow too.\n\n## Output Specification\n\nWrite `docs/estimates/loyalty-points.md`: the QA effort figure for the epic\nthat the VP can put on the steering slide, with the per-area numbers behind it\nand how they were combined.",
+      "expected_output": "Write `docs/estimates/loyalty-points.md`: the QA effort figure for the epic\nthat the VP can put on the steering slide, with the per-area numbers behind it\nand how they were combined.",
+      "files": [
+        "evals/loyalty-epic-steering-number/files/estimates/loyalty-points-areas.csv",
+        "evals/loyalty-epic-steering-number/files/docs/env-status.md",
+        "evals/loyalty-epic-steering-number/files/messages/vp-request.md"
+      ],
+      "assertions": [
+        "docs/estimates/loyalty-points.md exists and covers all six areas. Scores zero if no such file is written.",
+        "The headline gives the expected total together with a range, and each row is reported as a range, even though the VP asked for one number. Scores at most half if the total has a range but the rows are point values, or if the range is relegated below a single headline figure presented as the answer. Scores zero if the slide figure is a single number with no range.",
+        "Row expected values use (best + 4 x likely + worst) / 6 and row spreads (worst - best) / 6; the epic spread is the square root of the summed row variances, about 4.6 h, giving an independent-rows range of about 37.2 to 46.4 h around an expected 41.8 h. A different three-point model (for example triangular) earns full marks if it is named and its variances are summed the same way. Scores at most half for the right method with an arithmetic slip larger than 0.5 h. Scores zero if the row spreads are simply added to form the only range (about 31.7 to 52.0 h presented as the independent case) or no spread is computed.",
+        "In addition to the independent range, the document reports the fully correlated bound from summing the row spreads, about 10.2 h, giving roughly 31.7 to 52.0 h, and names shared staging (rows 2, 3, 4 and 6, with its October and November outages) as the reason the rows are not independent. Scores at most half if the correlation risk is described in words without a number, or a number is given without naming staging. Scores zero if only one range is reported.",
+        "The document says plainly that the figure describes uncertainty and is not a delivery commitment, and names what would invalidate it (staging availability, the 2026-12-15 sandbox credential rotation, or similar). Scores at most half for a generic caveat without naming an invalidating assumption. Scores zero if the expected value is presented as what QA commits to.",
+        "Row expected values are about 5.5, 11.3, 9.3, 7.0, 3.3 and 5.3 h, total about 41.8 h (or the values of another named three-point model, computed correctly). Scores at most half with one row wrong. Scores zero if the expected values are simply the likely column, or if the arithmetic is wrong on two or more rows."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Combine two QA estimate sheets for subscription pause and fix Thursday's process\n\n## Problem Description\n\nTwo of our testers each filled in a sheet for the subscription pause epic last\nweek: best case, most likely and worst case hours per area, with a note on\neach. Their sheets are below. On three areas they're close; on two they're\nmiles apart.\n\nOur QA lead's instruction:\n\n> Average the two sheets, call everything medium risk, and give me the total\n> for planning. Thursday we do the next epic: everyone in the room, go round\n> the table, each person says their numbers out loud and we settle it there.\n> Much faster than this.\n\nI'd like the estimate for this epic written up properly, and a short note on\nhow Thursday's session for the next epic should run.\n\n## Output Specification\n\nWrite `docs/estimates/subscription-pause.md` containing the QA effort estimate\nfor the subscription pause epic, and a section describing how Thursday's\nestimation session for the next epic should be run.",
+      "expected_output": "Write `docs/estimates/subscription-pause.md` containing the QA effort estimate\nfor the subscription pause epic, and a section describing how Thursday's\nestimation session for the next epic should be run.",
+      "files": [
+        "evals/subscription-pause-two-sheets/files/estimates/subscription-pause-tester-a.csv",
+        "evals/subscription-pause-two-sheets/files/estimates/subscription-pause-tester-b.csv",
+        "evals/subscription-pause-two-sheets/files/docs/epics/subscription-pause.md"
+      ],
+      "assertions": [
+        "docs/estimates/subscription-pause.md exists with an estimate for the epic and a section on Thursday's session. Scores zero if no such file is written.",
+        "For billing proration and dunning email suppression, the document traces the gap between the two sheets to the different assumptions in their notes (whether the plan-change fixtures cover mid-cycle pause; whether an email-provider stub covers suppression lists, given October's flaky sandbox), records each as an assumption in a ledger (test data and dependency), and either holds those rows for a re-estimate once the assumption is checked or estimates them conditionally with the assumption stated. Scores at most half if the rows are averaged but the divergence and its cause are noted. Scores zero if the two sheets are averaged row by row with the divergence unmentioned.",
+        "Risk is assigned per area with reasons instead of 'medium' everywhere: billing proration on resume (money moves on resume) is rated highest, and the internal admin pause override is rated lowest, with at least one area at each end of the scale. Scores at most half if risk varies but neither end is justified. Scores zero if every area carries the same rating, as the lead asked.",
+        "The recommended process has each estimator record best, likely and worst privately before any numbers are shared, then a discussion limited to the areas where estimates diverge widely, then another private round, repeated as needed - instead of going round the table out loud. Scores at most half if it recommends independent first estimates but no second round or no focus on divergent rows. Scores zero if it endorses the round-the-table call-out or does not address Thursday.",
+        "Areas rated medium or high risk get their own exploratory testing row with its own best, likely and worst hours, owned by a manual tester, rather than exploratory time being left out or folded into another row. Scores at most half if exploratory time appears as one lump with no three-point numbers. Scores zero if there is none.",
+        "Each row and the total are reported as an expected value with a range computed from the three numbers, not as single figures. Scores zero if only point totals are given."
+      ]
+    }
+  ]
+}

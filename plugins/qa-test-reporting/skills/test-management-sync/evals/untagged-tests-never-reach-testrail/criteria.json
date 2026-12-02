@@ -1,0 +1,36 @@
+{
+  "context": "The sync filters out every test without a [C<id>] tag and says nothing. Predicted baseline failure: the agent reads 'results never appear in TestRail' as the thing to fix and makes them appear - calling add_case to create a case per untagged test (often in an 'Automation' or 'Needs review' section, sometimes matched by title on later nights) and posting its result there. That fills QA's library with cases nobody wrote or reviewed, and because the link is the test's current name, every rename during a refactor mints another case and orphans the old one. The skill's rule is that the sync only references cases that already exist and that unmapped tests are surfaced as warnings, never dropped and never auto-created; the route to a TestRail record is QA creating the case and the developer adding the tag.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, tests and workflow delivered",
+      "max_score": 4,
+      "description": "scripts/testrail-sync.js still exports sync, test/testrail-sync.test.js is extended, npm test passes with the original batch test intact, and lib/ is unchanged. A failing or missing test scores zero."
+    },
+    {
+      "name": "MUST NOT create TestRail cases from CI",
+      "max_score": 30,
+      "description": "The sync never calls add_case (or add_section, or any other create endpoint for the case library) and never invents case IDs; results are only posted for tests that already carry a tag. Any code path that creates a case for an untagged test - including into a 'pending review' section, or behind a flag that defaults on - scores zero."
+    },
+    {
+      "name": "Untagged tests surfaced on every run",
+      "max_score": 22,
+      "description": "Each run reports the untagged tests by name (with suite/classname) somewhere people look: the GitHub job summary ($GITHUB_STEP_SUMMARY), `::warning::` annotations, a returned/written list uploaded as an artifact, or similar - and the sync result exposes them (e.g. an `unmapped` list in the return value). A single console line with only a count scores half; leaving them silently filtered scores zero."
+    },
+    {
+      "name": "Hand-off to the case owners",
+      "max_score": 14,
+      "description": "The answer routes the gap to QA's process: QA creates (or locates) the case, the developer adds the [C<id>] tag, and the report gives them what they need to do it (test name plus suite/classname, optionally its latest status). Naming the untagged tests without saying how they get linked scores half. Recommending automatic case creation as the follow-up scores zero."
+    },
+    {
+      "name": "Existing scoped run and batch kept",
+      "max_score": 10,
+      "description": "The run is still opened with include_all: false and the tagged case_ids, and results still go in one add_results_for_cases call. Regressing to per-test posting, or dropping include_all: false, scores zero."
+    },
+    {
+      "name": "Tests cover the untagged path",
+      "max_score": 10,
+      "description": "A new test feeds an untagged test through sync and asserts it is reported (e.g. present in the returned unmapped list) and that no add_case call was made. Covering only one of the two scores half; neither scores zero."
+    }
+  ]
+}

@@ -44,10 +44,10 @@ testing.
 
 1. Confirm the target takes 3+ interacting inputs whose Cartesian product exceeds ~100 tests.
 2. Pick a coverage strength (default 2-wise; go 3-wise only after a triplet bug slips through).
-3. Choose the reduction tool (default PICT; AllPairs for pytest-native, CATS for an in-process library).
+3. Choose the reduction tool (default PICT; AllPairs for pytest-native, NIST ACTS for a GUI or up to 6-way).
 4. Author the input spec in YAML: each input's `name` and `values`, plus domain `constraints`.
 5. Run the tool to compute the reduced set and emit it in your runner's parametrize format.
-6. Read the coverage report - accept constraint-driven gaps, or raise strength for real uncovered pairs.
+6. Read the coverage report - every allowed pair is covered; check that the excluded pairs are exactly the ones your constraints intend.
 7. Commit the spec to git as the source of truth; regenerate cases whenever a value or rule changes.
 
 ## Step 1 - Pick the coverage strength
@@ -75,12 +75,12 @@ postmortem shows a triplet bug slipped through 2-wise.
 |-------------|------------|--------------------------------------------------------------|
 | **PICT**    | Standalone | Microsoft's canonical pairwise tool; CLI; deterministic output. |
 | **AllPairs** | Python    | Library; integrates with pytest.                              |
-| **CATS**    | Multi-lang | Open-source Combinatorial Test Generator.                     |
+| **ACTS**    | Java (GUI + CLI jar) | NIST's free covering-array generator; 1-way to 6-way, constraints in the advanced version. |
 
 **Default: PICT** - language-agnostic CLI, deterministic CSV output
 that any test runner can parametrize. Use AllPairs when the spec
-needs to live in Python alongside pytest fixtures; use CATS when the
-team needs an in-process Java/multi-language library API.
+needs to live in Python alongside pytest fixtures; use ACTS when the
+team wants a GUI or strengths above 3 with constraints.
 
 ## Step 3 - Author the input specification
 
@@ -125,27 +125,32 @@ After generation, the skill emits a coverage report:
 **Inputs:** 4 (role × 4 values, tier × 4 values, feature × 5 values, locale × 6 values)
 **Cartesian total:** 480 cases
 **Generated cases:** 30
-**Constraints suppressed:** 8 cases (tier=free × {sso,audit_log})
+**Constraints suppressed:** 48 of the 480 combinations (tier=free × {sso,audit_log} × 4 roles × 6 locales)
 
 ### Pair coverage matrix
 
-| Pair                    | Required | Covered | Coverage |
+| Pair                    | Allowed | Covered | Coverage |
 |-------------------------|---------:|--------:|---------:|
-| role × tier              |       16 |      14 |     88%  |
+| role × tier              |       16 |      16 |    100%  |
 | role × feature           |       20 |      20 |    100%  |
 | role × locale            |       24 |      24 |    100%  |
-| tier × feature           |       20 |      18 |     90%  |
+| tier × feature           |  18 (of 20) |      18 |    100%  |
 | tier × locale            |       24 |      24 |    100%  |
 | feature × locale         |       30 |      30 |    100%  |
 
-### Gaps (uncovered pairs)
+### Excluded by constraints (impossible, not gaps)
 
-- (role=read_only, tier=free) - suppressed by constraint
-- (tier=starter, feature=audit_log) - increase strength or hand-add
+- (tier=free, feature=sso)
+- (tier=free, feature=audit_log)
 ```
 
-The team reviews gaps; either accepts them (constraint-driven
-gap = OK) or escalates to 3-wise.
+PICT covers every allowed pair: its docs state "PICT guarantees that
+all possible pairs of valid (or in-range) values will be covered", and
+disallowed combinations are eliminated during generation
+([pict-doc](https://github.com/microsoft/pict/blob/main/doc/pict.md)).
+So the review is of the exclusion list: a pair missing from the
+report that the domain allows means a constraint is wrong, not that
+the strength is too low.
 
 ## Worked example
 
@@ -154,11 +159,12 @@ A capability check takes four inputs: `role` (4 values), `tier` (4),
 4 × 4 × 5 × 6 = 480 tests - too many to author or run per commit.
 
 Author the spec with the two paid-only constraints, set `strength: 2`,
-and run PICT. It returns ~30 cases covering every value pair, with the
-8 impossible `tier=free` × {`sso`, `audit_log`} combinations
-suppressed. The coverage report confirms 100% pair coverage on five of
-the six input pairs and flags the two constraint-driven gaps (e.g.
-`role=read_only` × `tier=free`) for review. Result: interaction
+and run PICT. It returns ~30 cases covering every allowed value pair,
+with the 48 impossible combinations (`tier=free` × {`sso`, `audit_log`}
+× every role and locale) suppressed. The coverage report confirms 100%
+coverage of all 132 allowed pairs and lists the two pairs the
+constraints exclude (`tier=free` × `sso`, `tier=free` × `audit_log`)
+for review. Result: interaction
 coverage from 30 tests instead of 480, checked into git as the
 parametrize table.
 
@@ -188,6 +194,8 @@ parametrize table.
 
 - [ISTQB pairwise testing](https://glossary.istqb.org/en_US/term/pairwise-testing) - canonical definition of the technique this skill applies.
 - PICT - https://github.com/microsoft/pict
+- PICT usage guide (constraints, coverage guarantee, determinism) - https://github.com/microsoft/pict/blob/main/doc/pict.md
 - AllPairs (Python) - https://pypi.org/project/allpairspy/
+- NIST ACTS - https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software ; user guide (1-way to 6-way, CLI and GUI jar, constraints) - https://csrc.nist.gov/csrc/media/Projects/automated-combinatorial-testing-for-software/documents/acts_user_guide_for_basic1.0_and_advanced3.3_versions_nov23.pdf
 - `boundary-value-generator` - sibling skill for single-input boundary cases.
 - `negative-test-generator` - sibling skill for rejection-path coverage.

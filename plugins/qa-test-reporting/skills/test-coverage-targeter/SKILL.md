@@ -15,14 +15,14 @@ function that gets edited every week.
 This skill builds a ranked list of uncovered branches, scoring
 each by:
 
-- **Risk weight** - McCabe cyclomatic complexity ([cyclomatic][cc])
+- **Risk weight** - McCabe cyclomatic complexity ([structured-testing][cc])
   + git churn frequency (commits in last N days) + PR-touch (was the
   file changed in this PR?).
 - **Cost weight** - Per the test pyramid ([test-pyramid][tp]),
   unit tests are cheap, integration tests are medium, UI tests are
   expensive. The recommendation includes the layer.
 
-[cc]: https://en.wikipedia.org/wiki/Cyclomatic_complexity
+[cc]: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf
 [tp]: https://martinfowler.com/bliki/TestPyramid.html
 
 The output is **5 - 10 specific test targets** the team can take in
@@ -92,14 +92,13 @@ def risk_weight(file_path, branch):
 
 ### McCabe cyclomatic complexity
 
-Per [cyclomatic][cc]: McCabe's formula is `M = E - N + 2`
-(edges − nodes + 2). The threshold convention:
-
-> "1 - 10: Simple procedure, little risk"
-> "11 - 20: More complex, moderate risk"
-> "21 - 50: Complex, high risk"
-> ">50: Untestable code, very high risk"
-> ([cyclomatic][cc])
+Per NIST SP 500-235 ([structured-testing][cc]),
+cyclomatic complexity "is defined for each module to be e - n + 2",
+edges minus nodes plus 2 in the control-flow graph (§2.2), and "the
+number of test paths required for each software module is exactly the
+cyclomatic complexity" (§1.3). On limits (§2.5): "The original limit of
+10 as proposed by McCabe has significant supporting evidence", and
+"limits as high as 15 have been used successfully as well".
 
 Compute via per-language tools:
 
@@ -126,9 +125,10 @@ git log --since='90 days ago' --format= -- src/checkout/cart.ts | wc -l
 High-churn files are where bugs accumulate; uncovered branches in
 high-churn files are the highest-priority targets.
 
-Per [cyclomatic][cc]: "reducing the cyclomatic complexity of code is
-not proven to reduce the number of errors or bugs in that code." Use
-complexity as a *risk indicator*, not a goal.
+Complexity tells you how many paths a function needs tested
+([structured-testing][cc]), so an uncovered branch in a high-complexity
+function leaves more untested paths. Use it as a *risk indicator* for
+ranking targets, not as a goal to drive down.
 
 ## Step 4 - PR-touch boost
 
@@ -305,17 +305,17 @@ it into specific file:line test targets.
 | Recommending coverage targets without considering test layer            | Suggests UI tests for branches that should be unit-tested; cost ignored.     | Score = risk / cost (Step 6). |
 | Listing every uncovered branch                                           | 200-row list; team ignores.                                                  | Top 5 - 10 (Step 6). |
 | Pure-coverage chase (every uncovered line is a target)                  | Hits 100% by writing low-value tests; signal-to-noise collapses.            | Risk-weight by complexity + churn (Step 3). |
-| Treating cyclomatic complexity as a goal                                 | Per [cyclomatic][cc]: reducing complexity isn't proven to reduce defects.   | Use complexity as a risk indicator only (Step 3). |
+| Treating cyclomatic complexity as a goal                                 | It measures how many paths need testing ([structured-testing][cc]); lowering it is a refactoring decision, not a test target. | Use complexity as a risk indicator only (Step 3). |
 | Ignoring PR-changed files                                                | A new function added in the PR with 0 coverage isn't surfaced.               | PR-touch boost (Step 4). |
 | Recommending tests for code marked `# pragma: no cover` / `istanbul ignore` | The team explicitly excluded that code.                                       | Skip files / lines with explicit ignores. |
 | Blocking the build on the recommendation                                  | Recommendation is opinion; gating turns it into bureaucracy.                  | Advisory comment only (Step 8); the actual gate is `lcov-analysis` (LCOV or Cobertura). |
 
 ## Limitations
 
-- **Cyclomatic complexity is one signal, not the truth.** Per
-  [cyclomatic][cc]: "captures only one aspect of software, so
-  relying on it alone may provide an incomplete representation."
-  Pair with churn for a better signal.
+- **Cyclomatic complexity is one signal, not the truth.** It counts
+  control-flow paths ([structured-testing][cc]) and says nothing about
+  how often the code changes or what a failure costs. Pair with churn
+  for a better signal.
 - **Layer heuristic is path-based.** A `services/` directory might
   contain pure functions (unit) and DB-touching code (integration).
   Tune the heuristic per project.
@@ -335,10 +335,11 @@ it into specific file:line test targets.
   (unit / service / UI), "many more low-level UnitTests than high
   level BroadStackTests" rationale (UI tests "brittle, expensive
   to write, and time consuming to run").
-- [cyclomatic][cc] - McCabe (1976) cyclomatic complexity formula
-  `M = E - N + 2`, threshold convention (1 - 10 / 11 - 20 / 21 - 50 /
-  >50), the warning that "reducing the cyclomatic complexity of
-  code is not proven to reduce the number of errors or bugs".
+- [structured-testing][cc] - NIST SP 500-235,
+  "Structured Testing: A Testing Methodology Using the Cyclomatic
+  Complexity Metric": `e - n + 2` definition (§2.2), complexity equals
+  the number of basis-path tests (§1.3), the limit of 10 (up to 15)
+  (§2.5).
 - `lcov-analysis` (LCOV + Cobertura),
   `jacoco-analysis`,
   `coverage-py-analysis`, and

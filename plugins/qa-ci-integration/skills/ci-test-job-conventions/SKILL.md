@@ -140,13 +140,19 @@ When PRs receive rapid pushes:
 
 | CI               | Pattern                                           |
 |------------------|---------------------------------------------------|
-| GitHub Actions   | `concurrency: group: ${{ github.workflow }}-${{ github.head_ref }}` + `cancel-in-progress: true` |
+| GitHub Actions   | `concurrency: group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}` + `cancel-in-progress: true` |
 | GitLab CI        | `interruptible: true` per job                     |
-| Jenkins          | `disableConcurrentBuilds()` in pipeline options   |
+| Jenkins          | `disableConcurrentBuilds(abortPrevious: true)` in pipeline options |
 | CircleCI         | `auto-cancel-redundant-workflows` in project settings |
 
 The pattern: cancel superseded runs. Saves CI cost on stale
-commits.
+commits. Two details matter. On GitHub Actions `github.head_ref` is
+only defined on `pull_request` events, so without the `github.run_id`
+fallback every push run shares one group and pushes cancel each other
+([GitHub Docs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)). On Jenkins,
+plain `disableConcurrentBuilds()` only queues the new build;
+`abortPrevious: true` is what aborts the running one
+([Jenkins, Pipeline Syntax](https://www.jenkins.io/doc/book/pipeline/syntax/)).
 
 ## §7 - Secret management
 
@@ -204,7 +210,7 @@ Walk the How-to-use steps for a suite that runs 25 minutes end-to-end.
    is flake, not a pass - tag it `@flaky` and quarantine it (§3)
    rather than retrying further.
 3. **Concurrency.** Set
-   `concurrency: group: ${{ github.workflow }}-${{ github.head_ref }}`
+   `concurrency: group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}`
    with `cancel-in-progress: true` (§6) so a fresh push to the PR
    cancels the superseded run.
 4. **Cadence.** Run a smoke subset per-PR, the full 4-shard E2E
@@ -241,3 +247,7 @@ stays a decision surface:
 - Reporting + cache lookups (per-CI JUnit, per-language reporters +
   cache keys):
   [references/junit-and-cache-lookups.md](references/junit-and-cache-lookups.md).
+- GitHub Docs, *Control the concurrency of workflows and jobs*:
+  https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+- Jenkins, *Pipeline Syntax* (`disableConcurrentBuilds`):
+  https://www.jenkins.io/doc/book/pipeline/syntax/

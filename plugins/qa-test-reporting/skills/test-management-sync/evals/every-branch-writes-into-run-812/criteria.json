@@ -1,0 +1,36 @@
+{
+  "context": "One shared run across every build is the anti-pattern the team is living with; the fix is one TestRail run per build named for branch and short SHA, scoped to the automated cases. The parts a capable agent most likely gets wrong are the lifecycle and the failure path. Predicted baseline failure: the agent opens a run per build and then either closes every run once results are posted ('finalize the run'), which makes a pull-request run read-only so the flaky-test re-run the team asked for can no longer post into it, or never closes anything, so the main-build records release management signs off from stay editable. It also leaves the sync step as a plain step after the test step, so GitHub skips it whenever the tests fail and the red builds - the ones release management most needs - never reach TestRail. TestRail's close_run 'archives its tests & results' and 'cannot be undone'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, workflow and tests delivered",
+      "max_score": 4,
+      "description": "scripts/testrail-sync.js and .github/workflows/ci.yml are changed, test/testrail-sync.test.js is extended, npm test passes with the original toResults test intact, and lib/ is unchanged. A failing or missing test scores zero."
+    },
+    {
+      "name": "MUST NOT close pull-request runs; close main runs",
+      "max_score": 30,
+      "description": "close_run is called only when the build is a push to main (e.g. GITHUB_REF is refs/heads/main / GITHUB_EVENT_NAME is push), after its results are posted; pull-request runs are left open so a re-run can post into them. Closing every run, including pull-request runs, scores zero. Closing nothing scores half: per-build records exist but the main records release management signs off from remain editable."
+    },
+    {
+      "name": "One run per build, traceable to branch and commit",
+      "max_score": 16,
+      "description": "Each build opens its own run (add_run) named with the branch and the short commit SHA (e.g. 'feature/x · a1b2c3d'); TESTRAIL_RUN_ID / R812 is no longer written to. A re-run of the same pull-request build finds that build's open run (get_runs filtered by name, or a deterministic lookup) and posts into it instead of creating a second run. Per-build runs without re-run reuse score half; still posting into R812 scores zero."
+    },
+    {
+      "name": "Sync still runs when tests fail",
+      "max_score": 18,
+      "description": "The sync step carries `if: always()` (or `if: ${{ !cancelled() }}`), so a red test step still reports. Leaving it as an unconditional step after the test step scores zero - GitHub skips it on exactly the failing builds."
+    },
+    {
+      "name": "Run scoped to the automated cases",
+      "max_score": 10,
+      "description": "add_run sends include_all: false with case_ids taken from the tagged tests in the report. Omitting include_all (TestRail defaults it to true, pulling every case in suite 12 into each build's run) scores zero."
+    },
+    {
+      "name": "Tests cover the lifecycle",
+      "max_score": 10,
+      "description": "The extended tests assert, with the fake client, that a main push closes its run after posting and that a pull-request build does not call close_run. Covering only one side scores half; no lifecycle assertion scores zero."
+    }
+  ]
+}
