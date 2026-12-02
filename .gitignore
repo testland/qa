@@ -11,3 +11,5 @@ parity-typescript.json
 
 # Directory packs built by `make packs` (pushed to testland/qa-skills by CI)
 build/
+# eval fixtures may ship a build/ dir (coverage reports, bundle stats); they are scenario files
+!dist/anthropic-evals/**/build/
