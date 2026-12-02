@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.0.13",
-    "hash": "a91ba9094c64bfa6da3c64a4830e50bb86131a86bedbaec873a24734fffd5656",
+    "version": "1.0.14",
+    "hash": "0be8d93a26c2e5a56f1f32a41e8de313ff1c58ac209875a75030e05ff6270c43",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
@@ -436,8 +436,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.5",
-    "hash": "2940850a43c4b71af6e8c4795a09c624b56428f6900d40da183fb40ddadbd517",
+    "version": "1.0.6",
+    "hash": "b8d65311766b1183de5a13fd2bae2583b7775c16a492b56ab2534a4148ffc787",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
