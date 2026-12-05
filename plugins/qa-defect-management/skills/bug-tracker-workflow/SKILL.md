@@ -307,6 +307,10 @@ wiring:
   own platform-doc citations.
 - Classification reference: [references/severity-vs-priority.md](references/severity-vs-priority.md) (classification,
   lifecycle states, taxonomy).
+- Defect taxonomies (IEEE 1044-2009, ISTQB CTAL-TA root cause, ODC):
+  [references/taxonomy.md](references/taxonomy.md).
+- ISTQB / IEEE lifecycle states mapped to Jira, Linear and GitHub Issues
+  terms: [references/tracker-vocabulary-map.md](references/tracker-vocabulary-map.md).
 - Fed by: the from-CI-failure spec workflow in `bug-report-template`
   (qa-bug-repro).
 - Sibling-plugin neighbour: `test-management-sync` (in the

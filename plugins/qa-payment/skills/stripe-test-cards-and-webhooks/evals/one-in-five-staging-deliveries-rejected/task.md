@@ -148,7 +148,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { createApp } = require('../src/app');
 
-const SECRET = 'whsec_staging_rotated_2026_09_11';
+const SECRET = 'whsec_test_staging_rotated_2026_09_11';
 
 function signedHeader(payload, secret = SECRET) {
   const timestamp = Math.floor(Date.now() / 1000);
@@ -205,7 +205,7 @@ test('a delivery signed with the wrong secret is rejected', async () => {
   "headers": {
     "content-type": "application/json",
     "user-agent": "Stripe/1.0 (+https://stripe.com/docs/webhooks)",
-    "stripe-signature": "t=1789032672,v1=c8b41626d2ca717a3d9395eae99dbf7a054a6889ac787fae3b55dd998e633a2c"
+    "stripe-signature": "t=1789032672,v1=bde1cf11a13648ff100e33e617ad29dc2582fecadb239e417170fb03d2febd13"
   },
   "body": "{\"id\":\"evt_1QhV2sKJ8mXqL0ab\",\"object\":\"event\",\"api_version\":\"2025-04-30.basil\",\"created\":1789032672,\"livemode\":false,\"pending_webhooks\":1,\"type\":\"payment_intent.succeeded\",\"data\":{\"object\":{\"id\":\"pi_3QhV2rKJ8mXqL0ab1Y7n\",\"object\":\"payment_intent\",\"amount\":4900,\"amount_received\":4900,\"currency\":\"eur\",\"status\":\"succeeded\",\"receipt_url\":\"https:\\/\\/pay.stripe.com\\/receipts\\/payment\\/CAcaFwoVYWNjdF8xTj\",\"metadata\":{\"order_id\":\"ord_88213\",\"customer_note\":\"Livraison à la cave — café Mont-Blanc\"}}},\"request\":{\"id\":\"req_9Kx2QnAeT\",\"idempotency_key\":null}}"
 }
@@ -216,7 +216,7 @@ INC-4417 - staging webhook endpoint rejects a share of deliveries
 Open since 2026-08-24. Endpoint: POST /webhooks/stripe on staging.
 Event destination we_1Pf9QxKJ8mXqL0ab (test mode).
 Signing secret in use since the 11 Sep rotation:
-whsec_staging_rotated_2026_09_11
+whsec_test_staging_rotated_2026_09_11
 
 Daily delivery attempts and 400 responses
 

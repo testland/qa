@@ -189,7 +189,7 @@ vulnerabilities, locale parsing issues.
 3. 5000-character input. Verify truncation or rejection.
 4. SQL injection: `'; DROP TABLE users; --`. Verify escaping.
 5. XSS: `<script>alert(1)</script>`. Verify sanitization.
-6. Unicode bidi override (RLO): `‮`. Verify handling.
+6. Unicode bidi override (RLO, U+202E; `\u202E` in a JavaScript or Java string). Verify handling.
 7. Right-to-left text: `مرحبا`. Verify rendering.
 8. Emoji + ZWJ sequences: `👨‍👩‍👧‍👦`. Verify counting.
 9. Null byte: `foo\0bar`. Verify handling.

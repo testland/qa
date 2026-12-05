@@ -59,7 +59,11 @@ For ISO/IEC 27001:2022 engagements, the Annex A per-control test-pattern
 catalog - the 93-control index, testable technical controls (A.8.x), Stage 1 /
 Stage 2 evidence shapes, and Statement of Applicability scoping - is in
 [references/iso27001.md](references/iso27001.md); it defines what a `met`
-artifact looks like per Annex A control before you score it.
+artifact looks like per Annex A control before you score it. The full
+93-control enumeration by theme, for Statement of Applicability scoping, is in
+[references/annex-a-control-index.md](references/annex-a-control-index.md), and the
+per-control automated test patterns for the A.8.x controls are in
+[references/technical-control-test-patterns.md](references/technical-control-test-patterns.md).
 
 ### Required versus addressable (HIPAA specifically)
 

@@ -46,7 +46,7 @@ Extract the following files before beginning.
 =============== FILE: ci/file-bug.js ===============
 'use strict';
 
-const TOKEN = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
+const TOKEN = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxx';
 const RETRIES = 3;
 
 function title(failure) {

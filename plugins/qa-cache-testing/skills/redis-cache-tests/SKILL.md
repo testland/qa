@@ -284,6 +284,16 @@ jobs:
   [testcontainers-python.readthedocs.io](https://testcontainers-python.readthedocs.io/).
 - Companion catalog:
   [references/cache-coherence-patterns.md](references/cache-coherence-patterns.md) (incl. [references/stampede.md](references/stampede.md)).
+- Stampede mitigation implementations (locking, external recomputation,
+  probabilistic early expiration and the XFetch variables):
+  [references/stampede-mitigations.md](references/stampede-mitigations.md).
+- Deep references behind the companion catalog: cross-tier coherence problems
+  and what to test per tier in
+  [references/cross-tier-coherence-and-test-surface.md](references/cross-tier-coherence-and-test-surface.md),
+  the `Cache-Control`, `Vary` and `ETag` contract in
+  [references/rfc-9111-http-caching-directives.md](references/rfc-9111-http-caching-directives.md),
+  and RFC 5861 `stale-while-revalidate` / `stale-if-error` in
+  [references/stale-while-revalidate.md](references/stale-while-revalidate.md).
 - Tenant cache leaks:
   `cross-tenant-data-leak-tests`
   Test 10.

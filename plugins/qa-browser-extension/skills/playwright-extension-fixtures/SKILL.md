@@ -3,7 +3,7 @@ name: playwright-extension-fixtures
 description: "Use when writing or debugging Playwright tests for a Chromium browser extension: the persistent-context fixture that loads the extension and finds its ID, why an edit seems to have no effect (reload matrix), and popup, content-script, storage and MV3 service-worker tests."
 metadata:
   keywords: "playwright, chromium, launchpersistentcontext, test-fixtures, browser-extension"
-  version: "1.2.9"
+  version: "1.2.10"
 ---
 
 # playwright-extension-fixtures
@@ -33,6 +33,7 @@ Composes with:
 - [references/reload-matrix.md](references/reload-matrix.md) - which edits require which reload; the manual `chrome://extensions` gesture this fixture automates.
 - [references/storage-tests.md](references/storage-tests.md) - the `chrome.storage` area / quota / event test suite run from this fixture's SW context.
 - [references/manifest-v3-test-surface.md](references/manifest-v3-test-surface.md) - the manifest fields the fixture is testing against.
+- [references/manifest-matrix.md](references/manifest-matrix.md) - exact MV2/MV3 field shapes, the full Firefox/Chrome key matrix, offscreen documents and service-worker keep-alive.
 
 ## When to use
 
@@ -267,7 +268,7 @@ Key choices:
   Chromium-family extensions only. Firefox WebExtensions test
   differently - see the `web-ext` reference in
   [references/manifest-v3-test-surface.md](references/manifest-v3-test-surface.md)
-  (references/web-ext-firefox.md) for the Mozilla-side runner.
+  and [references/web-ext-firefox.md](references/web-ext-firefox.md) for the Mozilla-side runner.
 - **MV3 SW lifecycle is asynchronous.** The 30s auto-suspend is
   non-deterministic; tests timing-sensitive to it should use
   `chrome.alarms` (see

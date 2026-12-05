@@ -53,7 +53,7 @@ messages into one of five pseudo-locales, shown for `my name is {name}`:
 | Locale  | Output                                       | Finds |
 |---------|----------------------------------------------|-------|
 | `en-XA` | `[ḿẏ ƞȧȧḿḗḗ īş {name}]`                      | Hardcoded and concatenated text (brackets), font coverage, expansion |
-| `en-XB` | `‮ɯʎ uɐɯǝ ıs {name}‬` (bidi override)         | Bidi handling of mixed-direction text |
+| `en-XB` | `\u202Eɯʎ uɐɯǝ ıs {name}\u202C` (bidi override: RLO and PDF, U+202E and U+202C)         | Bidi handling of mixed-direction text |
 | `xx-LS` | `my name is {name}SSSSSSSSSSSSSSSSSSSSSSSSS` | Truncation from long strings |
 | `xx-AC` | `MY NAME IS {name}`                          | Case-sensitive comparisons on UI text |
 | `xx-HA` | `[javascript]my name is {name}`              | Text that is not coming from the catalog |
