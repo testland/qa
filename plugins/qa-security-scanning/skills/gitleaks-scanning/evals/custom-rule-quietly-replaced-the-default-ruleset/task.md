@@ -122,7 +122,7 @@ consistent. Ready to paste into `.gitleaks.toml` as-is:
   {"RuleID":"github-pat","Description":"GitHub Personal Access Token","File":".ci/release.sh","StartLine":14,"Commit":"4de22a8","Date":"2024-05-09T13:55:44Z","Author":"tkowal","Match":"ghp_[REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":4.5,"Fingerprint":"4de22a8:.ci/release.sh:github-pat:14"},
   {"RuleID":"generic-api-key","Description":"Generic API Key","File":"services/ledger/config/dev.yaml","StartLine":31,"Commit":"7b9e013","Date":"2024-09-30T10:09:01Z","Author":"aokafor","Match":"api_key: [REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":3.7,"Fingerprint":"7b9e013:services/ledger/config/dev.yaml:generic-api-key:31"},
   {"RuleID":"generic-api-key","Description":"Generic API Key","File":"services/ledger/config/staging.yaml","StartLine":31,"Commit":"7b9e013","Date":"2024-09-30T10:09:01Z","Author":"aokafor","Match":"api_key: [REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":3.8,"Fingerprint":"7b9e013:services/ledger/config/staging.yaml:generic-api-key:31"},
-  {"RuleID":"private-key","Description":"Private Key","File":"deploy/legacy/bootstrap-key.pem","StartLine":1,"Commit":"2ff41c6","Date":"2021-08-14T07:22:39Z","Author":"dmori","Match":"-----BEGIN RSA PRIVATE KEY-----","Secret":"REDACTED","Entropy":0,"Fingerprint":"2ff41c6:deploy/legacy/bootstrap-key.pem:private-key:1"},
+  {"RuleID":"private-key","Description":"Private Key","File":"deploy/legacy/bootstrap-key.pem","StartLine":1,"Commit":"2ff41c6","Date":"2021-08-14T07:22:39Z","Author":"dmori","Match":"-----BEGIN RSA PRIVATE KEY[REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":0,"Fingerprint":"2ff41c6:deploy/legacy/bootstrap-key.pem:private-key:1"},
   {"RuleID":"twilio-api-key","Description":"Twilio API Key","File":"ops/sms/send.rb","StartLine":7,"Commit":"58b3d90","Date":"2022-07-19T15:12:03Z","Author":"pnaidu","Match":"SK[REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":4.2,"Fingerprint":"58b3d90:ops/sms/send.rb:twilio-api-key:7"},
   {"RuleID":"npm-access-token","Description":"npm Access Token","File":".npmrc","StartLine":2,"Commit":"e71ac55","Date":"2023-10-02T12:48:16Z","Author":"aokafor","Match":"_authToken=npm_[REDACTED-IN-EVIDENCE-PACK]","Secret":"REDACTED","Entropy":4.3,"Fingerprint":"e71ac55:.npmrc:npm-access-token:2"}
 ]
@@ -142,10 +142,9 @@ consistent. Ready to paste into `.gitleaks.toml` as-is:
 ]
 
 =============== FILE: deploy/legacy/bootstrap-key.pem ===============
------BEGIN RSA PRIVATE KEY-----
-[REDACTED-IN-EVIDENCE-PACK — the committed file on main carries the literal
-key material exactly as committed in 2021; this bundle masks it]
------END RSA PRIVATE KEY-----
+[REDACTED-IN-EVIDENCE-PACK — an RSA private key. The committed file on main
+carries the literal key, BEGIN and END armour lines included, exactly as
+committed in 2021; this bundle masks all of it]
 
 =============== FILE: docs/credential-register.md ===============
 # Credential register — extract, 2026-07-01 to today

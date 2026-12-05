@@ -350,5 +350,8 @@ dependency-graph submission automatically when `format: github-json`.
 - ntia.gov/SBOM - NTIA SBOM minimum elements
 - whitehouse.gov/briefing-room/presidential-actions/2021/05/12/executive-order-on-improving-the-nations-cybersecurity/ - US EO 14028
 - [references/sbom-formats.md](references/sbom-formats.md) - CycloneDX + SPDX schemas and format choice
+- [references/spdx.md](references/spdx.md) - SPDX format reference, for consumers that require SPDX
+- [references/spdx3-profiles-and-tooling.md](references/spdx3-profiles-and-tooling.md) - SPDX 3.0 profiles and tooling
+- [references/component-types-and-tooling.md](references/component-types-and-tooling.md) - CycloneDX component types and per-language tooling
 - `trivy-image`,
   `vex-author` - sister tools

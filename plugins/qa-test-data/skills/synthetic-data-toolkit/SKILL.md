@@ -1,6 +1,6 @@
 ---
 name: synthetic-data-toolkit
-description: "Use whenever someone asks for test factories or a FactoryBot setup, even a quick one: factories with traits and associations (Ruby, Rails), Mimesis bulk data (Python), Bogus Faker<T> builders (.NET), or which generator fits. Same fixture in each tool; plain fake values stay with faker-data."
+description: "Use whenever someone asks for test factories or a FactoryBot setup, even a quick one: factories with traits and associations (Ruby, Rails), Mimesis bulk data (Python), Bogus generic Faker builders (.NET), or which generator fits. Same fixture in each tool; plain fake values stay with faker-data."
 ---
 
 # synthetic-data-toolkit

@@ -132,9 +132,7 @@ TWILIO_ACCOUNT_SID=AC[REDACTED]
 TWILIO_API_KEY=SK[REDACTED]
 
 =============== FILE: deploy/keys/ci_deploy_rsa ===============
------BEGIN OPENSSH PRIVATE KEY-----
-[REDACTED-IN-EVIDENCE-BUNDLE — 38 lines removed]
------END OPENSSH PRIVATE KEY-----
+[REDACTED-IN-EVIDENCE-BUNDLE — OpenSSH private key, 40 lines removed including the BEGIN and END armour lines]
 
 =============== FILE: services/reporting/exporter.py ===============
 """Nightly reporting export. Reads the warehouse, pushes panels to Grafana."""

@@ -225,8 +225,8 @@ assert:
 
 ## Step 8 - CI integration
 
-Provider API keys via env vars (per [pf-gh][pf-gh]: `export
-OPENAI_API_KEY=sk-abc123`).
+Provider API keys come from env vars (per [pf-gh][pf-gh]), set in the shell or
+the CI secret store, never in the config: `export OPENAI_API_KEY=your-openai-api-key`.
 
 GitHub Actions pattern (per [promptfoo.dev/docs/integrations/github-action][pf-gha]):
 

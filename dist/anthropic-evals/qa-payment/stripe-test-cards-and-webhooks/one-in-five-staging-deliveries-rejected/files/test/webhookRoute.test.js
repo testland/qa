@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { createApp } = require('../src/app');
 
-const SECRET = 'whsec_staging_rotated_2026_09_11';
+const SECRET = 'whsec_test_staging_rotated_2026_09_11';
 
 function signedHeader(payload, secret = SECRET) {
   const timestamp = Math.floor(Date.now() / 1000);

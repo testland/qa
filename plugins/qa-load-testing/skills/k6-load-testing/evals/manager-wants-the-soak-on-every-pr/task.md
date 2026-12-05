@@ -117,7 +117,7 @@ export function authHeaders(extra = {}) {
 
 =============== FILE: .staging.env ===============
 API_BASE_URL=https://staging.northwind-internal.example.com
-API_TOKEN=svc_stg_8f2c14be9d0a4177b1e6
+API_TOKEN=svc_stg_fake_8f2c14be9d0a
 
 =============== FILE: tests/load/checkout.js ===============
 import http from 'k6/http';
