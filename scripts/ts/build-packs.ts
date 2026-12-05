@@ -278,8 +278,17 @@ const firstSentence = (s: string, max = 160): string => {
 
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 
+// Skillland (skillland.io) scores every skill of the source repository; its badges read the
+// latest index snapshot, so the pack copies point at the source repository's entries.
+function skilllandBadge(src: string, skill?: string): string {
+  const path = skill ? `${src}/${skill}` : src;
+  const alt = skill ? `Skillland score for ${skill}` : 'Skillland score';
+  return `[![${alt}](https://skillland.io/badge/${path})](https://skillland.io/skills/${path})`;
+}
+
 function packReadme(map: PackMap, built: BuiltPack): string {
   const { def } = built;
+  const src = map.sourceRepository.replace('https://github.com/', '');
   const recipes = map.recipes.filter((r) => r.packs.includes(def.name));
   const lines = [
     `# ${def.displayName}`,
@@ -309,9 +318,13 @@ function packReadme(map: PackMap, built: BuiltPack): string {
     for (const r of recipes) lines.push(`| ${r.role} | ${r.packs.join(' + ')} |`);
     lines.push('');
   }
-  lines.push('## Skills', '', '| Skill | What it does |', '| --- | --- |');
-  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} |`);
-  lines.push('');
+  lines.push('## Skills', '', '| Skill | What it does | Skillland |', '| --- | --- | --- |');
+  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} | ${skilllandBadge(src, s.name)} |`);
+  lines.push(
+    '',
+    'The Skillland column is each SKILL.md checked against the Agent Skills specification and vendor docs; it grades structure, not whether a skill works.',
+    '',
+  );
   if (built.agents.length) {
     lines.push('## Agents', '', '| Agent | What it does |', '| --- | --- |');
     for (const a of built.agents) lines.push(`| [${a.name}](agents/${a.name}.md) | ${cell(firstSentence(a.description))} |`);
@@ -344,6 +357,7 @@ function rootReadme(map: PackMap, built: BuiltPack[]): string {
       `[![built from ${src}](https://img.shields.io/badge/built%20from-${src.replace('/', '%2F').replace(/-/g, '--')}-555.svg)](${map.sourceRepository})`,
       `[![testland.io](https://img.shields.io/badge/web-testland.io-5fbfff.svg)](https://testland.io/plugins)`,
       `[![Cloudback backup status](https://app.cloudback.it/badge/${map.repository.replace('https://github.com/', '')})](https://cloudback.it)`,
+      skilllandBadge(src),
     ].join('\n'),
     '',
     `Skills and agents for software testing and quality engineering, packaged as ${built.length} Claude plugins. Each skill is in exactly one pack, so installing several packs never loads a skill twice.`,

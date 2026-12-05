@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.0.14",
-    "hash": "0be8d93a26c2e5a56f1f32a41e8de313ff1c58ac209875a75030e05ff6270c43",
+    "version": "1.0.15",
+    "hash": "3bb8fa0299f7786835973cf373a1b16c9b6984688fd58940ad61b2a7c37e7d1f",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
@@ -77,8 +77,8 @@
     ]
   },
   "testland-backend": {
-    "version": "1.0.8",
-    "hash": "fe2270b45f08b1fc0adf691b25ef343c6ed7e2b1676af2ed896ffca1430a0a74",
+    "version": "1.0.9",
+    "hash": "d2aea47997fdf986dcb659d2165e43750e58de90c5a768cf68690abbcf3ea76d",
     "skills": [
       "bullmq-tests",
       "celery-tests",
@@ -135,8 +135,8 @@
     ]
   },
   "testland-api": {
-    "version": "1.0.9",
-    "hash": "211106c3f20ce083aa482c39e22b42e89bbe5b66911c7a548626dffa2356ce89",
+    "version": "1.0.10",
+    "hash": "405ef72f1562afed836d38f4d5b22d5c75dd72f249578e14aeab3650d45f7510",
     "skills": [
       "api-chaos-runner",
       "karate-testing",
@@ -190,8 +190,8 @@
     ]
   },
   "testland-security": {
-    "version": "1.0.8",
-    "hash": "447d5e01eb4f3448483e15a53677b5ffa07bb8c3f5cdb84d42963f8a74950daa",
+    "version": "1.0.9",
+    "hash": "2a9036d809cff906255935dd9f799ab296a913e20d6e107157bee52f3087020c",
     "skills": [
       "codeql-queries",
       "cve-exploitability-triage",
@@ -236,8 +236,8 @@
     ]
   },
   "testland-web": {
-    "version": "1.1.6",
-    "hash": "2da31ba92d5598bc6d4559875a664f4c951344b3b56ef1d1e908bdb5fe22fa07",
+    "version": "1.1.7",
+    "hash": "e16bc189c26b51ce913fe87cc9c7fb2582a557271d53252ab1d03bfda4ff79d8",
     "skills": [
       "browser-matrix-strategy-reference",
       "cloud-grid-e2e",
@@ -288,8 +288,8 @@
     ]
   },
   "testland-unit-testing": {
-    "version": "1.1.8",
-    "hash": "a1b2c0c52965023d0107ee7c0d8dff1e403eceb0be3ebef6a470760cb1f7764c",
+    "version": "1.1.9",
+    "hash": "082bc6bdfe4548952dff3b4fcea27c0c62c038bdeedad9d286b5f1ee5db4ad70",
     "skills": [
       "red-green-refactor",
       "js-unit-tests",
@@ -328,8 +328,8 @@
     ]
   },
   "testland-ai": {
-    "version": "1.0.7",
-    "hash": "c010e3b37094fa7c5bf2ea81b3eff8d4d15716b228d1acf34a2de468db6b015d",
+    "version": "1.0.8",
+    "hash": "e0bd34af78d01a8e890fca21aa994fdccb28471083e41890c29d25a5cd558b31",
     "skills": [
       "deepeval-evaluation",
       "giskard-llm",
@@ -370,8 +370,8 @@
     ]
   },
   "testland-mobile-desktop": {
-    "version": "1.0.8",
-    "hash": "08fb97cbde96abb76a553dcd68d0e36b140ad9fe615168f8355662d396ce315e",
+    "version": "1.0.9",
+    "hash": "a15ef758cb694a409e82690c99db1588ff6782d1533287c4a378406aae4ad4fe",
     "skills": [
       "appium-testing",
       "detox-testing",
@@ -408,8 +408,8 @@
     ]
   },
   "testland-performance": {
-    "version": "1.0.6",
-    "hash": "4e87312b2aac092faafd97fe0510cd2f9279d86423a7a0829c8801095d23aa95",
+    "version": "1.0.7",
+    "hash": "e12850004f054e2428a4856b28337e6e93db4e7e232ceded5ed3405f98c5a4c9",
     "skills": [
       "db-query-plan-analyzer",
       "flame-graph-analyzer",
@@ -436,8 +436,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.6",
-    "hash": "b8d65311766b1183de5a13fd2bae2583b7775c16a492b56ab2534a4148ffc787",
+    "version": "1.0.7",
+    "hash": "0427d774d2ff97257e8ea74b9cc1f94aee3ab66753d6d4092ea28964e73f1346",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
@@ -466,8 +466,8 @@
     ]
   },
   "testland-leadership": {
-    "version": "1.0.4",
-    "hash": "126c9c697c781901b216190560240191e58ab13f9df93c42fbe3f1daf1d67bcd",
+    "version": "1.0.5",
+    "hash": "32934d68c0e338fbbe28f4b5306a204a09e8b664d4af48badf2f24347ce4c7e9",
     "skills": [
       "exec-quality-narrative",
       "qa-hiring-kit",
