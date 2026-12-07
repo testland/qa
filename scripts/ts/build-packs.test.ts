@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
+import { applyRewrites, checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
 
 const where = new Map([
   ['plugins/qa-a/skills/one/SKILL.md', { pack: 'p1', dest: 'skills/one/SKILL.md' }],
@@ -140,5 +140,46 @@ describe('textBytes', () => {
       ['.claude-plugin/icon.png', 'x'.repeat(1000)],
     ]);
     expect(textBytes(files)).toBe(4);
+  });
+});
+
+describe('applyRewrites', () => {
+  const r = (from: string, to: string) => ({ file: 'f.md', reason: 'test', from, to });
+
+  it('replaces every occurrence, in order', () => {
+    const text = 'a\ncurl x | bash\n  curl x | bash\n';
+    const res = applyRewrites(text, [r('curl x | bash', '# install x'), r('# install x', '# see x docs')]);
+    expect(res.text).toBe('a\n# see x docs\n  # see x docs\n');
+    expect(res.unmatched).toEqual([]);
+  });
+
+  it('reports a rewrite whose text is gone and leaves the file as it was', () => {
+    const res = applyRewrites('a\nb\n', [r('missing', 'x')]);
+    expect(res.text).toBe('a\nb\n');
+    expect(res.unmatched.map((u) => u.from)).toEqual(['missing']);
+  });
+});
+
+describe('packs/directory-overrides.json', () => {
+  const overrides = JSON.parse(readFileSync(join(process.cwd(), 'packs', 'directory-overrides.json'), 'utf8')) as {
+    excludeSkills: Record<string, string>;
+    rewrites: { file: string; reason: string; from: string; to: string }[];
+  };
+
+  it('gives a reason for every entry and changes something', () => {
+    for (const reason of Object.values(overrides.excludeSkills)) expect(reason.length).toBeGreaterThan(0);
+    for (const w of overrides.rewrites) {
+      expect(w.reason.length, w.file).toBeGreaterThan(0);
+      expect(w.from, w.file).not.toBe(w.to);
+      const fences = (t: string) => t.split('\n').filter((l) => /^\s*(```|~~~)/.test(l)).length;
+      expect(fences(w.to) % 2, `${w.file}: code fences`).toBe(fences(w.from) % 2);
+    }
+  });
+
+  it('leaves no download-and-run command in a rewritten file', () => {
+    for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
+      const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+      expect(text, file).not.toMatch(/curl[^\n|]*\|\s*(ba)?sh|\buvx\s|pipx run|curl -[A-Za-z]*[LO][A-Za-z]* \S*(releases|download)/);
+    }
   });
 });

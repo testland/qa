@@ -1,0 +1,128 @@
+{
+  "$comment": "Changes the Claude directory needs from an organization that isn't Verified, applied by `make packs` to the pack copies only; testland/qa keeps the original text. excludeSkills: skills left out of every pack. rewrites: exact text replaced in one source file's pack copy, every occurrence, in order; the build fails when a `from` no longer matches, so update the entry when the source changes.",
+  "excludeSkills": {
+    "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07)."
+  },
+  "rewrites": [
+    {
+      "file": "plugins/qa-pdf-print/skills/pdf-accessibility-checker/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC (directory finding on testland-web, 2026-12-07): the block downloaded the installer and ran it. Point to the release page instead.",
+      "from": "```bash\n# Download installer\ncurl -L -o verapdf.zip https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.2-installer.zip\nunzip verapdf.zip\n\n# The zip ships an IzPack installer, not a ready-to-run binary\nverapdf-greenfield-1.30.2/verapdf-install ./auto-install.xml\n<install-dir>/bin/verapdf --version",
+      "to": "```bash\n# Download the veraPDF installer zip for your platform from\n# https://software.verapdf.org/releases/ and unzip it (see https://docs.verapdf.org/install/).\n# The zip ships an IzPack installer, not a ready-to-run binary; install headless with:\nverapdf-greenfield-<version>/verapdf-install ./auto-install.xml\n<install-dir>/bin/verapdf --version"
+    },
+    {
+      "file": "plugins/qa-mobile/skills/maestro-flows/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "curl -Ls \"https://get.maestro.mobile.dev\" | bash",
+      "to": "# install the Maestro CLI first: https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli"
+    },
+    {
+      "file": "plugins/qa-mobile/agents/mobile-test-author.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "Maestro installs via `curl -Ls \"https://get.maestro.mobile.dev\" | bash`",
+      "to": "the Maestro step installs the CLI as https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli describes"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "# Install script into a user-owned dir (-b sets the target; no sudo needed)\ncurl -sSfL https://get.anchore.io/syft | sh -s -- -b \"$HOME/.local/bin\"",
+      "to": "# Install script and release binaries: see the Installation section of\n# https://github.com/anchore/syft"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "# Install (Homebrew, or the install script into a user-owned dir - no sudo)\nbrew install grype\n# curl -sSfL https://get.anchore.io/grype | sh -s -- -b \"$HOME/.local/bin\"",
+      "to": "# Install (Homebrew; other options in the Installation section of https://github.com/anchore/grype)\nbrew install grype"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "# Install script (Linux/macOS)\ncurl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \\\n  | sh -s -- -b /usr/local/bin",
+      "to": "# Install script and release binaries (Linux/macOS): see the Installation section of\n# https://github.com/trufflesecurity/trufflehog"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/codeql-queries/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "curl -L https://github.com/github/codeql-cli-binaries/releases/latest/download/codeql-linux64.zip -o codeql.zip\nunzip codeql.zip\nexport PATH=\"$PATH:$PWD/codeql\"",
+      "to": "# Download the CodeQL CLI bundle for your platform from\n# https://github.com/github/codeql-cli-binaries/releases, unzip it, and add it to PATH:\nexport PATH=\"$PATH:$PWD/codeql\""
+    },
+    {
+      "file": "plugins/qa-iac/skills/policy-as-code-runner/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "# Or download binary\ncurl -LO https://github.com/open-policy-agent/conftest/releases/latest/download/conftest_<version>_Linux_x86_64.tar.gz",
+      "to": "# Other platforms: release binaries at https://github.com/open-policy-agent/conftest/releases"
+    },
+    {
+      "file": "plugins/qa-iac/skills/policy-as-code-runner/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "          curl -L https://github.com/open-policy-agent/conftest/releases/download/v0.50.0/conftest_0.50.0_Linux_x86_64.tar.gz | tar xz",
+      "to": "          # extract the conftest_<version>_Linux_x86_64.tar.gz release asset from\n          # https://github.com/open-policy-agent/conftest/releases (pin the version)"
+    },
+    {
+      "file": "plugins/qa-iac/skills/trivy-config/references/tfsec-legacy.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "# Linux\ncurl -L https://github.com/aquasecurity/tfsec/releases/latest/download/tfsec-linux-amd64 \\\n  -o /usr/local/bin/tfsec\nchmod +x /usr/local/bin/tfsec",
+      "to": "# Linux: release binaries at https://github.com/aquasecurity/tfsec/releases"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/ghz-load/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "          curl -L https://github.com/bojand/ghz/releases/download/v0.120.0/ghz-linux-x86_64.tar.gz | tar xz",
+      "to": "          # extract the ghz-linux-x86_64.tar.gz release asset (pin the version), per\n          # https://ghz.sh/docs/install"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpcurl-cli/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "          curl -L https://github.com/fullstorydev/grpcurl/releases/download/v1.9.3/grpcurl_1.9.3_linux_x86_64.tar.gz | tar xz",
+      "to": "          # extract the grpcurl_<version>_linux_x86_64.tar.gz release asset from\n          # https://github.com/fullstorydev/grpcurl/releases"
+    },
+    {
+      "file": "plugins/qa-game/skills/godot-gut-tests/references/ci.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "          wget -q https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip",
+      "to": "          # unzip the Godot_v${GODOT}_linux.x86_64.zip release asset from\n          # https://github.com/godotengine/godot/releases into godot/"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/language-native-sast/references/pmd-apex.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "          curl -Lo pmd.zip \\\n            https://github.com/pmd/pmd/releases/download/pmd_releases%2F${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip\n          unzip -q pmd.zip -d pmd-dist",
+      "to": "          # unzip the pmd-dist-${PMD_VERSION}-bin.zip release asset from\n          # https://github.com/pmd/pmd/releases into pmd-dist/ (see\n          # https://pmd.github.io/pmd/pmd_userdocs_installation.html)"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: `pipx run` is a package launcher.",
+      "from": "        run: pipx run pip-audit -r requirements.txt",
+      "to": "        run: |\n          pip install pip-audit\n          pip-audit -r requirements.txt"
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/schemathesis-fuzzing/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: `uvx` is a package launcher.",
+      "from": "2. Install the CLI (`pip install schemathesis`, or `uvx` for a one-off run).",
+      "to": "2. Install the CLI (`pip install schemathesis`)."
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/schemathesis-fuzzing/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: `uvx` is a package launcher.",
+      "from": "(Per [schemathesis-readme][readme].)\n\nFor the latest CLI without modifying the project's Python env:\n\n```bash\nuvx schemathesis run <schema-url>\n```\n\n(Adapted from [schemathesis-docs][docs] - `uvx` is the `uv` runner\nfor one-off tool execution.)",
+      "to": "(Per [schemathesis-readme][readme].)"
+    },
+    {
+      "file": "plugins/qa-contract-testing/agents/contract-test-scaffolder.md",
+      "reason": "RUNTIME_FETCH_EXEC: `uvx` is a package launcher; schemathesis is installed with pip.",
+      "from": "uvx schemathesis run --base-url \"${SCHEMATHESIS_BASE_URL:-http://localhost:8080}\" --checks all ./openapi.yaml",
+      "to": "schemathesis run --base-url \"${SCHEMATHESIS_BASE_URL:-http://localhost:8080}\" --checks all ./openapi.yaml"
+    },
+    {
+      "file": "plugins/qa-contract-testing/agents/contract-test-scaffolder.md",
+      "reason": "RUNTIME_FETCH_EXEC: `uvx` is a package launcher.",
+      "from": "tools: \"Read, Write, Edit, Grep, Glob, Bash(jq *), Bash(npx schemathesis *), Bash(uvx schemathesis *), Bash(buf *), Bash(oasdiff *)\"",
+      "to": "tools: \"Read, Write, Edit, Grep, Glob, Bash(jq *), Bash(npx schemathesis *), Bash(buf *), Bash(oasdiff *)\""
+    },
+    {
+      "file": "plugins/qa-browser-extension/skills/playwright-extension-fixtures/references/manifest-v3-test-surface.md",
+      "reason": "RUNTIME_FETCH_EXEC (directory finding on testland-web, 2026-12-07); the CSP row's 'remotely hosted code' and 'eval' are the only download-and-run words in the file.",
+      "from": "| `content_security_policy` | string | object with `extension_pages` / `sandbox` keys | No inline `<script>`, no remotely hosted code, no `eval` - testable via load-time CSP violations |",
+      "to": "| `content_security_policy` | string | object with `extension_pages` / `sandbox` keys | Only scripts packaged with the extension run; inline `<script>` is blocked - testable via load-time CSP violations |"
+    }
+  ]
+}
