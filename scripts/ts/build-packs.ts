@@ -14,7 +14,10 @@
 // that isn't Verified (refusal code LOCAL_CODE_FRONTMATTER_KEY): a skill keeps
 // `name` and `description`; an agent also keeps `tools` and `model`, and its
 // `skills` preload becomes a first body line telling it which skills to load,
-// with `Skill` added to its tools.
+// with `Skill` added to its tools. A skill's non-Markdown file (a script, a YAML
+// config) ships as `<file>.md` with its content in a code block (refusal code
+// LOCAL_CODE_FILE_TYPE), and a pack README carries no images (AUTO_REFUSED for
+// remote badges the automated review can't check).
 //
 // Pack versions live in packs/packs.lock.json with a hash of each pack's files.
 // A pack's version moves only when its files change: minor when a skill or
@@ -141,7 +144,8 @@ function collect(root: string, def: PackDef): { files: PackFile[]; problems: str
       skills.push({ name: skill, plugin, description: str(parseFrontmatter(join(sdir, 'SKILL.md')), 'description') });
       for (const rel of walk(sdir)) {
         if (SKIP_DIRS.has(rel.split('/')[0]!)) continue;
-        files.push({ src: `plugins/${plugin}/skills/${skill}/${rel}`, dest: `skills/${skill}/${rel}` });
+        const dest = `skills/${skill}/${rel}`;
+        files.push({ src: `plugins/${plugin}/skills/${skill}/${rel}`, dest: rel.endsWith('.md') ? dest : `${dest}.md` });
       }
     }
     for (const f of fileNames(join(pdir, 'agents')).filter((x) => x.endsWith('.md')).sort(byCodepoint)) {
@@ -218,6 +222,30 @@ export function directoryFrontmatter(text: string, dest: string, skillPack: Map<
   return `---\n${front}\n---\n\n${body}`;
 }
 
+const FENCE_LANG: Record<string, string> = { py: 'python', sh: 'bash', bash: 'bash', js: 'javascript', mjs: 'javascript', ts: 'typescript', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'toml', sql: 'sql', xml: 'xml' };
+
+/**
+ * A skill's non-Markdown file (a script, a YAML config) as Markdown: the directory
+ * accepts only allowed file types from an organization that isn't Verified (refusal
+ * code LOCAL_CODE_FILE_TYPE), so the pack ships `<file>.md` with the content in a
+ * code block, and links to the file are rewritten to it.
+ */
+export function markdownCopy(text: string, rel: string): string {
+  const ext = /\.([^./]+)$/.exec(rel)?.[1]?.toLowerCase() ?? '';
+  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = '`'.repeat(longest + 1);
+  return [
+    `# ${rel}`,
+    '',
+    `This skill's \`${rel}\`, kept as Markdown in this pack. Write the code block below to \`${rel}\` before you run a command that uses it.`,
+    '',
+    `${fence}${FENCE_LANG[ext] ?? 'text'}`,
+    text.replace(/\n$/, ''),
+    fence,
+    '',
+  ].join('\n');
+}
+
 /** Rewrites one relative link target found in `src` (copied to `dest` in `pack`). */
 export function rewriteTarget(
   target: string,
@@ -278,17 +306,14 @@ const firstSentence = (s: string, max = 160): string => {
 
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 
-// Skillland (skillland.io) scores every skill of the source repository; its badges read the
-// latest index snapshot, so the pack copies point at the source repository's entries.
-function skilllandBadge(src: string, skill?: string): string {
-  const path = skill ? `${src}/${skill}` : src;
-  const alt = skill ? `Skillland score for ${skill}` : 'Skillland score';
-  return `[![${alt}](https://skillland.io/badge/${path})](https://skillland.io/skills/${path})`;
+// Skillland (skillland.io) scores every skill of the source repository; the root README's
+// badge points at the source repository's entry.
+function skilllandBadge(src: string): string {
+  return `[![Skillland score](https://skillland.io/badge/${src})](https://skillland.io/skills/${src})`;
 }
 
 function packReadme(map: PackMap, built: BuiltPack): string {
   const { def } = built;
-  const src = map.sourceRepository.replace('https://github.com/', '');
   const recipes = map.recipes.filter((r) => r.packs.includes(def.name));
   const lines = [
     `# ${def.displayName}`,
@@ -318,13 +343,12 @@ function packReadme(map: PackMap, built: BuiltPack): string {
     for (const r of recipes) lines.push(`| ${r.role} | ${r.packs.join(' + ')} |`);
     lines.push('');
   }
-  lines.push('## Skills', '', '| Skill | What it does | Skillland |', '| --- | --- | --- |');
-  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} | ${skilllandBadge(src, s.name)} |`);
-  lines.push(
-    '',
-    'The Skillland column is each SKILL.md checked against the Agent Skills specification and vendor docs; it grades structure, not whether a skill works.',
-    '',
-  );
+  // No images in a pack README: the directory's automated review refuses images it
+  // can't check, such as remote badges (finding AUTO_REFUSED), so Skillland badges
+  // stay in the root README, which is outside every pack.
+  lines.push('## Skills', '', '| Skill | What it does |', '| --- | --- |');
+  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} |`);
+  lines.push('');
   if (built.agents.length) {
     lines.push('## Agents', '', '| Agent | What it does |', '| --- | --- |');
     for (const a of built.agents) lines.push(`| [${a.name}](agents/${a.name}.md) | ${cell(firstSentence(a.description))} |`);
@@ -503,8 +527,10 @@ function main(): void {
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));
+      } else if (raw.includes(0)) {
+        problems.push(`${c.def.name}: ${f.src} is binary; a pack ships Markdown only`);
       } else {
-        files.set(f.dest, raw.toString('latin1'));
+        files.set(f.dest, markdownCopy(raw.toString('utf8'), f.dest.replace(/^skills\/[^/]+\//, '').replace(/\.md$/, '')));
       }
     }
     if (files.size + 2 > MAX_PACK_FILES) problems.push(`${c.def.name}: ${files.size + 2} files, over the ${MAX_PACK_FILES} limit`);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMap, context7, directoryFrontmatter, nextVersion, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
+import { checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
 
 const where = new Map([
   ['plugins/qa-a/skills/one/SKILL.md', { pack: 'p1', dest: 'skills/one/SKILL.md' }],
@@ -117,5 +117,17 @@ describe('directoryFrontmatter', () => {
   it('leaves references and other files alone', () => {
     const src = '---\nfoo: bar\n---\ntext\n';
     expect(directoryFrontmatter(src, 'skills/one/references/x.md', packs)).toBe(src);
+  });
+});
+
+describe('markdownCopy', () => {
+  it('wraps a script in a code block named after its path', () => {
+    const md = markdownCopy('print("hi")\n', 'scripts/check.py');
+    expect(md.startsWith('# scripts/check.py\n')).toBe(true);
+    expect(md).toContain('```python\nprint("hi")\n```\n');
+  });
+  it('uses a longer fence than any backtick run in the file, and text for unknown types', () => {
+    const md = markdownCopy('a ```` b', 'notes.cfg');
+    expect(md).toContain('`````text\na ```` b\n`````');
   });
 });
