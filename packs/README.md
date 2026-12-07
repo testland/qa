@@ -1,6 +1,6 @@
 # Directory packs
 
-The plugins in this repo are also published as 11 non-overlapping packs in
+The plugins in this repo are also published as <!-- count:packs -->18<!-- /count --> non-overlapping packs in
 [testland/qa-skills](https://github.com/testland/qa-skills), the repo the
 Claude plugin directory reads. That repo is generated: nobody edits it by hand.
 
@@ -13,6 +13,8 @@ Claude plugin directory reads. That repo is generated: nobody edits it by hand.
 | `scripts/ts/build-packs.ts` `contributing()` | The Contributing section of the generated README and its `CONTRIBUTING.md`. Both send issues, pull requests and security reports to testland/qa, since testland/qa-skills takes none. |
 | `scripts/ts/build-packs.ts` `context7()` | The `context7.json` at the root of testland/qa-skills: the title, description and rules [Context7](https://context7.com/testland/qa-skills) shows coding agents, so they install the packs with `/plugin` instead of the tool installs quoted inside skills, plus the `url` and `public_key` that claim the library for its owner. Context7 reads it on its next refresh of the library. |
 | `scripts/ts/build-packs.ts` `directoryFrontmatter()` | Cuts copied frontmatter to what the Claude directory accepts from an organization that isn't Verified: skills keep `name` and `description`, agents also keep `tools` and `model`. An agent's `skills` preload becomes a first body line naming the skills to load, and `Skill` is added to its tools. The qa sources keep their full frontmatter. |
+| `scripts/ts/build-packs.ts` `markdownCopy()` | Ships a skill's non-Markdown file (a script, a YAML config) as `<file>.md` with the content in a code block, and points links at it: the directory refuses other file types from an organization that isn't Verified (LOCAL_CODE_FILE_TYPE). |
+| `scripts/ts/build-packs.ts` `packReadme()` | A pack README has no images: the directory's automated review refused remote Skillland badges it can't check (AUTO_REFUSED). The root README, outside every pack, keeps its badges. |
 
 ## Build
 
@@ -37,6 +39,11 @@ version, so they don't start a new directory review.
   fails `packs:check` until it is added to `packs.json`.
 - Skill and agent names are unique inside a pack.
 - A pack stays under 512 files.
+- A pack's files other than images stay under 500 KiB together, the most the
+  directory accepts from an organization that isn't Verified. `make packs`
+  prints each pack's size and fails past the limit: move a plugin to a pack
+  with room, or start a new pack. A new pack is a new directory submission,
+  so keep existing pack names; the directory follows each pack by its folder.
 
 ## Load test
 

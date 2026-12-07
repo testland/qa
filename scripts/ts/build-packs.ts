@@ -14,7 +14,12 @@
 // that isn't Verified (refusal code LOCAL_CODE_FRONTMATTER_KEY): a skill keeps
 // `name` and `description`; an agent also keeps `tools` and `model`, and its
 // `skills` preload becomes a first body line telling it which skills to load,
-// with `Skill` added to its tools.
+// with `Skill` added to its tools. A skill's non-Markdown file (a script, a YAML
+// config) ships as `<file>.md` with its content in a code block (refusal code
+// LOCAL_CODE_FILE_TYPE), and a pack README carries no images (AUTO_REFUSED for
+// remote badges the automated review can't check). A pack's files other than
+// images stay under 500 KiB together, the most the directory accepts from an
+// organization that isn't Verified.
 //
 // Pack versions live in packs/packs.lock.json with a hash of each pack's files.
 // A pack's version moves only when its files change: minor when a skill or
@@ -38,6 +43,10 @@ const ICON_PATH = join(ROOT, 'packs', 'icon.png'); // the directory listing icon
 const BANNER_PATH = join(ROOT, 'packs', 'banner.png'); // the image at the top of the generated README
 const SITE = 'https://testland.io';
 const MAX_PACK_FILES = 512;
+// The directory accepts a plugin whose files other than images hold more than
+// 500 KiB together only from a Verified organization; Testland isn't one.
+const MAX_PACK_TEXT_BYTES = 500 * 1024;
+const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 
 export interface PackDef {
   name: string;
@@ -141,7 +150,8 @@ function collect(root: string, def: PackDef): { files: PackFile[]; problems: str
       skills.push({ name: skill, plugin, description: str(parseFrontmatter(join(sdir, 'SKILL.md')), 'description') });
       for (const rel of walk(sdir)) {
         if (SKIP_DIRS.has(rel.split('/')[0]!)) continue;
-        files.push({ src: `plugins/${plugin}/skills/${skill}/${rel}`, dest: `skills/${skill}/${rel}` });
+        const dest = `skills/${skill}/${rel}`;
+        files.push({ src: `plugins/${plugin}/skills/${skill}/${rel}`, dest: rel.endsWith('.md') ? dest : `${dest}.md` });
       }
     }
     for (const f of fileNames(join(pdir, 'agents')).filter((x) => x.endsWith('.md')).sort(byCodepoint)) {
@@ -218,6 +228,30 @@ export function directoryFrontmatter(text: string, dest: string, skillPack: Map<
   return `---\n${front}\n---\n\n${body}`;
 }
 
+const FENCE_LANG: Record<string, string> = { py: 'python', sh: 'bash', bash: 'bash', js: 'javascript', mjs: 'javascript', ts: 'typescript', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'toml', sql: 'sql', xml: 'xml' };
+
+/**
+ * A skill's non-Markdown file (a script, a YAML config) as Markdown: the directory
+ * accepts only allowed file types from an organization that isn't Verified (refusal
+ * code LOCAL_CODE_FILE_TYPE), so the pack ships `<file>.md` with the content in a
+ * code block, and links to the file are rewritten to it.
+ */
+export function markdownCopy(text: string, rel: string): string {
+  const ext = /\.([^./]+)$/.exec(rel)?.[1]?.toLowerCase() ?? '';
+  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = '`'.repeat(longest + 1);
+  return [
+    `# ${rel}`,
+    '',
+    `This skill's \`${rel}\`, kept as Markdown in this pack. Write the code block below to \`${rel}\` before you run a command that uses it.`,
+    '',
+    `${fence}${FENCE_LANG[ext] ?? 'text'}`,
+    text.replace(/\n$/, ''),
+    fence,
+    '',
+  ].join('\n');
+}
+
 /** Rewrites one relative link target found in `src` (copied to `dest` in `pack`). */
 export function rewriteTarget(
   target: string,
@@ -278,17 +312,14 @@ const firstSentence = (s: string, max = 160): string => {
 
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 
-// Skillland (skillland.io) scores every skill of the source repository; its badges read the
-// latest index snapshot, so the pack copies point at the source repository's entries.
-function skilllandBadge(src: string, skill?: string): string {
-  const path = skill ? `${src}/${skill}` : src;
-  const alt = skill ? `Skillland score for ${skill}` : 'Skillland score';
-  return `[![${alt}](https://skillland.io/badge/${path})](https://skillland.io/skills/${path})`;
+// Skillland (skillland.io) scores every skill of the source repository; the root README's
+// badge points at the source repository's entry.
+function skilllandBadge(src: string): string {
+  return `[![Skillland score](https://skillland.io/badge/${src})](https://skillland.io/skills/${src})`;
 }
 
 function packReadme(map: PackMap, built: BuiltPack): string {
   const { def } = built;
-  const src = map.sourceRepository.replace('https://github.com/', '');
   const recipes = map.recipes.filter((r) => r.packs.includes(def.name));
   const lines = [
     `# ${def.displayName}`,
@@ -318,13 +349,12 @@ function packReadme(map: PackMap, built: BuiltPack): string {
     for (const r of recipes) lines.push(`| ${r.role} | ${r.packs.join(' + ')} |`);
     lines.push('');
   }
-  lines.push('## Skills', '', '| Skill | What it does | Skillland |', '| --- | --- | --- |');
-  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} | ${skilllandBadge(src, s.name)} |`);
-  lines.push(
-    '',
-    'The Skillland column is each SKILL.md checked against the Agent Skills specification and vendor docs; it grades structure, not whether a skill works.',
-    '',
-  );
+  // No images in a pack README: the directory's automated review refuses images it
+  // can't check, such as remote badges (finding AUTO_REFUSED), so Skillland badges
+  // stay in the root README, which is outside every pack.
+  lines.push('## Skills', '', '| Skill | What it does |', '| --- | --- |');
+  for (const s of built.skills) lines.push(`| [${s.name}](skills/${s.name}/SKILL.md) | ${cell(firstSentence(s.description))} |`);
+  lines.push('');
   if (built.agents.length) {
     lines.push('## Agents', '', '| Agent | What it does |', '| --- | --- |');
     for (const a of built.agents) lines.push(`| [${a.name}](agents/${a.name}.md) | ${cell(firstSentence(a.description))} |`);
@@ -346,7 +376,7 @@ function packReadme(map: PackMap, built: BuiltPack): string {
 function rootReadme(map: PackMap, built: BuiltPack[]): string {
   const src = map.sourceRepository.replace('https://github.com/', '');
   const lines = [
-    '<img src=".github/banner.png" alt="Testland QA skills: eleven non-overlapping packs for Claude" width="100%">',
+    `<img src=".github/banner.png" alt="Testland QA skills: ${built.length} non-overlapping packs for Claude" width="100%">`,
     '',
     '# Testland QA skills',
     '',
@@ -417,6 +447,19 @@ function marketplace(map: PackMap, built: BuiltPack[], versions: Map<string, str
 }
 
 // Context7 indexes the commands inside skills, so the rules say how to install the packs themselves.
+/** "Pack names: ..." rules, split so each stays within Context7's 255-character rule limit. */
+function packNameRules(names: string[]): string[] {
+  const groups: string[][] = [[]];
+  for (const n of names) {
+    const cur = groups[groups.length - 1]!;
+    if (cur.length && `Pack names (9 of 9): ${[...cur, n].join(', ')}.`.length > 255) groups.push([n]);
+    else cur.push(n);
+  }
+  return groups.length === 1
+    ? [`Pack names: ${groups[0]!.join(', ')}.`]
+    : groups.map((g, i) => `Pack names (${i + 1} of ${groups.length}): ${g.join(', ')}.`);
+}
+
 export function context7(map: PackMap, skills: number, agents: number): string {
   const repo = map.repository.replace('https://github.com/', '');
   return `${JSON.stringify(
@@ -429,7 +472,7 @@ export function context7(map: PackMap, skills: number, agents: number): string {
       rules: [
         `To install the packs in Claude Code, run \`/plugin marketplace add ${repo}\`, then \`/plugin install <pack>@testland-qa-skills\` for each pack, e.g. \`/plugin install testland-essentials@testland-qa-skills\`.`,
         `In the Claude apps, add the marketplace ${repo} under Customize > Plugins, then install the packs you need.`,
-        `Pack names: ${map.packs.map((p) => p.name).join(', ')}.`,
+        ...packNameRules(map.packs.map((p) => p.name)),
         'Each skill is in exactly one pack, so several packs can be installed together without loading a skill twice.',
         'Install commands inside a skill (npm install, pip install, brew install and similar) set up the tool that skill covers in your project. They are not needed to install the packs.',
       ],
@@ -458,6 +501,13 @@ function manifest(map: PackMap, def: PackDef, version: string): string {
 }
 
 // ---------------------------------------------------------------- versions
+
+/** Bytes of a pack's files other than images: what the directory's 500 KiB limit counts. */
+export function textBytes(files: Map<string, string>): number {
+  let n = 0;
+  for (const [dest, content] of files) if (!IMAGE.test(dest)) n += Buffer.byteLength(content, 'utf8');
+  return n;
+}
 
 export function hashFiles(files: Map<string, string>): string {
   const h = createHash('sha256');
@@ -503,8 +553,10 @@ function main(): void {
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));
+      } else if (raw.includes(0)) {
+        problems.push(`${c.def.name}: ${f.src} is binary; a pack ships Markdown only`);
       } else {
-        files.set(f.dest, raw.toString('latin1'));
+        files.set(f.dest, markdownCopy(raw.toString('utf8'), f.dest.replace(/^skills\/[^/]+\//, '').replace(/\.md$/, '')));
       }
     }
     if (files.size + 2 > MAX_PACK_FILES) problems.push(`${c.def.name}: ${files.size + 2} files, over the ${MAX_PACK_FILES} limit`);
@@ -512,6 +564,7 @@ function main(): void {
   });
 
   const versions = new Map<string, string>();
+  const textSize = new Map<string, number>();
   const newLock: Lock = {};
   for (const b of built) {
     b.files.set('README.md', packReadme(map, b));
@@ -522,6 +575,11 @@ function main(): void {
     const version = nextVersion(lock[b.def.name], hash, skills, agents);
     versions.set(b.def.name, version);
     newLock[b.def.name] = { version, hash, skills, agents };
+    const bytes = textBytes(b.files) + Buffer.byteLength(manifest(map, b.def, version));
+    textSize.set(b.def.name, bytes);
+    if (bytes > MAX_PACK_TEXT_BYTES) {
+      problems.push(`${b.def.name}: ${(bytes / 1024).toFixed(1)} KiB of files other than images, over the directory's ${MAX_PACK_TEXT_BYTES / 1024} KiB; move a plugin to another pack in packs/packs.json`);
+    }
   }
 
   if (problems.length) {
@@ -563,7 +621,7 @@ function main(): void {
 
   for (const b of built) {
     const changed = lock[b.def.name]?.version !== versions.get(b.def.name);
-    console.log(`  ${b.def.name.padEnd(26)} ${versions.get(b.def.name)!.padEnd(8)} ${String(b.skills.length).padStart(3)} skills ${String(b.agents.length).padStart(2)} agents ${String(b.files.size + 1).padStart(4)} files${changed ? '  (new version)' : ''}`);
+    console.log(`  ${b.def.name.padEnd(26)} ${versions.get(b.def.name)!.padEnd(8)} ${String(b.skills.length).padStart(3)} skills ${String(b.agents.length).padStart(2)} agents ${String(b.files.size + 1).padStart(4)} files ${(textSize.get(b.def.name)! / 1024).toFixed(0).padStart(4)} KiB${changed ? '  (new version)' : ''}`);
   }
   console.log(`packs: wrote ${slash(out.replace(`${ROOT}/`, ''))} and packs/packs.lock.json`);
 }

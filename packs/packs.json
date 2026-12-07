@@ -7,62 +7,134 @@
     {
       "name": "testland-essentials",
       "displayName": "Testland Essentials",
-      "description": "Core QA workflow for any team: test strategy and planning, test data and environments, test review against conventions, test reports and CI results, CI integration, and flaky-test triage.",
-      "keywords": ["qa", "testing", "test-strategy", "test-data", "flaky-tests", "test-review", "ci"],
+      "description": "Core QA workflow for any team: test strategy and risk-based planning, test effort estimates, the test pyramid and smoke suites, definition of done, release readiness, post-mortems, and flaky-test triage.",
+      "keywords": ["qa", "testing", "test-strategy", "test-planning", "risk", "flaky-tests", "release-readiness"],
+      "examplePrompts": [
+        "This test fails one run in ten on CI. Find the cause and propose a fix.",
+        "Write a risk-based test plan for the checkout redesign.",
+        "Write a definition of done for our team's user stories."
+      ],
+      "plugins": ["qa-process", "qa-flake-triage"]
+    },
+    {
+      "name": "testland-test-review",
+      "displayName": "Testland Test Review and Reports",
+      "description": "Reviewing test code and reporting on test runs: test conventions and test code review, test framework architecture audits, suite health, coverage analysis (JaCoCo, LCOV, coverage.py), JUnit XML and Allure reports, and test run summaries.",
+      "keywords": ["qa", "testing", "test-review", "test-reports", "coverage", "junit", "allure"],
       "examplePrompts": [
         "Review this test file against our test conventions and list what to fix.",
-        "This test fails one run in ten on CI. Find the cause and propose a fix.",
-        "Write a risk-based test plan for the checkout redesign."
+        "Audit our test framework's architecture and list the biggest problems.",
+        "Summarize this JUnit XML report: what failed, and which failures look related?"
       ],
-      "plugins": ["qa-process", "qa-test-data", "qa-test-review", "qa-test-reporting", "qa-ci-integration", "qa-flake-triage", "qa-test-environment"]
+      "plugins": ["qa-test-review", "qa-test-reporting"]
+    },
+    {
+      "name": "testland-test-data",
+      "displayName": "Testland Test Data and CI",
+      "description": "Test data, environments and CI: generated and synthetic test data, boundary and negative inputs, API stubs (MSW, WireMock), Testcontainers and Docker Compose environments, and test jobs for GitHub Actions, GitLab CI and Jenkins.",
+      "keywords": ["qa", "testing", "test-data", "testcontainers", "wiremock", "ci", "github-actions"],
+      "examplePrompts": [
+        "Generate realistic test data for our users table without any real personal data.",
+        "Set up Testcontainers so our integration tests run against a real Postgres.",
+        "Add a GitHub Actions job that runs our tests in parallel and keeps the reports."
+      ],
+      "plugins": ["qa-test-data", "qa-test-environment", "qa-ci-integration"]
     },
     {
       "name": "testland-backend",
       "displayName": "Testland Backend",
-      "description": "Testing backend and distributed systems: async jobs and queues, caches, concurrency and race conditions, database migrations, distributed tracing, feature flags and experiments, sagas and CQRS, serverless functions, and time and timezones.",
-      "keywords": ["qa", "testing", "backend", "distributed-systems", "migrations", "concurrency", "serverless", "feature-flags"],
+      "description": "Testing backend services: async jobs and queues (Kafka, RabbitMQ, SQS, Celery, Sidekiq, BullMQ), idempotency, caches and CDNs, database migrations, and feature flags and A/B experiments.",
+      "keywords": ["qa", "testing", "backend", "queues", "caching", "migrations", "feature-flags"],
+      "examplePrompts": [
+        "Check this database migration for locking and data-loss risk before we run it.",
+        "Our background job runs twice after a retry. Write tests that catch it.",
+        "Check whether this A/B test result is valid before we ship the winner."
+      ],
+      "plugins": ["qa-async-jobs", "qa-cache-testing", "qa-db-migrations", "qa-feature-flags"]
+    },
+    {
+      "name": "testland-distributed",
+      "displayName": "Testland Distributed Systems",
+      "description": "Testing distributed systems: race conditions, deadlocks and isolation levels, time and timezones, sagas, outbox and event sourcing, serverless functions, and distributed tracing with OpenTelemetry.",
+      "keywords": ["qa", "testing", "distributed-systems", "concurrency", "sagas", "serverless", "opentelemetry"],
       "examplePrompts": [
         "Write a test that proves this lazy initialisation has no race condition.",
-        "Check this database migration for locking and data-loss risk before we run it.",
-        "Our background job runs twice after a retry. Write tests that catch it."
+        "Write tests for our order saga, including its compensation steps.",
+        "Test that our scheduling code handles the daylight saving change correctly."
       ],
-      "plugins": ["qa-async-jobs", "qa-cache-testing", "qa-concurrency", "qa-db-migrations", "qa-distributed-tracing", "qa-feature-flags", "qa-saga-cqrs", "qa-serverless", "qa-time"]
+      "plugins": ["qa-concurrency", "qa-time", "qa-saga-cqrs", "qa-serverless", "qa-distributed-tracing"]
     },
     {
       "name": "testland-api",
       "displayName": "Testland API",
-      "description": "Testing APIs and integrations: REST API tests, consumer-driven contracts, GraphQL, gRPC, auth flows (OAuth, OIDC, Keycloak, Auth0, Okta), real-time protocols, email and push notifications, and payment flows.",
-      "keywords": ["qa", "testing", "api-testing", "contract-testing", "graphql", "grpc", "oauth", "payments"],
+      "description": "Testing APIs: REST API tests and fuzzing, consumer-driven contracts and schema compatibility, GraphQL, gRPC, and real-time protocols (WebSocket, server-sent events, MQTT).",
+      "keywords": ["qa", "testing", "api-testing", "contract-testing", "graphql", "grpc", "websocket"],
       "examplePrompts": [
         "Write contract tests between our web app and the orders API.",
-        "Add tests for the OAuth authorization-code flow with PKCE.",
-        "Test our Stripe webhook handler against retries and duplicate events."
+        "Find the N+1 queries in our GraphQL resolvers and write tests that catch them.",
+        "Write tests for our gRPC streaming endpoint."
       ],
-      "plugins": ["qa-api-testing", "qa-contract-testing", "qa-graphql", "qa-grpc", "qa-auth-flows", "qa-realtime-protocols", "qa-notifications", "qa-payment"]
+      "plugins": ["qa-api-testing", "qa-contract-testing", "qa-graphql", "qa-grpc", "qa-realtime-protocols"]
+    },
+    {
+      "name": "testland-auth-payments",
+      "displayName": "Testland Auth and Payments",
+      "description": "Testing sign-in, payments and notifications: OAuth and OIDC flows, Keycloak, Auth0 and Okta, MFA and sessions, payment gateway sandboxes, Stripe webhooks and billing, and email, SMS, push and webhook delivery.",
+      "keywords": ["qa", "testing", "oauth", "auth", "payments", "stripe", "notifications"],
+      "examplePrompts": [
+        "Add tests for the OAuth authorization-code flow with PKCE.",
+        "Test our Stripe webhook handler against retries and duplicate events.",
+        "Check that our password-reset email is sent and its link works."
+      ],
+      "plugins": ["qa-auth-flows", "qa-payment", "qa-notifications"]
     },
     {
       "name": "testland-security",
       "displayName": "Testland Security",
-      "description": "Security testing and compliance: SAST, DAST, dependency, secret and SBOM scanning, infrastructure-as-code checks, fuzzing, compliance controls, test-data privacy, and multi-tenant isolation tests.",
-      "keywords": ["qa", "security", "sast", "dast", "sca", "secrets", "sbom", "fuzzing", "compliance"],
+      "description": "Security testing: SAST (CodeQL, Semgrep, SonarQube), DAST (ZAP, Nuclei), dependency, secret and container scanning, SBOMs and VEX, CVE reachability and triage, and coverage-guided fuzzing.",
+      "keywords": ["qa", "security", "sast", "dast", "sca", "secrets", "sbom", "fuzzing"],
       "examplePrompts": [
         "Add dependency vulnerability scanning to our CI and tell me which findings matter.",
         "Scan this repo's history for leaked secrets and set up a pre-commit check.",
+        "Write a fuzz target for this parser and run it with coverage guidance."
+      ],
+      "plugins": ["qa-security-scanning", "qa-fuzz-testing"]
+    },
+    {
+      "name": "testland-compliance",
+      "displayName": "Testland Compliance and Privacy",
+      "description": "Compliance and data protection tests: GDPR, HIPAA, PCI DSS and SOC 2 controls, audit trails, PII detection and masking, synthetic healthcare data, multi-tenant isolation, and infrastructure-as-code policy checks.",
+      "keywords": ["qa", "testing", "compliance", "gdpr", "pii", "multi-tenancy", "policy-as-code"],
+      "examplePrompts": [
+        "Write tests that prove we delete all of a user's data on a GDPR erasure request.",
+        "Mask the personal data in this database dump before we use it for testing.",
         "Write tests proving one tenant can never read another tenant's data."
       ],
-      "plugins": ["qa-security-scanning", "qa-compliance", "qa-iac", "qa-test-data-privacy", "qa-multi-tenancy", "qa-fuzz-testing"]
+      "plugins": ["qa-compliance", "qa-test-data-privacy", "qa-multi-tenancy", "qa-iac"]
     },
     {
       "name": "testland-web",
       "displayName": "Testland Web",
-      "description": "Testing web front ends: browser end-to-end tests, visual regression, accessibility, localization, PDF and print output, browser extensions, and progressive web apps.",
-      "keywords": ["qa", "testing", "web", "e2e", "playwright", "visual-regression", "accessibility", "pwa"],
+      "description": "Testing web front ends: browser end-to-end tests (Playwright, Cypress, Selenium, WebdriverIO), cloud browser grids, visual regression, PDF and print output, and browser extensions.",
+      "keywords": ["qa", "testing", "web", "e2e", "playwright", "cypress", "visual-regression"],
       "examplePrompts": [
         "Set up Playwright end-to-end tests for our sign-up flow.",
-        "Audit this page for WCAG 2.2 accessibility issues and write tests for them.",
-        "Add visual regression checks to our component library."
+        "Add visual regression checks to our component library.",
+        "Write tests for the messages between our Chrome extension's popup and its background script."
       ],
-      "plugins": ["qa-web-e2e", "qa-visual-regression", "qa-accessibility", "qa-localization", "qa-pdf-print", "qa-browser-extension", "qa-pwa"]
+      "plugins": ["qa-web-e2e", "qa-visual-regression", "qa-browser-extension", "qa-pdf-print"]
+    },
+    {
+      "name": "testland-accessibility",
+      "displayName": "Testland Accessibility, i18n and PWA",
+      "description": "Accessibility, localization and progressive web app tests: WCAG audits with axe, keyboard and screen-reader tests, color contrast, ARIA patterns, string coverage, pseudo-localization and right-to-left layouts, and service worker, offline and web push tests.",
+      "keywords": ["qa", "testing", "accessibility", "wcag", "localization", "i18n", "pwa"],
+      "examplePrompts": [
+        "Audit this page for WCAG 2.2 accessibility issues and write tests for them.",
+        "Check our German and Arabic builds for missing strings and broken layouts.",
+        "Test that our app still works offline after the service worker installs."
+      ],
+      "plugins": ["qa-accessibility", "qa-localization", "qa-pwa"]
     },
     {
       "name": "testland-unit-testing",
@@ -91,14 +163,26 @@
     {
       "name": "testland-mobile-desktop",
       "displayName": "Testland Mobile and Desktop",
-      "description": "Testing native apps and devices: iOS and Android, desktop apps, embedded and hardware-in-the-loop systems, and games.",
-      "keywords": ["qa", "testing", "mobile", "ios", "android", "desktop", "embedded", "games"],
+      "description": "Testing native apps and devices: iOS and Android, desktop apps (Electron, WinAppDriver, FlaUI, Qt), and embedded and hardware-in-the-loop systems.",
+      "keywords": ["qa", "testing", "mobile", "ios", "android", "desktop", "embedded"],
       "examplePrompts": [
         "Set up Appium tests for our Android login screen.",
         "Write UI tests for our Electron desktop app.",
         "Plan hardware-in-the-loop tests for this firmware update."
       ],
-      "plugins": ["qa-mobile", "qa-desktop", "qa-embedded", "qa-game"]
+      "plugins": ["qa-mobile", "qa-desktop", "qa-embedded"]
+    },
+    {
+      "name": "testland-games",
+      "displayName": "Testland Games",
+      "description": "Game testing: Unity, Unreal and Godot test frameworks, gameplay recording and replay, multiplayer state coverage, performance profiling, and platform certification checks.",
+      "keywords": ["qa", "testing", "games", "unity", "unreal", "godot"],
+      "examplePrompts": [
+        "Set up Unity Test Framework tests for our player movement code.",
+        "Record a gameplay session and replay it as a regression test.",
+        "Write tests that cover every state of our multiplayer lobby."
+      ],
+      "plugins": ["qa-game"]
     },
     {
       "name": "testland-performance",
@@ -138,16 +222,17 @@
     }
   ],
   "recipes": [
-    { "role": "Starter (any tester)", "packs": ["testland-essentials"] },
-    { "role": "Frontend", "packs": ["testland-essentials", "testland-web"] },
-    { "role": "Backend", "packs": ["testland-essentials", "testland-api", "testland-backend"] },
-    { "role": "SDET", "packs": ["testland-essentials", "testland-web", "testland-api", "testland-unit-testing"] },
-    { "role": "Automation engineer", "packs": ["testland-essentials", "testland-web", "testland-api", "testland-mobile-desktop"] },
+    { "role": "Starter (any tester)", "packs": ["testland-essentials", "testland-test-review", "testland-test-data"] },
+    { "role": "Frontend", "packs": ["testland-essentials", "testland-test-review", "testland-web", "testland-accessibility"] },
+    { "role": "Backend", "packs": ["testland-essentials", "testland-test-data", "testland-api", "testland-backend", "testland-distributed"] },
+    { "role": "SDET", "packs": ["testland-essentials", "testland-test-review", "testland-test-data", "testland-web", "testland-api", "testland-unit-testing"] },
+    { "role": "Automation engineer", "packs": ["testland-essentials", "testland-test-review", "testland-web", "testland-api", "testland-mobile-desktop"] },
     { "role": "Mobile and desktop", "packs": ["testland-essentials", "testland-mobile-desktop"] },
+    { "role": "Games", "packs": ["testland-essentials", "testland-games"] },
     { "role": "Performance", "packs": ["testland-essentials", "testland-performance"] },
-    { "role": "Security", "packs": ["testland-essentials", "testland-security"] },
+    { "role": "Security", "packs": ["testland-essentials", "testland-security", "testland-compliance", "testland-auth-payments"] },
     { "role": "AI and ML", "packs": ["testland-essentials", "testland-ai"] },
     { "role": "Manual tester", "packs": ["testland-essentials", "testland-manual-testing"] },
-    { "role": "Leadership", "packs": ["testland-essentials", "testland-leadership", "testland-manual-testing"] }
+    { "role": "Leadership", "packs": ["testland-essentials", "testland-leadership", "testland-test-review", "testland-manual-testing"] }
   ]
 }
