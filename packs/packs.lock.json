@@ -29,8 +29,8 @@
     ]
   },
   "testland-test-review": {
-    "version": "1.0.2",
-    "hash": "7f9647af1a7cf3e64a86c1dce98ed49850912c0b2963c57c7f6a636c20e21122",
+    "version": "1.0.3",
+    "hash": "bcf13d596b5f11c669e50de21e9bd00bad2f4015e84024bc16aeacb39d3a9978",
     "skills": [
       "object-model-patterns",
       "test-code-conventions",
@@ -491,8 +491,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.10",
-    "hash": "7f0f97f97e2aa4bfccc3a7e0813c31d2266eff89132ff389c83950754e3a62fc",
+    "version": "1.0.11",
+    "hash": "2cd5af9840011cdaebcb0d2acffa216cf70e149911612b07ef9dbef600b37857",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
@@ -521,13 +521,11 @@
     ]
   },
   "testland-leadership": {
-    "version": "1.0.8",
-    "hash": "7e55ba1ad0bb0219feb9ee1610cfc51922f05436a3c1749f985798d1d7eedbbd",
+    "version": "1.1.0",
+    "hash": "d9bbf1f61e82bc50d9b4a8756cae067b8dfe319b209e58d8dbe732aafa79a69a",
     "skills": [
       "exec-quality-narrative",
-      "qa-hiring-kit",
       "quality-status-digest",
-      "skill-matrix-author",
       "regression-suite-selector",
       "test-removal-criteria",
       "knip-dead-code",
