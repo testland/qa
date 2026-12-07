@@ -29,8 +29,8 @@
     ]
   },
   "testland-test-review": {
-    "version": "1.0.2",
-    "hash": "7f9647af1a7cf3e64a86c1dce98ed49850912c0b2963c57c7f6a636c20e21122",
+    "version": "1.0.3",
+    "hash": "7bff8829d4d28dd6c561f9e086f988ed5e685f10178c95a99a790d95d11499a3",
     "skills": [
       "object-model-patterns",
       "test-code-conventions",
