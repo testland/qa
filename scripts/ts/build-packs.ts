@@ -584,11 +584,15 @@ function main(): void {
   const rewritesFor = new Map<string, Rewrite[]>();
   for (const r of overrides.rewrites ?? []) rewritesFor.set(r.file, [...(rewritesFor.get(r.file) ?? []), r]);
   const shipped = new Set<string>();
-  // The pack README lists each skill's description, so it gets the same rewrites as the SKILL.md copy.
+  // The pack README lists each skill's and agent's description, so it gets the same rewrites as the file's copy.
   for (const c of collected) {
     for (const sk of c.skills) {
       const rw = rewritesFor.get(`plugins/${sk.plugin}/skills/${sk.name}/SKILL.md`);
       if (rw) sk.description = applyRewrites(sk.description, rw).text;
+    }
+    for (const ag of c.agents) {
+      const rw = rewritesFor.get(`plugins/${ag.plugin}/agents/${ag.name}.md`);
+      if (rw) ag.description = applyRewrites(ag.description, rw).text;
     }
   }
   const where = new Map<string, { pack: string; dest: string }>();
@@ -613,6 +617,8 @@ function main(): void {
         for (const r of res.unmatched) problems.push(`directory-overrides.json: a rewrite for ${f.src} no longer matches; update its "from"`);
         raw = Buffer.from(res.text, 'utf8');
       }
+      // A skill left out of the packs must not be named as one to use: point the text elsewhere with a rewrite.
+      for (const skill of exclude) if (raw.includes(`\`${skill}\``)) problems.push(`${c.def.name}: ${f.src} names \`${skill}\`, which the packs leave out; add a rewrite in directory-overrides.json`);
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));

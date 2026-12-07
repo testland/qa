@@ -3,7 +3,8 @@
   "excludeSkills": {
     "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07).",
     "skill-matrix-author": "Rates each named team member's skill level, a score of a named employee (DP_TAG_BAN, directory finding 2026-12-07).",
-    "qa-hiring-kit": "Scores named candidates toward a hire or no-hire decision; left out with skill-matrix-author under the same directory rule on scoring named people (DP_TAG_BAN, 2026-12-07)."
+    "qa-hiring-kit": "Scores named candidates toward a hire or no-hire decision; left out with skill-matrix-author under the same directory rule on scoring named people (DP_TAG_BAN, 2026-12-07).",
+    "malicious-payload-bank": "A bank of live attack strings (payloads that read /etc/passwd, cloud-metadata SSRF URLs, command injection, XXE); the directory security scan refused the Test Data pack that shipped it (AUTO_REFUSED, 2026-12-07). negative-test-generator keeps harmless starter inputs per class."
   },
   "rewrites": [
     {
@@ -257,6 +258,144 @@
       "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
       "from": "| Cohort | Findings | Points | Top finder |\n|--------|---------:|-------:|------------|\n| A      |       12 |     34 | Alice (BUG-987 high + 2 cluster lead bonuses) |\n| B      |        9 |     27 | Bob (SQL injection - high + novelty) |",
       "to": "| Cohort | Findings | Points | Standout finding |\n|--------|---------:|-------:|------------------|\n| A      |       12 |     34 | BUG-987 (high + 2 cluster lead bonuses) |\n| B      |        9 |     27 | SQL injection (high + novelty) |"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/faker-data/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "Use `malicious-payload-bank` for adversarial input.",
+      "to": "Use the adversarial inputs in `negative-test-generator`."
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "None of these - use `malicious-payload-bank`. |",
+      "to": "None of these - use the adversarial inputs in `negative-test-generator`. |"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "| Security testing (SQL injection / XSS)          | `malicious-payload-bank`. |",
+      "to": "| Security testing (SQL injection / XSS)          | `negative-test-generator` (adversarial inputs). |"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "- `malicious-payload-bank`,\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/references/mimesis.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "| Use `malicious-payload-bank`. |",
+      "to": "| Use the adversarial inputs in `negative-test-generator`. |"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/test-data-patterns/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "`negative-test-generator`, `boundary-value-generator`, `malicious-payload-bank`.",
+      "to": "`negative-test-generator`, `boundary-value-generator`."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/test-data-setup-agent.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "- Adversarial / security payloads: `malicious-payload-bank` skill.",
+      "to": "- Adversarial / security inputs: `negative-test-generator` skill (category 6)."
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "Unicode confusables from `malicious-payload-bank`.",
+      "to": "Unicode confusables (starter inputs in `references/negative-path-catalog.md`)."
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data (2026-12-07)).",
+      "from": "- `malicious-payload-bank` - adversarial payload catalog (category 6).\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
+      "from": "Pull from `malicious-payload-bank`:",
+      "to": "Payload classes per field type:"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
+      "from": "and [CWE Top 25](https://cwe.mitre.org/top25/); the full catalog with\nencoded variants and per-context selection lives in\n`malicious-payload-bank`):",
+      "to": "and [CWE Top 25](https://cwe.mitre.org/top25/); keep them harmless: they\nshow the input is rejected or escaped without reading, deleting or\nreaching anything):"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
+      "from": "`'; DROP TABLE users; --` · ",
+      "to": "`1' AND '1'='2` · "
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
+      "from": "| SSRF (CWE-918) | `http://169.254.169.254/latest/meta-data/` · `http://localhost:6379/` · `file:///etc/passwd` |",
+      "to": "| SSRF (CWE-918) | a URL to a loopback or private address the server must refuse (`http://127.0.0.1:1/`, `http://10.0.0.1/`) · a non-HTTP scheme (`ftp://example.com/`) |"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
+      "from": "| Path traversal (CWE-22) | `../etc/passwd` · `..%2fetc%2fpasswd` · `....//etc/passwd` |",
+      "to": "| Path traversal (CWE-22) | `../outside.txt` · `..%2foutside.txt` · `....//outside.txt` (a file name that climbs out of the upload folder) |"
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
+      "from": "tools: \"Read, Write, Edit, Grep, Glob, Bash(psql *), Bash(createdb *), Bash(dropdb *), Bash(pg_dump *), Bash(pg_restore *), Bash(mysql *), Bash(mysqldump *), Bash(mongoimport *), Bash(mongodump *), Bash(docker compose *), Bash(docker exec *)\"",
+      "to": "tools: \"Read, Write, Edit, Grep, Glob\""
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
+      "from": "Captures a baseline snapshot (Postgres template DB, mysqldump, Mongo dump), restores it before each test or suite, and wires BEGIN/ROLLBACK where the ORM allows.",
+      "to": "Writes the scripts that capture a baseline snapshot (Postgres template DB, mysqldump, Mongo dump) and restore it before each test or suite, and wires BEGIN/ROLLBACK where the ORM allows; it runs no database command itself."
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
+      "from": "loop, using the engine's native template/dump primitives.\n",
+      "to": "loop, using the engine's native template/dump primitives. It writes the scripts and test hooks below and runs none of them: the user runs a script once against a test database, and the test hooks run it after that.\n"
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
+      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
+      "from": "**Duration:** <N>ms  **Result:** OK | FAIL - <reason>\n### Steps executed",
+      "to": "### Files written"
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/exploratory-charter-author/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data, 2026-12-07).",
+      "from": "tester at\n`malicious-payload-bank`.",
+      "to": "tester at the adversarial inputs in\n`negative-test-generator`."
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/exploratory-charter-author/SKILL.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data, 2026-12-07).",
+      "from": "(payloads: `malicious-payload-bank`)",
+      "to": "(payloads: `negative-test-generator`)"
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/exploratory-testing/references/sfdpot.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data, 2026-12-07).",
+      "from": "`malicious-payload-bank` for canonical payloads.",
+      "to": "`negative-test-generator` for starter adversarial inputs."
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/exploratory-testing/references/tours.md",
+      "reason": "Points to negative-test-generator instead of malicious-payload-bank, which the packs leave out (AUTO_REFUSED security scan on testland-test-data, 2026-12-07).",
+      "from": "`malicious-payload-bank`",
+      "to": "`negative-test-generator`"
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/exploratory-testing/references/tours.md",
+      "reason": "Same security-scan cleanup as negative-test-generator's catalog (AUTO_REFUSED on testland-test-data, 2026-12-07): a SQL-injection probe that doesn't drop a table shows the same escaping.",
+      "from": "`'; DROP TABLE users; --`",
+      "to": "`1' AND '1'='2`"
     }
   ]
 }

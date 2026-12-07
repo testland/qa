@@ -221,8 +221,9 @@ isn't one. `npm run packs:check` fails when a pack grows past it; move a
 plugin to a pack with room, or to a new pack, in `packs/packs.json`. A pack
 ships Markdown only, plus its `plugin.json` and the required listing icon
 (`packs/icon.png`), and its README has no images; `make packs` handles both. A pack also can't tell Claude or the user
-to add an MCP server or show a command that downloads code and runs it
-(`curl ... | bash`); `packs/directory-overrides.json` leaves such a skill out
+to add an MCP server, show a command that downloads code and runs it
+(`curl ... | bash`), carry attack strings that read system files or cloud
+metadata, or let an agent run destructive commands (`dropdb`, `docker exec`); `packs/directory-overrides.json` leaves such a skill out
 of the packs or rewrites those lines in the pack copy only, and `make packs`
 fails when an entry no longer matches its source.
 
