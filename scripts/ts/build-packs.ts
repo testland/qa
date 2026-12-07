@@ -584,6 +584,13 @@ function main(): void {
   const rewritesFor = new Map<string, Rewrite[]>();
   for (const r of overrides.rewrites ?? []) rewritesFor.set(r.file, [...(rewritesFor.get(r.file) ?? []), r]);
   const shipped = new Set<string>();
+  // The pack README lists each skill's description, so it gets the same rewrites as the SKILL.md copy.
+  for (const c of collected) {
+    for (const sk of c.skills) {
+      const rw = rewritesFor.get(`plugins/${sk.plugin}/skills/${sk.name}/SKILL.md`);
+      if (rw) sk.description = applyRewrites(sk.description, rw).text;
+    }
+  }
   const where = new Map<string, { pack: string; dest: string }>();
   for (const c of collected) {
     problems.push(...c.problems);

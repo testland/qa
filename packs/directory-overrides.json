@@ -1,7 +1,9 @@
 {
   "$comment": "Changes the Claude directory needs from an organization that isn't Verified, applied by `make packs` to the pack copies only; testland/qa keeps the original text. excludeSkills: skills left out of every pack. rewrites: exact text replaced in one source file's pack copy, every occurrence, in order; the build fails when a `from` no longer matches, so update the entry when the source changes.",
   "excludeSkills": {
-    "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07)."
+    "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07).",
+    "skill-matrix-author": "Rates each named team member's skill level, a score of a named employee (DP_TAG_BAN, directory finding 2026-12-07).",
+    "qa-hiring-kit": "Scores named candidates toward a hire or no-hire decision; left out with skill-matrix-author under the same directory rule on scoring named people (DP_TAG_BAN, 2026-12-07)."
   },
   "rewrites": [
     {
@@ -195,6 +197,66 @@
       "reason": "RUNTIME_FETCH_EXEC: a downloaded key piped into another command. The Core Tools README lists npm as an install route for v4.",
       "from": "        run: |\n          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg\n          sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/microsoft.gpg\n          sudo sh -c 'echo \"deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs)-prod $(lsb_release -cs) main\" > /etc/apt/sources.list.d/dotnetdev.list'\n          sudo apt-get update && sudo apt-get install -y azure-functions-core-tools-4\n",
       "to": "        run: npm install -g azure-functions-core-tools@4\n"
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "coaching a junior engineer or a quarterly per-author trend, rather than a merge verdict.",
+      "to": "coaching a junior engineer on one PR or a quarterly team trend with no person named, rather than a merge verdict."
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "- A quarterly per-author trend where the output is a conversation, not a\n  merge verdict.",
+      "to": "- A quarterly team trend (totals across the team's PRs, no person named)\n  where the output is a conversation, not a merge verdict."
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "6. **For per-PR and per-author rollups,**",
+      "to": "6. **For per-PR and team rollups,**"
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "scores into a per-PR summary and a per-author trend line - with the worked",
+      "to": "scores into a per-PR summary and a team trend line (no person named) - with the worked"
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "| Ranking engineers by score | Turns a coaching tool into a leaderboard and suppresses the candour it depends on. | Per-author trend only, visible to that author. |",
+      "to": "| Scoring or ranking named engineers | Turns a coaching tool into a leaderboard and suppresses the candour it depends on. | Score files and PRs; trend only team totals, with no person named. |"
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/references/trend-and-rollup-reporting.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "when aggregating those scores into a per-PR summary or a per-author trend line.",
+      "to": "when aggregating those scores into a per-PR summary or a team trend line with no person named."
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/references/trend-and-rollup-reporting.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "## Worked example - per-author trend",
+      "to": "## Worked example - team trend"
+    },
+    {
+      "file": "plugins/qa-test-review/skills/test-design-scorecard/references/trend-and-rollup-reporting.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "not how anyone's testing changed.",
+      "to": "not how the team's testing changed."
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/bug-bash-facilitator/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "Tally per cohort + per individual at the wrap. The points are",
+      "to": "Tally per cohort at the wrap, never per person. The points are"
+    },
+    {
+      "file": "plugins/qa-manual-testing/skills/bug-bash-facilitator/SKILL.md",
+      "reason": "DP_TAG_BAN (directory finding on testland-test-review, 2026-12-07): a tool may not produce a score or ranking of a named employee; team totals with no named person and coaching notes on one piece of work are allowed.",
+      "from": "| Cohort | Findings | Points | Top finder |\n|--------|---------:|-------:|------------|\n| A      |       12 |     34 | Alice (BUG-987 high + 2 cluster lead bonuses) |\n| B      |        9 |     27 | Bob (SQL injection - high + novelty) |",
+      "to": "| Cohort | Findings | Points | Standout finding |\n|--------|---------:|-------:|------------------|\n| A      |       12 |     34 | BUG-987 (high + 2 cluster lead bonuses) |\n| B      |        9 |     27 | SQL injection (high + novelty) |"
     }
   ]
 }
