@@ -16,9 +16,9 @@
 // `skills` preload becomes a first body line telling it which skills to load,
 // with `Skill` added to its tools. A skill's non-Markdown file (a script, a YAML
 // config) ships as `<file>.md` with its content in a code block (refusal code
-// LOCAL_CODE_FILE_TYPE), and a pack README carries no images (AUTO_REFUSED for
-// remote badges the automated review can't check). A pack's files other than
-// images stay under 500 KiB together, the most the directory accepts from an
+// LOCAL_CODE_FILE_TYPE). A pack carries no images at all, no README badges and
+// no icon (AUTO_REFUSED: images the automated review can't check), and its files
+// stay under 500 KiB together, the most the directory accepts from an
 // organization that isn't Verified.
 //
 // packs/directory-overrides.json lists the other changes the directory needs
@@ -46,7 +46,6 @@ import { byCodepoint, dirNames, exists, fileNames, slash } from './lib/repo.ts';
 const ROOT = process.cwd();
 const MAP_PATH = join(ROOT, 'packs', 'packs.json');
 const LOCK_PATH = join(ROOT, 'packs', 'packs.lock.json');
-const ICON_PATH = join(ROOT, 'packs', 'icon.png'); // the directory listing icon, fixed at first submission
 const BANNER_PATH = join(ROOT, 'packs', 'banner.png'); // the image at the top of the generated README
 const OVERRIDES_PATH = join(ROOT, 'packs', 'directory-overrides.json');
 const SITE = 'https://testland.io';
@@ -620,7 +619,8 @@ function main(): void {
   const newLock: Lock = {};
   for (const b of built) {
     b.files.set('README.md', packReadme(map, b));
-    b.files.set('.claude-plugin/icon.png', readFileSync(ICON_PATH).toString('latin1'));
+    // Markdown only, besides the generated plugin.json: no icon, image or font (AUTO_REFUSED, LOCAL_CODE_FILE_TYPE).
+    for (const dest of b.files.keys()) if (!dest.endsWith('.md')) problems.push(`${b.def.name}: ${dest} is not Markdown; a pack ships Markdown only`);
     const hash = hashFiles(b.files);
     const skills = b.skills.map((s) => s.name);
     const agents = b.agents.map((a) => a.name);
@@ -660,7 +660,7 @@ function main(): void {
     writeFileSync(p, binary ? Buffer.from(content, 'latin1') : content);
   };
   for (const b of built) {
-    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content, !dest.endsWith('.md'));
+    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content);
     write(`${b.def.name}/.claude-plugin/plugin.json`, manifest(map, b.def, versions.get(b.def.name)!));
   }
   write('.claude-plugin/marketplace.json', marketplace(map, built, versions));
