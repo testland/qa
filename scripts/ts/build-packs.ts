@@ -16,10 +16,10 @@
 // `skills` preload becomes a first body line telling it which skills to load,
 // with `Skill` added to its tools. A skill's non-Markdown file (a script, a YAML
 // config) ships as `<file>.md` with its content in a code block (refusal code
-// LOCAL_CODE_FILE_TYPE). A pack carries no images at all, no README badges and
-// no icon (AUTO_REFUSED: images the automated review can't check), and its files
-// stay under 500 KiB together, the most the directory accepts from an
-// organization that isn't Verified.
+// LOCAL_CODE_FILE_TYPE). The only image in a pack is its required listing icon:
+// the README has no badges (AUTO_REFUSED for remote images the automated review
+// can't check). A pack's files other than the icon stay under 500 KiB together,
+// the most the directory accepts from an organization that isn't Verified.
 //
 // packs/directory-overrides.json lists the other changes the directory needs
 // from such an organization, made to the pack copies only: skills left out of
@@ -47,6 +47,11 @@ const ROOT = process.cwd();
 const MAP_PATH = join(ROOT, 'packs', 'packs.json');
 const LOCK_PATH = join(ROOT, 'packs', 'packs.lock.json');
 const BANNER_PATH = join(ROOT, 'packs', 'banner.png'); // the image at the top of the generated README
+// The directory listing icon: required (refusal code ICON_MISSING), a square PNG of
+// 512 to 2048 px under 2 MB. It becomes the listing icon only on a plugin's first
+// save or submission, so changing it later changes nothing.
+const ICON_PATH = join(ROOT, 'packs', 'icon.png');
+const ICON_DEST = '.claude-plugin/icon.png';
 const OVERRIDES_PATH = join(ROOT, 'packs', 'directory-overrides.json');
 const SITE = 'https://testland.io';
 const MAX_PACK_FILES = 512;
@@ -528,6 +533,7 @@ function manifest(map: PackMap, def: PackDef, version: string): string {
       repository: map.repository,
       license: 'MIT',
       keywords: def.keywords,
+      icon: `./${ICON_DEST}`,
     },
     null,
     2,
@@ -619,8 +625,10 @@ function main(): void {
   const newLock: Lock = {};
   for (const b of built) {
     b.files.set('README.md', packReadme(map, b));
-    // Markdown only, besides the generated plugin.json: no icon, image or font (AUTO_REFUSED, LOCAL_CODE_FILE_TYPE).
+    // Markdown only, besides the icon and the generated plugin.json: no other image or font
+    // (AUTO_REFUSED), no script or config file (LOCAL_CODE_FILE_TYPE).
     for (const dest of b.files.keys()) if (!dest.endsWith('.md')) problems.push(`${b.def.name}: ${dest} is not Markdown; a pack ships Markdown only`);
+    b.files.set(ICON_DEST, readFileSync(ICON_PATH).toString('latin1'));
     const hash = hashFiles(b.files);
     const skills = b.skills.map((s) => s.name);
     const agents = b.agents.map((a) => a.name);
@@ -660,7 +668,7 @@ function main(): void {
     writeFileSync(p, binary ? Buffer.from(content, 'latin1') : content);
   };
   for (const b of built) {
-    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content);
+    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content, dest === ICON_DEST);
     write(`${b.def.name}/.claude-plugin/plugin.json`, manifest(map, b.def, versions.get(b.def.name)!));
   }
   write('.claude-plugin/marketplace.json', marketplace(map, built, versions));
