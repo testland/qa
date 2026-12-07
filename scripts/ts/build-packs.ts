@@ -22,11 +22,12 @@
 // the most the directory accepts from an organization that isn't Verified.
 //
 // packs/directory-overrides.json lists the other changes the directory needs
-// from such an organization, made to the pack copies only: skills left out of
-// every pack (excludeSkills), and exact text of a source file replaced in its
-// pack copy (rewrites), such as an install command that downloads and runs a
-// script (refusal code RUNTIME_FETCH_EXEC). The build fails when a rewrite no
-// longer matches its file or an excluded skill no longer exists.
+// from such an organization, made to the pack copies only: skills and agents
+// left out of every pack (excludeSkills, excludeAgents), and exact text of a
+// source file replaced in its pack copy (rewrites), such as an install command
+// that downloads and runs a script (refusal code RUNTIME_FETCH_EXEC). The build
+// fails when a rewrite no longer matches its file, an excluded skill or agent no
+// longer exists, or a pack still names one in backticks.
 //
 // Pack versions live in packs/packs.lock.json with a hash of each pack's files.
 // A pack's version moves only when its files change: minor when a skill or
@@ -95,6 +96,7 @@ export interface Rewrite {
 
 export interface Overrides {
   excludeSkills: Record<string, string>; // skill name -> reason
+  excludeAgents?: Record<string, string>; // agent name -> reason
   rewrites: Rewrite[];
 }
 
@@ -157,7 +159,7 @@ export function checkMap(map: PackMap, plugins: string[]): string[] {
   return problems;
 }
 
-function collect(root: string, def: PackDef, exclude: Set<string>): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
+function collect(root: string, def: PackDef, exclude: Set<string>, excludeAgents: Set<string> = new Set()): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
   const files: PackFile[] = [];
   const problems: string[] = [];
   const skills: BuiltPack['skills'] = [];
@@ -180,6 +182,7 @@ function collect(root: string, def: PackDef, exclude: Set<string>): { files: Pac
     }
     for (const f of fileNames(join(pdir, 'agents')).filter((x) => x.endsWith('.md')).sort(byCodepoint)) {
       const agent = f.slice(0, -3);
+      if (excludeAgents.has(agent)) continue;
       const prev = owner.get(`agent:${agent}`);
       if (prev) problems.push(`${def.name}: agent ${agent} comes from both ${prev} and ${plugin}`);
       owner.set(`agent:${agent}`, plugin);
@@ -578,9 +581,12 @@ function main(): void {
   const problems = checkMap(map, componentPlugins(ROOT));
 
   const exclude = new Set(Object.keys(overrides.excludeSkills ?? {}));
-  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def, exclude) }));
+  const excludeAgents = new Set(Object.keys(overrides.excludeAgents ?? {}));
+  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def, exclude, excludeAgents) }));
   const allSkills = new Set(componentPlugins(ROOT).flatMap((p) => dirNames(join(ROOT, 'plugins', p, 'skills'))));
   for (const s of exclude) if (!allSkills.has(s)) problems.push(`directory-overrides.json excludes skill ${s}, which no plugin has; remove the entry`);
+  const allAgents = new Set(componentPlugins(ROOT).flatMap((p) => fileNames(join(ROOT, 'plugins', p, 'agents')).filter((x) => x.endsWith('.md')).map((x) => x.slice(0, -3))));
+  for (const a of excludeAgents) if (!allAgents.has(a)) problems.push(`directory-overrides.json excludes agent ${a}, which no plugin has; remove the entry`);
   const rewritesFor = new Map<string, Rewrite[]>();
   for (const r of overrides.rewrites ?? []) rewritesFor.set(r.file, [...(rewritesFor.get(r.file) ?? []), r]);
   const shipped = new Set<string>();
@@ -617,8 +623,8 @@ function main(): void {
         for (const r of res.unmatched) problems.push(`directory-overrides.json: a rewrite for ${f.src} no longer matches; update its "from"`);
         raw = Buffer.from(res.text, 'utf8');
       }
-      // A skill left out of the packs must not be named as one to use: point the text elsewhere with a rewrite.
-      for (const skill of exclude) if (raw.includes(`\`${skill}\``)) problems.push(`${c.def.name}: ${f.src} names \`${skill}\`, which the packs leave out; add a rewrite in directory-overrides.json`);
+      // A skill or agent left out of the packs must not be named as one to use: point the text elsewhere with a rewrite.
+      for (const name of [...exclude, ...excludeAgents]) if (raw.includes(`\`${name}\``)) problems.push(`${c.def.name}: ${f.src} names \`${name}\`, which the packs leave out; add a rewrite in directory-overrides.json`);
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));
