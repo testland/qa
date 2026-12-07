@@ -163,11 +163,13 @@ describe('applyRewrites', () => {
 describe('packs/directory-overrides.json', () => {
   const overrides = JSON.parse(readFileSync(join(process.cwd(), 'packs', 'directory-overrides.json'), 'utf8')) as {
     excludeSkills: Record<string, string>;
+    excludeAgents?: Record<string, string>;
     rewrites: { file: string; reason: string; from: string; to: string }[];
   };
 
   it('gives a reason for every entry and changes something', () => {
     for (const reason of Object.values(overrides.excludeSkills)) expect(reason.length).toBeGreaterThan(0);
+    for (const reason of Object.values(overrides.excludeAgents ?? {})) expect(reason.length).toBeGreaterThan(0);
     for (const w of overrides.rewrites) {
       expect(w.reason.length, w.file).toBeGreaterThan(0);
       expect(w.from, w.file).not.toBe(w.to);
@@ -186,14 +188,14 @@ describe('packs/directory-overrides.json', () => {
   it('leaves no attack string that reads system files or cloud metadata in a rewritten file', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
-      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)/);
+      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock/);
     }
   });
 
   it('points no rewritten file at a skill the packs leave out', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
-      for (const skill of Object.keys(overrides.excludeSkills)) expect(text, `${file} names ${skill}`).not.toContain(`\`${skill}\``);
+      for (const name of [...Object.keys(overrides.excludeSkills), ...Object.keys(overrides.excludeAgents ?? {})]) expect(text, `${file} names ${name}`).not.toContain(`\`${name}\``);
     }
   });
 });

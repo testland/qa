@@ -4,7 +4,11 @@
     "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07).",
     "skill-matrix-author": "Rates each named team member's skill level, a score of a named employee (DP_TAG_BAN, directory finding 2026-12-07).",
     "qa-hiring-kit": "Scores named candidates toward a hire or no-hire decision; left out with skill-matrix-author under the same directory rule on scoring named people (DP_TAG_BAN, 2026-12-07).",
-    "malicious-payload-bank": "A bank of live attack strings (payloads that read /etc/passwd, cloud-metadata SSRF URLs, command injection, XXE); the directory security scan refused the Test Data pack that shipped it (AUTO_REFUSED, 2026-12-07). negative-test-generator keeps harmless starter inputs per class."
+    "malicious-payload-bank": "A bank of live attack strings (payloads that read /etc/passwd, cloud-metadata SSRF URLs, command injection, XXE); the directory security scan refused the Test Data pack that shipped it (AUTO_REFUSED, 2026-12-07). negative-test-generator keeps harmless starter inputs per class.",
+    "synthetic-pii-generator": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" It generates valid-looking SSNs, national IDs and Luhn-valid card numbers; the pack leaves it out and points to faker-data."
+  },
+  "excludeAgents": {
+    "db-snapshot-restore": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The agent drops, dumps and recreates databases; the pack leaves it out, and test-environment-bootstrapper writes the restore script instead."
   },
   "rewrites": [
     {
@@ -333,39 +337,15 @@
     },
     {
       "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
-      "from": "| SSRF (CWE-918) | `http://169.254.169.254/latest/meta-data/` · `http://localhost:6379/` · `file:///etc/passwd` |",
-      "to": "| SSRF (CWE-918) | a URL to a loopback or private address the server must refuse (`http://127.0.0.1:1/`, `http://10.0.0.1/`) · a non-HTTP scheme (`ftp://example.com/`) |"
+      "reason": "The directory security scan refused testland-test-data twice (AUTO_REFUSED, 2026-12-07): its SSRF and path-traversal starter payloads make the server send requests or read files outside its folder. The pack copy drops both rows.",
+      "from": "| SSRF (CWE-918) | `http://169.254.169.254/latest/meta-data/` · `http://localhost:6379/` · `file:///etc/passwd` |\n",
+      "to": ""
     },
     {
       "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07); its starter payloads read /etc/passwd, reached a cloud metadata address and dropped a table. The pack copy keeps the same classes with harmless inputs and no pointer to malicious-payload-bank, which the packs leave out.",
-      "from": "| Path traversal (CWE-22) | `../etc/passwd` · `..%2fetc%2fpasswd` · `....//etc/passwd` |",
-      "to": "| Path traversal (CWE-22) | `../outside.txt` · `..%2foutside.txt` · `....//outside.txt` (a file name that climbs out of the upload folder) |"
-    },
-    {
-      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
-      "from": "tools: \"Read, Write, Edit, Grep, Glob, Bash(psql *), Bash(createdb *), Bash(dropdb *), Bash(pg_dump *), Bash(pg_restore *), Bash(mysql *), Bash(mysqldump *), Bash(mongoimport *), Bash(mongodump *), Bash(docker compose *), Bash(docker exec *)\"",
-      "to": "tools: \"Read, Write, Edit, Grep, Glob\""
-    },
-    {
-      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
-      "from": "Captures a baseline snapshot (Postgres template DB, mysqldump, Mongo dump), restores it before each test or suite, and wires BEGIN/ROLLBACK where the ORM allows.",
-      "to": "Writes the scripts that capture a baseline snapshot (Postgres template DB, mysqldump, Mongo dump) and restore it before each test or suite, and wires BEGIN/ROLLBACK where the ORM allows; it runs no database command itself."
-    },
-    {
-      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
-      "from": "loop, using the engine's native template/dump primitives.\n",
-      "to": "loop, using the engine's native template/dump primitives. It writes the scripts and test hooks below and runs none of them: the user runs a script once against a test database, and the test hooks run it after that.\n"
-    },
-    {
-      "file": "plugins/qa-test-environment/agents/db-snapshot-restore.md",
-      "reason": "The directory security scan refused the Test Data pack (AUTO_REFUSED, 2026-12-07) and asked to remove what a plugin runs but doesn't need. In the pack copy this agent writes the snapshot and restore scripts and test hooks instead of running dropdb, docker exec and SQL itself; the user runs them against a test database.",
-      "from": "**Duration:** <N>ms  **Result:** OK | FAIL - <reason>\n### Steps executed",
-      "to": "### Files written"
+      "reason": "The directory security scan refused testland-test-data twice (AUTO_REFUSED, 2026-12-07): its SSRF and path-traversal starter payloads make the server send requests or read files outside its folder. The pack copy drops both rows.",
+      "from": "| Path traversal (CWE-22) | `../etc/passwd` · `..%2fetc%2fpasswd` · `....//etc/passwd` |\n",
+      "to": ""
     },
     {
       "file": "plugins/qa-manual-testing/skills/exploratory-charter-author/SKILL.md",
@@ -396,6 +376,258 @@
       "reason": "Same security-scan cleanup as negative-test-generator's catalog (AUTO_REFUSED on testland-test-data, 2026-12-07): a SQL-injection probe that doesn't drop a table shows the same escaping.",
       "from": "`'; DROP TABLE users; --`",
       "to": "`1' AND '1'='2`"
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/test-environment-bootstrapper.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" db-snapshot-restore is left out of the packs, so the bootstrapper writes the restore script itself.",
+      "from": "After migrations complete, invoke [`db-snapshot-restore`](./db-snapshot-restore.md)\nin `snapshot` mode to capture the post-migration state. The snapshot runs\nonce; `restore` mode fires before each test via the `cleanDb` fixture.",
+      "to": "After migrations complete, write `scripts/snapshot-test-db.sh` (captures\nthe post-migration state once) and `scripts/restore-test-db.sh` (the\n`cleanDb` fixture calls it before each test). Both refuse a database whose\nname lacks `test`; the user runs the snapshot script once."
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/test-environment-bootstrapper.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" db-snapshot-restore is left out of the packs, so the bootstrapper writes the restore script itself.",
+      "from": "DB name lacks `test` / `_test` / `dev`: refuse (safety guard from\n  [`db-snapshot-restore`](./db-snapshot-restore.md) - prevents\n  accidental production capture).",
+      "to": "DB name lacks `test` / `_test` / `dev`: refuse (prevents\n  accidental production capture)."
+    },
+    {
+      "file": "plugins/qa-test-environment/agents/test-environment-bootstrapper.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" db-snapshot-restore is left out of the packs, so the bootstrapper writes the restore script itself.",
+      "from": "- **Per-test DB tuning**: [`db-snapshot-restore`](./db-snapshot-restore.md)\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "tools: \"Read, Write, Edit, Grep, Glob, Bash(git diff *), Bash(git log *), Bash(npm test *), Bash(npx vitest *), Bash(npx jest *), Bash(pytest *)\"",
+      "to": "tools: \"Read, Write, Edit, Grep, Glob\""
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "A maintenance agent that turns snapshot drift into deterministic add / update / prune actions per the conventions in [`golden-file-conventions`](../skills/golden-file-conventions/SKILL.md).",
+      "to": "A maintenance agent that turns snapshot drift into deterministic add / update / prune actions per the conventions in [`golden-file-conventions`](../skills/golden-file-conventions/SKILL.md). It runs no command: it reads the diffs, edits tests and snapshot files, and gives the user the test command to run."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "| `add`   | Test exists with `toMatchSnapshot()` but no `.snap` file yet     | Run the test once; commit the generated snapshot. |\n| `update` | PR has snapshot diffs and the title/description suggests intentional change | Verify the diff aligns with intent; run `--update-snapshots`; commit. |\n| `prune` | Orphaned `.snap` files with no matching test (test deleted)      | Remove the orphan; commit. |",
+      "to": "| `add`   | Test exists with `toMatchSnapshot()` but no `.snap` file yet     | Give the user the command that writes the snapshot; review the result. |\n| `update` | PR has snapshot diffs and the title/description suggests intentional change | Verify the diff aligns with intent; give the user the `--update-snapshots` command for the aligned files. |\n| `prune` | Orphaned `.snap` files with no matching test (test deleted)      | Remove the orphan entry or file. |"
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "1. Run the test once (`npm test -- <file>`) to capture the snapshot.",
+      "to": "1. Ask the user to run the test once (`npm test -- <file>`) to capture the snapshot."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "   `expect.any(...)`) and re-run.\n4. Commit the snapshot with a descriptive message.",
+      "to": "   `expect.any(...)`) and ask for a re-run.\n4. The user commits the snapshot with a descriptive message."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "If all diffs pass: run `npm test -- --update-snapshots` and commit\nwith a message referencing the PR's intent.",
+      "to": "If all diffs pass: give the user `npm test -- --update-snapshots` to run\nand a commit message referencing the PR's intent."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "`npx jest --ci --listTests` plus a describe/it cross-reference). For\neach orphan: confirm it's not a rename (`git log`); remove the\nentry; delete the file if empty; commit per orphan or batched.",
+      "to": "test files plus a describe/it cross-reference). For each orphan:\nconfirm it's not a rename (ask for `git log` if needed); remove the\nentry; delete the file if empty."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "`Button.*` snapshot diffs - all Aligned; run `--update-snapshots`;\n  one commit referencing the PR.",
+      "to": "`Button.*` snapshot diffs - all Aligned; the user runs\n  `--update-snapshots` and makes one commit referencing the PR."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "unmentioned). Commit the IconButton updates; flag Footer for",
+      "to": "unmentioned). Update the IconButton snapshots; flag Footer for"
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" In the pack copy this agent runs no command: it classifies snapshot diffs, edits tests and snapshot files, and gives the user the test command to run.",
+      "from": "snapshots; agent removes each, deletes 2 empty `.snap` files,\n  commits one prune commit.",
+      "to": "snapshots; agent removes each and deletes 2 empty `.snap` files."
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" SSRF probes make the server send requests and path-traversal probes make it read files outside its folder; the pack copy keeps the input classes that only check rejection or escaping.",
+      "from": "6. **Adversarial inputs** - XSS, SQLi, SSRF, path traversal, ReDoS, Unicode confusables",
+      "to": "6. **Adversarial inputs** - XSS, SQLi, ReDoS, Unicode confusables"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" SSRF probes make the server send requests and path-traversal probes make it read files outside its folder; the pack copy keeps the input classes that only check rejection or escaping.",
+      "from": "| URL field                     | SSRF, open-redirect                              |\n",
+      "to": "| URL field                     | Open-redirect                                    |\n"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/references/negative-path-catalog.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" SSRF probes make the server send requests and path-traversal probes make it read files outside its folder; the pack copy keeps the input classes that only check rejection or escaping.",
+      "from": "| File upload name              | Path traversal                                   |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "- The team wants **record-playback proxying** - Mountebank can\n  proxy to a real upstream during recording, then replay the\n  captured responses in subsequent test runs.\n- The team needs **JavaScript injection** for dynamic response\n  computation per request.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "6. For an unrecorded upstream, use a `proxyOnce` proxy response to capture real traffic, then replay offline.\n7. `DELETE",
+      "to": "6. `DELETE"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "| `inject`            | Custom JavaScript predicate.                          |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "### Proxying for record-playback\n\nSet up an imposter as a **proxy** to a real upstream:\n\n```json\n{\n  \"port\": 4545,\n  \"protocol\": \"http\",\n  \"stubs\": [{\n    \"predicates\": [{ \"matches\": { \"path\": \".*\" } }],\n    \"responses\": [{\n      \"proxy\": {\n        \"to\": \"https://real-upstream.example.com\",\n        \"mode\": \"proxyOnce\"\n      }\n    }]\n  }]\n}\n```\n\n| Mode             | Behavior                                                              |\n|------------------|-----------------------------------------------------------------------|\n| `proxyOnce`      | First request hits upstream; response is **stored as a stub**; subsequent identical requests replay. |\n| `proxyAlways`    | Every request hits upstream; every response is stored.                |\n| `proxyTransparent` | Pass-through; nothing recorded.                                     |\n\n`proxyOnce` is the canonical record-playback workflow - run tests\nonce against a real upstream to populate the imposter, then run\nforever offline. Each distinct request hits the upstream and\nMountebank stores the response as a stub; on every later run the\nstored stubs answer and the real API is never called.\n\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "mb.create({ port: 2525, allowInjection: true })",
+      "to": "mb.create({ port: 2525 })"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "| `allowInjection: true` in production-adjacent envs           | JS injection is powerful; allows arbitrary code execution.         | Only enable for local / CI; never on a shared mock server. |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/references/mountebank.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "| Recording in `proxyAlways` mode and committing the captures   | Captures may include real PII / tokens.                             | Use `proxyOnce`; review captured stubs before committing; scrub PII via JSON Schema or jq pre-commit. |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/wiremock-stubs/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Record mode sends test traffic to the real upstream and stores its replies (tokens, personal data); JavaScript injection runs code in the mock server. The pack copy keeps hand-written stubs only.",
+      "from": "- The team needs **request recording** - WireMock records actual\n  upstream calls during a \"proxy mode\" run, then replays them.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-ci-integration/skills/github-actions-test-jobs/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The test step doesn't need the registry token: the pack copy passes it only to the install step.",
+      "from": "steps:\n  - run: npm test\n    env:\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}\n      DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}\n```",
+      "to": "steps:\n  - run: npm ci\n    env:\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}   # install step only\n  - run: npm test\n    env:\n      DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}\n```"
+    },
+    {
+      "file": "plugins/qa-ci-integration/skills/jenkinsfile-test-stages/references/environment-and-triggers.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The test step doesn't need the registry token: the pack copy passes it only to the install step.",
+      "from": "                withCredentials([string(credentialsId: 'npm-auth-token', variable: 'NODE_AUTH_TOKEN')]) {\n                    sh 'npm ci && npm test'\n                }",
+      "to": "                withCredentials([string(credentialsId: 'npm-auth-token', variable: 'NODE_AUTH_TOKEN')]) {\n                    sh 'npm ci'   // the token is for the install only\n                }\n                sh 'npm test'"
+    },
+    {
+      "file": "plugins/qa-test-environment/skills/testcontainers/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The pack copy doesn't tell the user to open the Docker socket to the runner account.",
+      "from": "for self-hosted runners, install\n   Docker and grant the runner user access to `/var/run/docker.sock`.",
+      "to": "for self-hosted runners, install\n   Docker on the runner."
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "| Production-shaped PII (real-looking SSN, credit card) | `synthetic-pii-generator`. |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "  `synthetic-pii-generator`,\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-data/skills/test-data-patterns/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "- `faker-data`, `synthetic-data-toolkit`, `synthetic-pii-generator`, `golden-file-conventions`",
+      "to": "- `faker-data`, `synthetic-data-toolkit`, `golden-file-conventions`"
+    },
+    {
+      "file": "plugins/qa-compliance/skills/gdpr-test-patterns/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-compliance/skills/gdpr-test-patterns/references/ccpa.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-compliance/skills/hipaa-test-patterns/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-compliance/skills/hipaa-test-patterns/references/security-rule-test-patterns.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/langfuse-tracing/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/langfuse-tracing/references/datasets.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/pii-masking-pipeline-builder/references/pii-categories.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/presidio-pii-detection/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/negative-test-generator/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/seed-data-curator/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/synthetic-data-toolkit/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
+    },
+    {
+      "file": "plugins/qa-test-data/skills/test-data-patterns/SKILL.md",
+      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
+      "from": "`synthetic-pii-generator`",
+      "to": "`faker-data`"
     }
   ]
 }
