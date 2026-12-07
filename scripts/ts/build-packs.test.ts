@@ -179,7 +179,7 @@ describe('packs/directory-overrides.json', () => {
   it('leaves no download-and-run command in a rewritten file', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
-      expect(text, file).not.toMatch(/curl[^\n|]*\|\s*(ba)?sh|\buvx\s|pipx run|curl -[A-Za-z]*[LO][A-Za-z]* \S*(releases|download)/);
+      expect(text, file).not.toMatch(/curl[^\n|]*\|\s*(ba)?sh|\buvx\s|pipx run|curl -[A-Za-z]*[LO][A-Za-z]* \S*(releases|download)|wget \S*releases|git clone|git\+https|plugin install https/);
     }
   });
 });

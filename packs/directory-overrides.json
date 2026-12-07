@@ -80,7 +80,7 @@
       "file": "plugins/qa-game/skills/godot-gut-tests/references/ci.md",
       "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
       "from": "          wget -q https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip",
-      "to": "          # unzip the Godot_v${GODOT}_linux.x86_64.zip release asset from\n          # https://github.com/godotengine/godot/releases into godot/"
+      "to": "          # put the Godot_v${GODOT}_linux.x86_64.zip release asset from\n          # https://github.com/godotengine/godot/releases in the working directory"
     },
     {
       "file": "plugins/qa-security-scanning/skills/language-native-sast/references/pmd-apex.md",
@@ -123,6 +123,78 @@
       "reason": "RUNTIME_FETCH_EXEC (directory finding on testland-web, 2026-12-07); the CSP row's 'remotely hosted code' and 'eval' are the only download-and-run words in the file.",
       "from": "| `content_security_policy` | string | object with `extension_pages` / `sandbox` keys | No inline `<script>`, no remotely hosted code, no `eval` - testable via load-time CSP violations |",
       "to": "| `content_security_policy` | string | object with `extension_pages` / `sandbox` keys | Only scripts packaged with the extension run; inline `<script>` is blocked - testable via load-time CSP violations |"
+    },
+    {
+      "file": "plugins/qa-search-relevance/skills/vector-search-recall-tests/references/ann-benchmarks.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "git clone https://github.com/erikbern/ann-benchmarks.git\ncd ann-benchmarks\n",
+      "to": "# Get ann-benchmarks from https://github.com/erikbern/ann-benchmarks (see its README); in its folder:\n"
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/restler-fuzzing/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "git clone https://github.com/microsoft/restler-fuzzer.git\ncd restler-fuzzer\n",
+      "to": "# Get the source from https://github.com/microsoft/restler-fuzzer (see its README); in its folder:\n"
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/synthea-healthcare-data/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "git clone https://github.com/synthetichealth/synthea.git\ncd synthea\n",
+      "to": "# Get the source from https://github.com/synthetichealth/synthea (see its README); in its folder:\n"
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/synthea-healthcare-data/references/ci-integration.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "      - run: git clone https://github.com/synthetichealth/synthea.git\n",
+      "to": "      # check out https://github.com/synthetichealth/synthea into synthea/ (see its README)\n"
+    },
+    {
+      "file": "plugins/qa-time/skills/fake-clock-testing/references/libfaketime.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "# or from source: git clone https://github.com/wolfcw/libfaketime && make && sudo make install\n",
+      "to": "# other platforms and source builds: https://github.com/wolfcw/libfaketime\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "\n\n# From source\ngit clone https://github.com/trufflesecurity/trufflehog.git\ncd trufflehog && go install\n",
+      "to": "\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "\n# From source\ngit clone https://github.com/gitleaks/gitleaks.git\ncd gitleaks\nmake build\n",
+      "to": "\n# From source: see https://github.com/gitleaks/gitleaks\n"
+    },
+    {
+      "file": "plugins/qa-bdd/skills/cucumber-testing/references/runner-selection.md",
+      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
+      "from": "# Java (Cucumber-JVM), the maintained Maven starter project\ngit clone https://github.com/cucumber/cucumber-jvm-starter-maven-java\ncd cucumber-jvm-starter-maven-java && ./mvnw test\n",
+      "to": "# Java (Cucumber-JVM): start from the maintained Maven starter project,\n# https://github.com/cucumber/cucumber-jvm-starter-maven-java, then run ./mvnw test\n"
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/ragas-evaluation/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "\n\nOr from source:\n\n```bash\npip install git+https://github.com/explodinggradients/ragas\n```",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-iac/skills/helm-chart-tester/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "helm plugin install https://github.com/helm-unittest/helm-unittest\nhelm plugin list   # verify",
+      "to": "# Install the helm-unittest plugin as its README describes:\n# https://github.com/helm-unittest/helm-unittest#install\nhelm plugin list   # verify"
+    },
+    {
+      "file": "plugins/qa-iac/skills/helm-chart-tester/SKILL.md",
+      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
+      "from": "      - run: helm plugin install https://github.com/helm-unittest/helm-unittest\n",
+      "to": "      # install the helm-unittest plugin here (https://github.com/helm-unittest/helm-unittest#install)\n"
+    },
+    {
+      "file": "plugins/qa-serverless/skills/azure-functions-tests/references/triggering-functions.md",
+      "reason": "RUNTIME_FETCH_EXEC: a downloaded key piped into another command. The Core Tools README lists npm as an install route for v4.",
+      "from": "        run: |\n          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg\n          sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/microsoft.gpg\n          sudo sh -c 'echo \"deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs)-prod $(lsb_release -cs) main\" > /etc/apt/sources.list.d/dotnetdev.list'\n          sudo apt-get update && sudo apt-get install -y azure-functions-core-tools-4\n",
+      "to": "        run: npm install -g azure-functions-core-tools@4\n"
     }
   ]
 }

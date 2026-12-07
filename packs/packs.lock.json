@@ -128,8 +128,8 @@
     ]
   },
   "testland-distributed": {
-    "version": "1.0.0",
-    "hash": "2274748f30e660b865486f997f7fa51ddac95fbdbaef37d026a4b219d5266ba2",
+    "version": "1.0.1",
+    "hash": "a1063a6610444017052d7f27368cf3518ab5a41f5b4096639e21935da59f38e7",
     "skills": [
       "async-ordering-tests",
       "deadlock-detection-harness",
@@ -160,7 +160,7 @@
   },
   "testland-api": {
     "version": "1.1.1",
-    "hash": "38576b585685eae1db6bb97a7c9e5b1f8c512a2dbc0014ed9fbd59be806a601a",
+    "hash": "a9e7b9867f92efb3ffd881c5d7a982b6cc519fbf42e587907018a57fa3377236",
     "skills": [
       "api-chaos-runner",
       "karate-testing",
@@ -223,7 +223,7 @@
   },
   "testland-security": {
     "version": "1.1.1",
-    "hash": "11fa90532a9a56b8e3ce6a12ebc651c96fa5985b11d41ca67c1dbe4caf269e46",
+    "hash": "f18d31baf50abb50903929ea31a58e86a66714bca7c594c23d98ef7fc4ad0779",
     "skills": [
       "codeql-queries",
       "cve-exploitability-triage",
@@ -251,7 +251,7 @@
   },
   "testland-compliance": {
     "version": "1.0.1",
-    "hash": "7c97b802a6037c0e6de11068c3b35d49323f61aeea0568c79e9a2b59d0ba8240",
+    "hash": "078a8e251de18b810203aa5e0fd25a5d26c54342a3b2ec85e1ff15da12a0125e",
     "skills": [
       "audit-trail-test-author",
       "compliance-coverage-scoring",
@@ -335,8 +335,8 @@
     ]
   },
   "testland-unit-testing": {
-    "version": "1.1.10",
-    "hash": "f6c32de2f5972b2d4adaae848dc5e11ee2378ac729d4ee65c2803e61490d561c",
+    "version": "1.1.11",
+    "hash": "9118242c4cdf16795201efba7da981fc36ff6379028fec335f4cd73888504fa1",
     "skills": [
       "red-green-refactor",
       "js-unit-tests",
@@ -375,8 +375,8 @@
     ]
   },
   "testland-ai": {
-    "version": "1.0.9",
-    "hash": "22a2c96b3f3a9f6c00df96236be32e7f00bc5f240bbe9bcb7582e6a2fc0930b7",
+    "version": "1.0.10",
+    "hash": "695c5394b2948527d1699d7201e25f051adf5a8c76a4244ff0c52ff4671b6cc5",
     "skills": [
       "deepeval-evaluation",
       "giskard-llm",
@@ -448,7 +448,7 @@
   },
   "testland-games": {
     "version": "1.0.1",
-    "hash": "453495c6efb3f9c409349aafc6d3cb714b230d70cf485104d9c2e017ea07f35c",
+    "hash": "928f6eb6e73e34f2ee23e855a8130909b8b0201476e34ac4c9b36bc8926e18a2",
     "skills": [
       "game-perf-profiling",
       "gameplay-recording-replay",
