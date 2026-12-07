@@ -16,10 +16,17 @@
 // `skills` preload becomes a first body line telling it which skills to load,
 // with `Skill` added to its tools. A skill's non-Markdown file (a script, a YAML
 // config) ships as `<file>.md` with its content in a code block (refusal code
-// LOCAL_CODE_FILE_TYPE), and a pack README carries no images (AUTO_REFUSED for
-// remote badges the automated review can't check). A pack's files other than
-// images stay under 500 KiB together, the most the directory accepts from an
+// LOCAL_CODE_FILE_TYPE). A pack carries no images at all, no README badges and
+// no icon (AUTO_REFUSED: images the automated review can't check), and its files
+// stay under 500 KiB together, the most the directory accepts from an
 // organization that isn't Verified.
+//
+// packs/directory-overrides.json lists the other changes the directory needs
+// from such an organization, made to the pack copies only: skills left out of
+// every pack (excludeSkills), and exact text of a source file replaced in its
+// pack copy (rewrites), such as an install command that downloads and runs a
+// script (refusal code RUNTIME_FETCH_EXEC). The build fails when a rewrite no
+// longer matches its file or an excluded skill no longer exists.
 //
 // Pack versions live in packs/packs.lock.json with a hash of each pack's files.
 // A pack's version moves only when its files change: minor when a skill or
@@ -39,8 +46,8 @@ import { byCodepoint, dirNames, exists, fileNames, slash } from './lib/repo.ts';
 const ROOT = process.cwd();
 const MAP_PATH = join(ROOT, 'packs', 'packs.json');
 const LOCK_PATH = join(ROOT, 'packs', 'packs.lock.json');
-const ICON_PATH = join(ROOT, 'packs', 'icon.png'); // the directory listing icon, fixed at first submission
 const BANNER_PATH = join(ROOT, 'packs', 'banner.png'); // the image at the top of the generated README
+const OVERRIDES_PATH = join(ROOT, 'packs', 'directory-overrides.json');
 const SITE = 'https://testland.io';
 const MAX_PACK_FILES = 512;
 // The directory accepts a plugin whose files other than images hold more than
@@ -73,6 +80,18 @@ export interface LockEntry {
 }
 
 type Lock = Record<string, LockEntry>;
+
+export interface Rewrite {
+  file: string; // repo-relative source path
+  reason: string;
+  from: string; // exact text of the source file; every occurrence is replaced
+  to: string;
+}
+
+export interface Overrides {
+  excludeSkills: Record<string, string>; // skill name -> reason
+  rewrites: Rewrite[];
+}
 
 interface PackFile {
   src: string; // repo-relative source path
@@ -133,7 +152,7 @@ export function checkMap(map: PackMap, plugins: string[]): string[] {
   return problems;
 }
 
-function collect(root: string, def: PackDef): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
+function collect(root: string, def: PackDef, exclude: Set<string>): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
   const files: PackFile[] = [];
   const problems: string[] = [];
   const skills: BuiltPack['skills'] = [];
@@ -143,7 +162,7 @@ function collect(root: string, def: PackDef): { files: PackFile[]; problems: str
     const pdir = join(root, 'plugins', plugin);
     for (const skill of dirNames(join(pdir, 'skills')).sort(byCodepoint)) {
       const sdir = join(pdir, 'skills', skill);
-      if (!exists(join(sdir, 'SKILL.md'))) continue;
+      if (!exists(join(sdir, 'SKILL.md')) || exclude.has(skill)) continue;
       const prev = owner.get(`skill:${skill}`);
       if (prev) problems.push(`${def.name}: skill ${skill} comes from both ${prev} and ${plugin}`);
       owner.set(`skill:${skill}`, plugin);
@@ -250,6 +269,21 @@ export function markdownCopy(text: string, rel: string): string {
     fence,
     '',
   ].join('\n');
+}
+
+/**
+ * Applies the rewrites for one source file to its pack copy, in order. Every
+ * occurrence of a rewrite's `from` is replaced. Returns the rewrites that
+ * matched nothing.
+ */
+export function applyRewrites(text: string, rewrites: Rewrite[]): { text: string; unmatched: Rewrite[] } {
+  const unmatched: Rewrite[] = [];
+  for (const r of rewrites) {
+    const parts = text.split(r.from);
+    if (parts.length === 1) unmatched.push(r);
+    else text = parts.join(r.to);
+  }
+  return { text, unmatched };
 }
 
 /** Rewrites one relative link target found in `src` (copied to `dest` in `pack`). */
@@ -532,9 +566,18 @@ function main(): void {
 
   const map = JSON.parse(readFileSync(MAP_PATH, 'utf8')) as PackMap;
   const lock: Lock = exists(LOCK_PATH) ? (JSON.parse(readFileSync(LOCK_PATH, 'utf8')) as Lock) : {};
+  const overrides: Overrides = exists(OVERRIDES_PATH)
+    ? (JSON.parse(readFileSync(OVERRIDES_PATH, 'utf8')) as Overrides)
+    : { excludeSkills: {}, rewrites: [] };
   const problems = checkMap(map, componentPlugins(ROOT));
 
-  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def) }));
+  const exclude = new Set(Object.keys(overrides.excludeSkills ?? {}));
+  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def, exclude) }));
+  const allSkills = new Set(componentPlugins(ROOT).flatMap((p) => dirNames(join(ROOT, 'plugins', p, 'skills'))));
+  for (const s of exclude) if (!allSkills.has(s)) problems.push(`directory-overrides.json excludes skill ${s}, which no plugin has; remove the entry`);
+  const rewritesFor = new Map<string, Rewrite[]>();
+  for (const r of overrides.rewrites ?? []) rewritesFor.set(r.file, [...(rewritesFor.get(r.file) ?? []), r]);
+  const shipped = new Set<string>();
   const where = new Map<string, { pack: string; dest: string }>();
   for (const c of collected) {
     problems.push(...c.problems);
@@ -549,7 +592,14 @@ function main(): void {
   const built: BuiltPack[] = collected.map((c) => {
     const files = new Map<string, string>();
     for (const f of c.files) {
-      const raw = readFileSync(join(ROOT, f.src));
+      shipped.add(f.src);
+      let raw = readFileSync(join(ROOT, f.src));
+      const rw = rewritesFor.get(f.src);
+      if (rw) {
+        const res = applyRewrites(raw.toString('utf8'), rw);
+        for (const r of res.unmatched) problems.push(`directory-overrides.json: a rewrite for ${f.src} no longer matches; update its "from"`);
+        raw = Buffer.from(res.text, 'utf8');
+      }
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));
@@ -562,13 +612,15 @@ function main(): void {
     if (files.size + 2 > MAX_PACK_FILES) problems.push(`${c.def.name}: ${files.size + 2} files, over the ${MAX_PACK_FILES} limit`);
     return { def: c.def, files, skills: c.skills, agents: c.agents };
   });
+  for (const file of rewritesFor.keys()) if (!shipped.has(file)) problems.push(`directory-overrides.json rewrites ${file}, which no pack ships; remove the entry`);
 
   const versions = new Map<string, string>();
   const textSize = new Map<string, number>();
   const newLock: Lock = {};
   for (const b of built) {
     b.files.set('README.md', packReadme(map, b));
-    b.files.set('.claude-plugin/icon.png', readFileSync(ICON_PATH).toString('latin1'));
+    // Markdown only, besides the generated plugin.json: no icon, image or font (AUTO_REFUSED, LOCAL_CODE_FILE_TYPE).
+    for (const dest of b.files.keys()) if (!dest.endsWith('.md')) problems.push(`${b.def.name}: ${dest} is not Markdown; a pack ships Markdown only`);
     const hash = hashFiles(b.files);
     const skills = b.skills.map((s) => s.name);
     const agents = b.agents.map((a) => a.name);
@@ -608,7 +660,7 @@ function main(): void {
     writeFileSync(p, binary ? Buffer.from(content, 'latin1') : content);
   };
   for (const b of built) {
-    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content, !dest.endsWith('.md'));
+    for (const [dest, content] of b.files) write(`${b.def.name}/${dest}`, content);
     write(`${b.def.name}/.claude-plugin/plugin.json`, manifest(map, b.def, versions.get(b.def.name)!));
   }
   write('.claude-plugin/marketplace.json', marketplace(map, built, versions));
