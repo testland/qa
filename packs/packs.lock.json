@@ -60,13 +60,12 @@
     ]
   },
   "testland-test-data": {
-    "version": "1.0.2",
-    "hash": "e40ad62e5394fd48b337a987e04c2e1d1621aa730ca4fc56ab1d48c2b9c17a43",
+    "version": "1.1.0",
+    "hash": "a24df36e2101cee850f81a0cffc53abd3fc18c158d5f7eec551a49da89c30d92",
     "skills": [
       "boundary-value-generator",
       "faker-data",
       "golden-file-conventions",
-      "malicious-payload-bank",
       "msw-handlers",
       "negative-test-generator",
       "pairwise-test-case-generator",
@@ -491,8 +490,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.11",
-    "hash": "2cd5af9840011cdaebcb0d2acffa216cf70e149911612b07ef9dbef600b37857",
+    "version": "1.0.12",
+    "hash": "2ae77145c63b004aa240b4d7739200817adfc299ba89f08b19090d3513691130",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
