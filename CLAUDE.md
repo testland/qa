@@ -207,13 +207,20 @@ To resync by hand (or to preview a change before it merges):
 
 ## Directory packs
 
-The same skills are published to the Claude plugin directory as 11
-non-overlapping packs in `testland/qa-skills`, generated from this repo by
+The same skills are published to the Claude plugin directory as
+<!-- count:packs -->18<!-- /count --> non-overlapping packs in `testland/qa-skills`, generated from this repo by
 `make packs` (map in `packs/packs.json`, versions in `packs/packs.lock.json`,
 details in [`packs/README.md`](packs/README.md)). Never edit testland/qa-skills
 by hand; `.github/workflows/packs-sync.yml` replaces it on each release. Any
 change to a skill or agent changes a pack's hash, so run `make packs` (or
 `make all`) and commit `packs/packs.lock.json` with the change.
+
+A pack's files other than images must stay under 500 KiB together: the
+directory takes bigger plugins only from Verified organizations, and Testland
+isn't one. `npm run packs:check` fails when a pack grows past it; move a
+plugin to a pack with room, or to a new pack, in `packs/packs.json`. A pack
+ships Markdown only (plus its `plugin.json` and icon) and its README has no
+images; `make packs` handles both.
 
 ## Local validation flow
 

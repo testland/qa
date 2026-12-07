@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
+import { checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
 
 const where = new Map([
   ['plugins/qa-a/skills/one/SKILL.md', { pack: 'p1', dest: 'skills/one/SKILL.md' }],
@@ -129,5 +129,16 @@ describe('markdownCopy', () => {
   it('uses a longer fence than any backtick run in the file, and text for unknown types', () => {
     const md = markdownCopy('a ```` b', 'notes.cfg');
     expect(md).toContain('`````text\na ```` b\n`````');
+  });
+});
+
+describe('textBytes', () => {
+  it('counts every file but images, in UTF-8 bytes', () => {
+    const files = new Map([
+      ['README.md', 'ab'],
+      ['skills/x/SKILL.md', 'é'],
+      ['.claude-plugin/icon.png', 'x'.repeat(1000)],
+    ]);
+    expect(textBytes(files)).toBe(4);
   });
 });

@@ -16,7 +16,7 @@ const ROOT = process.cwd();
 const CHECK = process.argv.includes('--check');
 
 /** Docs that quote counts. Each must hold at least one marker. */
-const FILES = ['CLAUDE.md', 'CORE.md', 'docs/ROADMAP.md', '.github/SECURITY.md'];
+const FILES = ['CLAUDE.md', 'CORE.md', 'docs/ROADMAP.md', '.github/SECURITY.md', 'packs/README.md'];
 
 const MARKER = /<!-- count:([a-z-]+) -->(\d+)<!-- \/count -->/g;
 
@@ -47,6 +47,7 @@ function catalogCounts(): Record<string, number> {
   const skillCount = skills(ROOT).length;
   const agentCount = agents(ROOT).length;
   const core = coreCounts();
+  const packMap = JSON.parse(readFileSync(join(ROOT, 'packs', 'packs.json'), 'utf8')) as { packs?: unknown[] };
   return {
     plugins: entries.length,
     bundles,
@@ -56,6 +57,7 @@ function catalogCounts(): Record<string, number> {
     components: skillCount + agentCount,
     'core-skills': core.skills,
     'core-agents': core.agents,
+    packs: packMap.packs?.length ?? 0,
   };
 }
 

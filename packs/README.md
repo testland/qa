@@ -1,6 +1,6 @@
 # Directory packs
 
-The plugins in this repo are also published as 11 non-overlapping packs in
+The plugins in this repo are also published as <!-- count:packs -->18<!-- /count --> non-overlapping packs in
 [testland/qa-skills](https://github.com/testland/qa-skills), the repo the
 Claude plugin directory reads. That repo is generated: nobody edits it by hand.
 
@@ -39,6 +39,11 @@ version, so they don't start a new directory review.
   fails `packs:check` until it is added to `packs.json`.
 - Skill and agent names are unique inside a pack.
 - A pack stays under 512 files.
+- A pack's files other than images stay under 500 KiB together, the most the
+  directory accepts from an organization that isn't Verified. `make packs`
+  prints each pack's size and fails past the limit: move a plugin to a pack
+  with room, or start a new pack. A new pack is a new directory submission,
+  so keep existing pack names; the directory follows each pack by its folder.
 
 ## Load test
 

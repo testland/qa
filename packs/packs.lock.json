@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.0.16",
-    "hash": "658ba10a797c84b34735c11ac7070f01aa16af52d01c1f23256bfbf8f93f110e",
+    "version": "1.1.0",
+    "hash": "03435b5bd6909aab0d4c6f500168d93b744c1a3184e320772cf40161a85b1f99",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
@@ -15,18 +15,23 @@
       "test-effort-estimation",
       "test-pyramid-balancer",
       "test-strategy-author",
-      "boundary-value-generator",
-      "faker-data",
-      "golden-file-conventions",
-      "malicious-payload-bank",
-      "msw-handlers",
-      "negative-test-generator",
-      "pairwise-test-case-generator",
-      "seed-data-curator",
-      "synthetic-data-toolkit",
-      "synthetic-pii-generator",
-      "test-data-patterns",
-      "wiremock-stubs",
+      "flake-axis-bisection",
+      "flake-dashboard-author",
+      "flake-pattern-reference",
+      "flaky-test-quarantine"
+    ],
+    "agents": [
+      "quality-coach",
+      "release-engineer",
+      "release-readiness-checker",
+      "e2e-flake-bisector",
+      "regression-bisector"
+    ]
+  },
+  "testland-test-review": {
+    "version": "1.0.0",
+    "hash": "7f9647af1a7cf3e64a86c1dce98ed49850912c0b2963c57c7f6a636c20e21122",
+    "skills": [
       "object-model-patterns",
       "test-code-conventions",
       "test-design-scorecard",
@@ -43,42 +48,53 @@
       "lcov-analysis",
       "test-coverage-targeter",
       "test-management-sync",
-      "test-run-summary-author",
-      "ci-test-job-conventions",
-      "github-actions-test-jobs",
-      "gitlab-ci-test-jobs",
-      "jenkinsfile-test-stages",
-      "flake-axis-bisection",
-      "flake-dashboard-author",
-      "flake-pattern-reference",
-      "flaky-test-quarantine",
-      "docker-compose-tests",
-      "feature-flag-test-harness",
-      "playwright-fixture-builder",
-      "testcontainers"
+      "test-run-summary-author"
     ],
     "agents": [
-      "quality-coach",
-      "release-engineer",
-      "release-readiness-checker",
-      "golden-file-manager",
-      "test-data-setup-agent",
       "e2e-selector-quality-critic",
       "framework-architecture-auditor",
       "test-code-critic",
       "test-suite-health-auditor",
       "daily-test-suite-aggregator",
-      "release-quality-report-agent",
-      "ci-pipeline-health-critic",
-      "e2e-flake-bisector",
-      "regression-bisector",
+      "release-quality-report-agent"
+    ]
+  },
+  "testland-test-data": {
+    "version": "1.0.0",
+    "hash": "e40ad62e5394fd48b337a987e04c2e1d1621aa730ca4fc56ab1d48c2b9c17a43",
+    "skills": [
+      "boundary-value-generator",
+      "faker-data",
+      "golden-file-conventions",
+      "malicious-payload-bank",
+      "msw-handlers",
+      "negative-test-generator",
+      "pairwise-test-case-generator",
+      "seed-data-curator",
+      "synthetic-data-toolkit",
+      "synthetic-pii-generator",
+      "test-data-patterns",
+      "wiremock-stubs",
+      "docker-compose-tests",
+      "feature-flag-test-harness",
+      "playwright-fixture-builder",
+      "testcontainers",
+      "ci-test-job-conventions",
+      "github-actions-test-jobs",
+      "gitlab-ci-test-jobs",
+      "jenkinsfile-test-stages"
+    ],
+    "agents": [
+      "golden-file-manager",
+      "test-data-setup-agent",
       "db-snapshot-restore",
-      "test-environment-bootstrapper"
+      "test-environment-bootstrapper",
+      "ci-pipeline-health-critic"
     ]
   },
   "testland-backend": {
-    "version": "1.0.10",
-    "hash": "f9f7c658b0ee4e1998a4364f944f5858a35266b1495d458715d8faa1c3e76c26",
+    "version": "1.1.0",
+    "hash": "19c70604682dfea7029f15c94bb2aec6518d28447a5ef86b27e706afee7a6414",
     "skills": [
       "bullmq-tests",
       "celery-tests",
@@ -92,23 +108,36 @@
       "cdn-cache-purge-tests",
       "redis-cache-tests",
       "varnish-test-vtc-syntax",
-      "async-ordering-tests",
-      "deadlock-detection-harness",
-      "mvcc-isolation-tests",
-      "race-condition-test-author",
       "atlas-migrations",
       "flyway-migrations",
       "liquibase-migrations",
       "migration-operation-taxonomy",
-      "jaeger-trace-tests",
-      "opentelemetry-trace-assertions",
-      "otel-collector-config-tester",
-      "trace-spec-author",
       "ab-test-validity-checklist",
       "experiment-results-interpreter",
       "experiment-sdk-testing",
       "launchdarkly-testing",
-      "openfeature-sdk-testing",
+      "openfeature-sdk-testing"
+    ],
+    "agents": [
+      "async-job-health-critic",
+      "cache-key-collision-detector",
+      "migration-blast-radius-reviewer",
+      "flag-coverage-gap-detector",
+      "sample-ratio-mismatch-detector",
+      "stale-flag-detector"
+    ]
+  },
+  "testland-distributed": {
+    "version": "1.0.0",
+    "hash": "2274748f30e660b865486f997f7fa51ddac95fbdbaef37d026a4b219d5266ba2",
+    "skills": [
+      "async-ordering-tests",
+      "deadlock-detection-harness",
+      "mvcc-isolation-tests",
+      "race-condition-test-author",
+      "dst-transition-reference",
+      "fake-clock-testing",
+      "timezone-test-matrix-builder",
       "event-sourcing-tests",
       "outbox-pattern-test-author",
       "saga-transaction-tests",
@@ -116,27 +145,22 @@
       "azure-functions-tests",
       "cloudflare-workers-miniflare",
       "serverless-integration-test-builder",
-      "dst-transition-reference",
-      "fake-clock-testing",
-      "timezone-test-matrix-builder"
+      "jaeger-trace-tests",
+      "opentelemetry-trace-assertions",
+      "otel-collector-config-tester",
+      "trace-spec-author"
     ],
     "agents": [
-      "async-job-health-critic",
-      "cache-key-collision-detector",
       "concurrency-critic",
-      "migration-blast-radius-reviewer",
-      "trace-coverage-reviewer",
-      "flag-coverage-gap-detector",
-      "sample-ratio-mismatch-detector",
-      "stale-flag-detector",
+      "time-handling-critic",
       "saga-critic",
       "serverless-cold-start-critic",
-      "time-handling-critic"
+      "trace-coverage-reviewer"
     ]
   },
   "testland-api": {
-    "version": "1.0.11",
-    "hash": "211106c3f20ce083aa482c39e22b42e89bbe5b66911c7a548626dffa2356ce89",
+    "version": "1.1.0",
+    "hash": "9207a649f064669bc237854ed9aeb536c83908c88a9d08e94515169abbe85ecf",
     "skills": [
       "api-chaos-runner",
       "karate-testing",
@@ -160,38 +184,46 @@
       "grpc-mock",
       "grpc-streaming-test-author",
       "grpcurl-cli",
-      "auth0-tests",
-      "keycloak-tests",
-      "mfa-flow-test-author",
-      "oauth-flow-test-author",
-      "okta-tests",
-      "session-management-test-author",
       "mqtt-tests",
       "server-sent-events-tests",
-      "websocket-tests",
-      "mailpit-testing",
-      "push-notification-test-author",
-      "sms-test-author",
-      "webhook-delivery-tester",
-      "payment-flow-test-author",
-      "payment-gateway-sandboxes",
-      "stripe-subscription-billing-test-author",
-      "stripe-test-cards-and-webhooks"
+      "websocket-tests"
     ],
     "agents": [
       "api-test-author",
       "contract-drift-investigator",
       "contract-test-scaffolder",
       "grpc-service-reviewer",
+      "realtime-protocol-reviewer"
+    ]
+  },
+  "testland-auth-payments": {
+    "version": "1.0.0",
+    "hash": "935314fda0820e400ea35c2d10f8236e7c98fc00f6c5e0077474273a5fad657a",
+    "skills": [
+      "auth0-tests",
+      "keycloak-tests",
+      "mfa-flow-test-author",
+      "oauth-flow-test-author",
+      "okta-tests",
+      "session-management-test-author",
+      "payment-flow-test-author",
+      "payment-gateway-sandboxes",
+      "stripe-subscription-billing-test-author",
+      "stripe-test-cards-and-webhooks",
+      "mailpit-testing",
+      "push-notification-test-author",
+      "sms-test-author",
+      "webhook-delivery-tester"
+    ],
+    "agents": [
       "token-storage-security-critic",
-      "realtime-protocol-reviewer",
-      "notification-delivery-critic",
-      "payment-flow-critic"
+      "payment-flow-critic",
+      "notification-delivery-critic"
     ]
   },
   "testland-security": {
-    "version": "1.0.10",
-    "hash": "72bb9f3f114d7817088a435cdf3dfeb4b4a29c39f7cba53b88a5132bdaec5739",
+    "version": "1.1.0",
+    "hash": "4e556c0e68302e333037d828708547a84a48340da6bea66f60d313c6dadac862",
     "skills": [
       "codeql-queries",
       "cve-exploitability-triage",
@@ -210,34 +242,42 @@
       "trivy-image",
       "vex-author",
       "zap-baseline",
+      "coverage-guided-fuzzing"
+    ],
+    "agents": [
+      "security-finding-triager",
+      "fuzz-target-author"
+    ]
+  },
+  "testland-compliance": {
+    "version": "1.0.0",
+    "hash": "80272feeed38fb88ad074389efe32d5aa9f734966f1fa3c0146f50f27635c117",
+    "skills": [
       "audit-trail-test-author",
       "compliance-coverage-scoring",
       "gdpr-test-patterns",
       "hipaa-test-patterns",
       "pci-dss-control-test-author",
       "soc2-evidence-collector",
-      "checkov-policy",
-      "helm-chart-tester",
-      "policy-as-code-runner",
-      "trivy-config",
       "k-anonymity-verifier",
       "pii-masking-pipeline-builder",
       "presidio-pii-detection",
       "synthea-healthcare-data",
       "cross-tenant-data-leak-tests",
       "tenant-onboarding-test-author",
-      "coverage-guided-fuzzing"
+      "checkov-policy",
+      "helm-chart-tester",
+      "policy-as-code-runner",
+      "trivy-config"
     ],
     "agents": [
-      "security-finding-triager",
-      "terraform-plan-reviewer",
       "tenant-leak-critic",
-      "fuzz-target-author"
+      "terraform-plan-reviewer"
     ]
   },
   "testland-web": {
-    "version": "1.1.8",
-    "hash": "4f17ee95fff3f71210c6175f9eb736e96ab03720277ca454f066d872c075e4f7",
+    "version": "1.2.0",
+    "hash": "afc798665e825a081574753ccda9f0c7c387d2d7dad0cbb51123b8ab88c11aba",
     "skills": [
       "browser-matrix-strategy-reference",
       "cloud-grid-e2e",
@@ -255,6 +295,24 @@
       "storybook-visual-regression-testing",
       "visual-baseline-conventions",
       "visual-baseline-gate",
+      "chrome-extension-messaging-tests",
+      "playwright-extension-fixtures",
+      "pdf-accessibility-checker",
+      "pdf-snapshot-tester",
+      "print-stylesheet-tests"
+    ],
+    "agents": [
+      "automation-harness-bootstrapper",
+      "playwright-codegen-reviewer",
+      "visual-baseline-curator",
+      "visual-diff-classifier",
+      "extension-test-author"
+    ]
+  },
+  "testland-accessibility": {
+    "version": "1.0.0",
+    "hash": "ffb22c7ae0c4ca7c6d771e05439af641a229f9412dc0abbcaa37fa00cb1fed8f",
+    "skills": [
       "a11y-violation-gate",
       "aria-authoring-patterns",
       "axe-a11y",
@@ -266,11 +324,6 @@
       "locale-format-validator",
       "pseudo-localization-runner",
       "rtl-rendering-tester",
-      "pdf-accessibility-checker",
-      "pdf-snapshot-tester",
-      "print-stylesheet-tests",
-      "chrome-extension-messaging-tests",
-      "playwright-extension-fixtures",
       "add-to-homescreen-flow-tests",
       "offline-fallback-tests",
       "service-worker-lifecycle-tests",
@@ -278,18 +331,13 @@
       "workbox-tests"
     ],
     "agents": [
-      "automation-harness-bootstrapper",
-      "playwright-codegen-reviewer",
-      "visual-baseline-curator",
-      "visual-diff-classifier",
       "accessibility-code-critic",
-      "extension-test-author",
       "pwa-test-author"
     ]
   },
   "testland-unit-testing": {
     "version": "1.1.10",
-    "hash": "a1b2c0c52965023d0107ee7c0d8dff1e403eceb0be3ebef6a470760cb1f7764c",
+    "hash": "f6c32de2f5972b2d4adaae848dc5e11ee2378ac729d4ee65c2803e61490d561c",
     "skills": [
       "red-green-refactor",
       "js-unit-tests",
@@ -329,7 +377,7 @@
   },
   "testland-ai": {
     "version": "1.0.9",
-    "hash": "ed2f2ff1e68c2eb4a2c872e59b3e91b1c68551564f2b51f788e4449e8b24eb46",
+    "hash": "22a2c96b3f3a9f6c00df96236be32e7f00bc5f240bbe9bcb7582e6a2fc0930b7",
     "skills": [
       "deepeval-evaluation",
       "giskard-llm",
@@ -370,8 +418,8 @@
     ]
   },
   "testland-mobile-desktop": {
-    "version": "1.0.10",
-    "hash": "08fb97cbde96abb76a553dcd68d0e36b140ad9fe615168f8355662d396ce315e",
+    "version": "1.1.0",
+    "hash": "354d26ca694a227deec4cedb5bfc57939b9b60dc768785b3bfcd5bc97428854c",
     "skills": [
       "appium-testing",
       "detox-testing",
@@ -391,7 +439,18 @@
       "googletest-embedded-arm",
       "hardware-in-loop-reference",
       "qemu-system-test-runner",
-      "unity-test-framework-c",
+      "unity-test-framework-c"
+    ],
+    "agents": [
+      "mobile-test-author",
+      "desktop-test-author",
+      "embedded-test-author"
+    ]
+  },
+  "testland-games": {
+    "version": "1.0.0",
+    "hash": "60b9f2aa42fbef43dc42e528435057fecd24dccfdc6c8dd0ed11cf30520751e7",
+    "skills": [
       "game-perf-profiling",
       "gameplay-recording-replay",
       "godot-gut-tests",
@@ -401,9 +460,6 @@
       "unreal-automation-system"
     ],
     "agents": [
-      "mobile-test-author",
-      "desktop-test-author",
-      "embedded-test-author",
       "game-test-scenario-author"
     ]
   },
@@ -437,7 +493,7 @@
   },
   "testland-manual-testing": {
     "version": "1.0.8",
-    "hash": "992fdf9deb507c40daf2ceeeb5e0a1fd80c34f15de3f4923e2c39752b2f00f31",
+    "hash": "7f0f97f97e2aa4bfccc3a7e0813c31d2266eff89132ff389c83950754e3a62fc",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
@@ -467,7 +523,7 @@
   },
   "testland-leadership": {
     "version": "1.0.6",
-    "hash": "126c9c697c781901b216190560240191e58ab13f9df93c42fbe3f1daf1d67bcd",
+    "hash": "7e55ba1ad0bb0219feb9ee1610cfc51922f05436a3c1749f985798d1d7eedbbd",
     "skills": [
       "exec-quality-narrative",
       "qa-hiring-kit",
