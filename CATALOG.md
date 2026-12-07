@@ -16,7 +16,7 @@ _Test process and strategy, test data, environments, reporting, impact analysis,
 | [qa-process](plugins/qa-process/) | 1.12.14 | 12 skills + 3 agents | 15 |
 | [qa-test-data](plugins/qa-test-data/) | 1.4.14 | 12 skills + 2 agents | 14 |
 | [qa-test-reporting](plugins/qa-test-reporting/) | 1.6.13 | 10 skills + 2 agents | 12 |
-| [qa-test-review](plugins/qa-test-review/) | 1.8.13 | 7 skills + 4 agents | 11 |
+| [qa-test-review](plugins/qa-test-review/) | 1.9.0 | 7 skills + 4 agents | 11 |
 | [qa-test-environment](plugins/qa-test-environment/) | 1.4.9 | 4 skills + 2 agents | 6 |
 | [qa-team-management](plugins/qa-team-management/) | 1.3.5 | 4 skills + 1 agents | 5 |
 | [qa-test-management](plugins/qa-test-management/) | 1.3.6 | 3 skills + 2 agents | 5 |

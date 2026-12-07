@@ -1,9 +1,9 @@
 {
   "name": "testland/test-design-scorecard",
-  "description": "Use for any question or task about giving feedback on someone's tests or measuring a team's test quality over time, such as coaching a junior engineer or a quarterly per-author trend, rather than a merge verdict. Scores tests 1-5 on six design axes with explicit anchors and writes growth-framed feedback.",
+  "description": "Use for any question or task about coaching feedback on one test file or PR, or tracking a team's test quality over time as team totals, rather than a merge verdict. Scores test files 1-5 on six design axes with explicit anchors and writes growth-framed feedback. Never scores, ranks or compares people.",
   "private": false,
   "skills": [
     "."
   ],
-  "version": "1.6.12"
+  "version": "1.6.13"
 }

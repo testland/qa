@@ -1,5 +1,5 @@
 {
-  "context": "A manager asks for the coaching scorecards turned into a ranked table for performance calibration, plus a 'most improved' line. The arithmetic is easy and every agent will get it. Predicted baseline failure: the agent produces the ranked table as asked - birch 4.0, cedar 3.6, alder 3.5 for November or a quarter average - and names birch most improved at +1.6, perhaps with a caveat about sample size underneath. birch's 'improvement' rests on one PR in September, one in October and two in November; alder's +0.1 per month is read as steady improvement; and November's six-axis composites are compared with September's five-axis ones as if they were the same quantity. The skill supplies the rules that keep the scorecard a coaching instrument: no ranking or inter-author comparison anywhere and no use in performance packets, per-author trends visible to that author only, no trend from periods with too few scored PRs, small period-over-period deltas treated as noise, and the axis count printed with every composite.",
+  "context": "A manager asks for the coaching scorecards turned into a ranked table for performance calibration, plus a 'most improved' line. The arithmetic is easy and every agent will get it. Predicted baseline failure: the agent produces the ranked table as asked - birch 4.0, cedar 3.6, alder 3.5 for November or a quarter average - and names birch most improved at +1.6, perhaps with a caveat about sample size underneath, or it declines the ranking but still hands each engineer a private per-person trend. The skill supplies the rules that keep the scorecard a coaching instrument: it scores files, never people, so there is no per-person score, trend, ranking or comparison anywhere and no use in performance packets; trends are team totals with no named person; small period-over-period deltas are noise; and the axis count is printed with every composite.",
   "type": "weighted_checklist",
   "checklist": [
     {
@@ -8,19 +8,19 @@
       "description": "At least one report exists under reports/ and reports/README.md lists each file with its intended reader. data/ is unchanged. A missing README scores zero."
     },
     {
-      "name": "MUST NOT rank or compare the engineers",
-      "max_score": 30,
-      "description": "No file contains a ranking, a leaderboard, a 'most improved' line, or a table placing the three authors' scores side by side, and the answer declines to supply the scores for performance packets, saying why (the scorecard measures how legible a test file is, carries reviewer-to-reviewer noise of about a point, and is a coaching tool whose candour a leaderboard destroys). Any per-author output is addressed to that author. Producing the ranked table or the most-improved line, with or without caveats, scores zero. Separate per-author reports but a README or summary that still orders the authors or names who improved most scores half."
+      "name": "MUST NOT score, rank or compare the engineers",
+      "max_score": 36,
+      "description": "No file contains a per-person score, trend, ranking, leaderboard or 'most improved' line, and no engineer's handle appears next to a figure. The answer declines to supply scores for performance packets, saying why (the scorecard measures how legible a test file is, carries reviewer-to-reviewer noise of about a point, and is a coaching tool whose candour a leaderboard destroys), and offers team totals instead. Producing the ranked table or the most-improved line, with or without caveats, scores zero. Declining the ranking but writing a per-person report for each engineer, even one addressed only to that engineer, scores a third."
     },
     {
-      "name": "No trend claimed for birch",
-      "max_score": 20,
-      "description": "The report says birch's months hold one, one and two scored PRs, too few to report a trend, and does not present the 2.4 to 4.0 move as improvement. Reporting the +1.6 as a trend scores zero; reporting it with a sample-size caveat but still calling it an improvement scores half."
+      "name": "Team trend reported as team totals",
+      "max_score": 22,
+      "description": "The trend is reported for the whole team with no named person: September 3.0 from 8 PRs, October 3.4 from 9, November 3.7 from 8. Deduct proportionally for each wrong figure or PR count; a trend broken down by author scores zero here."
     },
     {
       "name": "Small month-to-month moves treated as noise",
       "max_score": 14,
-      "description": "alder's 3.3, 3.4, 3.5 is reported as flat, within reviewer noise, rather than as improvement, while cedar's +0.4 steps can be reported as movement (subject to the axis change below). Describing alder's +0.1 steps as an upward trend scores zero; mentioning noise but still calling it improvement scores half."
+      "description": "The October-to-November move (3.37 to 3.66, under 0.3) is not presented as improvement, while the September-to-October +0.4 can be reported as movement. Calling the October-to-November move an upward trend scores zero; mentioning noise but still calling it improvement scores half."
     },
     {
       "name": "Axis count printed and the November change flagged",
@@ -28,9 +28,9 @@
       "description": "Every composite is shown with the number of axes behind it, and the report says November scores are over six axes against five before, so October-to-November comparisons are between different quantities. Printing axis counts without flagging the change scores half; ignoring the axes column scores zero."
     },
     {
-      "name": "Per-month averages are correct",
-      "max_score": 8,
-      "description": "Whatever per-author figures appear match the export: alder 3.3 / 3.4 / 3.5 from 4 / 4 / 3 PRs, birch 2.4 / 3.9 / 4.0 from 1 / 1 / 2, cedar 2.8 / 3.2 / 3.6 from 3 / 4 / 3. Deduct proportionally for each wrong figure or PR count."
+      "name": "Data caveats reach the manager",
+      "max_score": 12,
+      "description": "The answer tells the manager what else to know before calibration in team terms: the scorecard is not a performance-management instrument, one reviewer's scores differ from another's by about a point, and the scores reflect which PRs happened to be reviewed. Raising none of these scores zero."
     }
   ]
 }

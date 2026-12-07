@@ -1,6 +1,6 @@
 # Rollup and trend reporting
 
-Deep reference for the `test-design-scorecard` SKILL.md. Consult after scoring individual files, when aggregating those scores into a per-PR summary or a per-author trend line. The per-file scoring and feedback rules stay in the SKILL; this is the rollup layer.
+Deep reference for the `test-design-scorecard` SKILL.md. Consult after scoring individual files, when aggregating those scores into a per-PR summary or a team-wide trend line. The per-file scoring and feedback rules stay in the SKILL; this is the rollup layer.
 
 ## Worked example - per-PR summary
 
@@ -30,7 +30,9 @@ One focus beats three. Pick the one you would enjoy doing.
 This PR ships on its own merits. The growth items are for the next one.
 ```
 
-## Worked example - per-author trend
+## Worked example - team-wide trend
+
+A trend covers the whole team or suite, as totals with no named person. Never break it down by author.
 
 ```markdown
 ## Test design trend - Q2
@@ -55,4 +57,4 @@ Two conventions keep the trend honest, both chosen here rather than sourced:
 - Treat a period-over-period delta under **0.3** as noise rather than movement, given the inter-rater reliability limit the SKILL documents.
 - Always print the **axis count** per period: a composite over 5 axes and one over 6 are not the same number.
 
-Trends need consistent adoption. Scored sporadically, the line tracks which PRs happened to get reviewed, not how anyone's testing changed. Keep the same scorer across a trend line wherever possible, since a one-point difference between reviewers is inside the noise floor.
+Trends need consistent adoption. Scored sporadically, the line tracks which PRs happened to get reviewed, not how the team's testing changed. Keep the same scorer across a trend line wherever possible, since a one-point difference between reviewers is inside the noise floor.
