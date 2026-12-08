@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyRewrites, checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
+import { OUTSIDE_MENTION, applyRewrites, checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
 
 const where = new Map([
   ['plugins/qa-a/skills/one/SKILL.md', { pack: 'p1', dest: 'skills/one/SKILL.md' }],
@@ -51,6 +51,19 @@ describe('rewriteLinks', () => {
     const text = ['```markdown', '[d](x.md)', '```', '```ts', '[e](x.md)', '```'].join('\n');
     const out = rewriteLinks(text, (t) => `new/${t}`);
     expect(out.split('\n')).toEqual(['```markdown', '[d](new/x.md)', '```', '```ts', '[e](x.md)', '```']);
+  });
+});
+
+describe('OUTSIDE_MENTION', () => {
+  it('flags file mentions that could point outside the project', () => {
+    for (const line of ['cap("app", @"C:\\Windows\\notepad.exe");', 'curl -d @"$f" http://x', '@~/notes.md', 'see @.env', '@/etc/hosts']) {
+      expect(OUTSIDE_MENTION.test(line), line).toBe(true);
+    }
+  });
+  it('leaves package scopes, decorators and in-word or quoted @ alone', () => {
+    for (const line of ['npm i @playwright/test', '@pytest.fixture', 'Launch(@"C:\\App.exe")', 'curl -d "@$f"', '-d @hasura/fixture.json', 'user@example.com', '@{ status = 1 }']) {
+      expect(OUTSIDE_MENTION.test(line), line).toBe(false);
+    }
   });
 });
 

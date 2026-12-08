@@ -247,8 +247,8 @@
     ]
   },
   "testland-compliance": {
-    "version": "1.0.3",
-    "hash": "ce0663b6a641c11c2b7410f8144b7d7ba05e7e9716f5cb4bae19a51f1f497590",
+    "version": "1.0.4",
+    "hash": "e07790c380532f374dc8924a95bdcec5e354e5a75bb314a94dde19a1e3661f0c",
     "skills": [
       "audit-trail-test-author",
       "compliance-coverage-scoring",
@@ -414,8 +414,8 @@
     ]
   },
   "testland-mobile-desktop": {
-    "version": "1.1.2",
-    "hash": "057e74b6064ed03ad9d79fce46a81858a0bab3b6a232cca9c1b31cbae4171485",
+    "version": "1.1.3",
+    "hash": "3fc5739c07930b16cab1d0f848e6961651842cf7f9546a71eacfbca2bb4ff8ba",
     "skills": [
       "appium-testing",
       "detox-testing",
