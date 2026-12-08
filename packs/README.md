@@ -62,6 +62,11 @@ version, so they don't start a new directory review.
   "run" anything), agents don't edit CI workflows or build files, starter
   probes are harmless markup (no login-bypass SQL, no script payload), and
   examples pin what they install and stop only the process they started.
+- No `@` after a space or at a line start is followed by an absolute, home,
+  root, dot-name or `$` path (`@"C:\App.exe"`, `@"$f"`): Claude Code reads it
+  as a file mention filled from the user's computer, which the directory's
+  validator takes only from Verified organizations. `make packs` fails on one;
+  rewrite it (a regular string, or `"@$f"` for curl).
 - Every relative link to a Markdown file lands on a file of the same pack;
   `make packs` fails otherwise. Links inside a ```` ```markdown ```` fence (an
   agent's report template) are rewritten like prose.

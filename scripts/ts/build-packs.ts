@@ -325,6 +325,12 @@ export function rewriteTarget(
 }
 
 /**
+ * An `@` after a space or at a line start that Claude Code could read as a file mention
+ * pointing outside the project: an absolute, home, root, dot-name or `$` path.
+ */
+export const OUTSIDE_MENTION = /(^|\s)@["']?([A-Za-z]:[\\/]|~|\/|\.|\$)/;
+
+/**
  * Applies rewriteTarget to inline links and reference definitions outside code
  * fences. A ```markdown fence (an agent's report template) is prose, so its
  * links are rewritten too.
@@ -652,6 +658,13 @@ function main(): void {
         const hit = posix.normalize(posix.join(posix.dirname(dest), path)).replace(/\/$/, '');
         if (!files.has(hit)) problems.push(`${c.def.name}: ${dest} links to ${t}, which the pack doesn't ship`);
         return t;
+      });
+    }
+    // An `@` after a space or at a line start reads as a file mention. The directory takes one that
+    // could point outside the project (absolute, home, dot-name or `$` path) only from Verified organizations.
+    for (const [dest, text] of files) {
+      text.split('\n').forEach((line, i) => {
+        if (OUTSIDE_MENTION.test(line)) problems.push(`${c.def.name}: ${dest}:${i + 1} has a file mention that could point outside the project (${line.trim().slice(0, 60)}); add a rewrite in directory-overrides.json`);
       });
     }
     if (files.size + 2 > MAX_PACK_FILES) problems.push(`${c.def.name}: ${files.size + 2} files, over the ${MAX_PACK_FILES} limit`);

@@ -838,6 +838,36 @@
       "reason": "The directory security scan refused testland-test-data 1.2.0 (AUTO_REFUSED, 2026-12-08): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" Same fix in every pack: starter probes are harmless markup, never a script that runs.",
       "from": "5. XSS: `<script>alert(1)</script>`. Verify sanitization.",
       "to": "5. HTML injection: `<i>tl-probe</i>`. Verify it comes back escaped."
+    },
+    {
+      "file": "plugins/qa-desktop/skills/winappdriver/SKILL.md",
+      "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy uses regular C# strings instead of verbatim @\"...\" strings.",
+      "from": "@\"C:\\Windows\\System32\\notepad.exe\"",
+      "to": "\"C:\\\\Windows\\\\System32\\\\notepad.exe\""
+    },
+    {
+      "file": "plugins/qa-desktop/skills/winappdriver/SKILL.md",
+      "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy uses regular C# strings instead of verbatim @\"...\" strings.",
+      "from": "@\"MyTestFile.txt\"",
+      "to": "\"MyTestFile.txt\""
+    },
+    {
+      "file": "plugins/qa-desktop/skills/winappdriver/SKILL.md",
+      "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy uses regular C# strings instead of verbatim @\"...\" strings.",
+      "from": "@\"C:\\MyTestFolder\\\"",
+      "to": "\"C:\\\\MyTestFolder\\\\\""
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/synthea-healthcare-data/SKILL.md",
+      "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy quotes curl's @file argument as \"@$f\", which curl reads the same way.",
+      "from": "-d @\"$f\"",
+      "to": "-d \"@$f\""
+    },
+    {
+      "file": "plugins/qa-test-data-privacy/skills/synthea-healthcare-data/references/ci-integration.md",
+      "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy quotes curl's @file argument as \"@$f\", which curl reads the same way.",
+      "from": "--data-binary @\"$f\"",
+      "to": "--data-binary \"@$f\""
     }
   ]
 }
