@@ -324,19 +324,27 @@ export function rewriteTarget(
   return fileExists(resolved) ? `${sourceRepo}/blob/main/${resolved}${suffix}` : target;
 }
 
-/** Applies rewriteTarget to inline links and reference definitions outside code fences. */
+/**
+ * Applies rewriteTarget to inline links and reference definitions outside code
+ * fences. A ```markdown fence (an agent's report template) is prose, so its
+ * links are rewritten too.
+ */
 export function rewriteLinks(text: string, rewrite: (target: string) => string): string {
   let fence: string | null = null;
+  let prose = false;
   return text
     .split('\n')
     .map((line) => {
-      const f = /^\s*(```|~~~)/.exec(line);
+      const f = /^\s*(`{3,}|~{3,})\s*([^\s`]*)/.exec(line);
       if (f) {
-        if (fence === null) fence = f[1]!;
-        else if (f[1] === fence) fence = null;
+        // CommonMark: a fence closes on a bare run of the same character, at least as long.
+        if (fence === null) {
+          fence = f[1]!;
+          prose = /^(markdown|md)$/i.test(f[2] ?? '');
+        } else if (f[1]![0] === fence[0] && f[1]!.length >= fence.length && !f[2]) fence = null;
         return line;
       }
-      if (fence !== null) return line;
+      if (fence !== null && !prose) return line;
       line = line.replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/, (_m, pre: string, t: string) => pre + rewrite(t));
       return line.replace(/\]\(([^)\s]+)(\s+"[^"]*")?\)/g, (_m, t: string, title: string | undefined) => `](${rewrite(t)}${title ?? ''})`);
     })
@@ -633,6 +641,18 @@ function main(): void {
       } else {
         files.set(f.dest, markdownCopy(raw.toString('utf8'), f.dest.replace(/^skills\/[^/]+\//, '').replace(/\.md$/, '')));
       }
+    }
+    // Every relative link to a Markdown file must land on a file of the same pack. Inline code
+    // and links to other files (report screenshots in an example) are left alone.
+    for (const [dest, text] of files) {
+      rewriteLinks(text.split('\n').map((l) => (/^\s*(```|~~~)/.test(l) ? l : l.replace(/`[^`]*`/g, ''))).join('\n'), (t) => {
+        if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(t)) return t;
+        const path = t.replace(/[#?].*$/, '');
+        if (!path.endsWith('.md')) return t;
+        const hit = posix.normalize(posix.join(posix.dirname(dest), path)).replace(/\/$/, '');
+        if (!files.has(hit)) problems.push(`${c.def.name}: ${dest} links to ${t}, which the pack doesn't ship`);
+        return t;
+      });
     }
     if (files.size + 2 > MAX_PACK_FILES) problems.push(`${c.def.name}: ${files.size + 2} files, over the ${MAX_PACK_FILES} limit`);
     return { def: c.def, files, skills: c.skills, agents: c.agents };

@@ -57,6 +57,14 @@ version, so they don't start a new directory review.
   that sends test traffic to a real upstream, and no generator of
   valid-looking national IDs or card numbers. Where an agent ran commands
   it didn't need, the pack copy has it give the user the command instead.
+  An agent's description says only what its tools let it do (an agent
+  without Bash writes files and prints commands; it doesn't "start" or
+  "run" anything), agents don't edit CI workflows or build files, starter
+  probes are harmless markup (no login-bypass SQL, no script payload), and
+  examples pin what they install and stop only the process they started.
+- Every relative link to a Markdown file lands on a file of the same pack;
+  `make packs` fails otherwise. Links inside a ```` ```markdown ```` fence (an
+  agent's report template) are rewritten like prose.
 
 ## Load test
 

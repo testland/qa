@@ -47,6 +47,11 @@ describe('rewriteLinks', () => {
     const out = rewriteLinks(text, (t) => `new/${t}`);
     expect(out.split('\n')).toEqual(['[a](new/x.md) and [b](new/y.md "title")', '[ref]: new/z.md', '```', '[c](x.md)', '```']);
   });
+  it('rewrites links in a markdown fence, the shape of an agent report template', () => {
+    const text = ['```markdown', '[d](x.md)', '```', '```ts', '[e](x.md)', '```'].join('\n');
+    const out = rewriteLinks(text, (t) => `new/${t}`);
+    expect(out.split('\n')).toEqual(['```markdown', '[d](new/x.md)', '```', '```ts', '[e](x.md)', '```']);
+  });
 });
 
 describe('checkMap', () => {
@@ -185,10 +190,10 @@ describe('packs/directory-overrides.json', () => {
     }
   });
 
-  it('leaves no attack string that reads system files or cloud metadata in a rewritten file', () => {
+  it('leaves no attack string, script payload or process kill in a rewritten file', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
-      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock/);
+      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock|<script>alert|onerror=alert|' OR '1'='1|pkill -f|execSync\(/);
     }
   });
 

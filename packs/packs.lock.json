@@ -29,8 +29,8 @@
     ]
   },
   "testland-test-review": {
-    "version": "1.0.3",
-    "hash": "bcf13d596b5f11c669e50de21e9bd00bad2f4015e84024bc16aeacb39d3a9978",
+    "version": "1.0.4",
+    "hash": "a181ec03e8213aa654fafa188e557403875baa94070acefce3f6b87f23d61ebc",
     "skills": [
       "object-model-patterns",
       "test-code-conventions",
@@ -60,8 +60,8 @@
     ]
   },
   "testland-test-data": {
-    "version": "1.2.0",
-    "hash": "2b671f3a15ebd5e19a04eb439b634611a7ed7131d92023d21ba3eb1fa12750cb",
+    "version": "1.2.1",
+    "hash": "5f6953661fb06251145d82525a7fc082dada283a714f8f9a44fe688ff8bcdf59",
     "skills": [
       "boundary-value-generator",
       "faker-data",
@@ -488,8 +488,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.12",
-    "hash": "2ae77145c63b004aa240b4d7739200817adfc299ba89f08b19090d3513691130",
+    "version": "1.0.13",
+    "hash": "3223026390deebac1457c934f96b2940cc5162c4682e3c7e1ff25e4b83a2dbc1",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
