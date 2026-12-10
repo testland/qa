@@ -9,7 +9,13 @@
     "secrets-rotation-runner": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The skill signs in to AWS, GCP, Azure, GitHub and Vault with the user's own credentials to create and delete keys and read audit logs; the pack leaves it out, and gitleaks-scanning says the credential owner rotates the secret at the provider.",
     "nuclei-dast": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Nuclei downloads its community templates (the checks it runs, default-login probes among them) from a server on each update and installs from @latest; the pack leaves it out, and zap-baseline covers DAST.",
     "test-management-sync": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It signs in to TestRail, Xray and Zephyr Scale with API keys and pushes test results to them; the directory listed its Xray and Zephyr references as reading a credential.",
-    "currents-integration": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It sends test results, traces and videos to Currents.dev with a record key read from the environment; the directory listed it as reading a credential."
+    "currents-integration": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It sends test results, traces and videos to Currents.dev with a record key read from the environment; the directory listed it as reading a credential.",
+    "stripe-test-cards-and-webhooks": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to a Stripe account with test-mode keys and forward events through `stripe listen`; the directory listed it as reading a credential.",
+    "stripe-subscription-billing-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests drive Stripe test clocks with a secret key read from the environment and forward events through `stripe listen`.",
+    "payment-gateway-sandboxes": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It signs in to Adyen, Braintree and PayPal sandboxes with API keys; the directory listed its references as reading a credential.",
+    "okta-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Okta org with client secrets and admin tokens.",
+    "auth0-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Auth0 tenant with client secrets.",
+    "sms-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to Twilio with account credentials read from the environment."
   },
   "excludeAgents": {
     "db-snapshot-restore": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The agent drops, dumps and recreates databases; the pack leaves it out, and test-environment-bootstrapper writes the restore script instead."
@@ -1367,6 +1373,120 @@
       "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
       "from": "\n\nOSS alternative: `currents-integration` (in the qa-test-reporting\nplugin) covers similar analytics for both Cypress + Playwright.",
       "to": ""
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/replay-simulators.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The directory listed this file as reading a credential: the tests read the webhook secret from the environment. They use a fixed local test secret instead.",
+      "from": "process.env.STRIPE_WEBHOOK_SECRET!",
+      "to": "'whsec_test_local'"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/replay-simulators.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Say where the fixed local test secret comes from.",
+      "from": "test('accepts valid signature', async () => {",
+      "to": "// The app under test runs with STRIPE_WEBHOOK_SECRET=whsec_test_local.\ntest('accepts valid signature', async () => {"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/keycloak-tests/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": ", `session-management-test-author`, `auth0-tests`, `okta-tests`.",
+      "to": ", `session-management-test-author`."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/mfa-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- This skill is the per-flow recipe. IdP-specific enrollment UIs (Keycloak OTP\n  policies, Auth0 Actions, Okta Factors API) are in\n  `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests`.",
+      "to": "- This skill is the per-flow recipe. Keycloak OTP policies are in\n  `keycloak-tests`."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/mfa-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`, `auth0-tests`, `okta-tests` - IdP-specific enrollment patterns",
+      "to": "- `keycloak-tests` - IdP-specific enrollment patterns"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/oauth-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "policies) layer on top - see `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` for IdP-specific patterns.",
+      "to": "policies) layer on top - see `keycloak-tests` for IdP-specific patterns."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/oauth-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` - IdP-specific patterns",
+      "to": "- `keycloak-tests` - IdP-specific patterns"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/session-management-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` - IdP-specific session",
+      "to": "- `keycloak-tests` - IdP-specific session"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "| Test against live APIs | Real money | Sandbox-only, per `payment-gateway-sandboxes` |",
+      "to": "| Test against live APIs | Real money | The gateway's test mode only |"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "\n- Sandboxes: `payment-gateway-sandboxes`, `stripe-test-cards-and-webhooks`.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/gateway-test-cards.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "Cross-referenced from [3ds-flows.md](3ds-flows.md). For\nsingle-gateway work, prefer the gateway skills (`stripe-test-cards-and-webhooks`,\n`payment-gateway-sandboxes`).",
+      "to": "Cross-referenced from [3ds-flows.md](3ds-flows.md)."
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/payment-flow-states.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- Used by: the main skill, `stripe-test-cards-and-webhooks`,\n  `payment-gateway-sandboxes`.",
+      "to": "- Used by: the main skill."
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/email-flows.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `sms-test-author`,\n  `push-notification-test-author` - sister channels",
+      "to": "- `push-notification-test-author` - sister channel"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/push-notification-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `mailpit-testing` (email flows in its references),\n  `sms-test-author` - sister channels",
+      "to": "- `mailpit-testing` (email flows in its references) - sister channel"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/push-notification-test-author/references/in-app.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- The host SKILL.md (push), `mailpit-testing` (email),\n  `sms-test-author`, `webhook-delivery-tester`",
+      "to": "- The host SKILL.md (push), `mailpit-testing` (email),\n  `webhook-delivery-tester`"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/webhook-delivery-tester/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `mailpit-testing` (email flows in its references),\n  `sms-test-author` - sister channels\n  (bounce/complaint webhooks + STOP-keyword webhooks reuse these",
+      "to": "- `mailpit-testing` (email flows in its references) - sister channel\n  (bounce/complaint webhooks reuse these"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the unmaintained MailHog to its last release (v1.0.1, proxy.golang.org @latest and Docker Hub tags, checked 2026-12-10) instead of installing @latest.",
+      "from": "go install github.com/mailhog/MailHog@latest",
+      "to": "go install github.com/mailhog/MailHog@v1.0.1"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the MailHog image to its last release tag.",
+      "from": "  -p 8025:8025 \\\n  mailhog/mailhog\n",
+      "to": "  -p 8025:8025 \\\n  mailhog/mailhog:v1.0.1\n"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the MailHog image to its last release tag.",
+      "from": "image: mailhog/mailhog\n",
+      "to": "image: mailhog/mailhog:v1.0.1\n"
     }
   ]
 }

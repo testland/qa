@@ -242,6 +242,14 @@ describe('packs/directory-overrides.json', () => {
     expect(text).not.toMatch(/currents-integration|test-management-sync|API endpoint|Hand off to \[/);
   });
 
+  it('leaves no environment key or unpinned install in a rewritten Auth and Payments file', () => {
+    const authPayments = /^plugins\/(qa-auth-flows|qa-payment|qa-notifications)\//;
+    for (const file of new Set(overrides.rewrites.map((w) => w.file).filter((f) => authPayments.test(f)))) {
+      const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+      expect(text, file).not.toMatch(/process\.env\.STRIPE_WEBHOOK_SECRET|@latest|image: mailhog\/mailhog\n/);
+    }
+  });
+
   it('points no rewritten file at a skill the packs leave out', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));

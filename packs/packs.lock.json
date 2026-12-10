@@ -192,22 +192,16 @@
     ]
   },
   "testland-auth-payments": {
-    "version": "1.0.2",
-    "hash": "935314fda0820e400ea35c2d10f8236e7c98fc00f6c5e0077474273a5fad657a",
+    "version": "1.1.0",
+    "hash": "f672326fc4272f64fb55cc05a413be813cb00114109ea4100ecf556614dae4c1",
     "skills": [
-      "auth0-tests",
       "keycloak-tests",
       "mfa-flow-test-author",
       "oauth-flow-test-author",
-      "okta-tests",
       "session-management-test-author",
       "payment-flow-test-author",
-      "payment-gateway-sandboxes",
-      "stripe-subscription-billing-test-author",
-      "stripe-test-cards-and-webhooks",
       "mailpit-testing",
       "push-notification-test-author",
-      "sms-test-author",
       "webhook-delivery-tester"
     ],
     "agents": [
