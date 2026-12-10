@@ -23,11 +23,18 @@
 //
 // packs/directory-overrides.json lists the other changes the directory needs
 // from such an organization, made to the pack copies only: skills and agents
-// left out of every pack (excludeSkills, excludeAgents), and exact text of a
+// left out of every pack (excludeSkills, excludeAgents), single files such as a
+// skill reference left out of every pack (excludeFiles), and exact text of a
 // source file replaced in its pack copy (rewrites), such as an install command
 // that downloads and runs a script (refusal code RUNTIME_FETCH_EXEC). The build
-// fails when a rewrite no longer matches its file, an excluded skill or agent no
-// longer exists, or a pack still names one in backticks.
+// fails when a rewrite no longer matches its file, an excluded skill, agent or
+// file no longer exists, a pack still names an excluded skill or agent in
+// backticks, or a pack file still links to an excluded file.
+//
+// A pack definition can carry a `dataNote`: what the commands in its skills
+// contact when someone runs them, added to the README's Data section (the
+// directory's checklist asks the README to say what a plugin runs, sends or
+// fetches).
 //
 // Pack versions live in packs/packs.lock.json with a hash of each pack's files.
 // A pack's version moves only when its files change: minor when a skill or
@@ -68,6 +75,7 @@ export interface PackDef {
   keywords: string[];
   examplePrompts: string[];
   plugins: string[];
+  dataNote?: string; // what the skills' commands contact when run, for the README's Data section
 }
 
 export interface PackMap {
@@ -97,6 +105,7 @@ export interface Rewrite {
 export interface Overrides {
   excludeSkills: Record<string, string>; // skill name -> reason
   excludeAgents?: Record<string, string>; // agent name -> reason
+  excludeFiles?: Record<string, string>; // repo-relative file path -> reason
   rewrites: Rewrite[];
 }
 
@@ -159,7 +168,7 @@ export function checkMap(map: PackMap, plugins: string[]): string[] {
   return problems;
 }
 
-function collect(root: string, def: PackDef, exclude: Set<string>, excludeAgents: Set<string> = new Set()): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
+function collect(root: string, def: PackDef, exclude: Set<string>, excludeAgents: Set<string> = new Set(), excludeFiles: Set<string> = new Set()): { files: PackFile[]; problems: string[]; skills: BuiltPack['skills']; agents: BuiltPack['agents'] } {
   const files: PackFile[] = [];
   const problems: string[] = [];
   const skills: BuiltPack['skills'] = [];
@@ -176,6 +185,7 @@ function collect(root: string, def: PackDef, exclude: Set<string>, excludeAgents
       skills.push({ name: skill, plugin, description: str(parseFrontmatter(join(sdir, 'SKILL.md')), 'description') });
       for (const rel of walk(sdir)) {
         if (SKIP_DIRS.has(rel.split('/')[0]!)) continue;
+        if (excludeFiles.has(`plugins/${plugin}/skills/${skill}/${rel}`)) continue;
         const dest = `skills/${skill}/${rel}`;
         files.push({ src: `plugins/${plugin}/skills/${skill}/${rel}`, dest: rel.endsWith('.md') ? dest : `${dest}.md` });
       }
@@ -357,6 +367,21 @@ export function rewriteLinks(text: string, rewrite: (target: string) => string):
     .join('\n');
 }
 
+/**
+ * The relative link targets in `text` (a copy of repo file `src`) that resolve to
+ * one of `paths`, repo-relative. Used to find links to a file the packs leave out.
+ */
+export function linksTo(text: string, src: string, paths: Set<string>): string[] {
+  const hits: string[] = [];
+  rewriteLinks(text, (t) => {
+    if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(t)) return t;
+    const path = t.replace(/[#?].*$/, '');
+    if (path && paths.has(posix.normalize(posix.join(posix.dirname(src), path)))) hits.push(t);
+    return t;
+  });
+  return hits;
+}
+
 // ---------------------------------------------------------------- output
 
 const firstSentence = (s: string, max = 160): string => {
@@ -421,6 +446,7 @@ function packReadme(map: PackMap, built: BuiltPack): string {
     '',
     'The pack is instructions only: Markdown skills and agents with example code. Installing it runs nothing and sends nothing anywhere; commands in the skills run only when you or Claude run them in your project.',
     '',
+    ...(def.dataNote ? [def.dataNote, ''] : []),
     '## Source',
     '',
     `Generated from [${map.sourceRepository.replace('https://github.com/', '')}](${map.sourceRepository}) (plugins: ${def.plugins.join(', ')}). Report issues and send changes there. MIT licensed.`,
@@ -596,7 +622,9 @@ function main(): void {
 
   const exclude = new Set(Object.keys(overrides.excludeSkills ?? {}));
   const excludeAgents = new Set(Object.keys(overrides.excludeAgents ?? {}));
-  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def, exclude, excludeAgents) }));
+  const excludeFiles = new Set(Object.keys(overrides.excludeFiles ?? {}));
+  for (const f of excludeFiles) if (!exists(join(ROOT, f))) problems.push(`directory-overrides.json excludes file ${f}, which doesn't exist; remove the entry`);
+  const collected = map.packs.map((def) => ({ def, ...collect(ROOT, def, exclude, excludeAgents, excludeFiles) }));
   const allSkills = new Set(componentPlugins(ROOT).flatMap((p) => dirNames(join(ROOT, 'plugins', p, 'skills'))));
   for (const s of exclude) if (!allSkills.has(s)) problems.push(`directory-overrides.json excludes skill ${s}, which no plugin has; remove the entry`);
   const allAgents = new Set(componentPlugins(ROOT).flatMap((p) => fileNames(join(ROOT, 'plugins', p, 'agents')).filter((x) => x.endsWith('.md')).map((x) => x.slice(0, -3))));
@@ -639,6 +667,7 @@ function main(): void {
       }
       // A skill or agent left out of the packs must not be named as one to use: point the text elsewhere with a rewrite.
       for (const name of [...exclude, ...excludeAgents]) if (raw.includes(`\`${name}\``)) problems.push(`${c.def.name}: ${f.src} names \`${name}\`, which the packs leave out; add a rewrite in directory-overrides.json`);
+      if (f.src.endsWith('.md')) for (const t of linksTo(raw.toString('utf8'), f.src, excludeFiles)) problems.push(`${c.def.name}: ${f.src} links to ${t}, which the packs leave out; add a rewrite in directory-overrides.json`);
       if (f.src.endsWith('.md')) {
         const text = rewriteLinks(raw.toString('utf8'), (t) => rewriteTarget(t, f.src, f.dest, c.def.name, where, map.sourceRepository, fileExists));
         files.set(f.dest, directoryFrontmatter(text, f.dest, skillPack));

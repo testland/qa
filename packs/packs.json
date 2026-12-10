@@ -91,14 +91,15 @@
     {
       "name": "testland-security",
       "displayName": "Testland Security",
-      "description": "Security testing: SAST (CodeQL, Semgrep, SonarQube), DAST (ZAP, Nuclei), dependency, secret and container scanning, SBOMs and VEX, CVE reachability and triage, and coverage-guided fuzzing.",
+      "description": "Security testing: SAST (CodeQL, Semgrep, SonarQube), DAST (ZAP), dependency, secret and container scanning, SBOMs and VEX, CVE reachability and triage, and coverage-guided fuzzing.",
       "keywords": ["qa", "security", "sast", "dast", "sca", "secrets", "sbom", "fuzzing"],
       "examplePrompts": [
         "Add dependency vulnerability scanning to our CI and tell me which findings matter.",
         "Scan this repo's history for leaked secrets and set up a pre-commit check.",
         "Write a fuzz target for this parser and run it with coverage guidance."
       ],
-      "plugins": ["qa-security-scanning", "qa-fuzz-testing"]
+      "plugins": ["qa-security-scanning", "qa-fuzz-testing"],
+      "dataNote": "What the commands in these skills contact when you run them: dependency audits (npm audit, pip-audit, cargo audit, OSV-Scanner, Snyk) look up your package names and versions in their advisory databases; Trivy and Grype download their vulnerability databases; Semgrep downloads the rulesets you name from its registry; the EPSS and CISA KEV steps download public data files; sonar-scanner sends the code it analyzes to your SonarQube server; ZAP sends test requests only to the app URL you give it; the CI examples upload SARIF results to your own GitHub repository. No skill or agent reads a credential from your machine or signs anything with your keys: tokens for Snyk, SonarQube and logged-in ZAP scans come from CI secrets you set."
     },
     {
       "name": "testland-compliance",

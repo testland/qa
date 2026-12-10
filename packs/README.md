@@ -6,11 +6,11 @@ Claude plugin directory reads. That repo is generated: nobody edits it by hand.
 
 | File | What it is |
 | --- | --- |
-| `packs.json` | The pack map: each pack's name, description, keywords, three example prompts and source plugins, plus the role recipes. Moving a plugin is a one-line change here. |
+| `packs.json` | The pack map: each pack's name, description, keywords, three example prompts and source plugins, plus the role recipes. Moving a plugin is a one-line change here. An optional `dataNote` adds a paragraph to the pack README's Data section saying what the commands in its skills contact when someone runs them (the directory's checklist asks the README to say what a plugin runs, sends or fetches). |
 | `packs.lock.json` | Each pack's version, content hash and skill and agent list. Written by `make packs`; commit it. |
 | `icon.png` | The listing icon, copied into every pack as `.claude-plugin/icon.png` and named by `icon` in its `plugin.json`. The directory requires it (ICON_MISSING): a square PNG of 512 to 2048 px, under 2 MB. It becomes the listing icon only on a pack's first save or submission, so a pack must never be saved without it, and changing it later changes nothing. |
 | `banner.png` | The image at the top of the generated README, written to `.github/banner.png` in testland/qa-skills. |
-| `directory-overrides.json` | Changes made to the pack copies only, for directory findings an organization that isn't Verified can't ship: `excludeSkills` and `excludeAgents` leave a skill or agent out of every pack (playwright-agents, whose setup steps add a local MCP server the pack doesn't declare; malicious-payload-bank and synthetic-pii-generator, and the db-snapshot-restore agent, after the security scan refused Test Data), and `rewrites` replaces exact text in one source file's pack copy (install commands that download a script and run it, RUNTIME_FETCH_EXEC, now point to the tool's install page). testland/qa keeps the original text. `make packs` fails when a rewrite's `from` no longer matches, an excluded skill or agent no longer exists or a pack still names it, or an entry names a file no pack ships. |
+| `directory-overrides.json` | Changes made to the pack copies only, for directory findings an organization that isn't Verified can't ship: `excludeSkills` and `excludeAgents` leave a skill or agent out of every pack (playwright-agents, whose setup steps add a local MCP server the pack doesn't declare; malicious-payload-bank and synthetic-pii-generator, and the db-snapshot-restore agent, after the security scan refused Test Data; secrets-rotation-runner and nuclei-dast after it refused Security), `excludeFiles` leaves one file out of every pack (gitleaks-scanning's TruffleHog reference), and `rewrites` replaces exact text in one source file's pack copy (install commands that download a script and run it, RUNTIME_FETCH_EXEC, now point to the tool's install page). testland/qa keeps the original text. `make packs` fails when a rewrite's `from` no longer matches, an excluded skill, agent or file no longer exists, a pack still names an excluded skill or agent or links to an excluded file, or an entry names a file no pack ships. |
 | `scripts/ts/build-packs.ts` `contributing()` | The Contributing section of the generated README and its `CONTRIBUTING.md`. Both send issues, pull requests and security reports to testland/qa, since testland/qa-skills takes none. |
 | `scripts/ts/build-packs.ts` `context7()` | The `context7.json` at the root of testland/qa-skills: the title, description and rules [Context7](https://context7.com/testland/qa-skills) shows coding agents, so they install the packs with `/plugin` instead of the tool installs quoted inside skills, plus the `url` and `public_key` that claim the library for its owner. Context7 reads it on its next refresh of the library. |
 | `scripts/ts/build-packs.ts` `directoryFrontmatter()` | Cuts copied frontmatter to what the Claude directory accepts from an organization that isn't Verified: skills keep `name` and `description`, agents also keep `tools` and `model`. An agent's `skills` preload becomes a first body line naming the skills to load, and `Skill` is added to its tools. The qa sources keep their full frontmatter. |
@@ -62,6 +62,20 @@ version, so they don't start a new directory review.
   "run" anything), agents don't edit CI workflows or build files, starter
   probes are harmless markup (no login-bypass SQL, no script payload), and
   examples pin what they install and stop only the process they started.
+- A pack does nothing the directory lets only a person approve for an
+  organization that isn't Verified ("signing in with a key or account,
+  sending data elsewhere, fetching its instructions from a server, or running
+  a little-known package"; AUTO_REFUSED on Security 1.1.2): no skill signs in
+  to a cloud or SaaS account with the user's credentials (cloud CLIs that
+  create or delete keys, `snyk auth`), reads a token from the user's machine
+  (`$(cat token-file)`, `-Dsonar.token=$SONAR_TOKEN` on a command line),
+  signs with the user's key or Sigstore identity (`cosign attest`,
+  `vexctl attest --sign`), sends found secrets or the project's CVE list to
+  a third party (TruffleHog live verification, per-CVE API lookups), or
+  downloads the checks it runs from a server on each run (Nuclei template
+  updates, Semgrep `--config auto`). No agent has WebFetch. Tokens live in CI
+  secrets, and a pack whose commands do contact services says which in its
+  `dataNote`.
 - No `@` after a space or at a line start is followed by an absolute, home,
   root, dot-name or `$` path (`@"C:\App.exe"`, `@"$f"`): Claude Code reads it
   as a file mention filled from the user's computer, which the directory's
