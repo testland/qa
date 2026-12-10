@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.1.3",
-    "hash": "d880c1bc500f30f43484d3db11ac3536d2eba782f0443678a80a6c32cc8e6e07",
+    "version": "1.2.0",
+    "hash": "a1cb8352211a9b14ae6015f8d1291dc3a4c2c806fbcbb7cee5f3a577c4a7edf2",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
@@ -22,15 +22,14 @@
     ],
     "agents": [
       "quality-coach",
-      "release-engineer",
       "release-readiness-checker",
       "e2e-flake-bisector",
       "regression-bisector"
     ]
   },
   "testland-test-review": {
-    "version": "1.1.0",
-    "hash": "4c13348c9849b73068247ca484c6912727cae6ddde7827db9d4edad4878d85b1",
+    "version": "1.1.1",
+    "hash": "eb7cb7961c4a33cbfa071e83e5384a9d370c81dca3660b8a589b63798b5ed384",
     "skills": [
       "object-model-patterns",
       "test-code-conventions",
@@ -58,8 +57,8 @@
     ]
   },
   "testland-test-data": {
-    "version": "1.2.1",
-    "hash": "5f6953661fb06251145d82525a7fc082dada283a714f8f9a44fe688ff8bcdf59",
+    "version": "1.2.2",
+    "hash": "b4b2a81dd7cff1e1cbf5043a422f6317bf6f31f063fa59f967ffce522d13067d",
     "skills": [
       "boundary-value-generator",
       "faker-data",
@@ -88,8 +87,8 @@
     ]
   },
   "testland-backend": {
-    "version": "1.1.2",
-    "hash": "19c70604682dfea7029f15c94bb2aec6518d28447a5ef86b27e706afee7a6414",
+    "version": "1.2.0",
+    "hash": "3c24422feedafe166588f5ff8372f877c09e1063c4b9d37149c743ba3fe8ceaa",
     "skills": [
       "bullmq-tests",
       "celery-tests",
@@ -100,7 +99,6 @@
       "sidekiq-tests",
       "sqs-tests",
       "cache-key-discriminator-audit",
-      "cdn-cache-purge-tests",
       "redis-cache-tests",
       "varnish-test-vtc-syntax",
       "atlas-migrations",
@@ -154,8 +152,8 @@
     ]
   },
   "testland-api": {
-    "version": "1.1.2",
-    "hash": "a9e7b9867f92efb3ffd881c5d7a982b6cc519fbf42e587907018a57fa3377236",
+    "version": "1.1.3",
+    "hash": "4bb4c905b5fca1e2c55920ed7ad325ac7b895055341ccced1ce928615d584f65",
     "skills": [
       "api-chaos-runner",
       "karate-testing",
@@ -211,8 +209,8 @@
     ]
   },
   "testland-security": {
-    "version": "1.2.0",
-    "hash": "5d37d03a1b1fe975090fb70219e810fcb8a8d69a6aba1ac874dce865a7fb9cf6",
+    "version": "1.3.0",
+    "hash": "f3113ddaf8105ba38ba5eba5805ad19427ec0e1a069f885244be986f8a025c1b",
     "skills": [
       "codeql-queries",
       "cve-exploitability-triage",
@@ -224,7 +222,6 @@
       "reachability-analyzer",
       "renovate-config",
       "semgrep-rules",
-      "sonarqube-rules",
       "syft-generation",
       "trivy-image",
       "vex-author",
@@ -263,11 +260,10 @@
     ]
   },
   "testland-web": {
-    "version": "1.3.2",
-    "hash": "d169e5d13cd7bf9e9d41c9bad2b31cbeec480c024e9e3ad0cfd400ad088336ab",
+    "version": "1.4.0",
+    "hash": "6c5770bf25e5649d26b52d06c2a7d813b52ea0de13228d00babd44f07e33b86d",
     "skills": [
       "browser-matrix-strategy-reference",
-      "cloud-grid-e2e",
       "cypress-testing",
       "playwright-testing",
       "selenium-grid-4-runner",
@@ -275,8 +271,6 @@
       "web-e2e-overview",
       "webdriverio-testing",
       "chart-render-tests",
-      "chromatic-visual-regression-testing",
-      "percy-visual-regression-testing",
       "playwright-snapshots",
       "storybook-visual-regression-testing",
       "visual-baseline-conventions",
@@ -290,14 +284,12 @@
     "agents": [
       "automation-harness-bootstrapper",
       "playwright-codegen-reviewer",
-      "visual-baseline-curator",
-      "visual-diff-classifier",
       "extension-test-author"
     ]
   },
   "testland-accessibility": {
-    "version": "1.0.3",
-    "hash": "f330d5db7fcdc46433741c9851534d619a11a1a553f04392818a6c57b332a0ca",
+    "version": "1.0.4",
+    "hash": "c0c6b4aedb3e60d4663412a9e5855e7113b189123710893ab9a4c55beb8a33b6",
     "skills": [
       "a11y-violation-gate",
       "aria-authoring-patterns",
@@ -322,8 +314,8 @@
     ]
   },
   "testland-unit-testing": {
-    "version": "1.1.12",
-    "hash": "9118242c4cdf16795201efba7da981fc36ff6379028fec335f4cd73888504fa1",
+    "version": "1.1.13",
+    "hash": "8de655d7ab637e6ff706d5aacc1a915b41c95fcacd1a2e72fc2a837477e1404c",
     "skills": [
       "red-green-refactor",
       "js-unit-tests",
@@ -362,12 +354,11 @@
     ]
   },
   "testland-ai": {
-    "version": "1.0.12",
-    "hash": "c97c4198432a8af50803abda7534ec090186b90053231d0609ac344ad0f74973",
+    "version": "1.1.0",
+    "hash": "2a8fd4a7d2d83d5e2613f65c12981cbff7381c816cc6e3bdce542090e46c954d",
     "skills": [
       "deepeval-evaluation",
       "giskard-llm",
-      "langfuse-tracing",
       "llm-eval-anti-patterns",
       "llm-regression-suite-author",
       "promptfoo-evaluation",
@@ -404,8 +395,8 @@
     ]
   },
   "testland-mobile-desktop": {
-    "version": "1.1.3",
-    "hash": "3fc5739c07930b16cab1d0f848e6961651842cf7f9546a71eacfbca2bb4ff8ba",
+    "version": "1.1.4",
+    "hash": "5be4affee52ff711ec0d395e9c10c2b66260d551975de70693cdb4dd233daeef",
     "skills": [
       "appium-testing",
       "detox-testing",
@@ -450,8 +441,8 @@
     ]
   },
   "testland-performance": {
-    "version": "1.0.11",
-    "hash": "dd5fb1ac6aaf9e27a39502bd4b8dc1836513e4e63304d61304fdc1330b3a23f0",
+    "version": "1.0.12",
+    "hash": "11c01fc577bce2d4507045ee7e344d174e53df58dee21b36750d01ff56f9a1af",
     "skills": [
       "db-query-plan-analyzer",
       "flame-graph-analyzer",
@@ -478,8 +469,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.14",
-    "hash": "70117c493d63af97c712a8e45ca147d2ea5b004b49082f5ced36500e1e6d1f65",
+    "version": "1.1.0",
+    "hash": "e4a01a94f5cccd5e6d3b494e30b9ba4ab8b5a2095a70f5a781503a0ddf1ab764",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
@@ -490,9 +481,7 @@
       "bug-report-template",
       "ci-failure-triage",
       "defect-escape-taxonomy",
-      "bug-tracker-workflow",
       "confirmation-testing-workflow",
-      "tcm-case-management",
       "test-case-anatomy-reference",
       "traceability-matrix-builder"
     ],
@@ -501,15 +490,12 @@
       "bug-report-from-recording",
       "bug-repro-builder",
       "defect-pipeline-runner",
-      "ci-defect-filer",
-      "defect-fix-verifier",
-      "tcm-migration-agent",
       "test-case-quality-critic"
     ]
   },
   "testland-leadership": {
-    "version": "1.1.0",
-    "hash": "d9bbf1f61e82bc50d9b4a8756cae067b8dfe319b209e58d8dbe732aafa79a69a",
+    "version": "1.2.0",
+    "hash": "78f28f6df44da516c8fcf585ddf6d86c28763b7bc9a04631f4326de3e80a5136",
     "skills": [
       "exec-quality-narrative",
       "quality-status-digest",
@@ -518,7 +504,6 @@
       "knip-dead-code",
       "lizard-complexity",
       "madge-deps",
-      "sonarqube-maintainability-gate",
       "non-functional-requirement-extractor",
       "spec-testability-heuristics",
       "stride-threat-modeling"
