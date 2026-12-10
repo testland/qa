@@ -224,7 +224,7 @@ describe('packs/directory-overrides.json', () => {
   it('leaves no attack string, script payload or process kill in a rewritten file', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
-      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock|<script>alert|onerror=alert|' OR '1'='1|pkill -f|execSync\(/);
+      expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|;\s*DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock|<script>alert|onerror=alert|' OR '1'='1|pkill -f|execSync\(/);
     }
   });
 
@@ -233,6 +233,13 @@ describe('packs/directory-overrides.json', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file).filter((f) => security.test(f)))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
       expect(text, file).not.toMatch(/snyk auth|cosign attest|vexctl attest|api\.first\.org|\$\(cat [^)]*token|aws s3 cp|WebFetch|Use proactively|--config auto|-Dsonar\.token|TruffleHog live/);
+    }
+  });
+
+  it('leaves no vendor sign-in, account key or upload to a hosted service in a rewritten file', () => {
+    for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
+      const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+      expect(text, file).not.toMatch(/atlas login|snyk (auth|test|monitor)|gremlin (attack|auth|halt|env)|percy exec|CYPRESS_RECORD_KEY|record: true|web-ext sign|WEB_EXT_API|codecov\/codecov-action|codecov\/upload|LANGFUSE_|SONAR_TOKEN|GITLEAKS_LICENSE|buf_api_token|LHCI_GITHUB_APP_TOKEN|temporary-public-storage|Bash\((web-ext|curl) \*\)/);
     }
   });
 

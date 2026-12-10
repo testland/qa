@@ -81,7 +81,16 @@ version, so they don't start a new directory review.
   containers and fixed local test secrets. An agent's report template names
   other agents without a web link. No agent has WebFetch. Tokens live in CI
   secrets, and a pack whose commands do contact services says which in its
-  `dataNote`.
+  `dataNote`. After Security 1.2.0, Web 1.3.2, Essentials and Leadership
+  were refused again the same way, the rule covers every pack: no skill
+  needs a vendor account to do its job (cloud browser grids, Percy,
+  Chromatic, Cypress Cloud, Snyk, SonarQube, Gremlin, Langfuse, Soda Cloud,
+  test-management sync, release publishing, extension-store signing), a
+  shell example that reads a credential uses a placeholder such as
+  `YOUR_API_TOKEN`, CI uploads coverage and reports as the run's own
+  artifacts (no Codecov, no public Lighthouse storage), installs and images
+  are pinned, and an agent's `Bash` patterns allow only the read-only
+  subcommands it needs (`gh pr view`, `web-ext lint`, never `curl *`).
 - No `@` after a space or at a line start is followed by an absolute, home,
   root, dot-name or `$` path (`@"C:\App.exe"`, `@"$f"`): Claude Code reads it
   as a file mention filled from the user's computer, which the directory's

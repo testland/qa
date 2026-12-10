@@ -14,7 +14,8 @@
         "Write a risk-based test plan for the checkout redesign.",
         "Write a definition of done for our team's user stories."
       ],
-      "plugins": ["qa-process", "qa-flake-triage"]
+      "plugins": ["qa-process", "qa-flake-triage"],
+      "dataNote": "What the commands in these skills contact when you run them: the release-readiness and quality-coach agents run read-only `gh` commands (`gh issue list`, `gh pr view`, `gh run list`) that use your own GitHub CLI login to read your repository's issues, pull requests and CI runs; the bisector agents run your project's own test commands (Playwright, Jest, Cypress, k6, Lighthouse CI), which reach only the URLs your tests and configs name; the quarantine report example opens issues in your own repository with the workflow's built-in token. Dashboards in Grafana or Datadog are set up by you in their own UI. No skill or agent signs in to a vendor account or reads a credential from your machine."
     },
     {
       "name": "testland-test-review",
@@ -91,7 +92,7 @@
     {
       "name": "testland-security",
       "displayName": "Testland Security",
-      "description": "Security testing: SAST (CodeQL, Semgrep, SonarQube), DAST (ZAP), dependency, secret and container scanning, SBOMs and VEX, CVE reachability and triage, and coverage-guided fuzzing.",
+      "description": "Security testing: SAST (CodeQL, Semgrep, language-native analyzers), DAST (ZAP), dependency, secret and container scanning, SBOMs and VEX, CVE reachability and triage, and coverage-guided fuzzing.",
       "keywords": ["qa", "security", "sast", "dast", "sca", "secrets", "sbom", "fuzzing"],
       "examplePrompts": [
         "Add dependency vulnerability scanning to our CI and tell me which findings matter.",
@@ -99,7 +100,7 @@
         "Write a fuzz target for this parser and run it with coverage guidance."
       ],
       "plugins": ["qa-security-scanning", "qa-fuzz-testing"],
-      "dataNote": "What the commands in these skills contact when you run them: dependency audits (npm audit, pip-audit, cargo audit, OSV-Scanner, Snyk) look up your package names and versions in their advisory databases; Trivy and Grype download their vulnerability databases; Semgrep downloads the rulesets you name from its registry; the EPSS and CISA KEV steps download public data files; sonar-scanner sends the code it analyzes to your SonarQube server; ZAP sends test requests only to the app URL you give it; the CI examples upload SARIF results to your own GitHub repository. No skill or agent reads a credential from your machine or signs anything with your keys: tokens for Snyk, SonarQube and logged-in ZAP scans come from CI secrets you set."
+      "dataNote": "What the commands in these skills contact when you run them: dependency audits (npm audit, pip-audit, cargo audit, OSV-Scanner) look up your package names and versions in their public advisory databases; Trivy and Grype download their vulnerability databases; Semgrep downloads the rulesets you name from its registry; the EPSS and CISA KEV steps read data files you download yourself; ZAP sends test requests only to the app URL you give it; the CI examples upload SARIF results to your own GitHub repository. No skill or agent signs in to a vendor account, reads a credential from your machine or signs anything with your keys; the logged-in ZAP example uses placeholder test credentials that you replace."
     },
     {
       "name": "testland-compliance",
@@ -116,14 +117,15 @@
     {
       "name": "testland-web",
       "displayName": "Testland Web",
-      "description": "Testing web front ends: browser end-to-end tests (Playwright, Cypress, Selenium, WebdriverIO), cloud browser grids, visual regression, PDF and print output, and browser extensions.",
+      "description": "Testing web front ends: browser end-to-end tests (Playwright, Cypress, Selenium, WebdriverIO), Selenium Grid, visual regression, PDF and print output, and browser extensions.",
       "keywords": ["qa", "testing", "web", "e2e", "playwright", "cypress", "visual-regression"],
       "examplePrompts": [
         "Set up Playwright end-to-end tests for our sign-up flow.",
         "Add visual regression checks to our component library.",
         "Write tests for the messages between our Chrome extension's popup and its background script."
       ],
-      "plugins": ["qa-web-e2e", "qa-visual-regression", "qa-browser-extension", "qa-pdf-print"]
+      "plugins": ["qa-web-e2e", "qa-visual-regression", "qa-browser-extension", "qa-pdf-print"],
+      "dataNote": "What the commands in these skills contact when you run them: installing a test runner (Playwright, Cypress, WebdriverIO, Puppeteer, Selenium) downloads it from npm or PyPI, and Playwright and Cypress then download their browser builds; the Selenium Grid example pulls the official Selenium images from Docker Hub and runs the grid on your machine; the tests send requests only to the app URL you give them; the CI examples keep reports and snapshots as artifacts of your own GitHub Actions run; the visual baseline gate reads a pull request's author with `gh pr view`, using your own GitHub CLI login. No skill or agent signs in to a cloud browser grid, a visual review service or an extension store, and every screenshot stays in your repository or CI."
     },
     {
       "name": "testland-accessibility",
@@ -219,7 +221,8 @@
         "Which tests should run for this change? Use test impact analysis.",
         "Review this spec for testability before the team starts building."
       ],
-      "plugins": ["qa-team-management", "qa-test-impact-analysis", "qa-code-quality", "qa-shift-left"]
+      "plugins": ["qa-team-management", "qa-test-impact-analysis", "qa-code-quality", "qa-shift-left"],
+      "dataNote": "What the commands in these skills contact when you run them: knip, madge and lizard install from npm or PyPI and run only on your code; the QA manager agent reads CI runs and issues with read-only `gh run list` and `gh issue list`, using your own GitHub CLI login, or reads a Jira or Linear export you give it; the code-quality critic and the regression-suite curator read only your git history and your test runner's list of tests. No skill or agent signs in to a vendor account, sends code to an analysis service or reads a credential from your machine."
     }
   ],
   "recipes": [

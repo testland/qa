@@ -15,13 +15,33 @@
     "payment-gateway-sandboxes": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It signs in to Adyen, Braintree and PayPal sandboxes with API keys; the directory listed its references as reading a credential.",
     "okta-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Okta org with client secrets and admin tokens.",
     "auth0-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Auth0 tenant with client secrets.",
-    "sms-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to Twilio with account credentials read from the environment."
+    "sms-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to Twilio with account credentials read from the environment.",
+    "cloud-grid-e2e": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it runs the suite on BrowserStack, Sauce Labs and LambdaTest with the account access key from the environment (the directory listed its vendor references as reading a credential); selenium-grid-4-runner covers a self-hosted grid.",
+    "percy-visual-regression-testing": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Percy uploads every snapshot to BrowserStack's service with a PERCY_TOKEN project key; playwright-snapshots keeps baselines in the repo.",
+    "chromatic-visual-regression-testing": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Chromatic uploads the Storybook build to its service with a project token; storybook-visual-regression-testing path 2 keeps baselines in the repo.",
+    "sonarqube-rules": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the scanner uploads the code to a SonarQube or SonarCloud server and signs in with a SONAR_TOKEN; semgrep-rules and codeql-queries cover multi-language SAST locally.",
+    "sonarqube-maintainability-gate": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the scanner uploads the code to a SonarQube or SonarCloud server and signs in with a SONAR_TOKEN; lizard-complexity, madge-deps and knip-dead-code run locally.",
+    "tcm-case-management": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it signs in to TestRail, Xray, Zephyr Scale, Allure TestOps and Qase with API tokens read from the environment to read and write cases; the pack works from case exports.",
+    "bug-tracker-workflow": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": its worked example signs in to Jira, Linear, GitHub Issues and Azure DevOps with API tokens from the environment and creates and transitions issues; bug-report-template writes the tracker-agnostic report the person files.",
+    "cdn-cache-purge-tests": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it purges Cloudflare and Fastly caches through their APIs with account tokens read from the environment; redis-cache-tests and varnish-test-vtc-syntax test caches locally.",
+    "langfuse-tracing": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Langfuse records production LLM traces on a Langfuse server and signs in with LANGFUSE_SECRET_KEY from the environment (the trace data leaves the machine); deepeval-evaluation and promptfoo-evaluation run evals locally."
   },
   "excludeAgents": {
-    "db-snapshot-restore": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The agent drops, dumps and recreates databases; the pack leaves it out, and test-environment-bootstrapper writes the restore script instead."
+    "db-snapshot-restore": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The agent drops, dumps and recreates databases; the pack leaves it out, and test-environment-bootstrapper writes the restore script instead.",
+    "visual-diff-classifier": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it preloads the Percy and Chromatic skills and reads hosted build results through their URLs and API.",
+    "visual-baseline-curator": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it preloads the Percy and Chromatic skills and writes their hosted-service config and CI workflow.",
+    "release-engineer": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it triggers deploy workflows (`gh workflow run`), creates releases and curls production endpoints with the user's own GitHub sign-in; the team runs the runbook, and release-readiness-checker gives the go or no-go.",
+    "tcm-migration-agent": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it exports and imports test cases through the TestRail, Xray, Zephyr, Allure TestOps and Qase APIs with the user's keys, and preloads tcm-case-management.",
+    "ci-defect-filer": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it files and comments on issues in Jira, Linear or GitHub with the user's sign-in, through bug-tracker-workflow.",
+    "defect-fix-verifier": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": it moves tickets to Verified or Reopened in the tracker and could curl any URL, with the user's sign-in."
   },
   "excludeFiles": {
-    "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog's live verification sends each secret it finds to the provider's API to test it, and its github, s3 and postman sources sign in to those accounts; the pack copy of gitleaks-scanning leaves TruffleHog out."
+    "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog's live verification sends each secret it finds to the provider's API to test it, and its github, s3 and postman sources sign in to those accounts; the pack copy of gitleaks-scanning leaves TruffleHog out.",
+    "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk.md": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+    "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk-policy-and-triage.md": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+    "plugins/qa-resilience/skills/chaos-experiment-author/references/gremlin.md": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+    "plugins/qa-resilience/skills/chaos-experiment-author/references/gremlin-advanced-operations.md": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+    "plugins/qa-accessibility/skills/axe-a11y/references/wave.md": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the WAVE API is a paid WebAIM service: the CI example sends each URL to it with a WAVE_API_KEY."
   },
   "rewrites": [
     {
@@ -583,18 +603,6 @@
       "to": "`faker-data`"
     },
     {
-      "file": "plugins/qa-llm-evaluation/skills/langfuse-tracing/SKILL.md",
-      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
-      "from": "`synthetic-pii-generator`",
-      "to": "`faker-data`"
-    },
-    {
-      "file": "plugins/qa-llm-evaluation/skills/langfuse-tracing/references/datasets.md",
-      "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
-      "from": "`synthetic-pii-generator`",
-      "to": "`faker-data`"
-    },
-    {
       "file": "plugins/qa-test-data-privacy/skills/pii-masking-pipeline-builder/references/pii-categories.md",
       "reason": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" synthetic-pii-generator is left out of the packs; the mention points to faker-data.",
       "from": "`synthetic-pii-generator`",
@@ -1039,30 +1047,6 @@
       "to": ""
     },
     {
-      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk.md",
-      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy signs in to no account and reads no token from the user's machine: the Snyk token lives in a CI secret (Step 5), and the text says what Snyk receives.",
-      "from": "## Step 1 - Install + authenticate",
-      "to": "## Step 1 - Install"
-    },
-    {
-      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk.md",
-      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy signs in to no account and reads no token from the user's machine: the Snyk token lives in a CI secret (Step 5), and the text says what Snyk receives.",
-      "from": "npm install -g snyk\nsnyk auth\n```\n\nThe `snyk auth` flow opens a browser window; the credential is\nstored at `~/.config/configstore/snyk.json`. For CI, use\n`SNYK_TOKEN` env var (no `snyk auth` needed):\n\n```bash\nexport SNYK_TOKEN=$(cat /path/to/snyk-token)\nsnyk test\n```",
-      "to": "npm install -g snyk\n```\n\nSnyk needs a Snyk account and API token. The account owner creates\nthe token and stores it as the `SNYK_TOKEN` CI secret (Step 5); keep it\nout of the repository and out of scripts. `snyk test` and `snyk monitor`\nsend the project's dependency list to Snyk to match it against Snyk's\ndatabase."
-    },
-    {
-      "file": "plugins/qa-security-scanning/skills/sonarqube-rules/SKILL.md",
-      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy reads no credential from the user's environment on the command line and names no default password: the scanner gets the token from the CI secret (Step 7).",
-      "from": "sizing + reverse-proxy configuration. Default admin: `admin` /\n`admin` (change immediately).",
-      "to": "sizing + reverse-proxy configuration. Change the default admin\npassword at first login."
-    },
-    {
-      "file": "plugins/qa-security-scanning/skills/sonarqube-rules/SKILL.md",
-      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy reads no credential from the user's environment on the command line and names no default password: the scanner gets the token from the CI secret (Step 7).",
-      "from": "  -Dsonar.host.url=http://localhost:9000 \\\n  -Dsonar.token=$SONAR_TOKEN\n```",
-      "to": "  -Dsonar.host.url=http://localhost:9000\n```\n\nThe scanner authenticates with a token from the `SONAR_TOKEN` CI secret\n(Step 7); keep it out of commands and committed files."
-    },
-    {
       "file": "plugins/qa-security-scanning/skills/semgrep-rules/SKILL.md",
       "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" `--config auto` fetches rules from the registry based on the project; the pack copy starts with named, pinned rulesets, as the skill's own anti-pattern table advises.",
       "from": "```bash\nsemgrep scan --config auto\n```\n\nPer [sg-cli][sg-cli], `--config auto` \"Auto-fetch rules from\nregistry based on project.\" Specific rulesets:",
@@ -1303,12 +1287,6 @@
       "to": "The skill emits the matching format, ready to import into the tool."
     },
     {
-      "file": "plugins/qa-defect-management/skills/bug-tracker-workflow/SKILL.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (in the\n  qa-test-reporting plugin) - different scope (test-result posting; not bug\n  workflow).",
-      "to": ""
-    },
-    {
       "file": "plugins/qa-process/skills/framework-choice-advisor/references/vendor-evaluation.md",
       "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
       "from": " The per-vendor result-sync baselines (`test-management-sync`, `test-management-sync`, `test-management-sync`, `currents-integration` in the qa-test-reporting plugin) feed this axis.",
@@ -1318,36 +1296,6 @@
       "file": "plugins/qa-process/skills/framework-choice-advisor/references/vendor-evaluation.md",
       "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
       "from": "\n- `test-management-sync`, `test-management-sync`, `test-management-sync`, `currents-integration` (qa-test-reporting plugin) - per-vendor integration baselines that feed A3.",
-      "to": ""
-    },
-    {
-      "file": "plugins/qa-test-management/skills/tcm-case-management/SKILL.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "is the qa-test-reporting plugin's `test-management-sync` / `test-management-sync`\n/ `test-management-sync` surface.",
-      "to": "is a separate result-sync job, outside this skill."
-    },
-    {
-      "file": "plugins/qa-test-management/skills/tcm-case-management/SKILL.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "\n- Sibling-plugin neighbours:\n  `test-management-sync`, `test-management-sync`, `test-management-sync`\n  (qa-test-reporting plugin) - post-execution result sync, not case authoring.",
-      "to": ""
-    },
-    {
-      "file": "plugins/qa-test-management/skills/tcm-case-management/references/testrail.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) -\n  result sync via `add_results_for_cases`, not case authoring.",
-      "to": ""
-    },
-    {
-      "file": "plugins/qa-test-management/skills/tcm-case-management/references/xray.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) - result\n  sync, not case authoring.",
-      "to": ""
-    },
-    {
-      "file": "plugins/qa-test-management/skills/tcm-case-management/references/zephyr-scale.md",
-      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
-      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) - result\n  sync via test cycles, not case authoring.",
       "to": ""
     },
     {
@@ -1487,6 +1435,1122 @@
       "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the MailHog image to its last release tag.",
       "from": "image: mailhog/mailhog\n",
       "to": "image: mailhog/mailhog:v1.0.1\n"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/web-e2e-overview/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the section listed vendor access keys and environment variables and sent readers to cloud-grid-e2e.",
+      "from": "## Real devices and browser matrices\n\nA local runner covers the engines installed on the machine. When the requirement is\nreal hardware, legacy browser versions, or dozens of OS/browser pairs, point the same\nsuite at a hosted grid instead of rewriting it.\n\n| Provider | Credentials | Best fit |\n|---|---|---|\n| BrowserStack Automate | username + access key from the account profile, set in `browserstack.yml` [[bs]] | broadest device matrix - advertises \"3000+ real devices and desktop browsers\" [[bs]] - and enterprise procurement |\n| Sauce Labs | username + access key from User Settings [[sl]] | Selenium-grid-centric parallel CI farms; region-specific hubs, e.g. `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub` [[sl]] |\n| LambdaTest | `LT_USERNAME` and `LT_ACCESS_KEY` environment variables [[lt]] | cost-sensitive, smaller scale; grid endpoint and capabilities are generated from the dashboard [[lt]] |\n\nA grid is recommended **in addition to** the chosen framework, never as a substitute.\nTwo pairing cautions: Cypress runs its own runner, not WebDriver, so it cannot target a\nWebDriver hub URL - use Cypress Cloud or the vendor's Cypress-specific runner instead.\nAnd Puppeteer stays Chromium-only no matter what grid sits behind it - for cross-browser\ncoverage pick Playwright. Setup for all three vendors is in `cloud-grid-e2e`.\n\nDecide the matrix from analytics, not from anxiety. Grid minutes are billed, and a\nmatrix of twenty combinations turns a two-minute suite into a twenty-minute one.\n\n",
+      "to": "## Real devices and browser matrices\n\nA local runner covers the engines installed on the machine. When the requirement is\ndozens of OS/browser pairs, point the same suite at a self-hosted Selenium Grid 4\n(`selenium-grid-4-runner`) instead of rewriting it. Hosted grids and real-device clouds\nneed a vendor account; set those up from the vendor's own documentation.\n\nA grid is recommended **in addition to** the chosen framework, never as a substitute.\nTwo pairing cautions: Cypress runs its own runner, not WebDriver, so it cannot target a\nWebDriver hub URL. And Puppeteer stays Chromium-only no matter what grid sits behind it -\nfor cross-browser coverage pick Playwright.\n\nDecide the matrix from analytics, not from anxiety. Every extra combination costs CI\ntime, and a matrix of twenty combinations turns a two-minute suite into a twenty-minute one.\n\n"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/web-e2e-overview/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": "| BrowserStack / Sauce Labs / LambdaTest | `cloud-grid-e2e` (one pattern, per-vendor references) |\n",
+      "to": "| A self-hosted cross-browser grid | `selenium-grid-4-runner` |\n"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/browser-matrix-strategy-reference/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": "skills: `cloud-grid-e2e` (BrowserStack / Sauce Labs / LambdaTest),\nthe self-hosted `selenium-grid-4-runner`, and",
+      "to": "skills: the self-hosted `selenium-grid-4-runner` and"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/browser-matrix-strategy-reference/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": "  `selenium-grid-4-runner`,\n  `cloud-grid-e2e` (BrowserStack / Sauce Labs / LambdaTest).",
+      "to": "  `selenium-grid-4-runner`."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/selenium-grid-4-runner/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": " Managed grids are cloud-grid-e2e;",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/selenium-grid-4-runner/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": "\n\nFor cloud-hosted alternatives see the sibling\n`cloud-grid-e2e`.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/selenium-grid-4-runner/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cloud-grid-e2e is left out of the packs.",
+      "from": "\n- Cloud-grid alternatives:\n  `cloud-grid-e2e` (sibling skill).",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step sent runs to Cypress Cloud with a record key.",
+      "from": "10. For scale, record + parallelize via Cypress Cloud and upload screenshot artifacts on failure (see [references/ci-and-cloud.md](references/ci-and-cloud.md)).",
+      "to": "10. In CI, run `cypress-io/github-action` and upload screenshot artifacts on failure (see [references/ci-and-cloud.md](references/ci-and-cloud.md))."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step recorded runs to Cypress Cloud, a paid hosted service signed in to with a record key.",
+      "from": "## Step 11 - Cypress Cloud + CI\n\nRecording and parallel runs go through Cypress Cloud (paid),\nand the GitHub Actions job wires `cypress-io/github-action` +\nscreenshot artifacts on failure. Commands and the full workflow YAML:\n[references/ci-and-cloud.md](references/ci-and-cloud.md).\n\n",
+      "to": "## Step 11 - CI\n\nThe GitHub Actions job wires `cypress-io/github-action` and uploads\nscreenshot artifacts on failure. The full workflow YAML:\n[references/ci-and-cloud.md](references/ci-and-cloud.md).\n\n"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the example recorded the run to Cypress Cloud.",
+      "from": "   locally; the GitHub Actions job records the run to Cypress Cloud.",
+      "to": "   locally and in the GitHub Actions job."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Cypress Cloud is left out of the pack copy.",
+      "from": "- **Cypress Cloud is paid.** Without it, the CI job's screenshot\n  artifacts are the run record.",
+      "to": "- **No hosted run history here.** The CI job's screenshot artifacts\n  are the run record."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/references/ci-and-cloud.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the section recorded runs to Cypress Cloud with a record key.",
+      "from": "## Cypress Cloud (paid; optional)\n\n```bash\n# Record run to Cypress Cloud\nnpx cypress run --record --key <CYPRESS_RECORD_KEY>\n\n# Parallel\nnpx cypress run --record --parallel\n```\n\nCloud provides:\n- Parallel execution across N CI jobs.\n- Recording (replay any test from anywhere).\n- Per-test analytics.\n- Flaky-test detection.\n\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/references/ci-and-cloud.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Cypress Cloud is left out of the pack copy.",
+      "from": "Operational detail split out of `cypress-testing`. The core authoring\nloop (config, specs, custom commands, the time-travel debugger) stays\nin SKILL.md; this file holds the recording / parallelization and the\nCI wiring.",
+      "to": "Operational detail split out of `cypress-testing`. The core authoring\nloop (config, specs, custom commands, the time-travel debugger) stays\nin SKILL.md; this file holds the CI wiring."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/references/ci-and-cloud.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the job recorded to Cypress Cloud with a record key.",
+      "from": "          browser: chrome\n          record: true\n        env:\n          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}\n",
+      "to": "          browser: chrome\n"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/references/ci-and-cloud.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the sentence described recording to Cypress Cloud with the record key.",
+      "from": "major version\", `record: true` records to Cypress Cloud, and \"The record\nkey is passed to the action as an environment variable\n`CYPRESS_RECORD_KEY`\". The README",
+      "to": "major version\". The README"
+    },
+    {
+      "file": "plugins/qa-mobile/skills/xcuitest-suite/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": percy-visual-regression-testing is left out of the packs.",
+      "from": "- **No first-party visual regression.** Pair with\n  `percy-visual-regression-testing` (in the qa-visual-regression plugin)\n  or screenshot-comparison helpers.",
+      "to": "- **No first-party visual regression.** Pair with\n  screenshot-comparison helpers."
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/storybook-visual-regression-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": path 1 signs in to Chromatic from the Storybook UI and uploads every story to it.",
+      "from": "This skill covers both. For full Chromatic CLI behavior (TurboSnap,\nexit codes, config file), pair with\n`chromatic-visual-regression-testing`;\nfor `toHaveScreenshot` option syntax, pair with\n`playwright-snapshots`.\n\n## When to use\n\n- The repo has `.storybook/` with a working Storybook config.\n- The team wants per-story visual coverage (atom-level), not page-level\n  coverage.\n- Either: the team is already paying for / using Chromatic (path 1), or\n  the team prefers committed-to-repo baselines (path 2).\n\n## Path 1 - Hosted via Chromatic addon\n\n### Install\n\n```bash\nnpm install --save-dev @chromatic-com/storybook\n```\n\n(Per [storybook-visual-testing][st-vt].)\n\n### Activate\n\nThe addon registers itself in Storybook on next start. Sign into\nChromatic from the Storybook UI, link the project, then click \"Catch a\nUI change\" to capture the **first baseline** ([storybook-visual-testing][st-vt]).\n\nAfter the first baseline, every story functions as a visual test\nautomatically - no per-story `parameters` block, no custom assertion\ncode.\n\n### CI integration\n\nChromatic CI invocation is identical to running it standalone - see\n`chromatic-visual-regression-testing`\nfor the `npx chromatic` CLI flag set, exit codes, TurboSnap, and\n`chromatic.config.json` schema.\n\n",
+      "to": "This skill's steps cover path 2. Path 1 needs a Chromatic account:\nset it up from Chromatic's own documentation. For `toHaveScreenshot`\noption syntax, pair with `playwright-snapshots`.\n\n## When to use\n\n- The repo has `.storybook/` with a working Storybook config.\n- The team wants per-story visual coverage (atom-level), not page-level\n  coverage.\n- The team prefers committed-to-repo baselines (path 2).\n\n"
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/storybook-visual-regression-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": chromatic-visual-regression-testing is left out of the packs.",
+      "from": "- `chromatic-visual-regression-testing` - Chromatic CLI behavior, exit codes, TurboSnap.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/chart-render-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Percy and Chromatic skills are left out of the packs.",
+      "from": "(`playwright-snapshots`, `percy-visual-regression-testing`,\n`chromatic-visual-regression-testing`); this skill",
+      "to": "(`playwright-snapshots`); this skill"
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/playwright-snapshots/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": chromatic-visual-regression-testing is left out of the packs.",
+      "from": "  story-driven (in which case\n  `chromatic-visual-regression-testing`\n  may be a better fit).",
+      "to": "  story-driven (in which case\n  `storybook-visual-regression-testing`\n  may be a better fit)."
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/playwright-snapshots/references/responsive-breakpoints.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": chromatic-visual-regression-testing is left out of the packs.",
+      "from": "same Chromatic build. Pair with TurboSnap (`--only-changed`, see\n`chromatic-visual-regression-testing`) so a per-PR breakpoint matrix doesn't\nblow up snapshot quota.",
+      "to": "same Chromatic build. Pair with TurboSnap (`--only-changed`) so a per-PR\nbreakpoint matrix doesn't blow up snapshot quota."
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/visual-baseline-conventions/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Percy and Chromatic skills are left out of the packs.",
+      "from": "(`percy-visual-regression-testing`,\n`chromatic-visual-regression-testing`,\n`playwright-snapshots`,",
+      "to": "(`playwright-snapshots`,"
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/visual-baseline-gate/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Percy and Chromatic skills are left out of the packs.",
+      "from": "- `percy-visual-regression-testing`\n- `chromatic-visual-regression-testing`\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-browser-extension/agents/extension-test-author.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": `web-ext sign` signs in to addons.mozilla.org with API keys and submits the extension, so the agent may run only lint, run and build.",
+      "from": "Bash(npx playwright test *), Bash(web-ext *)\"",
+      "to": "Bash(npx playwright test *), Bash(web-ext lint *), Bash(web-ext run *), Bash(web-ext build *)\""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/language-native-sast/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-rules is left out of the packs.",
+      "from": "- `semgrep-rules`, `codeql-queries`, `sonarqube-rules` - deeper /",
+      "to": "- `semgrep-rules`, `codeql-queries` - deeper /"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/codeql-queries/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-rules is left out of the packs.",
+      "from": "For multi-platform CI without GitHub, use `semgrep-rules`\nor `sonarqube-rules`.",
+      "to": "For multi-platform CI without GitHub, use `semgrep-rules`."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/codeql-queries/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-rules is left out of the packs.",
+      "from": "- `semgrep-rules`,\n  `sonarqube-rules`,\n  `language-native-sast` - sister scanners",
+      "to": "- `semgrep-rules`,\n  `language-native-sast` - sister scanners"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/semgrep-rules/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-rules is left out of the packs.",
+      "from": "- `sonarqube-rules`,\n  `codeql-queries`,",
+      "to": "- `codeql-queries`,"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| Snyk | Snyk's own database, plus `snyk monitor` alerts ([Snyk CLI][sn-gh]) | Commercial license |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "The workflow below is the same for all three;",
+      "to": "The workflow below is the same for both;"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "- The team must choose between native audits, OSV-Scanner and Snyk, or\n  layer two of them.",
+      "to": "- The team must choose between native audits and OSV-Scanner, or\n  layer them."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| A Snyk license, or alerts on new CVEs against pinned versions | Snyk | [references/snyk.md](references/snyk.md) |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "scanner (OSV-Scanner or Snyk): each database misses advisories the\nothers carry.",
+      "to": "scanner (OSV-Scanner): each database misses advisories the\nother carries."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "osv-scanner scan -r ./                           # every lockfile and SBOM under ./\nsnyk test --all-projects --severity-threshold=high\n",
+      "to": "osv-scanner scan -r ./                           # every lockfile and SBOM under ./\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "components need Package URLs ([OSV-Scanner source scanning][osv-src]).\nSnyk scans one with `snyk sbom test --file=my-app.cdx.json` (CycloneDX\n1.4-1.6 JSON or SPDX 2.3 JSON, Enterprise plans) ([Snyk sbom test][sn-sbom]).\n",
+      "to": "components need Package URLs ([OSV-Scanner source scanning][osv-src]).\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "osv-scanner scan -r ./ --format sarif --output-file osv.sarif\nsnyk test --sarif-file-output=snyk.sarif\n",
+      "to": "osv-scanner scan -r ./ --format sarif --output-file osv.sarif\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| Snyk | `.snyk` `ignore:` entry | `expires:` (required) |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "(`--audit-level`, `--severity-threshold`) is a scan filter, not a\nsuppression. Templates per tool: [references/snyk-policy-and-triage.md](references/snyk-policy-and-triage.md),\n[references/osv-scanner-config-and-ci.md]",
+      "to": "(`--audit-level`) is a scan filter, not a\nsuppression. Templates per tool: [references/osv-scanner-config-and-ci.md]"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "docker run --rm -v \"$PWD:/src\" ghcr.io/google/osv-scanner:latest \\",
+      "to": "docker run --rm -v \"$PWD:/src\" ghcr.io/google/osv-scanner:v2.7.1 \\"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "\nWith a Snyk license, add `snyk test --severity-threshold=high` on pull\nrequests and `snyk monitor` on the default branch, which snapshots the\ndependency tree and alerts on CVEs disclosed later\n([Snyk CLI][sn-gh]); the full job is in [references/snyk.md](references/snyk.md).\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "Step 1: two ecosystems, no Snyk\nlicense, so `npm audit`",
+      "to": "Step 1: two ecosystems, so `npm audit`"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| No severity threshold on the first run | Low-severity noise; the team turns the job off | `--audit-level=high` / `--severity-threshold=high` |",
+      "to": "| No severity threshold on the first run | Low-severity noise; the team turns the job off | `--audit-level=high` |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| Native audit plus OSV-Scanner or Snyk (Step 1) |",
+      "to": "| Native audit plus OSV-Scanner (Step 1) |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| Suppression with no expiry | Debt never comes back for review | `expires:` / `ignoreUntil` (Step 5) |",
+      "to": "| Suppression with no expiry | Debt never comes back for review | `ignoreUntil` (Step 5) |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "| Token in scripts | Leaks `SNYK_TOKEN` | CI secret |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "- [Snyk CLI][sn-gh] - `snyk test`, `snyk monitor`, subcommands.\n- [Snyk sbom test][sn-sbom] - `snyk sbom test --file`, supported formats, Enterprise plans.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Snyk signs in with SNYK_TOKEN and `snyk monitor` uploads the dependency tree to Snyk; the pack copy keeps native audits and OSV-Scanner.",
+      "from": "  [references/osv-scanner.md](references/osv-scanner.md),\n  [references/snyk.md](references/snyk.md).",
+      "to": "  [references/osv-scanner.md](references/osv-scanner.md)."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/osv-scanner.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned image runs whatever was pushed last; v2.7.1 is the latest release (proxy.golang.org, 2026-12-10).",
+      "from": "docker pull ghcr.io/google/osv-scanner:latest",
+      "to": "docker pull ghcr.io/google/osv-scanner:v2.7.1"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/renovate-config/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the self-hosted example read RENOVATE_TOKEN from the environment.",
+      "from": "Self-hosted example (GitLab CI):\n\n```yaml\nrenovate:\n  image: renovate/renovate\n  schedule:\n    - cron: \"0 4 * * *\"\n  variables:\n    RENOVATE_TOKEN: $RENOVATE_TOKEN\n    LOG_LEVEL: info\n  script:\n    - renovate\n```\n\n",
+      "to": "Self-hosting runs the `renovate` CLI with a token that can open PRs on\nevery repository it manages; set it up from Renovate's self-hosting\ndocumentation.\n\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned image runs whatever was pushed last; v8.30.1 is the latest release (Docker Hub tags, 2026-12-10).",
+      "from": "docker pull zricethezav/gitleaks:latest\ndocker run -v ${PWD}:/path zricethezav/gitleaks:latest git /path",
+      "to": "docker pull zricethezav/gitleaks:v8.30.1\ndocker run -v ${PWD}:/path zricethezav/gitleaks:v8.30.1 git /path"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the action needs a GITLEAKS_LICENSE key for organizations (the directory listed this file as reading a credential); the CLI image needs none.",
+      "from": "      - uses: gitleaks/gitleaks-action@v2\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}   # for organizations\n",
+      "to": "      - name: gitleaks\n        run: docker run --rm -v \"$PWD:/repo\" zricethezav/gitleaks:v8.30.1 git /repo\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read the login name and a password from the local environment (the directory listed this file as reading a credential); placeholders as the directory suggests.",
+      "from": "  -e ZAP_AUTH_USERNAME=$USER \\\n  -e ZAP_AUTH_PASSWORD=$PASS \\",
+      "to": "  -e ZAP_AUTH_USERNAME=YOUR_TEST_USER \\\n  -e ZAP_AUTH_PASSWORD=YOUR_TEST_PASSWORD \\"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/auth.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a password from the local environment (the directory listed this file as reading a credential); placeholders as the directory suggests.",
+      "from": "credentials.username=$ZAP_USER \\\n  -config context.users\\(0\\).credentials.password=$ZAP_PASS",
+      "to": "credentials.username=YOUR_TEST_USER \\\n  -config context.users\\(0\\).credentials.password=YOUR_TEST_PASSWORD"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/auth.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a password from the local environment; placeholders as the directory suggests.",
+      "from": "  -e ZAP_AUTH_USERNAME=$ZAP_USER \\\n  -e ZAP_AUTH_PASSWORD=$ZAP_PASS \\",
+      "to": "  -e ZAP_AUTH_USERNAME=YOUR_TEST_USER \\\n  -e ZAP_AUTH_PASSWORD=YOUR_TEST_PASSWORD \\"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/semgrep-rules/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the example read a secret from the environment (the directory listed this file as reading a credential).",
+      "from": "jwt.sign(payload, process.env.JWT_SECRET);",
+      "to": "jwt.sign(payload, config.jwtSecret);"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/semgrep-rules/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the paragraph described signing in to Semgrep AppSec Platform with a token.",
+      "from": "With a Semgrep AppSec Platform token, `semgrep ci` runs the rules\nconfigured there, takes the same `--baseline-commit`, and fails on\nfindings by default; it does not accept `--config` ([sg-cli][sg-cli]).\nThere is no `--baseline-ref` flag.",
+      "to": "There is no `--baseline-ref` flag ([sg-cli][sg-cli])."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/cve-exploitability-triage/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the directory flagged this file as a download-and-run command (RUNTIME_FETCH_EXEC); the person saves the feed file.",
+      "from": "curl -sSL https://epss.empiricalsecurity.com/epss_scores-current.csv.gz \\\n  | gunzip > epss.csv",
+      "to": "# epss_scores-current.csv.gz: the daily file from the EPSS data page, saved next to the findings\ngunzip -c epss_scores-current.csv.gz > epss.csv"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/cve-exploitability-triage/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the directory flagged this file as a download-and-run command (RUNTIME_FETCH_EXEC); the person saves the feed file.",
+      "from": "curl -sSL -o kev.json \\\n  https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json\n",
+      "to": "# kev.json: the KEV JSON feed (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json),\n# saved next to the findings\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/multi-tool-finding-triage/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the directory flagged this file as a download-and-run command (RUNTIME_FETCH_EXEC).",
+      "from": "      - run: |\n          curl -sL https://epss.empiricalsecurity.com/epss_scores-current.csv.gz | gunzip > epss.csv\n          curl -s https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json -o kev.json\n",
+      "to": "      # dated EPSS and KEV snapshots the team commits under ci/feeds/\n      - run: cp ci/feeds/epss.csv ci/feeds/kev.json .\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/multi-tool-finding-triage/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the job no longer downloads the feeds.",
+      "from": "Refresh the EPSS and KEV feeds per run, or pin a dated snapshot for\nreproducibility. EPSS republishes daily",
+      "to": "Refresh the committed EPSS and KEV snapshots on a schedule; a dated\nsnapshot keeps reruns reproducible. EPSS republishes daily"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/multi-tool-finding-triage/references/cve-enrichment.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the directory flagged this file as a download-and-run command (RUNTIME_FETCH_EXEC).",
+      "from": "# EPSS bulk daily feed; columns are cve,epss,percentile after a #model_version header\ncurl -sL https://epss.empiricalsecurity.com/epss_scores-current.csv.gz | gunzip > epss.csv\ngrep \"^CVE-2021-44228,\" epss.csv\n\n# CISA KEV membership\ncurl -s https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json -o kev.json\n",
+      "to": "# EPSS bulk daily feed, saved from the EPSS data page; columns are cve,epss,percentile\n# after a #model_version header\ngunzip -c epss_scores-current.csv.gz > epss.csv\ngrep \"^CVE-2021-44228,\" epss.csv\n\n# CISA KEV membership, from the saved KEV JSON feed\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/language-native-sast/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": @latest installs whatever was tagged last; v2.30.0 is the latest release (proxy.golang.org, 2026-12-10).",
+      "from": "go install github.com/securego/gosec/v2/cmd/gosec@latest   # Go",
+      "to": "go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0  # Go"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/language-native-sast/references/gosec.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": @latest installs whatever was tagged last; v2.30.0 is the latest release (proxy.golang.org, 2026-12-10).",
+      "from": "go install github.com/securego/gosec/v2/cmd/gosec@latest\n",
+      "to": "go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/trivy-image/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the skill's own anti-pattern table says to pin; 0.77.0 is the latest release (Docker Hub tags, 2026-12-10).",
+      "from": "docker pull aquasec/trivy:latest\n",
+      "to": "docker pull aquasec/trivy:0.77.0\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/vex-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": @latest installs whatever was tagged last; v0.4.4 is the latest release (proxy.golang.org, 2026-12-10).",
+      "from": "go install github.com/openvex/vexctl@latest",
+      "to": "go install github.com/openvex/vexctl@v0.4.4"
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL and run any `gh issue` or `gh pr` subcommand with the user's GitHub sign-in; the pack copy reads only.",
+      "from": "tools: \"Read, Bash(gh issue *), Bash(gh pr *), Bash(jq *), Bash(curl *)\"",
+      "to": "tools: \"Read, Bash(gh issue list *), Bash(gh pr view *), Bash(gh run list *), Bash(jq *)\""
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL and run any `gh issue` or `gh pr` subcommand with the user's GitHub sign-in; the pack copy reads only.",
+      "from": "| `smoke`              | Triggers smoke suite; reads result.                          |",
+      "to": "| `smoke`              | Reads the latest smoke suite result.                         |"
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL and run any `gh issue` or `gh pr` subcommand with the user's GitHub sign-in; the pack copy reads only.",
+      "from": "| `http_check`         | `curl -o /dev/null -w \"%{http_code}\"`; compares.             |",
+      "to": "| `http_check`         | Asks the person to run `curl -o /dev/null -w \"%{http_code}\"` on the URL; compares the code they report. |"
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": release-engineer is left out of the packs.",
+      "from": "## Step 5 - Hand off to `release-engineer`\n\n```markdown\n**Verdict:** ✅ READY\n**Next step:** Trigger [`release-engineer`](release-engineer.md)\nwith `release_id=v1.4.5` to begin the runbook (pre-flight + smoke +\ncanary + rollout).\n```\n\nThe release-readiness check answers \"should we start?\"; the\nrelease-engineer agent answers \"now we're starting; how does it\ngo?\"\n\n",
+      "to": "## Step 5 - Hand off\n\n```markdown\n**Verdict:** ✅ READY\n**Next step:** the release owner starts the runbook for\n`release_id=v1.4.5` (pre-flight + smoke + canary + rollout).\n```\n\nThe release-readiness check answers \"should we start?\"; the team's\nrelease runbook answers \"now we're starting; how does it go?\"\n\n"
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": release-engineer is left out of the packs.",
+      "from": "- Auto-trigger the release-engineer; it emits the recommendation\n  but the team confirms.",
+      "to": "- Start the release itself; it emits the recommendation and the\n  team confirms."
+    },
+    {
+      "file": "plugins/qa-process/agents/release-readiness-checker.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": release-engineer is left out of the packs.",
+      "from": "- [`release-engineer`](release-engineer.md) - downstream agent in this plugin that takes over after this one says \"ready.\"\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-flake-triage/skills/flake-dashboard-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step posted the dashboard to Grafana's API with the user's login.",
+      "from": "Paste it into **Dashboard JSON model** (toolbar\nExport > Copy JSON) or POST it to the Grafana Dashboard HTTP API\n([Grafana Dashboard API][grafana-dash-api]).",
+      "to": "Paste it into **Dashboard JSON model** (toolbar\nExport > Copy JSON)."
+    },
+    {
+      "file": "plugins/qa-flake-triage/skills/flake-dashboard-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the script signed in to Grafana with a user and password from the environment (the directory reads that as using a credential).",
+      "from": "\n# 3. Import the Grafana dashboard JSON\ncurl -s -X POST http://grafana:3000/api/dashboards/import \\\n  -H 'Content-Type: application/json' \\\n  -u \"$GRAFANA_USER:$GRAFANA_PASS\" \\\n  -d @dashboards/flakiness-overview.json\n",
+      "to": "\n# 3. Import dashboards/flakiness-overview.json once in Grafana\n#    (Dashboards > New > Import)\n"
+    },
+    {
+      "file": "plugins/qa-flake-triage/skills/flake-dashboard-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step told readers to upload test results to Datadog.",
+      "from": "If your team uses Datadog, CI Visibility ingests test results natively via\nthe `datadog-ci` CLI or SDK reporters. The built-in",
+      "to": "If your team already reports test results to Datadog CI Visibility, the\nbuilt-in"
+    },
+    {
+      "file": "plugins/qa-code-quality/skills/lizard-complexity/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-maintainability-gate is left out of the packs.",
+      "from": "Use SonarQube /\n  `sonarqube-maintainability-gate` for cognitive\n  complexity if needed.",
+      "to": "Use a tool that\n  reports cognitive complexity if needed."
+    },
+    {
+      "file": "plugins/qa-code-quality/agents/code-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could run any git subcommand, push included; it only reads diffs and history.",
+      "from": "tools: \"Read, Grep, Glob, Bash(jq *), Bash(git *)\"",
+      "to": "tools: \"Read, Grep, Glob, Bash(jq *), Bash(git diff *), Bash(git log *)\""
+    },
+    {
+      "file": "plugins/qa-code-quality/agents/code-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-maintainability-gate is left out of the packs.",
+      "from": "skills:\n  - sonarqube-maintainability-gate\n  - lizard-complexity",
+      "to": "skills:\n  - lizard-complexity"
+    },
+    {
+      "file": "plugins/qa-code-quality/agents/code-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": sonarqube-maintainability-gate is left out of the packs.",
+      "from": "- [`sonarqube-maintainability-gate`](../skills/sonarqube-maintainability-gate/SKILL.md),\n  [`lizard-complexity`]",
+      "to": "- [`lizard-complexity`]"
+    },
+    {
+      "file": "plugins/qa-process/skills/test-case-ideation-from-story/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an API import into TestRail or Qase signs in with the team's API token; a CSV import in the tool's own UI needs none.",
+      "from": "import as CSV using TestRail's bulk-import endpoint (",
+      "to": "import as CSV with TestRail's import screen ("
+    },
+    {
+      "file": "plugins/qa-process/skills/test-case-ideation-from-story/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an API import into TestRail or Qase signs in with the team's API token; a CSV import in the tool's own UI needs none.",
+      "from": "- **Qase**: import via the Qase API `cases/bulk` endpoint or the Qase CLI; the markdown table maps row-by-row.",
+      "to": "- **Qase**: import the table as CSV from the project's import screen; the markdown table maps row-by-row."
+    },
+    {
+      "file": "plugins/qa-test-management/skills/traceability-matrix-builder/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": bug-tracker-workflow is left out of the packs.",
+      "from": "For Linear / GitHub Issues use the corresponding platform reference in\n`bug-tracker-workflow` (qa-defect-management plugin) adapted for\nrequirement-type issues rather than bugs.",
+      "to": "For Linear or GitHub Issues, read the same three fields from their\nissue export."
+    },
+    {
+      "file": "plugins/qa-test-management/skills/traceability-matrix-builder/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management is left out of the packs.",
+      "from": "    # Per tcm-case-management list_cases pattern (references/testrail.md)\n",
+      "to": "    # list_testrail_cases: the case export or client the team already uses\n"
+    },
+    {
+      "file": "plugins/qa-test-management/skills/test-case-anatomy-reference/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management is left out of the packs.",
+      "from": "`traceability-matrix-builder`, `tcm-case-management` (and its five\nper-vendor references), and the `test-case-quality-critic` agent.",
+      "to": "`traceability-matrix-builder` and the `test-case-quality-critic` agent."
+    },
+    {
+      "file": "plugins/qa-test-management/skills/test-case-anatomy-reference/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management is left out of the packs.",
+      "from": "  `traceability-matrix-builder`,\n  `tcm-case-management` (the five per-vendor schemas live in its references/).",
+      "to": "  `traceability-matrix-builder`."
+    },
+    {
+      "file": "plugins/qa-test-management/agents/test-case-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management (live API access) is left out of the packs.",
+      "from": "| **Test-case set** | A live case repository (TestRail / Xray / Zephyr / Allure TestOps / Qase, accessed per `tcm-case-management`), OR an offline set: TestRail CSV export,",
+      "to": "| **Test-case set** | An export from the case repository or another offline set: TestRail CSV export,"
+    },
+    {
+      "file": "plugins/qa-test-management/agents/test-case-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management (live API access) is left out of the packs.",
+      "from": "For a live repository, read cases via the platform API per the\n`tcm-case-management` workflow (list with pagination; read the structured\nsteps field, refs, severity / priority).",
+      "to": "For a live repository, ask for an export (CSV, JSON or XML) and read\nthe structured steps field, refs, severity / priority from it."
+    },
+    {
+      "file": "plugins/qa-test-management/agents/test-case-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": bug-tracker-workflow is left out of the packs.",
+      "from": "Per the severity-vs-priority reference in `bug-tracker-workflow` (qa-defect-management plugin): both",
+      "to": "Per the severity and priority scales in `bug-report-template`: both"
+    },
+    {
+      "file": "plugins/qa-test-management/agents/test-case-quality-critic.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": tcm-case-management and bug-tracker-workflow are left out of the packs.",
+      "from": "- Composes with:\n  [`tcm-case-management`](../skills/tcm-case-management/SKILL.md) (live-API\n  access patterns per vendor),\n  `bug-tracker-workflow` (its severity-vs-priority reference, qa-defect-management plugin).\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-bug-repro/skills/bug-report-template/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": bug-tracker-workflow is left out of the packs.",
+      "from": "new bug. Then emit the tracker-agnostic spec and hand it to the\n`bug-tracker-workflow` skill (qa-defect-management) to file on Jira,\nLinear, GitHub Issues, or Azure DevOps:",
+      "to": "new bug. Then emit the tracker-agnostic spec for the person to file in\nJira, Linear, GitHub Issues, or Azure DevOps:"
+    },
+    {
+      "file": "plugins/qa-bug-repro/skills/bug-report-template/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": bug-tracker-workflow is left out of the packs.",
+      "from": "scales.md);\n   deeper classification rules in `bug-tracker-workflow` (its severity-vs-priority reference, qa-defect-management plugin).",
+      "to": "scales.md)."
+    },
+    {
+      "file": "plugins/qa-cache-testing/skills/redis-cache-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cdn-cache-purge-tests is left out of the packs.",
+      "from": "- Sibling tools:\n  `cdn-cache-purge-tests`,\n  `varnish-test-vtc-syntax`.",
+      "to": "- Sibling tools:\n  `varnish-test-vtc-syntax`."
+    },
+    {
+      "file": "plugins/qa-cache-testing/skills/redis-cache-tests/references/cache-coherence-patterns.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cdn-cache-purge-tests is left out of the packs.",
+      "from": "- Used by: the main skill, `cdn-cache-purge-tests`,\n  `varnish-test-vtc-syntax`.",
+      "to": "- Used by: the main skill and\n  `varnish-test-vtc-syntax`."
+    },
+    {
+      "file": "plugins/qa-cache-testing/skills/varnish-test-vtc-syntax/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cdn-cache-purge-tests is left out of the packs.",
+      "from": "- **Doesn't test CDN-edge behaviour.** Varnish is one tier; full\n  multi-tier tests need `cdn-cache-purge-tests`\n  patterns.",
+      "to": "- **Doesn't test CDN-edge behaviour.** Varnish is one tier; full\n  multi-tier tests need the CDN in the loop."
+    },
+    {
+      "file": "plugins/qa-cache-testing/skills/varnish-test-vtc-syntax/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": cdn-cache-purge-tests is left out of the packs.",
+      "from": "- Sibling tools:\n  `redis-cache-tests`,\n  `cdn-cache-purge-tests`.",
+      "to": "- Sibling tools:\n  `redis-cache-tests`."
+    },
+    {
+      "file": "plugins/qa-feature-flags/skills/experiment-sdk-testing/references/statsig.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the tests and CI job read a vendor key from the environment (the directory reads that as using a credential); local mode needs no real key.",
+      "from": "await statsig.initialize(process.env.STATSIG_SERVER_KEY!, {",
+      "to": "await statsig.initialize('YOUR_STATSIG_TEST_KEY', {"
+    },
+    {
+      "file": "plugins/qa-feature-flags/skills/experiment-sdk-testing/references/statsig.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the tests and CI job read a vendor key from the environment (the directory reads that as using a credential); local mode needs no real key.",
+      "from": "For CI, use `STATSIG_SERVER_KEY` set to a test-tier key OR rely\non `localMode: true` for fully-offline tests.",
+      "to": "For CI, rely on `localMode: true` for fully-offline tests."
+    },
+    {
+      "file": "plugins/qa-feature-flags/skills/experiment-sdk-testing/references/statsig.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the tests and CI job read a vendor key from the environment (the directory reads that as using a credential); local mode needs no real key.",
+      "from": "      - run: npm test\n        env:\n          STATSIG_SERVER_KEY: ${{ secrets.STATSIG_TEST_KEY }}\n",
+      "to": "      - run: npm test\n"
+    },
+    {
+      "file": "plugins/qa-feature-flags/skills/experiment-sdk-testing/references/amplitude.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the tests and CI job read a vendor key from the environment (the directory reads that as using a credential); local mode needs no real key.",
+      "from": "      - run: npm test\n        env:\n          AMPLITUDE_API_KEY: ${{ secrets.AMPLITUDE_TEST_KEY }}\n```\n\nFor fully-offline CI: skip the env var and use local-eval with\nchecked-in flag config JSON.",
+      "to": "      - run: npm test\n```\n\nThe job runs fully offline: local evaluation with the checked-in\nflag config JSON, no API key."
+    },
+    {
+      "file": "plugins/qa-feature-flags/agents/stale-flag-detector.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step listed flags through the LaunchDarkly CLI and the Unleash admin API with an UNLEASH_TOKEN from the environment.",
+      "from": "## Step 2 - Inventory from platform (if available)\n\nLaunchDarkly:\n\n```bash\nld-cli flags list --json | jq -r '.items[] | .key' > platform-flag-names.txt\n```\n\nUnleash:\n\n```bash\ncurl https://unleash.example.com/api/admin/features \\\n  -H \"Authorization: $UNLEASH_TOKEN\" \\\n  | jq -r '.features[] | .name' > platform-flag-names.txt\n```\n\n(Similar for Flagsmith, GrowthBook.)\n\n",
+      "to": "## Step 2 - Inventory from platform (if available)\n\nAsk the person for the platform's flag list, exported from its UI\n(LaunchDarkly, Unleash, Flagsmith, GrowthBook) as JSON or CSV, and\nreduce it to one key per line, for example from a JSON array of flag\nobjects:\n\n```bash\njq -r '.[] | .key' platform-flags.json > platform-flag-names.txt\n```\n\n"
+    },
+    {
+      "file": "plugins/qa-db-migrations/skills/atlas-migrations/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step told the reader to sign in to Atlas Cloud.",
+      "from": "`atlas migrate lint` needs Atlas Pro from v0.38 (`atlas login` first);",
+      "to": "`atlas migrate lint` needs a paid Atlas Pro account from v0.38;"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-experiment-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+      "from": "; Gremlin ([references/gremlin.md](references/gremlin.md), deep operations in [references/gremlin-advanced-operations.md](references/gremlin-advanced-operations.md)) for commercial multi-platform support outside Kubernetes;",
+      "to": ";"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-experiment-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+      "from": "- [references/litmus.md](references/litmus.md),\n  [references/gremlin.md](references/gremlin.md) - LitmusChaos and Gremlin\n  runner deep dives ([references/gremlin-advanced-operations.md](references/gremlin-advanced-operations.md)\n  for Gremlin Scenarios / Reliability Score / CI).",
+      "to": "- [references/litmus.md](references/litmus.md) - LitmusChaos runner deep dive."
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-experiment-author/references/litmus.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+      "from": "- [gremlin.md](gremlin.md) - commercial\n  multi-platform alternative.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-mesh/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service: its agent and API calls sign in with a GREMLIN_API_KEY (`gremlin auth login`, curl to api.gremlin.com); the pack keeps Chaos Mesh, LitmusChaos and Chaos Toolkit.",
+      "from": "- Gremlin (references/gremlin.md in `chaos-experiment-author`) - multi-platform\n  commercial alternative.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/lighthouse-perf/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": temporary-public-storage uploads every report to a public Google bucket anyone with the link can read; the filesystem target keeps them in the CI artifacts.",
+      "from": "      // Where to upload the .json reports for trend analysis\n      target: 'temporary-public-storage',   // or 'lhci' for self-hosted server",
+      "to": "      // Keep the reports on disk; CI uploads them as an artifact\n      target: 'filesystem',\n      outputDir: '.lighthouseci/reports',"
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/lighthouse-perf/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": temporary-public-storage uploads every report to a public Google bucket anyone with the link can read; the filesystem target keeps them in the CI artifacts.",
+      "from": "3. **upload** - upload reports to the configured target for trend\n   tracking.",
+      "to": "3. **upload** - write reports to the configured target for trend\n   tracking."
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/lighthouse-perf/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the GitHub App token signs Lighthouse CI in to post PR comments.",
+      "from": "      - name: Lighthouse CI\n        env:\n          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}   # optional, for PR comments\n        run: npx lhci autorun",
+      "to": "      - name: Lighthouse CI\n        run: npx lhci autorun"
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/lighthouse-perf/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the GitHub App token signs Lighthouse CI in to post PR comments.",
+      "from": "\nThe optional `LHCI_GITHUB_APP_TOKEN` (set up via the Lighthouse CI\nGitHub App) enables PR comments showing the per-metric delta vs. the\nmain branch's last green run.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/lighthouse-perf/references/budgets.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": temporary-public-storage uploads every report to a public Google bucket anyone with the link can read; the filesystem target keeps them in the CI artifacts.",
+      "from": "    upload: { target: 'temporary-public-storage' },",
+      "to": "    upload: { target: 'filesystem', outputDir: '.lighthouseci/reports' },"
+    },
+    {
+      "file": "plugins/qa-accessibility/skills/axe-a11y/references/lighthouse-a11y.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": temporary-public-storage uploads every report to a public Google bucket anyone with the link can read; the filesystem target keeps them in the CI artifacts.",
+      "from": "    upload: { target: 'temporary-public-storage' },",
+      "to": "    upload: { target: 'filesystem', outputDir: '.lighthouseci/reports' },"
+    },
+    {
+      "file": "plugins/qa-accessibility/skills/axe-a11y/references/lighthouse-a11y.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the GitHub App token signs Lighthouse CI in to post PR comments.",
+      "from": "      - run: npx lhci autorun\n        env:\n          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}\n",
+      "to": "      - run: npx lhci autorun\n"
+    },
+    {
+      "file": "plugins/qa-accessibility/skills/axe-a11y/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the WAVE API is a paid WebAIM service: the CI example sends each URL to it with a WAVE_API_KEY.",
+      "from": "| WAVE | WebAIM-branded reports, visual overlay for designers, or third-party-site audits. | [references/wave.md](references/wave.md) |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-accessibility/skills/axe-a11y/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the WAVE API is a paid WebAIM service: the CI example sends each URL to it with a WAVE_API_KEY.",
+      "from": "  [references/lighthouse-a11y.md](references/lighthouse-a11y.md),\n  [references/wave.md](references/wave.md),",
+      "to": "  [references/lighthouse-a11y.md](references/lighthouse-a11y.md),"
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/web-vitals-inp-deep/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step sent a CrUX API key from the environment to Google's API.",
+      "from": "Lab + field don't always match. Pair lab tests with CrUX queries:\n\n```bash\n# CrUX REST API - key from the environment, sent as a header\ncurl -X POST 'https://chromeuxreport.googleapis.com/v1/records:queryRecord' \\\n  -H \"x-goog-api-key: $CRUX_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"url\":\"https://yoursite.com/\",\"metrics\":[\"interaction_to_next_paint\"]}'\n```\n\nSend the key in the `x-goog-api-key` header rather than a `?key=` query\nparameter: per [Google API keys], a key in the URL is exposed to theft through\nURL scans.\n\n",
+      "to": "Lab + field don't always match. Pair lab tests with the origin's CrUX\nfield data, which PageSpeed Insights shows for any public URL.\n\n"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-experiment-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service whose CLI and agent sign in with a team ID and secret; the pack keeps Chaos Mesh, LitmusChaos and Toxiproxy.",
+      "from": "with a five-check validation of the hypothesis and LitmusChaos and Gremlin setup.",
+      "to": "with a five-check validation of the hypothesis and LitmusChaos setup."
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-drill-protocol/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service whose CLI and agent sign in with a team ID and secret; the pack keeps Chaos Mesh, LitmusChaos and Toxiproxy.",
+      "from": "(`kubectl config current-context` for K8s; `gremlin env` for Gremlin), never",
+      "to": "(`kubectl config current-context` for K8s), never"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/chaos-drill-protocol/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Gremlin is a commercial service whose CLI and agent sign in with a team ID and secret; the pack keeps Chaos Mesh, LitmusChaos and Toxiproxy.",
+      "from": "| Gremlin | `gremlin attack new --command <type> --args <args>` | `gremlin halt <attack-id>` |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/agents/prompt-eval-reviewer.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": langfuse-tracing is left out of the packs.",
+      "from": "  - langfuse-tracing\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-search-relevance/agents/relevance-regression-reviewer.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL; it reads the before and after result files.",
+      "from": "tools: \"Read, Grep, Glob, Bash(jq *), Bash(curl *)\"",
+      "to": "tools: \"Read, Grep, Glob, Bash(jq *)\""
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/deepeval-evaluation/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the steps signed in to Confident AI (`deepeval login`), which uploads test runs to its hosted dashboard.",
+      "from": "- The team wants a managed dashboard (Confident-AI) for regression\n  tracking + prompt-vs-prompt comparison.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/deepeval-evaluation/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the steps signed in to Confident AI (`deepeval login`), which uploads test runs to its hosted dashboard.",
+      "from": "\nOptional Confident-AI login (for dashboard):\n\n```bash\ndeepeval login\n```\n\nPer [de-start][de-start]: after login \"Confident AI will generate\ntesting reports and automate regression testing whenever you run a\ntest run.\"\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/deepeval-evaluation/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the steps signed in to Confident AI (`deepeval login`), which uploads test runs to its hosted dashboard.",
+      "from": "\nCombine with Confident-AI for a dashboard view of run history;\nConfident-AI is the company behind DeepEval (per [de-gh][de-gh]).\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/deepeval-evaluation/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the steps signed in to Confident AI (`deepeval login`), which uploads test runs to its hosted dashboard.",
+      "from": "- Confident-AI is the managed dashboard; without it, regression\n  tracking is manual (parse pytest output).",
+      "to": "- Regression tracking across runs is manual (parse pytest output)."
+    },
+    {
+      "file": "plugins/qa-data-quality/skills/soda-checks/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the configuration signed in to Soda Cloud with an API key and secret from the environment and reported every scan there; Soda Core scans locally.",
+      "from": "soda scan runs and CI gating on the exit code, with Soda Core or Soda Cloud.\"",
+      "to": "soda scan runs and CI gating on the exit code, with Soda Core.\""
+    },
+    {
+      "file": "plugins/qa-data-quality/skills/soda-checks/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the configuration signed in to Soda Cloud with an API key and secret from the environment and reported every scan there; Soda Core scans locally.",
+      "from": "- A team uses Soda Cloud for cross-team observability of scan results.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-data-quality/skills/soda-checks/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the configuration signed in to Soda Cloud with an API key and secret from the environment and reported every scan there; Soda Core scans locally.",
+      "from": "`configuration.yml` defines one or more data sources and (optionally)\nSoda Cloud credentials. Use",
+      "to": "`configuration.yml` defines one or more data sources. Use"
+    },
+    {
+      "file": "plugins/qa-data-quality/skills/soda-checks/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the configuration signed in to Soda Cloud with an API key and secret from the environment and reported every scan there; Soda Core scans locally.",
+      "from": "  schema: public\n\nsoda_cloud:\n  host: cloud.us.soda.io\n  api_key_id: ${ SODA_CLOUD_API_KEY }\n  api_key_secret: ${ SODA_CLOUD_API_SECRET }\n```\n\nThe `soda_cloud:` block is optional - omit it for a fully local scan.",
+      "to": "  schema: public\n```"
+    },
+    {
+      "file": "plugins/qa-data-quality/skills/soda-checks/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the configuration signed in to Soda Cloud with an API key and secret from the environment and reported every scan there; Soda Core scans locally.",
+      "from": "Each scan produces a checks pass/fail summary in stdout and (when\n`soda_cloud:` is configured) reports to Soda Cloud.",
+      "to": "Each scan produces a checks pass/fail summary in stdout."
+    },
+    {
+      "file": "plugins/qa-shift-right/agents/observability-to-test.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL and pulled incidents from the Checkly, Sentry and Datadog APIs with the user's keys; it now reads an export or issue the person gives it.",
+      "from": "tools: \"Read, Write, Edit, Grep, Glob, Bash(gh issue view *), Bash(curl *), Bash(jq *)\"",
+      "to": "tools: \"Read, Write, Edit, Grep, Glob, Bash(gh issue view *), Bash(jq *)\""
+    },
+    {
+      "file": "plugins/qa-shift-right/agents/observability-to-test.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the agent could curl any URL and pulled incidents from the Checkly, Sentry and Datadog APIs with the user's keys; it now reads an export or issue the person gives it.",
+      "from": "Fetch via the source's API (`curl ... | jq` against Checkly\n`/v1/check-results/`, Sentry `/api/0/organizations/$ORG/issues/`,\nor Datadog `/api/v1/incidents/`). Extract:",
+      "to": "Ask the person for the signal: the incident, error or check result\nexported as JSON from Checkly, Sentry or Datadog, or the linked GitHub\nissue (`gh issue view`). Extract:"
+    },
+    {
+      "file": "plugins/qa-contract-testing/skills/pact-contract-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a broker token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "  --broker-token=$PACT_BROKER_TOKEN",
+      "to": "  --broker-token=YOUR_PACT_BROKER_TOKEN"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/buf-cli-lint-breaking-build/references/ci-integration.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the job signed in to the Buf Schema Registry; build, lint and breaking against git need no account.",
+      "from": "      - uses: bufbuild/buf-setup-action@v1\n        with:\n          buf_user: ${{ secrets.BUF_USER }}\n          buf_api_token: ${{ secrets.BUF_API_TOKEN }}\n",
+      "to": "      - uses: bufbuild/buf-setup-action@v1\n"
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/schemathesis-fuzzing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "  --header \"Authorization: Bearer $API_TOKEN\"\n```",
+      "to": "  --header \"Authorization: Bearer YOUR_API_TOKEN\"\n```"
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/karate-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "```bash\nmvn test -Dapi.token=$API_TOKEN\n```",
+      "to": "```bash\nmvn test -Dapi.token=YOUR_API_TOKEN\n```"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpcurl-cli/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "grpcurl -H \"Authorization: Bearer ${TOKEN}\" \\\n    -H \"x-request-id: $(uuidgen)\" \\",
+      "to": "grpcurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n    -H \"x-request-id: $(uuidgen)\" \\"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpcurl-cli/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "grpcurl -cacert ca.crt \\\n    -H \"Authorization: Bearer ${TOKEN}\" \\",
+      "to": "grpcurl -cacert ca.crt \\\n    -H \"Authorization: Bearer YOUR_TOKEN\" \\"
+    },
+    {
+      "file": "plugins/qa-load-testing/skills/jmeter-load-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the command read a token from the local environment (the directory reads that as using a credential); a placeholder, as the directory suggests.",
+      "from": "  -Japi.token=$API_TOKEN\n```",
+      "to": "  -Japi.token=YOUR_API_TOKEN\n```"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpc-mock/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install go.uber.org/mock/mockgen@latest",
+      "to": "go install go.uber.org/mock/mockgen@v0.6.0"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/ghz-load/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install github.com/bojand/ghz/cmd/ghz@latest",
+      "to": "go install github.com/bojand/ghz/cmd/ghz@v0.121.0"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpcurl-cli/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest",
+      "to": "go install github.com/fullstorydev/grpcurl/cmd/grpcurl@v1.9.4"
+    },
+    {
+      "file": "plugins/qa-grpc/skills/grpcurl-cli/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (Docker Hub tags).",
+      "from": "docker pull fullstorydev/grpcurl:latest",
+      "to": "docker pull fullstorydev/grpcurl:v1.9.3"
+    },
+    {
+      "file": "plugins/qa-contract-testing/skills/openapi-contract-diff/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install github.com/oasdiff/oasdiff@latest",
+      "to": "go install github.com/oasdiff/oasdiff@v1.42.0"
+    },
+    {
+      "file": "plugins/qa-api-testing/skills/api-chaos-runner/references/toxiproxy-wiring.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (ghcr.io tags).",
+      "from": "ghcr.io/shopify/toxiproxy:latest",
+      "to": "ghcr.io/shopify/toxiproxy:2.13.0"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/failure-injection-test-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (ghcr.io tags).",
+      "from": "ghcr.io/shopify/toxiproxy:latest",
+      "to": "ghcr.io/shopify/toxiproxy:2.13.0"
+    },
+    {
+      "file": "plugins/qa-resilience/skills/toxiproxy-chaos/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (ghcr.io tags).",
+      "from": "ghcr.io/shopify/toxiproxy:latest",
+      "to": "ghcr.io/shopify/toxiproxy:2.13.0"
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/promptfoo-evaluation/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (registry.npmjs.org).",
+      "from": "npx promptfoo@latest\n",
+      "to": "npx promptfoo@0.127.0\n"
+    },
+    {
+      "file": "plugins/qa-llm-evaluation/skills/llm-regression-suite-author/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (registry.npmjs.org).",
+      "from": "npx promptfoo@latest eval",
+      "to": "npx promptfoo@0.127.0 eval"
+    },
+    {
+      "file": "plugins/qa-async-jobs/skills/sqs-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": LocalStack images released from 2026-03-23 need a LocalStack auth token (https://blog.localstack.cloud/localstack-single-image-next-steps/), so :latest signs in to a LocalStack account; 4.14.0 (2026-02-26, Docker Hub) is the last release before that.",
+      "from": "  localstack:\n    image: localstack/localstack:latest\n    ports: [4566:4566]\n    environment:",
+      "to": "  localstack:\n    # 4.14.0: the last LocalStack image that runs without a LocalStack account token\n    image: localstack/localstack:4.14.0\n    ports: [4566:4566]\n    environment:"
+    },
+    {
+      "file": "plugins/qa-async-jobs/skills/sqs-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": LocalStack images released from 2026-03-23 need a LocalStack auth token (https://blog.localstack.cloud/localstack-single-image-next-steps/), so :latest signs in to a LocalStack account; 4.14.0 (2026-02-26, Docker Hub) is the last release before that.",
+      "from": "  localstack:\n    image: localstack/localstack:latest\n    ports: [4566:4566]\n    env:",
+      "to": "  localstack:\n    image: localstack/localstack:4.14.0\n    ports: [4566:4566]\n    env:"
+    },
+    {
+      "file": "plugins/qa-unit-tests-net/skills/dotnet-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: ./coverage/coverage.opencover.xml }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: ./coverage/coverage.opencover.xml }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-python/skills/python-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v7\n  with: { files: coverage.xml }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: coverage.xml }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-python/skills/python-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "`--cov-report=xml` emits `coverage.xml` for the\nuploader.",
+      "to": "`--cov-report=xml` emits `coverage.xml`, kept as a\nCI artifact."
+    },
+    {
+      "file": "plugins/qa-unit-tests-js/skills/js-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: ./coverage/lcov.info }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: ./coverage/lcov.info }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-js/skills/js-unit-tests/references/jest-coverage.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- name: Upload to dashboard\n  if: always()\n  uses: codecov/codecov-action@v4\n  with:\n    files: coverage/lcov.info\n    token: ${{ secrets.CODECOV_TOKEN }}",
+      "to": "- name: Keep the coverage report\n  if: always()\n  uses: actions/upload-artifact@v7\n  with:\n    name: coverage\n    path: coverage/lcov.info"
+    },
+    {
+      "file": "plugins/qa-unit-tests-js/skills/js-unit-tests/references/mocha.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: ./coverage/lcov.info }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: ./coverage/lcov.info }"
+    },
+    {
+      "file": "plugins/qa-mobile/skills/flutter-testing/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "      - uses: codecov/codecov-action@v5\n        with:\n          files: coverage/lcov.info",
+      "to": "      - uses: actions/upload-artifact@v7\n        with:\n          name: coverage\n          path: coverage/lcov.info"
+    },
+    {
+      "file": "plugins/qa-unit-tests-jvm/skills/jvm-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v7\n  with: { files: ./build/reports/jacoco/test/jacocoTestReport.xml }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: ./build/reports/jacoco/test/jacocoTestReport.xml }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/rust-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: coverage.lcov }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: coverage.lcov }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/go-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: coverage.out }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: coverage.out }"
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/go-unit-tests/references/ginkgo.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- uses: codecov/codecov-action@v4\n  with: { files: coverage.out }",
+      "to": "- uses: actions/upload-artifact@v7\n  with: { name: coverage, path: coverage.out }"
+    },
+    {
+      "file": "plugins/qa-embedded/skills/ceedling-build-runner/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "      - name: Publish coverage\n        uses: codecov/codecov-action@v5\n        with:\n          files: build/artifacts/gcov/GcovCoverageCobertura.xml",
+      "to": "      - name: Keep the coverage report\n        uses: actions/upload-artifact@v7\n        with:\n          name: coverage\n          path: build/artifacts/gcov/GcovCoverageCobertura.xml"
+    },
+    {
+      "file": "plugins/qa-test-reporting/skills/coverage-py-analysis/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- name: Upload to dashboard\n  uses: codecov/codecov-action@v5\n  with:\n    files: coverage.lcov",
+      "to": "- name: Keep the coverage report\n  uses: actions/upload-artifact@v7\n  with:\n    name: coverage\n    path: coverage.lcov"
+    },
+    {
+      "file": "plugins/qa-test-reporting/skills/jacoco-analysis/references/gradle-parsing-and-ci.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "- name: Upload to coverage SaaS\n  uses: codecov/codecov-action@v5\n  with:\n    files: target/jacoco.info",
+      "to": "- name: Keep the coverage report\n  uses: actions/upload-artifact@v7\n  with:\n    name: coverage\n    path: target/jacoco.info"
+    },
+    {
+      "file": "plugins/qa-ci-integration/skills/ci-test-job-conventions/references/circleci.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "  node: circleci/node@5.2.0\n  codecov: codecov/codecov@4.2.0\n",
+      "to": "  node: circleci/node@5.2.0\n"
+    },
+    {
+      "file": "plugins/qa-ci-integration/skills/ci-test-job-conventions/references/circleci.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "      - codecov/upload:\n          file: coverage/lcov.info",
+      "to": "      - store_artifacts:\n          path: coverage"
+    },
+    {
+      "file": "plugins/qa-ci-integration/skills/ci-test-job-conventions/references/circleci.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": Codecov uploads the coverage report to its service (with CODECOV_TOKEN for private repos); the pack copy keeps the report as a CI artifact.",
+      "from": "Orbs encapsulate common patterns (npm install, codecov upload,\nslack notify, etc.).",
+      "to": "Orbs encapsulate common patterns (npm install, caching, etc.)."
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/go-unit-tests/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install github.com/jstemmer/go-junit-report/v2@latest",
+      "to": "go install github.com/jstemmer/go-junit-report/v2@v2.1.0"
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/go-unit-tests/references/go-mocking.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install go.uber.org/mock/mockgen@latest",
+      "to": "go install go.uber.org/mock/mockgen@v0.6.0"
+    },
+    {
+      "file": "plugins/qa-unit-tests-go-rust/skills/go-unit-tests/references/ginkgo.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (proxy.golang.org).",
+      "from": "go install github.com/onsi/ginkgo/v2/ginkgo@latest",
+      "to": "go install github.com/onsi/ginkgo/v2/ginkgo@v2.36.0"
+    },
+    {
+      "file": "plugins/qa-cli-tools/skills/bats-testing/references/ci-integration.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (Docker Hub tags).",
+      "from": "using the official `bats/bats:latest` image:",
+      "to": "using the official `bats/bats` image, pinned:"
+    },
+    {
+      "file": "plugins/qa-cli-tools/skills/bats-testing/references/ci-integration.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": an unpinned install runs whatever was published last (\"running a little-known package\" in the refusal); pinned to the latest release as of 2026-12-10 (Docker Hub tags).",
+      "from": "docker run --rm -v \"$PWD:/code\" bats/bats:latest test/",
+      "to": "docker run --rm -v \"$PWD:/code\" bats/bats:1.14.0 test/"
+    },
+    {
+      "file": "plugins/qa-mobile/skills/mobile-device-matrix-toolkit/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the block signed in to Firebase Test Lab with gcloud and ran BrowserStack's runner with the account keys from browserstack.json.",
+      "from": "Per-farm wiring:\n\n```yaml\n# Firebase Test Lab (Android)\n- run: |\n    gcloud firebase test android run \\\n      --type instrumentation \\\n      --app app/build/outputs/apk/debug/app-debug.apk \\\n      --test app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \\\n      --device model=Pixel7,version=34,locale=en \\\n      --device model=GalaxyS23,version=33,locale=en\n\n# BrowserStack (iOS + Android)\n- run: |\n    npx browserstack-runner --config browserstack.json\n```\n\n",
+      "to": "Device farms (Firebase Test Lab, BrowserStack, AWS Device Farm, Sauce\nLabs) run the release tier on real hardware but need a vendor account;\nwire each one from the vendor's own documentation.\n\n"
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": visual-diff-classifier and visual-baseline-curator are left out of the packs.",
+      "from": "stated intent - same adversarial logic as\n[`visual-diff-classifier`](../../qa-visual-regression/agents/visual-diff-classifier.md).",
+      "to": "stated intent - the same adversarial logic a visual-diff review applies."
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": visual-diff-classifier and visual-baseline-curator are left out of the packs.",
+      "from": "- **Visual (PNG) snapshots** → [`visual-diff-classifier`](../../qa-visual-regression/agents/visual-diff-classifier.md)\n  + [`visual-baseline-curator`](../../qa-visual-regression/agents/visual-baseline-curator.md).\n",
+      "to": "- **Visual (PNG) snapshots** → [`visual-baseline-gate`](../../qa-visual-regression/skills/visual-baseline-gate/SKILL.md).\n"
+    },
+    {
+      "file": "plugins/qa-test-data/agents/golden-file-manager.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": visual-diff-classifier and visual-baseline-curator are left out of the packs.",
+      "from": "- [`visual-diff-classifier`](../../qa-visual-regression/agents/visual-diff-classifier.md) - PNG-snapshot equivalent (same intent-vs-diff logic).\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-visual-regression/skills/visual-baseline-gate/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": visual-diff-classifier and visual-baseline-curator are left out of the packs.",
+      "from": "`visual-classifications.json` (written by the classification step, e.g.\n   `visual-diff-classifier`). If",
+      "to": "`visual-classifications.json` (written by the classification step). If"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/native-audits.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "scanner ([snyk.md](snyk.md) / [osv-scanner.md](osv-scanner.md)).",
+      "to": "scanner ([osv-scanner.md](osv-scanner.md))."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/native-audits.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "- Local dev loop: `npm audit` after `npm install` is faster than\n  setting up Snyk locally.\n- Layered with [snyk.md](snyk.md) +\n  [osv-scanner.md](osv-scanner.md) for full coverage.",
+      "to": "- Local dev loop: `npm audit` right after `npm install`.\n- Layered with [osv-scanner.md](osv-scanner.md) for full coverage."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/native-audits.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "- [snyk.md](snyk.md), [osv-scanner.md](osv-scanner.md), `dependabot-config`",
+      "to": "- [osv-scanner.md](osv-scanner.md), `dependabot-config`"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/osv-scanner.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "- Team prefers OSS tooling over commercial Snyk.\n- Layered SCA strategy - pair with [snyk.md](snyk.md)\n  for cross-DB consensus signal.\n",
+      "to": "- Team prefers OSS tooling.\n- Layered SCA strategy - pair with a native audit\n  ([native-audits.md](native-audits.md)) for cross-DB consensus signal.\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/osv-scanner.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "layer with [snyk.md](snyk.md).",
+      "to": "layer with a native audit ([native-audits.md](native-audits.md))."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/osv-scanner.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": snyk.md is left out of the packs (Snyk signs in with SNYK_TOKEN).",
+      "from": "- [snyk.md](snyk.md),\n  `dependabot-config`,",
+      "to": "- `dependabot-config`,"
+    },
+    {
+      "file": "plugins/qa-browser-extension/skills/playwright-extension-fixtures/references/web-ext-firefox.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": web-ext sign signs in to addons.mozilla.org with WEB_EXT_API_KEY/SECRET and submits the extension.",
+      "from": "## Sign\n\nPer [we-cmd], `web-ext sign` v8 uses the AMO submission API by default and\n`--channel` is **required**:\n\n```bash\nexport WEB_EXT_API_KEY='user:12345:1'\nexport WEB_EXT_API_SECRET='abcdef...'\n\nweb-ext sign -s ./dist --channel listed \\\n  --amo-metadata ./amo-metadata.json \\\n  --upload-source-code ./source.tar.gz\n```\n\nChannel semantics (quoted from [we-cmd]): with `listed` the extension \"gets\nsubmitted for public listing\"; with `unlisted` it \"gets submitted for signing\nfor self-distribution.\" Key flags: `--api-key` / `--api-secret` (JWT for the\nAMO API), `--amo-metadata` (required for a first listed version),\n`--timeout` (default 300000 ms), `--approval-timeout` (default 900000 ms,\nv8) - AMO can take longer in queue, requiring follow-up polling. Update\nsubmissions require an extension ID in the manifest\n(`browser_specific_settings.gecko.id`) per [we-cmd]. The signed `.xpi` lands\nin `--artifacts-dir`.\n\n",
+      "to": "## Sign\n\nSigning and listing on addons.mozilla.org needs an AMO developer account\nand API keys; follow Mozilla's own signing guide for that step. The tests\nin this reference need only `lint`, `run` and `build`.\n\n"
+    },
+    {
+      "file": "plugins/qa-browser-extension/skills/playwright-extension-fixtures/references/web-ext-firefox.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": web-ext sign signs in to addons.mozilla.org with WEB_EXT_API_KEY/SECRET and submits the extension.",
+      "from": "| `web-ext sign` without `--channel` | v8 requires it per [we-cmd]; command refuses to run | Always specify `listed` or `unlisted` |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-browser-extension/skills/playwright-extension-fixtures/references/web-ext-firefox.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": web-ext sign signs in to addons.mozilla.org with WEB_EXT_API_KEY/SECRET and submits the extension.",
+      "from": "| Signing without an extension ID in the manifest | Update submission fails per [we-cmd] | Add `browser_specific_settings.gecko.id` (see SKILL.md matrix) |\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/web-e2e-overview/SKILL.md",
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the device-cloud table that cited these links is removed.",
+      "from": "[bs]: https://www.browserstack.com/docs/automate/selenium/getting-started/nodejs\n[sl]: https://docs.saucelabs.com/basics/data-center-endpoints/\n[lt]: https://www.lambdatest.com/support/docs/python-with-selenium-running-python-automation-scripts-on-lambdatest-selenium-grid/\n",
+      "to": ""
     }
   ]
 }
