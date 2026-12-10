@@ -1,14 +1,27 @@
 {
-  "$comment": "Changes the Claude directory needs from an organization that isn't Verified, applied by `make packs` to the pack copies only; testland/qa keeps the original text. excludeSkills: skills left out of every pack. rewrites: exact text replaced in one source file's pack copy, every occurrence, in order; the build fails when a `from` no longer matches, so update the entry when the source changes.",
+  "$comment": "Changes the Claude directory needs from an organization that isn't Verified, applied by `make packs` to the pack copies only; testland/qa keeps the original text. excludeSkills: skills left out of every pack. excludeFiles: single files (a skill reference) left out of every pack. rewrites: exact text replaced in one source file's pack copy, every occurrence, in order; the build fails when a `from` no longer matches, so update the entry when the source changes.",
   "excludeSkills": {
     "playwright-agents": "Its steps add Playwright MCP, a local MCP server the pack doesn't declare; only a Verified organization's plugin may include one (directory finding, 2026-12-07).",
     "skill-matrix-author": "Rates each named team member's skill level, a score of a named employee (DP_TAG_BAN, directory finding 2026-12-07).",
     "qa-hiring-kit": "Scores named candidates toward a hire or no-hire decision; left out with skill-matrix-author under the same directory rule on scoring named people (DP_TAG_BAN, 2026-12-07).",
     "malicious-payload-bank": "A bank of live attack strings (payloads that read /etc/passwd, cloud-metadata SSRF URLs, command injection, XXE); the directory security scan refused the Test Data pack that shipped it (AUTO_REFUSED, 2026-12-07). negative-test-generator keeps harmless starter inputs per class.",
-    "synthetic-pii-generator": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" It generates valid-looking SSNs, national IDs and Luhn-valid card numbers; the pack leaves it out and points to faker-data."
+    "synthetic-pii-generator": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" It generates valid-looking SSNs, national IDs and Luhn-valid card numbers; the pack leaves it out and points to faker-data.",
+    "secrets-rotation-runner": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The skill signs in to AWS, GCP, Azure, GitHub and Vault with the user's own credentials to create and delete keys and read audit logs; the pack leaves it out, and gitleaks-scanning says the credential owner rotates the secret at the provider.",
+    "nuclei-dast": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Nuclei downloads its community templates (the checks it runs, default-login probes among them) from a server on each update and installs from @latest; the pack leaves it out, and zap-baseline covers DAST.",
+    "test-management-sync": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It signs in to TestRail, Xray and Zephyr Scale with API keys and pushes test results to them; the directory listed its Xray and Zephyr references as reading a credential.",
+    "currents-integration": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It sends test results, traces and videos to Currents.dev with a record key read from the environment; the directory listed it as reading a credential.",
+    "stripe-test-cards-and-webhooks": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to a Stripe account with test-mode keys and forward events through `stripe listen`; the directory listed it as reading a credential.",
+    "stripe-subscription-billing-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests drive Stripe test clocks with a secret key read from the environment and forward events through `stripe listen`.",
+    "payment-gateway-sandboxes": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" It signs in to Adyen, Braintree and PayPal sandboxes with API keys; the directory listed its references as reading a credential.",
+    "okta-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Okta org with client secrets and admin tokens.",
+    "auth0-tests": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to an Auth0 tenant with client secrets.",
+    "sms-test-author": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Its tests sign in to Twilio with account credentials read from the environment."
   },
   "excludeAgents": {
     "db-snapshot-restore": "The directory security scan refused testland-test-data 1.1.0 again (AUTO_REFUSED, 2026-12-07): \"Check what the plugin runs, reads, and sends, and remove anything it doesn't need.\" The agent drops, dumps and recreates databases; the pack leaves it out, and test-environment-bootstrapper writes the restore script instead."
+  },
+  "excludeFiles": {
+    "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog's live verification sends each secret it finds to the provider's API to test it, and its github, s3 and postman sources sign in to those accounts; the pack copy of gitleaks-scanning leaves TruffleHog out."
   },
   "rewrites": [
     {
@@ -40,12 +53,6 @@
       "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
       "from": "# Install (Homebrew, or the install script into a user-owned dir - no sudo)\nbrew install grype\n# curl -sSfL https://get.anchore.io/grype | sh -s -- -b \"$HOME/.local/bin\"",
       "to": "# Install (Homebrew; other options in the Installation section of https://github.com/anchore/grype)\nbrew install grype"
-    },
-    {
-      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md",
-      "reason": "RUNTIME_FETCH_EXEC: a command that downloads code and runs it. Point to the tool's install page instead.",
-      "from": "# Install script (Linux/macOS)\ncurl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \\\n  | sh -s -- -b /usr/local/bin",
-      "to": "# Install script and release binaries (Linux/macOS): see the Installation section of\n# https://github.com/trufflesecurity/trufflehog"
     },
     {
       "file": "plugins/qa-security-scanning/skills/codeql-queries/SKILL.md",
@@ -160,12 +167,6 @@
       "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
       "from": "# or from source: git clone https://github.com/wolfcw/libfaketime && make && sudo make install\n",
       "to": "# other platforms and source builds: https://github.com/wolfcw/libfaketime\n"
-    },
-    {
-      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/trufflehog.md",
-      "reason": "RUNTIME_FETCH_EXEC: cloning a repository and running it downloads code and runs it. Point to the repository instead.",
-      "from": "\n\n# From source\ngit clone https://github.com/trufflesecurity/trufflehog.git\ncd trufflehog && go install\n",
-      "to": "\n"
     },
     {
       "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
@@ -868,6 +869,624 @@
       "reason": "The directory validator blocked testland-mobile-desktop (2026-12-08): an `@` after a space reads as a file mention, and Claude Code would fill it from the user's computer; only Verified organizations may point one at a file outside the project. The pack copy quotes curl's @file argument as \"@$f\", which curl reads the same way.",
       "from": "--data-binary @\"$f\"",
       "to": "--data-binary \"@$f\""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "GitHub Action setup, baselines, and TruffleHog live verification.",
+      "to": "GitHub Action setup, and baselines."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "\n- Layered with TruffleHog ([references/trufflehog.md](references/trufflehog.md))\n  for live-validation cross-check.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "snapshots, cross-tool suppression consistency with TruffleHog, waiver",
+      "to": "snapshots, one governed allowlist, waiver"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "For automated rotation workflow, see `secrets-rotation-runner`.",
+      "to": "Rotation and the audit-log check (items 1 and 2) happen at the provider,\nunder the credential owner's account: the scan tells them which credential\nto rotate."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "- Regex + entropy can't catch all secret formats; pair with\n  TruffleHog live validation ([references/trufflehog.md](references/trufflehog.md)) for higher precision.",
+      "to": "- Regex + entropy can't catch all secret formats, and a hit doesn't prove\n  the secret is live: triage each finding before you rotate."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "- `gitleaks` itself doesn't rotate secrets; that's the\n  `secrets-rotation-runner`\n  workflow.",
+      "to": "- `gitleaks` itself doesn't rotate secrets; the credential owner rotates\n  them at the provider (Step 8)."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack (live verification sends each found secret to the provider), and so is secrets-rotation-runner (it signs in to cloud accounts).",
+      "from": "- [references/trufflehog.md](references/trufflehog.md) - TruffleHog, the live-verification layer\n- `secrets-rotation-runner` - \n  build-an-X for rotation workflow after detection\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "### TruffleHog (per [th][th])\n\nTruffleHog's primary suppression lever is output filtering, not path\nexclusion:\n\n| Layer | Mechanism | How |\n|---|---|---|\n| Output filter | `--results=verified` | Show only API-confirmed secrets |\n| Detector skip | `--exclude-detectors=TYPE` | Drop noisy detector class |\n| Inline suppress | `trufflehog:ignore` comment on the finding line | Source file |\n\n`--results` accepts `verified`, `unverified`, `unknown`, and\n`filtered_unverified`; default is `verified,unverified,unknown` ([th][th]).\nTruffleHog ships no baseline-snapshot file and no path-exclusion flag: the\npractical baseline equivalent is gating CI on `--results=verified` and\nrecording remaining unverified findings as waivers.\n\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "[th]: https://github.com/trufflesecurity/trufflehog\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "\n\n# TruffleHog - full snapshot for the triage record\ntrufflehog git file://. --results=verified,unverified,unknown \\\n  --json 2>/dev/null > .secrets/trufflehog-baseline.json",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "\n\n# TruffleHog: verified-only gate; unverified tracked separately\ntrufflehog git file://. --results=verified --json 2>/dev/null > trufflehog.json",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "Suppress always-safe paths and known dummy values in both scanners together,\nor a finding fixed in one keeps firing in the other:",
+      "to": "Suppress always-safe paths and known dummy values in one global allowlist,\nso the pre-commit hook and the CI scan agree:"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "TruffleHog has no path-exclusion flag ([th][th]): use `trufflehog:ignore`\ninline comments where feasible, or rely on the `--results=verified` gate.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/gitleaks-scanning/references/baseline.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "- [th][th] - TruffleHog: `--results` filter, `trufflehog:ignore`,\n  `--exclude-detectors`\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "tools: \"Read, Grep, Glob, Bash(jq *), WebFetch\"",
+      "to": "tools: \"Read, Grep, Glob, Bash(jq *)\""
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "Use proactively whenever several security scanners (SAST, DAST, secrets, SCA, container or SBOM, IaC) ran on a PR and it needs one decision. Normalizes and dedupes findings, enforces waivers with expiry and approver, adds EPSS and CISA KEV, and posts one PR comment with a BLOCK or PASS per domain.",
+      "to": "Use when several security scanners (SAST, DAST, secrets, SCA, container or SBOM, IaC) ran on a PR and it needs one decision. Reads their report files, normalizes and dedupes findings, enforces waivers with expiry and approver, adds EPSS and CISA KEV from feed files in the workspace, and writes one PR comment body with a BLOCK or PASS per domain."
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "| SAST | SonarQube | `sonar-project.properties` / `sonar.host.url` env |",
+      "to": "| SAST | SonarQube | `sonar-project.properties`; issues exported to JSON in CI |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "| DAST | Burp / NightVision | `BURP_ENT_URL` env / `nightvision-config.yaml` |",
+      "to": "| DAST | Burp / NightVision | `nightvision-config.yaml`; a report exported in CI |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "| SCA | Snyk | `.snyk` policy / `SNYK_TOKEN` env; `snyk.json` |",
+      "to": "| SCA | Snyk | `.snyk` policy; `snyk.json` |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "EPSS + CISA KEV enrichment (refresh or pin the feeds per its Steps 2-3),",
+      "to": "EPSS + CISA KEV enrichment from the `epss.csv` and `kev.json` files the\nCI job downloaded (its Steps 2-3; the agent fetches nothing, and leaves\n`epss` null when a file is missing),"
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "Emit one severity-bucketed PR comment (worst first,",
+      "to": "Write one severity-bucketed PR comment body to `triage-report.md` (worst first,"
+    },
+    {
+      "file": "plugins/qa-security-scanning/agents/security-finding-triager.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads report files and feed files already in the workspace: no WebFetch, no credential from the environment, and it writes the PR comment body for CI to post instead of posting it. It no longer runs proactively.",
+      "from": "- **SonarQube and Burp Enterprise need server / API connectivity** at\n  triage time (their findings are not local files).",
+      "to": "- **SonarQube and Burp Enterprise keep findings on their servers**: the CI\n  job exports them to a file first; the agent reads local files only."
+    },
+    {
+      "file": "plugins/qa-fuzz-testing/agents/fuzz-target-author.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent runs only the build and fuzz commands it needs (no git, no `go install` or `cargo install` of other packages), doesn't edit CI workflows, and no longer runs proactively.",
+      "from": "tools: \"Read, Grep, Glob, Write, Edit, Bash(git *), Bash(clang *), Bash(go *), Bash(cargo *)\"",
+      "to": "tools: \"Read, Grep, Glob, Write, Edit, Bash(clang *), Bash(go test *), Bash(cargo +nightly fuzz *)\""
+    },
+    {
+      "file": "plugins/qa-fuzz-testing/agents/fuzz-target-author.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent runs only the build and fuzz commands it needs (no git, no `go install` or `cargo install` of other packages), doesn't edit CI workflows, and no longer runs proactively.",
+      "from": "Use proactively whenever a function or parser should get its first coverage-guided fuzz target.",
+      "to": "Use when a function or parser should get its first coverage-guided fuzz target."
+    },
+    {
+      "file": "plugins/qa-fuzz-testing/agents/fuzz-target-author.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent runs only the build and fuzz commands it needs (no git, no `go install` or `cargo install` of other packages), doesn't edit CI workflows, and no longer runs proactively.",
+      "from": "listing files generated (`fuzz/fuzz_<f>.cc`, `fuzz/seeds/.gitkeep`, `fuzz/fuzz.dict`, `.github/workflows/fuzz.yml`), the exact first-run command,",
+      "to": "listing files generated (`fuzz/fuzz_<f>.cc`, `fuzz/seeds/.gitkeep`, `fuzz/fuzz.dict`), the Step 6 CI snippet for the user to add to a workflow (the agent doesn't edit CI files), the exact first-run command,"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/cve-exploitability-triage/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The per-CVE EPSS API call sends the project's CVE list to first.org; the pack copy keeps only the bulk CSV, looked up locally.",
+      "from": "Two access paths. Use the bulk CSV in CI (one download covers every CVE in the\nreport) and the API for one-off lookups.",
+      "to": "Use the bulk CSV: one download covers every CVE in the report, and the\nlookup runs locally, so the project's CVE list is not sent anywhere."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/cve-exploitability-triage/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The per-CVE EPSS API call sends the project's CVE list to first.org; the pack copy keeps only the bulk CSV, looked up locally.",
+      "from": "**API.** `https://api.first.org/data/v1/epss` accepts `cve` (comma separated,\nup to 2000 characters), `date` (YYYY-MM-DD, back to 2021-04-14), `epss-gt`, and\n`percentile-gt` ([EPSS API](https://api.first.org/epss)):\n\n```bash\ncurl -sS \"https://api.first.org/data/v1/epss?cve=CVE-2021-44228,CVE-2019-16759&pretty=true\"\n```\n\nThe response `data[]` entries carry `cve`, `epss`, `percentile`, and `date`\n([EPSS API](https://api.first.org/epss)).\n\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/multi-tool-finding-triage/references/cve-enrichment.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The per-CVE EPSS API call sends the project's CVE list to first.org; the pack copy keeps only the bulk CSV, looked up locally.",
+      "from": "\n# EPSS per-CVE API\ncurl -s \"https://api.first.org/data/v1/epss?cve=CVE-2021-44228\"\n# {\"data\":[{\"cve\":\"CVE-2021-44228\",\"epss\":\"0.999990000\",\"percentile\":\"1.000000000\", ...}]}\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy signs in to no account and reads no token from the user's machine: the Snyk token lives in a CI secret (Step 5), and the text says what Snyk receives.",
+      "from": "## Step 1 - Install + authenticate",
+      "to": "## Step 1 - Install"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/dependency-vulnerability-scanning/references/snyk.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy signs in to no account and reads no token from the user's machine: the Snyk token lives in a CI secret (Step 5), and the text says what Snyk receives.",
+      "from": "npm install -g snyk\nsnyk auth\n```\n\nThe `snyk auth` flow opens a browser window; the credential is\nstored at `~/.config/configstore/snyk.json`. For CI, use\n`SNYK_TOKEN` env var (no `snyk auth` needed):\n\n```bash\nexport SNYK_TOKEN=$(cat /path/to/snyk-token)\nsnyk test\n```",
+      "to": "npm install -g snyk\n```\n\nSnyk needs a Snyk account and API token. The account owner creates\nthe token and stores it as the `SNYK_TOKEN` CI secret (Step 5); keep it\nout of the repository and out of scripts. `snyk test` and `snyk monitor`\nsend the project's dependency list to Snyk to match it against Snyk's\ndatabase."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/sonarqube-rules/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy reads no credential from the user's environment on the command line and names no default password: the scanner gets the token from the CI secret (Step 7).",
+      "from": "sizing + reverse-proxy configuration. Default admin: `admin` /\n`admin` (change immediately).",
+      "to": "sizing + reverse-proxy configuration. Change the default admin\npassword at first login."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/sonarqube-rules/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The pack copy reads no credential from the user's environment on the command line and names no default password: the scanner gets the token from the CI secret (Step 7).",
+      "from": "  -Dsonar.host.url=http://localhost:9000 \\\n  -Dsonar.token=$SONAR_TOKEN\n```",
+      "to": "  -Dsonar.host.url=http://localhost:9000\n```\n\nThe scanner authenticates with a token from the `SONAR_TOKEN` CI secret\n(Step 7); keep it out of commands and committed files."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/semgrep-rules/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" `--config auto` fetches rules from the registry based on the project; the pack copy starts with named, pinned rulesets, as the skill's own anti-pattern table advises.",
+      "from": "```bash\nsemgrep scan --config auto\n```\n\nPer [sg-cli][sg-cli], `--config auto` \"Auto-fetch rules from\nregistry based on project.\" Specific rulesets:",
+      "to": "Name the rulesets to run (the Anti-patterns table rejects `--config=auto`,\nwhich picks registry rules from the project):"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "## Step 5 - Attestation pattern (cosign)\n\nFor supply-chain integrity, attach the SBOM to the container image\nvia Sigstore cosign:\n\n```bash\n# Generate SBOM\nsyft my-image:1.0 -o cyclonedx-json=sbom.json\n\n# Sign + attach to image (Sigstore)\ncosign attest --predicate sbom.json --type cyclonedx my-image:1.0\n\n# Verify\ncosign verify-attestation --type cyclonedx my-image:1.0\n```\n\nThe attestation lives alongside the image in the registry; downstream\nconsumers can verify provenance + retrieve the SBOM.\n\n",
+      "to": "## Step 5 - Keep the SBOM with the build\n\nStore the SBOM next to the image it describes, as a CI or release\nartifact named after the image digest, so consumers can match the two:\n\n```bash\nsyft my-image:1.0 -o cyclonedx-json=sbom.json\n```\n\nSigning the SBOM and attaching it to the image in the registry needs\nthe team's signing key or identity, so it stays a step of their release\npipeline, outside this skill.\n\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "SBOM once via Syft (Step 2), attest via cosign (Step 5), then scan the",
+      "to": "SBOM once via Syft (Step 2), keep it with the build (Step 5), then scan the"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "| Generate SBOM but don't attest / sign | Provenance unverifiable downstream | Cosign attest pattern (Step 5) |",
+      "to": "| Generate an SBOM but don't keep it with the build | Consumers can't match it to the image | Store it as an artifact named after the image digest (Step 5) |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "| Generate SBOM only at release time | Misses build-time inventory differences | Generate per CI build + attest |",
+      "to": "| Generate SBOM only at release time | Misses build-time inventory differences | Generate per CI build |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/sbom-formats.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "against the schema (Step 4), then sign + attest in CI (Step 6).",
+      "to": "against the schema (Step 4), then keep it as a CI artifact (Step 6)."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/sbom-formats.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "      # Sign + attest\n      - run: cosign attest --predicate sbom.cyclonedx.json --type cyclonedx my-image:1.0",
+      "to": "      # Keep the SBOM with the build\n      - uses: actions/upload-artifact@v4\n        with: { name: sbom, path: sbom.cyclonedx.json }"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/sbom-formats.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "4. Attests to the image:\n   `cosign attest --predicate sbom.cyclonedx.json --type cyclonedx my-image:1.0`.",
+      "to": "4. Keeps `sbom.cyclonedx.json` with the build as a CI artifact."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/sbom-formats.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching with cosign uses the user's signing key or Sigstore account and uploads to the registry; the pack copy keeps the SBOM as a build artifact and leaves signing to the team's release pipeline.",
+      "from": "Result: a schema-valid, attested CycloneDX 1.6 BOM",
+      "to": "Result: a schema-valid CycloneDX 1.6 BOM"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/vex-author/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching the VEX document with vexctl uses the user's cosign credentials and uploads to the registry; the pack copy keeps the document in the repository or as a build artifact.",
+      "from": "- You need to attach a machine-readable exploitability assertion to a container\n  image for downstream consumers",
+      "to": "- You need a machine-readable exploitability assertion to ship with a container\n  image for downstream consumers"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/vex-author/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching the VEX document with vexctl uses the user's cosign credentials and uploads to the registry; the pack copy keeps the document in the repository or as a build artifact.",
+      "from": "## Step 6 - Attach to a container image\n\nPer [vexctl][vexctl], sign and attach the VEX document to the image manifest\n(requires `cosign` credentials):\n\n```bash\nvexctl attest --attach --sign sbom.openvex.json \\\n  my-registry.io/my-app@sha256:abc123\n```\n\nDownstream consumers retrieve the attestation without a separate file transfer.\nThe prioritization step can also read the VEX file directly from disk; image\nattachment is optional for local CI use.\n\n",
+      "to": "## Step 6 - Ship the document with the image\n\nKeep `sbom.openvex.json` in the repository or as a build artifact next to\nthe image it covers; the prioritization step reads it from disk. Signing it\nand attaching it to the image manifest needs the team's signing credentials,\nso it stays a step of their release pipeline, outside this skill.\n\n"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/vex-author/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching the VEX document with vexctl uses the user's cosign credentials and uploads to the registry; the pack copy keeps the document in the repository or as a build artifact.",
+      "from": "      - run: go install github.com/openvex/vexctl@latest\n      - name: Validate existing VEX document",
+      "to": "      - name: Validate existing VEX document"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/vex-author/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Signing and attaching the VEX document with vexctl uses the user's cosign credentials and uploads to the registry; the pack copy keeps the document in the repository or as a build artifact.",
+      "from": "      - name: Attach to image\n        run: |\n          vexctl attest --attach --sign sbom.openvex.json \\\n            ${{ env.IMAGE_REF }}",
+      "to": "      - uses: actions/upload-artifact@v4\n        with: { name: vex, path: sbom.openvex.json }"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "baseline, nightly ZAP full + nuclei active layer, the baseline-finding",
+      "to": "baseline, nightly ZAP full active layer, the baseline-finding"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "\n- `nuclei-dast` - sister DAST tool (template-driven scanning)",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "scratch, restructures scan cadence, or is drowning in findings with no triage\ndiscipline. Layers ZAP passive baseline and active scanning (ZAP full scan +\nnuclei templates) across PR / nightly windows,",
+      "to": "scratch, restructures scan cadence, or is drowning in findings with no triage\ndiscipline. Layers ZAP passive baseline and active scanning (ZAP full scan)\nacross PR / nightly windows,"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "| 2 | Active scan (ZAP full scan + nuclei templates) | Nightly |",
+      "to": "| 2 | Active scan (ZAP full scan) | Nightly |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": " That requires the baseline ratchet (Step 2). Nuclei\n(`nuclei-dast` skill) complements the nightly ZAP full scan with\ntemplate-driven checks; its JSONL output feeds the same aggregation layer.",
+      "to": " That requires the baseline ratchet (Step 2)."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "| `cron: 0 2 * * *` | ZAP full scan + nuclei template scan |",
+      "to": "| `cron: 0 2 * * *` | ZAP full scan |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "\n\n  nuclei:\n    name: DAST template scan (nuclei)\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: |\n          nuclei -u ${{ secrets.STAGING_URL }} -jsonl -o nuclei.jsonl\n      - uses: actions/upload-artifact@v4\n        with: { name: nuclei-report, path: nuclei.jsonl }",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "\nNuclei flag details are in the `nuclei-dast` skill.\n",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "Once both tools run, aggregate each tool's output:",
+      "to": "Once ZAP runs alongside the other scanners (SAST, SCA, secrets), aggregate\neach tool's output:"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "zap-baseline.py -t $URL -J zap.json\nnuclei -u $URL -jsonl -o nuclei.jsonl\n\n# Aggregate both + emit unified verdict",
+      "to": "zap-baseline.py -t $URL -J zap.json\n\n# Aggregate with the other scanners' reports + emit unified verdict"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "| Run ZAP + nuclei without dedup | Same finding shows twice |",
+      "to": "| Run ZAP and other scanners without dedup | Same finding shows twice |"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "2. ZAP full scan + nuclei run nightly against staging (Step 4)",
+      "to": "2. ZAP full scan runs nightly against staging (Step 4)"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/zap-baseline/references/cadence.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" nuclei-dast is left out of the pack (Nuclei downloads its templates from a server); DAST in the pack is ZAP only.",
+      "from": "\n- `nuclei-dast` - nuclei flags + CI integration",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-resilience/skills/dr-drill-runner/references/backup-verification.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" secrets-rotation-runner is left out of the packs (it signs in to cloud accounts to rotate keys).",
+      "from": "\n- `secrets-rotation-runner` (in the qa-security-scanning plugin) - \n  related rotation workflow",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/trivy-image/SKILL.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" TruffleHog is left out of the pack: its live verification sends each found secret to the provider's API.",
+      "from": "\n+ `gitleaks-scanning` (TruffleHog in its references).",
+      "to": "."
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/diff-ci-workflows.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The CI example signed in to AWS to read and write the baseline in S3; the pack copy keeps the known-good SBOM in the repository and advances it through a reviewed pull request.",
+      "from": "      - name: Download last known-good SBOM\n        run: |\n          aws s3 cp s3://sbom-store/sbom-last-good.json sbom-baseline.json",
+      "to": "      - name: Read last known-good SBOM\n        run: cp .sbom/last-good.json sbom-baseline.json   # committed baseline"
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/diff-ci-workflows.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The CI example signed in to AWS to read and write the baseline in S3; the pack copy keeps the known-good SBOM in the repository and advances it through a reviewed pull request.",
+      "from": "\n\n      - name: Rotate known-good on clean diff\n        if: success()\n        run: aws s3 cp sbom-current.json s3://sbom-store/sbom-last-good.json",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-security-scanning/skills/syft-generation/references/diff-ci-workflows.md",
+      "reason": "The directory security scan refused testland-security 1.1.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The CI example signed in to AWS to read and write the baseline in S3; the pack copy keeps the known-good SBOM in the repository and advances it through a reviewed pull request.",
+      "from": "The \"rotate known-good on clean diff\" step ensures the baseline advances only\nwhen the image passes the gate, catching regressions introduced in a later\nbuild.",
+      "to": "When a change to the image is intended, update `.sbom/last-good.json` in a\nreviewed pull request, so the baseline advances only after a person accepts\nthe new inventory."
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent preloaded the two left-out skills.",
+      "from": "  - coverage-diff-reporter\n  - currents-integration\n  - test-management-sync\n---",
+      "to": "  - coverage-diff-reporter\n---"
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent preloaded the two left-out skills.",
+      "from": ", [`currents-integration`](../skills/currents-integration/SKILL.md), [`test-management-sync`](../skills/test-management-sync/SKILL.md).",
+      "to": "."
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The agent reads artifact files only; an inventory entry is never an API to call.",
+      "from": "glob of artifact paths or API endpoint",
+      "to": "glob of artifact paths in the workspace"
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The report template named other agents by web link, which can read as fetching instructions from a server; name them only.",
+      "from": "Hand off to [`ci-failure-triage`](../../qa-bug-repro/skills/ci-failure-triage/SKILL.md).",
+      "to": "Hand off to `ci-failure-triage`."
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The report template named other agents by web link, which can read as fetching instructions from a server; name them only.",
+      "from": "Hand off to [`e2e-flake-bisector`](../../qa-flake-triage/agents/e2e-flake-bisector.md).",
+      "to": "Hand off to `e2e-flake-bisector`."
+    },
+    {
+      "file": "plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The report template named other agents by web link, which can read as fetching instructions from a server; name them only.",
+      "from": "Hand off to [`contract-drift-investigator`](../../qa-contract-testing/agents/contract-drift-investigator.md).",
+      "to": "Hand off to `contract-drift-investigator`."
+    },
+    {
+      "file": "plugins/qa-test-reporting/skills/test-run-summary-author/SKILL.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The directory listed this file as reading a credential: it read run data from a test-management API. The pack reads exported files only.",
+      "from": "or a test-management API export (Ingest the run data)",
+      "to": "or a run exported to a file from a test-management tool (Ingest the run data)"
+    },
+    {
+      "file": "plugins/qa-test-reporting/skills/test-run-summary-author/SKILL.md",
+      "reason": "The directory refused testland-test-review 1.0.4 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The directory listed this file as reading a credential: it read run data from a test-management API. The pack reads exported files only.",
+      "from": "| **Test-management API export** | TestRail run export, Xray run export, Zephyr cycle export | Test-management integration skills |",
+      "to": "| **Test-management export file** | TestRail run export, Xray run export, Zephyr cycle export | Saved from the tool by the user |"
+    },
+    {
+      "file": "plugins/qa-accessibility/skills/screen-reader-test-author/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "The skill emits the matching format; per\n`test-management-sync`\n(when shipped) the test case can be uploaded automatically.",
+      "to": "The skill emits the matching format, ready to import into the tool."
+    },
+    {
+      "file": "plugins/qa-defect-management/skills/bug-tracker-workflow/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (in the\n  qa-test-reporting plugin) - different scope (test-result posting; not bug\n  workflow).",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-process/skills/framework-choice-advisor/references/vendor-evaluation.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": " The per-vendor result-sync baselines (`test-management-sync`, `test-management-sync`, `test-management-sync`, `currents-integration` in the qa-test-reporting plugin) feed this axis.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-process/skills/framework-choice-advisor/references/vendor-evaluation.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- `test-management-sync`, `test-management-sync`, `test-management-sync`, `currents-integration` (qa-test-reporting plugin) - per-vendor integration baselines that feed A3.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-management/skills/tcm-case-management/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "is the qa-test-reporting plugin's `test-management-sync` / `test-management-sync`\n/ `test-management-sync` surface.",
+      "to": "is a separate result-sync job, outside this skill."
+    },
+    {
+      "file": "plugins/qa-test-management/skills/tcm-case-management/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- Sibling-plugin neighbours:\n  `test-management-sync`, `test-management-sync`, `test-management-sync`\n  (qa-test-reporting plugin) - post-execution result sync, not case authoring.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-management/skills/tcm-case-management/references/testrail.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) -\n  result sync via `add_results_for_cases`, not case authoring.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-management/skills/tcm-case-management/references/xray.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) - result\n  sync, not case authoring.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-test-management/skills/tcm-case-management/references/zephyr-scale.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- Sibling-plugin neighbour: `test-management-sync` (qa-test-reporting) - result\n  sync via test cycles, not case authoring.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "Recording and parallel runs go through Cypress Cloud (paid; OSS\nalternative `currents-integration` in the qa-test-reporting plugin),\nand",
+      "to": "Recording and parallel runs go through Cypress Cloud (paid),\nand"
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "- **Cypress Cloud is paid.** OSS-budget teams use\n  `currents-integration`.",
+      "to": "- **Cypress Cloud is paid.** Without it, the CI job's screenshot\n  artifacts are the run record."
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/SKILL.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n- `currents-integration` - OSS analytics alternative to Cypress Cloud.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-web-e2e/skills/cypress-testing/references/ci-and-cloud.md",
+      "reason": "testland-test-review leaves out test-management-sync and currents-integration (directory refusal of 1.0.4, 2026-12-08: signing in with a key, sending data elsewhere); the pack copy no longer names them.",
+      "from": "\n\nOSS alternative: `currents-integration` (in the qa-test-reporting\nplugin) covers similar analytics for both Cypress + Playwright.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/replay-simulators.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" The directory listed this file as reading a credential: the tests read the webhook secret from the environment. They use a fixed local test secret instead.",
+      "from": "process.env.STRIPE_WEBHOOK_SECRET!",
+      "to": "'whsec_test_local'"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/replay-simulators.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"This plugin does something that the directory allows only after a person has looked at it, such as signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package.\" Say where the fixed local test secret comes from.",
+      "from": "test('accepts valid signature', async () => {",
+      "to": "// The app under test runs with STRIPE_WEBHOOK_SECRET=whsec_test_local.\ntest('accepts valid signature', async () => {"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/keycloak-tests/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": ", `session-management-test-author`, `auth0-tests`, `okta-tests`.",
+      "to": ", `session-management-test-author`."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/mfa-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- This skill is the per-flow recipe. IdP-specific enrollment UIs (Keycloak OTP\n  policies, Auth0 Actions, Okta Factors API) are in\n  `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests`.",
+      "to": "- This skill is the per-flow recipe. Keycloak OTP policies are in\n  `keycloak-tests`."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/mfa-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`, `auth0-tests`, `okta-tests` - IdP-specific enrollment patterns",
+      "to": "- `keycloak-tests` - IdP-specific enrollment patterns"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/oauth-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "policies) layer on top - see `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` for IdP-specific patterns.",
+      "to": "policies) layer on top - see `keycloak-tests` for IdP-specific patterns."
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/oauth-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` - IdP-specific patterns",
+      "to": "- `keycloak-tests` - IdP-specific patterns"
+    },
+    {
+      "file": "plugins/qa-auth-flows/skills/session-management-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `keycloak-tests`,\n  `auth0-tests`,\n  `okta-tests` - IdP-specific session",
+      "to": "- `keycloak-tests` - IdP-specific session"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "| Test against live APIs | Real money | Sandbox-only, per `payment-gateway-sandboxes` |",
+      "to": "| Test against live APIs | Real money | The gateway's test mode only |"
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "\n- Sandboxes: `payment-gateway-sandboxes`, `stripe-test-cards-and-webhooks`.",
+      "to": ""
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/gateway-test-cards.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "Cross-referenced from [3ds-flows.md](3ds-flows.md). For\nsingle-gateway work, prefer the gateway skills (`stripe-test-cards-and-webhooks`,\n`payment-gateway-sandboxes`).",
+      "to": "Cross-referenced from [3ds-flows.md](3ds-flows.md)."
+    },
+    {
+      "file": "plugins/qa-payment/skills/payment-flow-test-author/references/payment-flow-states.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- Used by: the main skill, `stripe-test-cards-and-webhooks`,\n  `payment-gateway-sandboxes`.",
+      "to": "- Used by: the main skill."
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/email-flows.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `sms-test-author`,\n  `push-notification-test-author` - sister channels",
+      "to": "- `push-notification-test-author` - sister channel"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/push-notification-test-author/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `mailpit-testing` (email flows in its references),\n  `sms-test-author` - sister channels",
+      "to": "- `mailpit-testing` (email flows in its references) - sister channel"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/push-notification-test-author/references/in-app.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- The host SKILL.md (push), `mailpit-testing` (email),\n  `sms-test-author`, `webhook-delivery-tester`",
+      "to": "- The host SKILL.md (push), `mailpit-testing` (email),\n  `webhook-delivery-tester`"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/webhook-delivery-tester/SKILL.md",
+      "reason": "testland-auth-payments leaves out the Stripe, gateway-sandbox, Okta, Auth0 and Twilio skills (directory refusal of 1.0.2, 2026-12-08: signing in with a key or account); the pack copy no longer names them.",
+      "from": "- `mailpit-testing` (email flows in its references),\n  `sms-test-author` - sister channels\n  (bounce/complaint webhooks + STOP-keyword webhooks reuse these",
+      "to": "- `mailpit-testing` (email flows in its references) - sister channel\n  (bounce/complaint webhooks reuse these"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the unmaintained MailHog to its last release (v1.0.1, proxy.golang.org @latest and Docker Hub tags, checked 2026-12-10) instead of installing @latest.",
+      "from": "go install github.com/mailhog/MailHog@latest",
+      "to": "go install github.com/mailhog/MailHog@v1.0.1"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the MailHog image to its last release tag.",
+      "from": "  -p 8025:8025 \\\n  mailhog/mailhog\n",
+      "to": "  -p 8025:8025 \\\n  mailhog/mailhog:v1.0.1\n"
+    },
+    {
+      "file": "plugins/qa-notifications/skills/mailpit-testing/references/mailhog-legacy.md",
+      "reason": "The directory refused testland-auth-payments 1.0.2 (AUTO_REFUSED, 2026-12-08): \"... or running a little-known package.\" Pin the MailHog image to its last release tag.",
+      "from": "image: mailhog/mailhog\n",
+      "to": "image: mailhog/mailhog:v1.0.1\n"
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { OUTSIDE_MENTION, applyRewrites, checkMap, context7, directoryFrontmatter, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
+import { OUTSIDE_MENTION, applyRewrites, checkMap, context7, directoryFrontmatter, linksTo, markdownCopy, nextVersion, textBytes, rewriteLinks, rewriteTarget, sitePage, type PackMap } from './build-packs.ts';
 
 const where = new Map([
   ['plugins/qa-a/skills/one/SKILL.md', { pack: 'p1', dest: 'skills/one/SKILL.md' }],
@@ -51,6 +51,19 @@ describe('rewriteLinks', () => {
     const text = ['```markdown', '[d](x.md)', '```', '```ts', '[e](x.md)', '```'].join('\n');
     const out = rewriteLinks(text, (t) => `new/${t}`);
     expect(out.split('\n')).toEqual(['```markdown', '[d](new/x.md)', '```', '```ts', '[e](x.md)', '```']);
+  });
+});
+
+describe('linksTo', () => {
+  const src = 'plugins/p/skills/s/SKILL.md';
+  const left = new Set(['plugins/p/skills/s/references/gone.md']);
+  it('finds inline and reference links to a left-out file', () => {
+    const text = 'See [gone](references/gone.md#x).\n[g]: references/gone.md\n[kept](references/kept.md)';
+    expect(linksTo(text, src, left)).toEqual(['references/gone.md#x', 'references/gone.md']);
+  });
+  it('ignores code fences, other files and absolute URLs', () => {
+    const text = '```\n[gone](references/gone.md)\n```\n[k](references/kept.md) [u](https://x.test/references/gone.md)';
+    expect(linksTo(text, src, left)).toEqual([]);
   });
 });
 
@@ -182,12 +195,17 @@ describe('packs/directory-overrides.json', () => {
   const overrides = JSON.parse(readFileSync(join(process.cwd(), 'packs', 'directory-overrides.json'), 'utf8')) as {
     excludeSkills: Record<string, string>;
     excludeAgents?: Record<string, string>;
+    excludeFiles?: Record<string, string>;
     rewrites: { file: string; reason: string; from: string; to: string }[];
   };
 
   it('gives a reason for every entry and changes something', () => {
     for (const reason of Object.values(overrides.excludeSkills)) expect(reason.length).toBeGreaterThan(0);
     for (const reason of Object.values(overrides.excludeAgents ?? {})) expect(reason.length).toBeGreaterThan(0);
+    for (const [file, reason] of Object.entries(overrides.excludeFiles ?? {})) {
+      expect(reason.length, file).toBeGreaterThan(0);
+      expect(() => readFileSync(join(process.cwd(), file)), file).not.toThrow();
+    }
     for (const w of overrides.rewrites) {
       expect(w.reason.length, w.file).toBeGreaterThan(0);
       expect(w.from, w.file).not.toBe(w.to);
@@ -207,6 +225,28 @@ describe('packs/directory-overrides.json', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
       expect(text, file).not.toMatch(/\/etc\/(passwd|shadow)|169\.254\.169\.254|metadata\.google\.internal|DROP TABLE|Bash\((dropdb|docker exec)|allowInjection: true|proxyOnce|\/var\/run\/docker\.sock|<script>alert|onerror=alert|' OR '1'='1|pkill -f|execSync\(/);
+    }
+  });
+
+  it('leaves no sign-in, signing step, credential read or per-item lookup in a rewritten Security pack file', () => {
+    const security = /^plugins\/(qa-security-scanning|qa-fuzz-testing)\//;
+    for (const file of new Set(overrides.rewrites.map((w) => w.file).filter((f) => security.test(f)))) {
+      const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+      expect(text, file).not.toMatch(/snyk auth|cosign attest|vexctl attest|api\.first\.org|\$\(cat [^)]*token|aws s3 cp|WebFetch|Use proactively|--config auto|-Dsonar\.token|TruffleHog live/);
+    }
+  });
+
+  it('leaves no result upload, API pull or linked hand-off in the rewritten Test Review agent', () => {
+    const file = 'plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md';
+    const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+    expect(text).not.toMatch(/currents-integration|test-management-sync|API endpoint|Hand off to \[/);
+  });
+
+  it('leaves no environment key or unpinned install in a rewritten Auth and Payments file', () => {
+    const authPayments = /^plugins\/(qa-auth-flows|qa-payment|qa-notifications)\//;
+    for (const file of new Set(overrides.rewrites.map((w) => w.file).filter((f) => authPayments.test(f)))) {
+      const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+      expect(text, file).not.toMatch(/process\.env\.STRIPE_WEBHOOK_SECRET|@latest|image: mailhog\/mailhog\n/);
     }
   });
 

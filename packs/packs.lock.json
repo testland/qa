@@ -1,7 +1,7 @@
 {
   "testland-essentials": {
-    "version": "1.1.2",
-    "hash": "03435b5bd6909aab0d4c6f500168d93b744c1a3184e320772cf40161a85b1f99",
+    "version": "1.1.3",
+    "hash": "d880c1bc500f30f43484d3db11ac3536d2eba782f0443678a80a6c32cc8e6e07",
     "skills": [
       "attack-surface-test-checklist",
       "definition-of-done",
@@ -29,8 +29,8 @@
     ]
   },
   "testland-test-review": {
-    "version": "1.0.4",
-    "hash": "a181ec03e8213aa654fafa188e557403875baa94070acefce3f6b87f23d61ebc",
+    "version": "1.1.0",
+    "hash": "4c13348c9849b73068247ca484c6912727cae6ddde7827db9d4edad4878d85b1",
     "skills": [
       "object-model-patterns",
       "test-code-conventions",
@@ -42,12 +42,10 @@
       "allure-reports",
       "coverage-diff-reporter",
       "coverage-py-analysis",
-      "currents-integration",
       "jacoco-analysis",
       "junit-xml-analysis",
       "lcov-analysis",
       "test-coverage-targeter",
-      "test-management-sync",
       "test-run-summary-author"
     ],
     "agents": [
@@ -194,22 +192,16 @@
     ]
   },
   "testland-auth-payments": {
-    "version": "1.0.2",
-    "hash": "935314fda0820e400ea35c2d10f8236e7c98fc00f6c5e0077474273a5fad657a",
+    "version": "1.1.0",
+    "hash": "f672326fc4272f64fb55cc05a413be813cb00114109ea4100ecf556614dae4c1",
     "skills": [
-      "auth0-tests",
       "keycloak-tests",
       "mfa-flow-test-author",
       "oauth-flow-test-author",
-      "okta-tests",
       "session-management-test-author",
       "payment-flow-test-author",
-      "payment-gateway-sandboxes",
-      "stripe-subscription-billing-test-author",
-      "stripe-test-cards-and-webhooks",
       "mailpit-testing",
       "push-notification-test-author",
-      "sms-test-author",
       "webhook-delivery-tester"
     ],
     "agents": [
@@ -219,8 +211,8 @@
     ]
   },
   "testland-security": {
-    "version": "1.1.2",
-    "hash": "f18d31baf50abb50903929ea31a58e86a66714bca7c594c23d98ef7fc4ad0779",
+    "version": "1.2.0",
+    "hash": "5d37d03a1b1fe975090fb70219e810fcb8a8d69a6aba1ac874dce865a7fb9cf6",
     "skills": [
       "codeql-queries",
       "cve-exploitability-triage",
@@ -229,10 +221,8 @@
       "gitleaks-scanning",
       "language-native-sast",
       "multi-tool-finding-triage",
-      "nuclei-dast",
       "reachability-analyzer",
       "renovate-config",
-      "secrets-rotation-runner",
       "semgrep-rules",
       "sonarqube-rules",
       "syft-generation",
@@ -273,8 +263,8 @@
     ]
   },
   "testland-web": {
-    "version": "1.3.1",
-    "hash": "7498b9bf262e84115f90e2a8fc8ff531852950173b73f925986fff6dc9e3a241",
+    "version": "1.3.2",
+    "hash": "d169e5d13cd7bf9e9d41c9bad2b31cbeec480c024e9e3ad0cfd400ad088336ab",
     "skills": [
       "browser-matrix-strategy-reference",
       "cloud-grid-e2e",
@@ -306,8 +296,8 @@
     ]
   },
   "testland-accessibility": {
-    "version": "1.0.2",
-    "hash": "ffb22c7ae0c4ca7c6d771e05439af641a229f9412dc0abbcaa37fa00cb1fed8f",
+    "version": "1.0.3",
+    "hash": "f330d5db7fcdc46433741c9851534d619a11a1a553f04392818a6c57b332a0ca",
     "skills": [
       "a11y-violation-gate",
       "aria-authoring-patterns",
@@ -460,8 +450,8 @@
     ]
   },
   "testland-performance": {
-    "version": "1.0.10",
-    "hash": "4aa929964c525a3a69c0a2f6e44e819b344ed69050534663df7c35fa48f173f9",
+    "version": "1.0.11",
+    "hash": "dd5fb1ac6aaf9e27a39502bd4b8dc1836513e4e63304d61304fdc1330b3a23f0",
     "skills": [
       "db-query-plan-analyzer",
       "flame-graph-analyzer",
@@ -488,8 +478,8 @@
     ]
   },
   "testland-manual-testing": {
-    "version": "1.0.13",
-    "hash": "3223026390deebac1457c934f96b2940cc5162c4682e3c7e1ff25e4b83a2dbc1",
+    "version": "1.0.14",
+    "hash": "70117c493d63af97c712a8e45ca147d2ea5b004b49082f5ced36500e1e6d1f65",
     "skills": [
       "bug-bash-facilitator",
       "decision-table-test-design",
