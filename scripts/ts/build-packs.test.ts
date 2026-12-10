@@ -236,6 +236,12 @@ describe('packs/directory-overrides.json', () => {
     }
   });
 
+  it('leaves no result upload, API pull or linked hand-off in the rewritten Test Review agent', () => {
+    const file = 'plugins/qa-test-reporting/agents/daily-test-suite-aggregator.md';
+    const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
+    expect(text).not.toMatch(/currents-integration|test-management-sync|API endpoint|Hand off to \[/);
+  });
+
   it('points no rewritten file at a skill the packs leave out', () => {
     for (const file of new Set(overrides.rewrites.map((w) => w.file))) {
       const { text } = applyRewrites(readFileSync(join(process.cwd(), file), 'utf8'), overrides.rewrites.filter((w) => w.file === file));
