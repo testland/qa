@@ -3,7 +3,7 @@ name: graphql-complexity-limit-tester
 description: "Use when a GraphQL API must be hardened or audited against denial of service and schema disclosure. Sends over-limit depth and cost queries and asserts they are rejected, proving graphql-depth-limit, cost analysis or graphql-armor are enforced; covers introspection and persisted-query allowlists."
 metadata:
   keywords: "graphql, depth-limit, complexity, cost-analysis, dos, security, graphql-armor, introspection, persisted-queries"
-  version: "1.4.5"
+  version: "1.4.6"
 ---
 
 # graphql-complexity-limit-tester
@@ -374,7 +374,7 @@ a configuration drift problem. See the CI note in `apollo-server-tests`.
 | Testing at depth = limit (not limit+1) | Boundary is ambiguous; limit is exclusive or inclusive depending on library | Use limit+1 to be unambiguous |
 | Asserting `errors[0].message` string exactly | Error text includes dynamic limit values; brittle | Assert `errors` is defined; check `extensions.code` if set |
 | Skipping the resolver-call assertion | A misconfigured rule may reach resolvers silently | Instrument resolvers to confirm validation short-circuits |
-| Using `depthLimit` and `costAnalysis` together without verifying precedence | First rule to reject wins; a low depth limit may mask cost-limit tests | Test each rule independently with the other absent |
+| Using `depthLimit` and `costAnalysis` together without verifying precedence | With `graphql-depth-limit` + `graphql-cost-analysis` (both call `context.reportError`) or `ApolloArmor` (which switches armor rules from throw to report, per its [`apollo/errors.ts`](https://github.com/Escape-Technologies/graphql-armor/blob/main/packages/graphql-armor/src/apollo/errors.ts), accessed 2026-12-19) every rule reports its own error; under Envelop, armor's default `propagateOnRejection: true` throws, so the first rule to reject ends validation. Either way a query over both limits passes a depth test on the cost error alone, and with `exposeLimits: false` both carry the same message | Test each rule independently with the other absent |
 | Assuming graphql-armor defaults when the project overrides them | Wrong threshold = vacuous pass | Always read the actual `ApolloArmor(...)` / `EnvelopArmorPlugin(...)` call |
 
 ## Limitations

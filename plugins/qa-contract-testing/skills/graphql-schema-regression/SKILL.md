@@ -20,6 +20,7 @@ three tiers ([gqi-diff][diff]):
 
 [overview]: https://the-guild.dev/graphql/inspector
 [diff]: https://the-guild.dev/graphql/inspector/docs/essentials/diff
+[diff-src]: https://github.com/graphql-hive/graphql-inspector/blob/master/packages/commands/diff/src/index.ts
 
 The tool exits non-zero when breaking changes exist, exits zero
 otherwise - the gate is the exit code.
@@ -37,10 +38,21 @@ supergraph) instead of REST.
   the deployed schema.
 - The team uses **deprecated field tracking** (`@deprecated`) and
   wants `suppressRemovalOfDeprecatedField` semantics - i.e. removing a
-  field that has been marked `@deprecated` long enough is acceptable,
-  removing a non-deprecated field is not.
+  field marked `@deprecated` is graded Dangerous and passes, removing
+  a non-deprecated field still fails.
 - The schema is part of a Federation supergraph and you need to gate
   per-subgraph regressions.
+
+## How to use
+
+1. **Install** the CLI, or run it through `npx` (Install).
+2. **Diff the PR schema against the deployed or base schema** (Running).
+3. **Read each change's grade**: only ✖ Breaking fails the run; ⚠
+   Dangerous and ✔ Non-breaking print and exit 0 (Output).
+4. **Encode team policy as a `--rule`**, built-in or a custom module,
+   so the tool's exit code stays the gate (Rules).
+5. **Run the diff as a plain CI step** whose exit status fails the job
+   (CI integration).
 
 ## Install
 
@@ -79,15 +91,20 @@ graphql-inspector diff schema.prod.graphql schema.graphql
 
 ### Output
 
-The default output is human-readable, grouped by classification. Find
-breaking changes, dangerous changes, and non-breaking changes printed
-under separate headings.
+The default output is human-readable: one heading, `Detected the
+following changes (N) between schemas:`, then one line per change -
+breaking (✖) first, then dangerous (⚠), then non-breaking (✔). There
+are no per-classification headings and no `--json` flag. With changes,
+the run ends `No breaking changes detected` (exit 0) or `Detected N
+breaking change(s)` (exit 1) ([diff-src], accessed 2026-12-19).
 
 For machine consumption, the JSON-output GitHub Action
 (`kamilkisiela/graphql-inspector` or
 `@graphql-inspector/github-action`) produces a structured report; for
-arbitrary CI, parse the human-readable output via grep on the
-classification headings.
+arbitrary CI, `--onComplete ./handler.js` hands a JS module
+`{ breakingChanges, dangerousChanges, nonBreakingChanges }`. It
+replaces the default exit-1-on-breaking handler, so the module must
+set the exit code itself ([diff-src]).
 
 ## Rules
 
@@ -97,7 +114,7 @@ classification headings.
 | Rule                                      | Effect |
 |-------------------------------------------|--------|
 | `dangerousBreaking`                       | Treat dangerous changes as breaking (stricter). |
-| `suppressRemovalOfDeprecatedField`        | Removing a `@deprecated` field is non-breaking. |
+| `suppressRemovalOfDeprecatedField`        | Removing a `@deprecated` field is graded Dangerous, not Breaking (still printed; exit 0). |
 | `ignoreDescriptionChanges`                | Don't flag pure description / docstring edits. |
 | `safeUnreachable`                         | Treat changes to unreachable parts of the graph as safe. |
 | `considerUsage`                           | Use real-client usage data (Apollo Studio, etc.) to grade severity. |
@@ -154,7 +171,8 @@ jobs:
 
 The `--rule suppressRemovalOfDeprecatedField` is the canonical pattern
 for projects that take deprecation seriously: removing a field with
-`@deprecated` is allowed; removing a live field blocks the PR.
+`@deprecated` is reported as Dangerous and passes; removing a live
+field blocks the PR ([gqi-diff][diff]).
 
 ### Federation supergraphs
 
@@ -191,6 +209,8 @@ self-hosted, vendor-neutral default.
   command.
 - [gqi-diff][diff] - `diff` CLI semantics, change classifications,
   rule flags.
+- [diff-src] - `diff` command source: output format, exit code,
+  `--onComplete` (accessed 2026-12-19).
 - `openapi-contract-diff` - REST
   counterpart for OpenAPI.
 - `contract-compatibility-gate` - gate skill that aggregates this output with Pact / oasdiff verdicts.

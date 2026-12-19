@@ -12,9 +12,10 @@ write-origin-then-invalidate-edge sequence works end-to-end -
 the most-likely-broken cache integration in real deployments.
 
 Per
-[developers.cloudflare.com/cache/how-to/purge-cache/](https://developers.cloudflare.com/cache/how-to/purge-cache/),
-Cloudflare offers five purge methods (Single-file, Everything,
-Cache-tags, Hostname, Prefix). Fastly's surrogate-key pattern
+[developers.cloudflare.com/cache/how-to/purge-cache/](https://developers.cloudflare.com/cache/how-to/purge-cache/)
+(accessed 2026-12-19), every Cloudflare plan, Free included, can purge
+by URL (single file), hostname, cache-tag and prefix, or purge
+everything. Fastly's surrogate-key pattern
 and CloudFront's invalidation API offer similar shapes.
 
 ## When to use
@@ -42,7 +43,7 @@ Response:
 { "success": true, "result": { "id": "...." } }
 ```
 
-### Cloudflare - purge by cache-tag (Enterprise)
+### Cloudflare - purge by cache-tag (all plans)
 
 ```bash
 curl -X POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
@@ -215,8 +216,12 @@ jobs:
 - **Per-vendor behaviour differs.** Cloudflare and Fastly purge
   in seconds; CloudFront invalidations take longer. Test against
   the actual vendor in use.
-- **Purge rate limits.** Cloudflare has per-zone tag-purge limits;
-  Fastly has API-call rate limits. Tests can hit these.
+- **Purge rate limits.** Cloudflare limits purge requests per
+  account, shared by all zones on the same plan, so a separate test
+  zone does not get its own budget
+  ([purge limits](https://developers.cloudflare.com/cache/how-to/purge-cache/#availability-and-limits),
+  accessed 2026-12-19); Fastly has API-call rate limits. Tests can
+  hit these.
 - **Edge node consistency.** Even within a CDN, edge nodes refresh
   at slightly different times. Cross-edge tests need tolerance.
 - **Doesn't test the origin's behaviour.** If origin sends

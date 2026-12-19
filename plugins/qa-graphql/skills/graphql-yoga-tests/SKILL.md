@@ -156,15 +156,22 @@ The response shape:
 }
 ```
 
-Yoga uses `useMaskedErrors` by default (per Yoga docs) - error
-messages are masked to "Unexpected error" in production unless
-the error has been marked `safe`. Test against this:
+Yoga uses `useMaskedErrors` by default (per Yoga docs) - in every
+environment, any error that is not a `GraphQLError` reaches the client
+as "Unexpected error." with `extensions.code` `INTERNAL_SERVER_ERROR`; a
+thrown `GraphQLError` passes through unmasked. `NODE_ENV=development`
+does not switch masking off: it only adds the original error under
+`extensions.originalError` (`maskedErrors` defaults to on in
+[server.ts](https://github.com/graphql-hive/graphql-yoga/blob/main/packages/graphql-yoga/src/server.ts),
+the `isDev` branch is in
+[mask-error.ts](https://github.com/graphql-hive/graphql-yoga/blob/main/packages/graphql-yoga/src/utils/mask-error.ts);
+graphql-yoga 6.2.0, accessed 2026-12-19). Test against this:
 
 ```typescript
 const resp = await yoga.fetch(/* ... */);
 const result = await resp.json();
-// Production: error message is "Unexpected error", original
-// hidden in extensions if at all
+// Any environment: message is "Unexpected error."; the original is
+// only in extensions.originalError when NODE_ENV=development
 expect(result.errors[0].message).toBe('Unexpected error.');
 ```
 
@@ -192,7 +199,7 @@ jobs:
 | Skipping `yoga.fetch` and using HTTP server directly | Slower; same coverage | `yoga.fetch` is purpose-built |
 | Asserting on Yoga's default error string `"Unexpected error."` everywhere | Misses real errors that aren't masked | Use `useMaskedErrors({ errorMessage: 'Sanitised' })` and assert per-test |
 | Skipping `useDisableIntrospection` in prod tests | Production introspection silently enabled | Mirror prod plugin set in test |
-| Persisted-operations plugin without explicit `allowArbitraryOperations: false` | Auto-bypass on unrecognised hash | Use strict mode |
+| Persisted-operations plugin with `allowArbitraryOperations: true` (or a handler returning `true`) in production | Clients can send any `query` text and skip the persisted list | Keep the default `false` ([plugin source](https://github.com/graphql-hive/graphql-yoga/blob/main/packages/plugins/persisted-operations/src/index.ts), accessed 2026-12-19) and assert a raw `query` is rejected |
 | Subscription tests with `await response.json()` | SSE/multipart streams aren't JSON | Use `buildHTTPExecutor` + async iterator |
 | Stale schema in test | Schema drifts; tests pass against old shape | Rebuild schema per test file or use `beforeAll` |
 

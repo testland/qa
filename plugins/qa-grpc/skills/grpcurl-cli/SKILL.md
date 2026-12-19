@@ -138,9 +138,13 @@ grpcurl -H "Authorization: Bearer ${TOKEN}" \
 
 ### Streaming RPCs
 
-Per [grpcurl README](https://github.com/fullstorydev/grpcurl/blob/master/README.md):
-for bidi or client-streaming, use newline-delimited JSON via
-`-d @`:
+Per the `-d` flag help in
+[cmd/grpcurl/grpcurl.go](https://github.com/fullstorydev/grpcurl/blob/master/cmd/grpcurl/grpcurl.go)
+(accessed 2026-12-19): "For calls that accept a stream of requests,
+the contents should include all such request messages concatenated
+together". That works inline (`-d '{"request": 1}{"request": 2}'`)
+or from stdin with `-d @`; one JSON object per line is the easiest
+to generate:
 
 ```bash
 grpcurl -plaintext \
@@ -152,7 +156,8 @@ grpcurl -plaintext \
 EOM
 ```
 
-Each line is one message to the server. Closing stdin signals
+Each JSON object is one message to the server (not a JSON array:
+`[...]` would be read as a single message). Closing stdin signals
 end-of-stream.
 
 ### Reproducing a production bug
@@ -293,7 +298,7 @@ This finds methods registered in reflection but returning
 | Long-lived bearer tokens in CI scripts | Token leak via logs / artifacts | Short-lived tokens; mask in CI logs |
 | Comparing stdout text across versions | grpcurl reformats; test brittleness | Compare JSON via `-format=json` + `jq` |
 | Smoke-testing a write RPC | Side effects in prod / staging | Health-check + read-only smoke only |
-| Stream RPC with `-d` inline (no `@`) | Only one message sent | Use `-d @` + stdin |
+| Stream RPC input wrapped in a JSON array | The array is parsed as one request message, not a stream of messages | Concatenate the objects (one per line), inline in `-d` or via `-d @` |
 | No `-H "x-request-id"` | Hard to trace from server logs | Always inject a unique ID for traceability |
 | `--proto` without `--import-path` for multi-file schemas | Import resolution fails | Set `--import-path` to project root |
 
@@ -301,9 +306,12 @@ This finds methods registered in reflection but returning
 
 - **Reflection-only is fragile.** Production-disabling reflection
   is standard; smoke matrices need protoset distribution.
-- **JSON ↔ proto conversion has edge cases.** `int64` numbers
-  large enough to lose precision in JSON become strings (per
-  proto-JSON spec); be deliberate.
+- **JSON ↔ proto conversion has edge cases.** ProtoJSON writes
+  every `int64`, `uint64` and `fixed64` value as a decimal string
+  (`"id": "1234"`), whatever its size; input accepts numbers or
+  strings
+  ([protobuf.dev/programming-guides/json](https://protobuf.dev/programming-guides/json/),
+  accessed 2026-12-19). Compare such fields as strings in `jq`.
 - **No replay mode.** Can't replay a captured trace; one
   invocation per call.
 - **No throughput testing.** For load see

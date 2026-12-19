@@ -55,7 +55,7 @@ loss:
 | Change | Why safe |
 |---|---|
 | Adding fields | Unknown fields preserved (proto3 since 3.5) |
-| Removing fields **with reservation** | Number recycling prevented |
+| Removing fields **with reservation** | Number recycling prevented (wire-safe, but buf's FILE and PACKAGE still flag the deletion as `FIELD_NO_DELETE`) |
 | Adding enum values | Unknown values pass through |
 | Converting single explicit-presence field into a one-field oneof | Wire format identical |
 
@@ -92,10 +92,15 @@ Per [protobuf.dev](https://protobuf.dev/programming-guides/proto3/):
 - Oneof fields cannot be `repeated` or `map`.
 - "If _multiple values are set, the last set value as determined
   by the order in the proto will overwrite all previous ones._"
-- Adding a field to an existing oneof is **always breaking** - 
-  old code can't represent the new variant; new data crashes old
-  parsers.
-- Removing a field from a oneof is breaking for the same reason.
+- Adding or removing oneof members needs care, not a ban: "Be
+  careful when adding or removing oneof fields. If checking the
+  value of a oneof returns `None`/`NOT_SET`, it could mean that the
+  oneof has not been set or it has been set to a field in a
+  different version of the oneof." Old code parses new data without
+  error but reads a new member as an unknown field, so make old
+  readers treat `NOT_SET` as "maybe a newer variant" first.
+- Moving an existing field into an existing oneof is not safe
+  (see Wire-incompatible changes above).
 - Converting a singular field **into** a single-field oneof: safe.
 - Converting a single-field oneof **back** to singular: safe.
 
@@ -119,10 +124,12 @@ lenient. Full rule-ID tables:
   files, breaking generated source code on a per-file basis" (e.g.
   `MESSAGE_NO_DELETE`, `FIELD_SAME_TYPE`, `FIELD_SAME_CARDINALITY`).
   Choose when **codegen consumers** import per-file (most JVM, .NET,
-  generated stubs in a monorepo).
+  generated stubs in a monorepo); the buf docs call FILE
+  "absolutely necessary for C++ and Python".
 - **PACKAGE** - breakage at package level; permits file relocations
   inside a package (e.g. `PACKAGE_MESSAGE_NO_DELETE`). Choose when
-  consumers import by package (Go, Python).
+  consumers are less sensitive to types moving between files of a
+  package, like Go. Not for Python or C++ consumers (see FILE).
 - **WIRE_JSON** - "changes that break wire (binary) or JSON encoding"
   (e.g. `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`,
   `FIELD_SAME_JSON_NAME`). Choose when consumers use both binary and
@@ -159,19 +166,34 @@ buf breaking --against ".git#branch=main"
 
 ### Removing a field
 
-Always reserve the number and the name:
+First deprecate it and keep it in the schema; the buf rules page
+recommends deprecating a field instead of deleting it, because under
+the default FILE (and PACKAGE) category `FIELD_NO_DELETE` fails on any
+deleted field, reserved or not:
+
+```diff
+ message User {
+   string name = 1;
+-  string nickname = 2;
++  string nickname = 2 [deprecated = true];
+ }
+```
+
+When the field is finally removed (a planned breaking release, or a
+WIRE / WIRE_JSON gate, where `FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED`
+applies), reserve the number and the name:
 
 ```diff
  message User {
 +  reserved 2;
 +  reserved "nickname";
    string name = 1;
--  string nickname = 2;
+-  string nickname = 2 [deprecated = true];
  }
 ```
 
 More worked diffs - adding an optional field, renaming, promoting
-`int32` to `int64`, and the oneof footgun:
+`int32` to `int64`, and adding a oneof member:
 [buf-breaking-rules.md](buf-breaking-rules.md).
 
 ## Anti-patterns
@@ -180,8 +202,8 @@ More worked diffs - adding an optional field, renaming, promoting
 |---|---|---|
 | Delete field without reserve | Future developer reuses number; semantic corruption | Always `reserved <n>;` and `reserved "name";` |
 | Change field number to be more compact | Wire incompatibility - equivalent to delete+re-add | Never; keep numbers stable |
-| Add field to existing oneof | Old parsers crash on unknown variant | Add outside the oneof; integrate later via wrapper |
-| Rename without deprecating | Codegen consumers break at compile time | Add new field, reserve old name |
+| Move an existing field into an existing oneof | Not wire-safe; set values can be cleared after a parse round trip | Add a new field number instead; old readers of a new oneof member see `NOT_SET` |
+| Rename without deprecating | Codegen consumers break at compile time | Add the new field, mark the old one `[deprecated = true]`; delete and reserve it only in a planned breaking release |
 | Use enum value 0 for `UNKNOWN` and re-purpose | Hidden meaning change | Reserve enum value 0 explicitly for `UNSPECIFIED` |
 | Treat string ↔ bytes as always safe | UTF-8 invariant required | Verify the data is UTF-8 valid first |
 | Skip buf breaking on PR | Manual review misses subtle breakage | `buf breaking --against main` in CI |
@@ -193,8 +215,9 @@ More worked diffs - adding an optional field, renaming, promoting
 - **buf categories cover binary breakage.** Semantic breakage (a
   field's *meaning* changes) is not detectable. Document semantic
   changes in commit messages.
-- **JSON name changes** (camelCase ↔ snake_case) detected only
-  in WIRE_JSON.
+- **JSON name changes** (camelCase ↔ snake_case) are detected by
+  FILE, PACKAGE and WIRE_JSON (`FIELD_SAME_JSON_NAME`); of the wire
+  categories, only WIRE_JSON detects them.
 - **No transitive analysis.** A message field whose type is an
   imported message: buf doesn't follow the import.
 - **Doesn't enforce naming conventions.** `buf lint` is separate
@@ -205,7 +228,12 @@ More worked diffs - adding an optional field, renaming, promoting
 - protobuf3 versioning rules:
   [protobuf.dev/programming-guides/proto3/](https://protobuf.dev/programming-guides/proto3/).
 - buf breaking-change rules:
-  [buf.build/docs/breaking/rules](https://buf.build/docs/breaking/rules).
+  [buf.build/docs/breaking/rules](https://buf.build/docs/breaking/rules)
+  (FILE for C++ and Python, deprecate instead of delete; accessed 2026-12-19).
+- Oneof add/remove caution and the wire-safe change list:
+  [protobuf.dev/programming-guides/proto3/](https://protobuf.dev/programming-guides/proto3/)
+  ("Backwards-compatibility issues" under Oneof, and "Updating A
+  Message Type"; accessed 2026-12-19).
 - Consumed by the host skill `buf-cli-lint-breaking-build` and
   `grpc-streaming-test-author`.
 - For protobuf-schema contract-testing across services see

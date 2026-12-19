@@ -4,12 +4,16 @@
 
 Per [the-guild.dev/graphql/ws/docs](https://the-guild.dev/graphql/ws/docs),
 the `on` option in `ClientOptions` accepts event-keyed callbacks. Protocol
-close codes are defined by the graphql-ws spec:
+close codes are defined by the graphql-ws spec
+([PROTOCOL.md](https://github.com/enisdenjo/graphql-ws/blob/master/PROTOCOL.md)
+and the `CloseCode` enum in
+[src/common.ts](https://github.com/enisdenjo/graphql-ws/blob/master/src/common.ts),
+accessed 2026-12-19):
 
 | Code | Meaning |
 |------|---------|
 | 4400 | Bad request / invalid message |
-| 4401 | Unauthorized (no `ConnectionInit` before timeout) |
+| 4401 | Unauthorized (`Subscribe` sent before the server acknowledged the connection) |
 | 4403 | Forbidden (server `onConnect` returned false) |
 | 4408 | Connection initialisation timeout |
 | 4409 | Subscriber already exists for that `id` |

@@ -145,8 +145,9 @@ describe('get-user', () => {
 ## Step 5 - Cold-start + timeout budget assertions
 
 For each function, derive a budget from
-[references/cold-start-budget.md](references/cold-start-budget.md) (cold-start tables + timeout budgets in
-its references/timeout-budgets.md).
+[references/cold-start-budget.md](references/cold-start-budget.md) (cold-start tables) and
+[references/timeout-budgets.md](references/timeout-budgets.md) (timeout, billing and
+integration-timeout budgets).
 
 Typical cold starts per runtime (per AWS / Cloudflare / Vercel
 docs; bigger packages and memory classes skew higher):
@@ -172,7 +173,8 @@ Lambda's hard maximum is 900s):
 
 | Integration | Timeout ceiling |
 |---|---|
-| API Gateway (REST + HTTP API) | **29s hard** - function timeout must be < 29s |
+| API Gateway REST API | **29s** default; Regional and private APIs can raise it by quota request, edge-optimized cannot - function timeout must be below the API's integration timeout |
+| API Gateway HTTP API | **30s** maximum, cannot be increased - function timeout must be < 30s |
 | Application Load Balancer | 4s default; configurable to 4000s |
 | CloudFront Lambda@Edge | 5s viewer functions; 30s origin functions |
 | SQS event source | Per-queue visibility timeout (default 30s); function timeout must be below it |
@@ -181,6 +183,9 @@ Lambda's hard maximum is 900s):
 | Step Functions | Per-task timeout, default 60s |
 | Cloudflare Workers | 10ms CPU (free) / 50ms CPU (paid); 30s wall-clock |
 | Vercel Edge Functions | 30s wall-clock max |
+
+API Gateway limits per the [REST API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html) and
+[HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html) (accessed 2026-12-19).
 
 Set the assertion threshold at roughly 50% of the binding ceiling
 so a regression trips the test before it trips production:
@@ -191,7 +196,7 @@ budgets:
     cold_start_p99_ms: 800       # AWS Lambda Node@512MB typical
     warm_p99_ms: 200
     timeout_s: 10
-    integration_timeout: api-gateway-29s   # API GW < 29s
+    integration_timeout: api-gateway-29s   # REST API default < 29s
 
   process-upload:
     cold_start_p99_ms: 1500

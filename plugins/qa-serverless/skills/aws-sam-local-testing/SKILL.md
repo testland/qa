@@ -22,6 +22,26 @@ binaries, same handler-invocation contract.
 - Event-payload-driven tests (S3 event, SQS message, API GW
   request).
 
+## How to use
+
+1. Install the SAM CLI and Docker; confirm `sam --version` and
+   `docker --version` both answer (Install).
+2. Run `sam build` after every code change, before any `sam local`
+   command, so the local runtime serves current code (Running;
+   Anti-patterns).
+3. Generate event payloads with `sam local generate-event` instead of
+   hand-writing them (Generate an event payload).
+4. Invoke one function with `sam local invoke <Function> --event
+   event.json` and assert on its return value (Single invocation).
+5. Drive HTTP routes through `sam local start-api` so the template's
+   API Gateway routing is part of the test (Local API Gateway).
+6. For a whole suite, start `sam local start-lambda` once and send
+   every invocation through an SDK client pointed at it (Local Lambda
+   invoke endpoint).
+7. Keep latency and cold-start budgets out of local runs; check them
+   against the deployed function (Limitations).
+8. Run the same build and tests in CI (CI integration).
+
 ## Authoring
 
 ### Install

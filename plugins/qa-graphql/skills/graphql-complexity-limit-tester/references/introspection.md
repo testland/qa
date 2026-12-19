@@ -82,7 +82,7 @@ introspection disabled.
 | Apollo Server | `introspection: false` constructor option |
 | GraphQL Yoga | `maskedErrors: { ... }` + use [`@graphql-yoga/plugin-disable-introspection`](https://the-guild.dev/graphql/yoga-server/docs) |
 | Mercurius (Fastify) | `graphiql: false` + `routes: false` (or per-route) |
-| Hasura | `HASURA_GRAPHQL_DISABLE_INTROSPECTION_PUBLIC_API=true` |
+| Hasura | Per role in metadata: `graphql_schema_introspection.yaml` / `set_graphql_schema_introspection_options` with `disabled_for_roles` (Cloud and Enterprise Edition; there is no env var, per the [server flags reference](https://github.com/hasura/graphql-engine/blob/master/docs/docs/deployment/graphql-engine-flags/reference.mdx) and [disable-introspection docs](https://github.com/hasura/graphql-engine/blob/master/docs/docs/security/disable-graphql-introspection.mdx), accessed 2026-12-19) |
 | Pothos (schema builder) | Configure the underlying server (Yoga/Apollo) |
 
 ## Mitigations beyond disabling

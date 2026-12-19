@@ -1,6 +1,6 @@
 ---
 name: bullmq-tests
-description: "Use whenever a Node.js or TypeScript service uses BullMQ and its queues or workers need tests: producers, worker processors, retries, backoff and repeat jobs, FlowProducer parent-child jobs and QueueEvents, against real Redis (Docker, Testcontainers) or ioredis-mock."
+description: "Use whenever a Node.js or TypeScript service uses BullMQ and its queues or workers need tests: producers, worker processors, retries, backoff and repeat jobs, FlowProducer parent-child jobs and QueueEvents, against real Redis (Docker, Testcontainers), not ioredis-mock."
 ---
 
 # bullmq-tests
@@ -16,8 +16,9 @@ Per [github.com/taskforcesh/bullmq][bm-gh]:
 
 BullMQ's testing model differs from Sidekiq / Celery: there is no
 "fake mode" or in-memory queue substitute. Tests use real Redis
-(Docker / Testcontainers) or stub it via `ioredis-mock`. Tests
-typically validate: queue add → worker processor → completion event.
+(Docker / Testcontainers); `ioredis-mock` cannot run BullMQ's Lua
+scripts (see Limitations). Tests typically validate: queue add →
+worker processor → completion event.
 
 ## When to use
 
@@ -30,11 +31,11 @@ typically validate: queue add → worker processor → completion event.
 
 ## How to use
 
-1. Install `bullmq` (add `ioredis-mock` for stricter unit isolation) - see Install.
-2. Point tests at a shared connection: a real Redis (Docker / Testcontainers) for integration, or `ioredis-mock` for pure unit tests of producer logic.
+1. Install `bullmq` - see Install.
+2. Point tests at a shared connection to a real Redis (Docker / Testcontainers); for pure unit tests of a processor, call it directly (step 4) rather than mocking Redis.
 3. Test the producer - enqueue, then assert on `queue.getJobs(['waiting'])`; `drain()` between tests and `close()` in `afterAll` (see Worked example).
 4. Test the worker - call the processor function directly for unit tests, or run a real `Worker` + `QueueEvents` for integration (see Worked example).
-5. For retry / backoff, repeat-job, FlowProducer flows, and CI wiring, see [references/advanced-patterns-and-ci.md](references/advanced-patterns-and-ci.md).
+5. For retry / backoff, job schedulers (repeat jobs), FlowProducer flows, and CI wiring, see [references/advanced-patterns-and-ci.md](references/advanced-patterns-and-ci.md).
 
 ## Install
 
@@ -44,12 +45,6 @@ Per [bm-gh][bm-gh]:
 yarn add bullmq
 # or
 npm install bullmq
-```
-
-For tests, add `ioredis-mock` for in-memory Redis simulation:
-
-```bash
-npm install --save-dev ioredis-mock
 ```
 
 ## Basic Queue + Worker pattern
@@ -85,7 +80,7 @@ First, test the producer - enqueue, then read the queue by state:
 
 ```typescript
 import { Queue } from 'bullmq';
-import { redisConfig } from './test-config';   // Docker Redis or ioredis-mock
+import { redisConfig } from './test-config';   // Docker / Testcontainers Redis
 
 describe('order producer', () => {
   let queue: Queue;
@@ -134,18 +129,25 @@ it('processes via real worker', async () => {
   const queue = new Queue('orders', { connection: redisConfig });
   const worker = new Worker('orders', processOrder, { connection: redisConfig });
   const events = new QueueEvents('orders', { connection: redisConfig });
+  await events.waitUntilReady();   // subscribe before the job can complete
 
-  await new Promise<void>((resolve) => {
-    events.on('completed', ({ jobId, returnvalue }) => {
-      expect(JSON.parse(returnvalue).status).toBe('shipped');
-      resolve();
-    });
-    queue.add('order', { customerId: 1 });
+  const completed = new Promise((resolve) => {
+    events.on('completed', ({ returnvalue }) => resolve(returnvalue));
   });
+  await queue.add('order', { customerId: 1 });
+  expect(await completed).toEqual({ status: 'shipped' });
 
   await worker.close(); await queue.close(); await events.close();
 });
 ```
+
+`QueueEvents` reads the events stream from `'$'` (only events added
+after it starts listening) unless `lastEventId` is set, and it
+`JSON.parse`s the `completed` event's `returnvalue` before emitting it,
+so the listener receives the processor's return object, not a string
+([queue-events.ts][bm-qe], accessed 2026-12-19).
+
+[bm-qe]: https://github.com/taskforcesh/bullmq/blob/master/src/classes/queue-events.ts
 
 ## Anti-patterns
 
@@ -155,14 +157,20 @@ it('processes via real worker', async () => {
 | Spin up Worker for every unit test | Slow + Redis-coupled | Test processor function directly (Worked example) |
 | `queue.add()` without `await` | Race: test exits before job is enqueued | Always `await` queue ops |
 | Skip `worker.close()` / `queue.close()` in afterAll | Hangs CI; Redis connections leaked | Close in afterAll (Worked example) |
-| `ioredis-mock` for QueueEvents tests | Mock has gaps in pub/sub command emulation | Use real Redis for events |
+| `ioredis-mock` as the BullMQ connection | BullMQ's Lua scripts call `cmsgpack`, which the mock's Lua VM lacks, so even `queue.add` fails | Use real Redis (Docker / Testcontainers) |
 
 ## Limitations
 
 - BullMQ has no first-party "fake mode" like Sidekiq -
   test-vs-production parity comes from real Redis.
-- `ioredis-mock` covers 90% of BullMQ usage but can produce
-  false-passing tests on edge-case Redis commands.
+- `ioredis-mock` cannot run BullMQ. The Lua script behind
+  `queue.add` ([addStandardJob-9.lua][bm-add-lua]) calls
+  `cmsgpack.unpack`, which the mock's Lua VM does not provide, and the
+  mock does not support `evalsha` or `script`
+  ([ioredis-mock README][iom], accessed 2026-12-19). With BullMQ
+  5.81.6 or 6.9.0 on ioredis-mock 9.0.0, `queue.add` rejects with
+  `attempt to index a nil value (global 'cmsgpack')` (local run,
+  2026-12-19).
 - FlowProducer parent-child tests require coordination across two
   queues - tests are integration-only, can't be pure unit tests.
 - BullMQ Pro features (rate limiters, observables) follow the same
@@ -173,6 +181,14 @@ it('processes via real worker', async () => {
 - [bm-gh][bm-gh] - repo, install, basic Queue/Worker pattern,
   FlowProducer
 - docs.bullmq.io - full documentation
+- [queue-events.ts][bm-qe] and [addStandardJob-9.lua][bm-add-lua]
+  (accessed 2026-12-19) - `QueueEvents` start position and
+  `returnvalue` parsing; the `cmsgpack` call ioredis-mock cannot run
+- [ioredis-mock README][iom] (accessed 2026-12-19) - Lua scripting
+  support and its gaps
+
+[bm-add-lua]: https://github.com/taskforcesh/bullmq/blob/master/src/commands/addStandardJob-9.lua
+[iom]: https://github.com/stipsan/ioredis-mock#lua-scripting
 - [references/advanced-patterns-and-ci.md](references/advanced-patterns-and-ci.md) -
   retry/backoff, repeat-job, FlowProducer, and CI wiring
 - `sidekiq-tests`,

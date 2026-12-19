@@ -1,5 +1,12 @@
 # Push platform test patterns
 
+## Contents
+
+- Web Push (Node.js with web-push), with the service-worker side test
+- APNs (Python with httpx + apns2)
+- FCM (Node.js with firebase-admin)
+- Payload variants: silent (background) push on APNs, deep link, FCM topic routing
+
 Full per-platform test-pattern code for [push-notification-test-author](../SKILL.md). Each recipe mocks at the SDK boundary (the default isolation level); swap for sandbox / emulator when verifying provider-side behavior.
 
 ## Web Push (Node.js with web-push)

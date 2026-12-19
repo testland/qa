@@ -25,6 +25,8 @@ levels, and its own concept of "breaking":
 [oasdiff]: https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
 [gqi]: https://the-guild.dev/graphql/inspector/docs/essentials/diff
 [buf]: https://buf.build/docs/breaking
+[buf-print]: https://github.com/bufbuild/buf/blob/main/private/bufpkg/bufanalysis/print.go
+[gqi-diff-src]: https://github.com/graphql-hive/graphql-inspector/blob/master/packages/commands/diff/src/index.ts
 
 This skill defines a **unified gate**: collect each tool's structured
 output, normalize to one record shape, apply a single severity rule,
@@ -73,7 +75,7 @@ artifact (always with `if: always()` on the upload):
 | Pact         | `pact-contract-testing`                                | `can-i-deploy` exit code + matrix   |
 | oasdiff      | `openapi-contract-diff`                                | `--format json` array               |
 | GraphQL      | `graphql-schema-regression`                        | grep-parsed text or JSON action     |
-| Protobuf     | `protobuf-compat-checking`                          | `--error-format json` array         |
+| Protobuf     | `protobuf-compat-checking`                          | `--error-format json` lines (one object per finding, [buf-print]) |
 
 ## The unified record
 
@@ -202,6 +204,10 @@ script, CI wiring, and artifact format are in
 - [oasdiff-breaking][oasdiff] - oasdiff severity tiers.
 - [gqi-diff][gqi] - GraphQL Inspector breaking classification.
 - [buf-breaking][buf] - buf breaking-change category model.
+- [buf-print] - buf `--error-format json` prints one JSON object per line
+  (accessed 2026-12-19).
+- [gqi-diff-src] - graphql-inspector `diff` options: text output only, no
+  `--json` flag (accessed 2026-12-19).
 - Gate script, CI wiring, and artifact format:
   [references/gate-implementation-and-ci.md](references/gate-implementation-and-ci.md).
 - `data-quality-gate` and `visual-baseline-gate` - sibling gate skills with the same artifact shape.

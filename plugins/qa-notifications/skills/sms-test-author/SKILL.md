@@ -54,8 +54,9 @@ client = Client(
 
 ## Step 2 - Magic Numbers reference
 
-Per twilio.com/docs/iam/test-credentials#magic-phone-numbers, the
-canonical test numbers (current, verify against live docs):
+Per twilio.com/docs/iam/test-credentials#magic-phone-numbers
+(accessed 2026-12-19), the canonical `To` test numbers (verify against
+live docs):
 
 | Number | Behavior |
 |---|---|
@@ -64,7 +65,7 @@ canonical test numbers (current, verify against live docs):
 | `+15005550002` | Cannot route to number; returns 400 |
 | `+15005550003` | International restriction (when sending from US-only number); returns 400 |
 | `+15005550004` | Number is blacklisted; returns 400 |
-| `+15005550009` | Sender number cannot send SMS; returns 400 |
+| `+15005550009` | Recipient can't receive SMS (error 21614); returns 400 |
 
 For sender numbers, similar magic numbers exist (e.g.,
 `+15005550000` is "not owned by your account").
@@ -157,9 +158,13 @@ keywords:
 
 | Keyword | Required action |
 |---|---|
-| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT | Stop sending; reply confirmation |
+| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPTOUT | Stop sending; reply confirmation |
 | HELP, INFO | Reply with help text + opt-out instructions |
 | START, YES, UNSTOP | Resume sending after a previous STOP |
+
+The opt-out row is Twilio's default list; REVOKE and OPTOUT were added
+on 13 May 2025 (twilio.com/docs/messaging/tutorials/advanced-opt-out,
+accessed 2026-12-19).
 
 Test pattern: simulate an inbound SMS webhook from Twilio:
 
@@ -246,6 +251,9 @@ For each SMS flow:
 
 - twilio.com/docs/iam/test-credentials - Test Credentials + Magic Numbers
 - twilio.com/docs/messaging - Messaging API reference
+- twilio.com/docs/messaging/tutorials/advanced-opt-out - default opt-out,
+  opt-in and help keywords; twilio.com/en-us/changelog/opt-out-additional-keywords-added-per-fcc-ruling -
+  REVOKE and OPTOUT added 13 May 2025 (both accessed 2026-12-19)
 - ctia.org/the-wireless-industry/industry-commitments/messaging-interoperability - CTIA SMS-keyword guidelines
 - `mailpit-testing` (references/email-flows.md) - 
   sister channel: opt-out + bounce patterns rhyme

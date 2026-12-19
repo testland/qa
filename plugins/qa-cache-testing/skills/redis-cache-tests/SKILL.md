@@ -258,7 +258,7 @@ jobs:
 | Hardcoded test sleep `time.sleep(60)` to test TTL | Slow + flaky | Set tiny TTL (ms via `pexpire`) |
 | Asserting on exact TTL value | Race vs Redis tick | Range assertion (e.g., `58 <= ttl <= 60`) |
 | Tests don't `FLUSHDB` between | Cross-test pollution | Per-test or per-class flush |
-| `SET k v EX 0` | Immediate deletion per redis docs | Use positive TTL or `PERSIST` |
+| `SET k v EX 0` to expire a key now | Rejected with an invalid expire time error: `EX` takes a positive integer ([SET](https://redis.io/docs/latest/commands/set/), accessed 2026-12-19); only `EXPIRE` / `PEXPIRE` with a non-positive timeout deletes the key | Positive TTL, `DEL`, or `PERSIST` |
 | Cache-aside without explicit invalidation test | Logic bug merged | Cover write → cache-state |
 | Tests skip eviction-policy | Memory-pressure bugs hide | Test `maxmemory` + policy explicitly |
 | `KEYS *` in test setup | O(N) blocks Redis; flakes under parallel test load | `SCAN` or per-test isolated DB |
@@ -280,6 +280,11 @@ jobs:
 
 - Redis EXPIRE / TTL / PEXPIRE:
   [redis.io/docs/latest/commands/expire/](https://redis.io/docs/latest/commands/expire/).
+- Redis SET (`EX` / `PX` take a positive integer; a plain `SET` discards
+  the existing TTL):
+  [redis.io/docs/latest/commands/set/](https://redis.io/docs/latest/commands/set/)
+  (accessed 2026-12-19); the check is `getExpireMillisecondsOrReply` in
+  [src/t_string.c](https://github.com/redis/redis/blob/unstable/src/t_string.c).
 - testcontainers Redis module:
   [testcontainers-python.readthedocs.io](https://testcontainers-python.readthedocs.io/).
 - Companion catalog:

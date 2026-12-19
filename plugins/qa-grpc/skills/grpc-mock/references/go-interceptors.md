@@ -4,6 +4,14 @@ All Go examples construct the interceptor function directly and invoke it with a
 spy handler (the `next` leg). No live backend. Always assert on `status.Code()`,
 never on error message strings (message text is not part of the gRPC contract).
 
+## Contents
+
+- Auth interceptor - rejects bad token
+- Retry interceptor - exponential backoff on Unavailable
+- Logging/tracing - metadata propagation
+- Chained interceptor ordering
+- Streaming server interceptor
+
 ## Auth interceptor - rejects bad token
 
 Type signatures per

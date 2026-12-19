@@ -1,5 +1,11 @@
 # Resolver, filter, and error tests
 
+## Contents
+
+- Resolver-level pubsub test
+- Event-sequence and filter tests
+- Error propagation tests
+
 Isolate the resolver's pubsub wiring from the transport stack, then assert the
 filter predicate and error propagation.
 
@@ -20,10 +26,12 @@ it('resolver emits events published to the channel', async () => {
 
   if ('errors' in result) throw new Error('Subscription failed');
 
-  // Publish after subscribing
+  // Call next() before publishing: graphql-subscriptions 3.x attaches its
+  // pubsub listener on the first next(), so an earlier publish is lost.
+  const first = result.next();
   pubsub.publish('MESSAGE_ADDED', { messageAdded: { id: '1', text: 'hello' } });
 
-  const { value } = await result.next();
+  const { value } = await first;
   expect(value.data).toEqual({ messageAdded: { id: '1', text: 'hello' } });
 
   await result.return?.(); // clean up iterator
@@ -33,15 +41,42 @@ it('resolver emits events published to the channel', async () => {
 This tests the resolver in isolation - no WebSocket server, no client
 library. Pair with transport-layer tests for full coverage.
 
+`PubSub` from graphql-subscriptions 3.x subscribes to the engine only when
+`next()` is first called on its iterator (`allSubscribed` stays unset until
+then, per
+[src/pubsub-async-iterable-iterator.ts](https://github.com/apollographql/graphql-subscriptions/blob/master/src/pubsub-async-iterable-iterator.ts),
+accessed 2026-12-19), and its `publish` emits only to listeners that exist at
+that moment ([src/pubsub.ts](https://github.com/apollographql/graphql-subscriptions/blob/master/src/pubsub.ts)).
+An event published before that first `next()` is dropped and the test hangs
+until its timeout.
+
 ## Event-sequence and filter tests
 
+Over a transport the server subscribes only after the WebSocket handshake and
+the client's `Subscribe` message, so publishing straight after
+`client.iterate()` loses the events. Wait until the server's listener exists.
+`PubSub` accepts the `EventEmitter` it uses (`new PubSub({ eventEmitter })`),
+so the schema module can export that emitter for tests:
+
 ```typescript
+// schema.ts
+//   export const events = new EventEmitter();
+//   export const pubsub = new PubSub({ eventEmitter: events });
+import { events, pubsub } from './schema';
+
+async function waitForListener(trigger: string) {
+  while (events.listenerCount(trigger) === 0) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
 it('only emits events that pass the filter predicate', async () => {
   const sub = client.iterate({
     query: 'subscription Messages($channel: String!) { messageAdded(channel: $channel) { text } }',
     variables: { channel: 'team-a' },
   });
 
+  await waitForListener('MESSAGE_ADDED');
   pubsub.publish('MESSAGE_ADDED', { channel: 'team-b', messageAdded: { text: 'wrong' } });
   pubsub.publish('MESSAGE_ADDED', { channel: 'team-a', messageAdded: { text: 'right' } });
 

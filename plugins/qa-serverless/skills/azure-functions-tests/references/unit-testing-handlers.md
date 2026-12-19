@@ -3,6 +3,11 @@
 Testing handler code directly avoids the overhead of a running host. The
 approach differs by language. Companion to the `azure-functions-tests` skill.
 
+Contents:
+- [.NET isolated worker model](#net-isolated-worker-model)
+- [Node.js (v4 programming model)](#nodejs-v4-programming-model)
+- [Python (v2 programming model)](#python-v2-programming-model)
+
 ## .NET isolated worker model
 
 The .NET isolated worker model runs function code in a separate worker
@@ -49,18 +54,29 @@ public async Task Run_ReturnsOk()
 
 ## Node.js (v4 programming model)
 
+Define the handler as a named function and export it next to the
+`app.http()` registration; the test imports that export. Outside the
+Functions host, `@azure/functions` switches to test mode and skips the
+registration with a warning, per the library source
+([`src/app.ts`](https://github.com/Azure/azure-functions-nodejs-library/blob/v4.x/src/app.ts),
+accessed 2026-12-19).
+
 ```js
 // handler.js
 const { app } = require('@azure/functions');
 
+async function httpExample(request, context) {
+  const name = request.query.get('name') || 'World';
+  return { body: `Hello, ${name}!` };
+}
+
 app.http('HttpExample', {
   methods: ['GET', 'POST'],
   authLevel: 'anonymous',
-  handler: async (request, context) => {
-    const name = request.query.get('name') || 'World';
-    return { body: `Hello, ${name}!` };
-  },
+  handler: httpExample,
 });
+
+module.exports = { handler: httpExample };
 
 // handler.test.js (Jest)
 const { handler } = require('./handler');

@@ -16,8 +16,11 @@ is executed independently against the schema, exactly like a query.
 This skill covers testing the transport and resolver layers for subscriptions.
 The two most common Node.js transports are:
 
-- **graphql-ws** - WebSocket subprotocol `"graphql-ws"` (per
-  [the-guild.dev/graphql/ws](https://the-guild.dev/graphql/ws))
+- **graphql-ws** - WebSocket subprotocol `"graphql-transport-ws"` (per
+  [the-guild.dev/graphql/ws](https://the-guild.dev/graphql/ws) and the
+  library's [PROTOCOL.md](https://github.com/enisdenjo/graphql-ws/blob/master/PROTOCOL.md),
+  accessed 2026-12-19); the subprotocol string `"graphql-ws"` is the deprecated
+  subscriptions-transport-ws protocol, not this library's
 - **graphql-sse** - HTTP Server-Sent Events (per
   [the-guild.dev/graphql/sse](https://the-guild.dev/graphql/sse))
 
@@ -177,7 +180,10 @@ subscribed channel and must reject clients that connect without a token.
    returns `false` on a missing token.
 2. Connect an authed client with `connectionParams: { token: 'valid-token' }` and
    open `client.iterate({ query: 'subscription Messages($channel: String!) { messageAdded(channel: $channel) { text } } ', variables: { channel: 'team-a' } })`.
-3. `pubsub.publish` a `team-b` message then a `team-a` message; `await sub.next()`.
+3. Wait until the server has attached its pubsub listener (the server subscribes
+   only after the handshake and `Subscribe` message, so earlier publishes are
+   lost; see the filter-test reference), then `pubsub.publish` a `team-b`
+   message then a `team-a` message; `await sub.next()`.
 4. Assert `value.data?.messageAdded?.text === 'right'` - the `team-b` event was
    filtered out, proving the predicate.
 5. Open a second client with `connectionParams: {}` and `retryAttempts: 0`; assert

@@ -126,8 +126,33 @@ ends after N minutes regardless of throughput.
 
 ### Streaming methods
 
-Streaming RPCs aren't natively load-tested by ghz; it sends one
-unary call per worker per request. For streaming load see
+ghz load-tests client-streaming, server-streaming and bidi methods
+too, per [ghz.sh/docs/options](https://ghz.sh/docs/options)
+(accessed 2026-12-19). For client-streaming and bidi calls, `-d`
+takes a JSON array, one element per message in the stream (a single
+object becomes a one-element array; round-robin over the array is
+not supported for streams):
+
+```bash
+ghz --proto=./proto/chat.proto \
+    --call=chat.v1.ChatService/Conversation \
+    --insecure \
+    -n 2000 -c 20 \
+    --stream-interval=50ms \
+    -d '[{"text":"hi"},{"text":"there"},{"text":"bye"}]' \
+    localhost:8080
+```
+
+| Flag | Meaning |
+|---|---|
+| `--stream-interval` | Spread sends by this duration (client and bidi streaming) |
+| `--stream-call-duration` | Close each stream after this long; server streaming receives until it expires (ends as a cancelled call) |
+| `--stream-call-count` | Messages sent (client / bidi) or received (server streaming) before the stream closes |
+| `--stream-dynamic-messages` | Re-apply the call template on every message sent |
+
+Each streaming call is one entry in the tally (its latency is the
+whole call), so the report measures calls, not messages. For
+streaming correctness (ordering, half-close, mid-stream errors) see
 `grpc-streaming-test-author`.
 
 ## Parsing results
@@ -280,9 +305,10 @@ review of distribution shape (long tail, bimodal, etc.).
 
 ## Limitations
 
-- **No streaming load.** ghz issues unary calls per worker. For
-  server-streaming or bidi load, write a bespoke harness or use
-  `grpc-streaming-test-author`.
+- **Streaming load is per call, not per message.** ghz drives
+  streaming methods (see Streaming methods), but each stream counts
+  as one request and its latency is the whole call; per-message
+  latency inside a stream needs a bespoke harness.
 - **No real-world workload mix.** All workers call the same
   method. For realistic load, run multiple ghz processes in
   parallel with different `--call` per process.
@@ -299,11 +325,16 @@ review of distribution shape (long tail, bimodal, etc.).
   [ghz.sh/docs/usage](https://ghz.sh/docs/usage).
 - ghz install:
   [ghz.sh/docs/install](https://ghz.sh/docs/install).
+- ghz streaming options (`-d` arrays, `--stream-*` flags):
+  [ghz.sh/docs/options](https://ghz.sh/docs/options) (accessed 2026-12-19);
+  one result per call is recorded on the RPC's end event in
+  [bojand/ghz `runner/stats_handler.go`](https://github.com/bojand/ghz/blob/master/runner/stats_handler.go)
+  (accessed 2026-12-19).
 - `$GITHUB_PATH` for a user-owned install dir in CI:
   [GitHub Actions: adding a system path](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-system-path).
 - Status code interpretation:
   `grpc-streaming-test-author` (references/status-codes.md).
-- Streaming load (sibling):
+- Streaming correctness tests (sibling):
   `grpc-streaming-test-author`.
 - Other load tools (cross-plugin, HTTP-focused; ghz is gRPC-specific):
   `k6-load-testing`,

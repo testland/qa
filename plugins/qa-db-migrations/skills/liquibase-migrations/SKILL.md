@@ -33,13 +33,23 @@ State tracked in two tables (per Liquibase docs):
 
 ## Step 1 - Install
 
-Pick one runner and pin its version:
+Pick one runner and pin its version. From 5.0 the Community image
+`liquibase/liquibase` ships no database drivers; add the one you need
+with the Liquibase Package Manager (`lpm`) in a derived image
+([Liquibase Docker README][lb-docker]):
+
+```dockerfile
+# liquibase.Dockerfile
+FROM liquibase/liquibase:5.0.4
+RUN lpm add postgresql --global
+```
 
 ```bash
 # CLI in a container (CI and local)
+docker build -t liquibase-pg:5.0.4 -f liquibase.Dockerfile .
 docker run --rm -v "$PWD/changelog:/liquibase/changelog" \
   -e LIQUIBASE_COMMAND_PASSWORD \
-  liquibase/liquibase:5.0.4 \
+  liquibase-pg:5.0.4 \
   --url=jdbc:postgresql://host/db --username=app \
   --changelog-file=changelog/db.changelog-master.yaml \
   status --verbose
@@ -155,49 +165,22 @@ Other commands:
 
 ## Step 4 - Preconditions
 
-Changesets can declare preconditions that must hold before they're
-applied (or the changeset is skipped / failed):
-
-```yaml
-- changeSet:
-    id: 3
-    author: alice
-    preConditions:
-      - onFail: MARK_RAN     # if precondition fails, mark as run without executing
-      - onError: MARK_RAN
-      - tableExists: { tableName: users }
-    changes:
-      - addColumn: { tableName: users, columns: [{ column: { name: status, type: varchar(20) }}] }
-```
-
-Common precondition predicates: `tableExists`, `columnExists`,
-`viewExists`, `indexExists`, `foreignKeyConstraintExists`,
-`changeSetExecuted`, `dbms` (e.g., only-on-postgresql),
-`primaryKeyExists`, `sqlCheck` (custom SQL returning a single value).
-
-`onFail` / `onError` actions: `HALT` (default - fails the run),
-`CONTINUE`, `MARK_RAN`, `WARN`.
+Changesets can declare `preConditions` that must hold before they're
+applied (or the changeset is skipped / failed): predicates such as
+`tableExists`, `dbms` or `sqlCheck`, with an `onFail` / `onError`
+action (`HALT` by default). The YAML example, the predicate list and
+the actions are in
+[references/preconditions-contexts-labels.md](references/preconditions-contexts-labels.md).
 
 ## Step 5 - Contexts and labels
 
-Selective changeset execution per environment / feature:
-
-```yaml
-- changeSet:
-    id: 4
-    author: alice
-    contexts: dev,test          # only run when --contexts dev or test
-    labels: experimental         # filterable by --labels selector
-    changes:
-      - createTable: { tableName: feature_x_audit, columns: [...] }
-```
-
-Run contexts at apply time:
-
-```bash
-liquibase update --contexts="dev,test"
-liquibase update --label-filter="!experimental"  # exclude experimental
-```
+`contexts:` and `labels:` on a changeset select it per environment or
+feature, but only when the run passes `--context-filter` /
+`--label-filter`. With no context filter, every undeployed changeset
+runs, even one that has a context attached ([contexts][lb-ctx]). So a
+`contexts: dev` seed changeset reaches production unless the production
+`update` passes a filter that leaves it out. Examples:
+[references/preconditions-contexts-labels.md](references/preconditions-contexts-labels.md).
 
 ## Step 6 - Include + includeAll for splitting changelogs
 
@@ -232,10 +215,11 @@ steps:
       LIQUIBASE_COMMAND_PASSWORD: ci
       LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog/db.changelog-master.yaml
     run: |
+      docker build -t liquibase-pg:5.0.4 -f liquibase.Dockerfile .   # adds the driver (Step 1)
       lb() { docker run --rm --network=host -v "$PWD/changelog:/liquibase/changelog" \
         -e LIQUIBASE_COMMAND_URL -e LIQUIBASE_COMMAND_USERNAME \
         -e LIQUIBASE_COMMAND_PASSWORD -e LIQUIBASE_COMMAND_CHANGELOG_FILE \
-        liquibase/liquibase:5.0.4 "$@"; }
+        liquibase-pg:5.0.4 "$@"; }
       lb validate
       lb update-sql
       lb update-testing-rollback
@@ -282,6 +266,9 @@ data-loss, locking) before merge.
 - [lb-cl][lb-cl] - changelog concept page
 - [lb-docs][lb-docs] - full documentation
 - [lb-env][lb-env] - `LIQUIBASE_COMMAND_<option-name>` environment variables
+- [lb-docker][lb-docker] - 5.0 Community image ships no drivers; `lpm add <driver> --global` (accessed 2026-12-19)
+- [contexts][lb-ctx], [labels][lb-lbl] - with no `--context-filter` / `--label-filter`, every changeset runs (accessed 2026-12-19)
+- [references/preconditions-contexts-labels.md](references/preconditions-contexts-labels.md) - precondition predicates and actions, context and label examples
 - [docker-env][docker-env] - `docker run -e VAR` forwards the host value
 - [validate][lb-validate], [update-sql][lb-updatesql], [update-testing-rollback][lb-utr], [release-locks][lb-locks] - command pages
 - [Maven integration][lb-mvn], [Spring Boot Liquibase][sb-lb]
@@ -299,3 +286,6 @@ data-loss, locking) before merge.
 [lb-docs]: https://docs.liquibase.com/
 [lb-env]: https://docs.liquibase.com/community/user-guide-5-0-3/what-are-liquibase-environment-variables
 [docker-env]: https://docs.docker.com/reference/cli/docker/container/run/
+[lb-docker]: https://github.com/liquibase/liquibase/blob/main/docker/README.md
+[lb-ctx]: https://docs.liquibase.com/concepts/changelogs/attributes/contexts.html
+[lb-lbl]: https://docs.liquibase.com/concepts/changelogs/attributes/labels.html

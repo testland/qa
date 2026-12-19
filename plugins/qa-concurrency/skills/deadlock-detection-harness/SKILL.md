@@ -3,7 +3,7 @@ name: deadlock-detection-harness
 description: "Use when a service that takes two or more locks hangs in production with no error, or before a release when lock order across code paths was never checked. Records lock order, finds cycles, uses lock timeouts to fail instead of hang, and reads jstack or gdb thread dumps."
 metadata:
   keywords: "deadlock, lock-order, thread-sanitizer, jstack, cycle-detection"
-  version: "1.2.13"
+  version: "1.2.14"
 ---
 
 # deadlock-detection-harness
@@ -18,8 +18,8 @@ for Y; thread B holds Y waiting for X. Tests prevent deadlocks via
 - Service has multiple locks/mutexes and complex code paths.
 - Production hang reported; need to (a) reproduce and (b) prevent
   recurrence.
-- Pre-release: `detect_deadlocks` ThreadSanitizer mode passes on
-  the test workload.
+- Pre-release: ThreadSanitizer's deadlock detector (on by default)
+  passes on the test workload.
 
 ## Step 1 - Lock-order convention
 
@@ -153,13 +153,17 @@ def test_lock_acquired_within_timeout():
 In production code, use timed acquires + escalation (log + alert)
 instead of indefinite wait - tests verify the contract.
 
-## Step 6 - TSan deadlock detection (C/C++/Go)
+## Step 6 - TSan deadlock detection (C/C++)
 
-ThreadSanitizer (per the [TSan docs]) supports deadlock detection.
-Enable per-process:
+ThreadSanitizer's deadlock detection is on by default: `detect_deadlocks`
+defaults to `true` ([TSan docs], [sanitizer_flags.inc], both accessed
+2026-12-19). TSan turns it off only for Go ("Go does not have mutexes",
+[tsan_flags.cpp]); for Go, use the goroutine dump in Step 7. Build the
+tests with `-fsanitize=thread`; `second_deadlock_stack=1` (default
+`false`) adds where each mutex was locked to the report ([tsan_flags.cpp]):
 
 ```bash
-TSAN_OPTIONS=detect_deadlocks=1:second_deadlock_stack=1 ./program
+TSAN_OPTIONS=second_deadlock_stack=1 ./program
 ```
 
 Output identifies the inconsistent lock orderings causing potential
@@ -216,7 +220,7 @@ Fewer acquire sites = easier to reason about lock order.
 |---|---|---|
 | Indefinite `lock.acquire()` in production | Deadlock = silent hang | Use timed acquire + alert (Step 5) |
 | Test deadlock by waiting and observing | Flaky; test suite may run before deadlock surfaces | Static order check (Step 1) + cycle detection (Step 4) |
-| Skip TSan deadlock detection in CI | Latent ordering bugs ship | `detect_deadlocks=1` (Step 6) |
+| Skip TSan deadlock detection in CI | Latent ordering bugs ship | Run the tests built with `-fsanitize=thread`; detection is on by default (Step 6) |
 | No postmortem capture in prod | Each incident reproduces from scratch | jstack on hang (Step 7) |
 | Many acquire sites per lock | Hard to reason about; ordering breaks | Fingerprint (Step 8) |
 
@@ -232,7 +236,8 @@ Fewer acquire sites = easier to reason about lock order.
 
 ## References
 
-- [TSan docs] - `detect_deadlocks=1` runtime option
+- [TSan docs] - `-fsanitize=thread`, `detect_deadlocks` (default `true`), exit code 66
+- [sanitizer_flags.inc], [tsan_flags.cpp] - `detect_deadlocks` default, off for Go; `second_deadlock_stack`
 - jstack - included with JDK; `man jstack`
 - `race-condition-test-author` - 
   data-race detection (different problem class)
@@ -240,3 +245,5 @@ Fewer acquire sites = easier to reason about lock order.
   async-equivalent of deadlock detection
 
 [TSan docs]: https://clang.llvm.org/docs/ThreadSanitizer.html
+[sanitizer_flags.inc]: https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_flags.inc
+[tsan_flags.cpp]: https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/tsan/rtl/tsan_flags.cpp

@@ -141,10 +141,23 @@ Redis.
 
 ## Step 7 - Test unique-jobs semantics
 
-If using `sidekiq-unique-jobs` gem, unique-lock state lives in Redis;
-test in `disable!` mode against a real Redis instance. fake! mode
-does NOT enforce uniqueness (jobs all accumulate in the array
-regardless of unique config).
+If using `sidekiq-unique-jobs` gem, unique-lock state lives in Redis,
+even in fake! mode: Sidekiq runs client middleware before its fake
+push ([client.rb][sk-client], [test_api.rb][sk-test-api], v8.1.8,
+accessed 2026-12-19), so the gem's client middleware takes the lock
+in Redis and a duplicate `perform_async` returns `nil` and pushes
+nothing to the `jobs` array (checked with Sidekiq 8.1.8 and
+sidekiq-unique-jobs 8.1.0 on 2026-12-19). Locks left by one test
+then drop pushes in the next. The gem's README turns uniqueness off
+for ordinary tests (`config.enabled = !Rails.env.test?`) and tests the
+client lock in `disable!` mode, with `Sidekiq.redis(&:flushdb)`
+before and after each example and
+`SidekiqUniqueJobs.use_config(enabled: true)` around the assertions
+([sidekiq-unique-jobs README][suj], v8.1.0, accessed 2026-12-19).
+
+[sk-client]: https://github.com/sidekiq/sidekiq/blob/v8.1.8/lib/sidekiq/client.rb
+[sk-test-api]: https://github.com/sidekiq/sidekiq/blob/v8.1.8/lib/sidekiq/test_api.rb
+[suj]: https://github.com/mhenrixon/sidekiq-unique-jobs/blob/v8.1.0/README.md#testing
 
 ## Step 8 - CI integration
 
@@ -172,7 +185,7 @@ services:
 | Test code uses `inline!` everywhere | Slows tests; couples test to worker internals | `fake!` for enqueue tests; `inline!` only for integration |
 | No `Sidekiq::Worker.clear_all` between tests | Jobs leak across tests; flaky | Add after_teardown / before(:each) hook (Step 2) |
 | Test scheduled-set via `Sidekiq::ScheduledSet.new.size` in fake! mode | API hits Redis, not the fake jobs array; returns 0 unexpectedly | Inspect `Worker.jobs.last["at"]` instead (Step 3) |
-| Test unique-jobs in fake! mode | Uniqueness lock isn't enforced; tests pass-by-accident | Use `disable!` + real Redis (Step 7) |
+| Test unique-jobs in fake! mode without clearing locks | The client middleware still takes locks in Redis; locks left by earlier tests drop later pushes (`perform_async` returns `nil`) | Disable uniqueness in ordinary tests; test it in `disable!` mode with `flushdb` around each example (Step 7) |
 
 ## Limitations
 
@@ -188,6 +201,11 @@ services:
 
 - [sk-test][sk-test] - testing modes, RSpec + Minitest examples,
   helper patterns
+- [Sidekiq `client.rb`][sk-client] and [`test_api.rb`][sk-test-api]
+  (v8.1.8, accessed 2026-12-19) - client middleware runs before the
+  fake push
+- [sidekiq-unique-jobs README, Testing][suj] (v8.1.0, accessed
+  2026-12-19) - disabling uniqueness in tests, testing the client lock
 - github.com/sidekiq/sidekiq - repository
 - `celery-tests`,
   `bullmq-tests`,

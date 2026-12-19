@@ -1,5 +1,15 @@
 # Convergence-window tests
 
+## Contents
+
+- Define the window per workflow
+- The canonical assertion - deadline + poll + assert
+- Monotonic-read test
+- Bounded-staleness assertion
+- Anti-patterns
+- Limitations
+- References
+
 "Eventually consistent" is untestable without a bound. These tests bind
 the window and assert convergence - for async projections, multi-region
 replication, and any read model that lags its write model. Per

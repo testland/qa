@@ -11,8 +11,8 @@ where behavior changed.
 
 | Statement | Lock | Rewrite | Source |
 |---|---|---|---|
-| `ALTER TABLE` (baseline) | `ACCESS EXCLUSIVE` unless noted | depends on clause | [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |
-| `ADD COLUMN` nullable or constant `DEFAULT` | `ACCESS EXCLUSIVE`, brief | no rewrite from PG 11 | [release 11.0](https://www.postgresql.org/docs/release/11.0/), [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |
+| `ALTER TABLE` (baseline) | `ACCESS EXCLUSIVE` unless noted; with several subcommands, the strictest any of them needs | depends on clause | [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |
+| `ADD COLUMN` nullable or non-volatile `DEFAULT` (constant, or stable such as `now()`) | `ACCESS EXCLUSIVE`, brief | no rewrite from PG 11 | [release 11.0](https://www.postgresql.org/docs/release/11.0/), [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html), [pg_proc.dat](https://github.com/postgres/postgres/blob/REL_15_STABLE/src/include/catalog/pg_proc.dat) (accessed 2026-12-19) |
 | `ADD COLUMN` volatile `DEFAULT`, stored generated, identity | `ACCESS EXCLUSIVE` | full rewrite of table and indexes | [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |
 | `ALTER COLUMN ... TYPE` | `ACCESS EXCLUSIVE` | normally full rewrite, narrow binary-coercible exception | [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |
 | `SET NOT NULL` | `ACCESS EXCLUSIVE` | scans whole table unless a valid `CHECK` proves no NULL | [sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html) |

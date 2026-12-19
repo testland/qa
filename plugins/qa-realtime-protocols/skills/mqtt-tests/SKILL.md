@@ -3,7 +3,7 @@ name: mqtt-tests
 description: "Use when a product speaks MQTT, STOMP or AMQP and its delivery guarantees need broker-backed tests: QoS 0, 1 and 2, retained messages, Last Will, shared subscriptions and $SYS with Mosquitto and paho-mqtt; STOMP and RabbitMQ AMQP tests via Testcontainers are in its references."
 metadata:
   keywords: "mqtt, mqtt-v5, iot, mosquitto, paho-mqtt, realtime-protocols"
-  version: "1.3.6"
+  version: "1.3.7"
 ---
 
 # mqtt-tests
@@ -24,7 +24,7 @@ per the [MQTT v5.0 spec].
 
 1. Stand up an `eclipse-mosquitto:2` broker as a CI service on port 1883 with a persistence-enabled config (Step 1).
 2. Wire a paho-mqtt v5 client with `callback_api_version=VERSION2` (Step 2).
-3. Exercise the QoS matrix - assert QoS 1 redelivers buffered messages to a reconnecting `clean_start=False` session (Step 3).
+3. Exercise the QoS matrix - assert QoS 1 redelivers buffered messages to a reconnecting session (`clean_start=False` plus a non-zero Session Expiry Interval, Step 3).
 4. Verify a retained message reaches a late subscriber, then clear it with an empty retained payload (Step 4).
 5. Cover the advanced broker behaviors - LWT on abnormal disconnect, shared-subscription round-robin, and `$SYS` diagnostics ([references/lwt-shared-subs-sys.md](references/lwt-shared-subs-sys.md)).
 6. Use a unique `client_id` per test and clean up retained state between runs (Anti-patterns).
@@ -85,12 +85,19 @@ Per the [MQTT v5.0 spec]:
 | 2 | Exactly once (slowest, full PUBREC/PUBREL/PUBCOMP handshake) | Billing, payments, anything dedup-required |
 
 ```python
+from paho.mqtt.packettypes import PacketTypes
+from paho.mqtt.properties import Properties
+
 def test_qos1_redelivers_after_disconnect():
     received = []
     sub = mqtt.Client(client_id="sub", protocol=mqtt.MQTTv5,
-                       clean_start=False, callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
+                       callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
     sub.on_message = lambda c, u, msg: received.append(msg.payload)
-    sub.connect("localhost", 1883)
+    # MQTT v5: no Session Expiry Interval means 0, so the session would
+    # end at disconnect. Ask the broker to keep it for 5 minutes.
+    props = Properties(PacketTypes.CONNECT)
+    props.SessionExpiryInterval = 300
+    sub.connect("localhost", 1883, clean_start=False, properties=props)
     sub.subscribe("sensors/temp", qos=1)
     sub.loop_start()
     time.sleep(0.5)
@@ -102,8 +109,10 @@ def test_qos1_redelivers_after_disconnect():
     pub = mqtt.Client(client_id="pub", protocol=mqtt.MQTTv5,
                        callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
     pub.connect("localhost", 1883)
+    pub.loop_start()  # QoS 1 wait_for_publish() needs the loop to read PUBACK
     pub.publish("sensors/temp", "22.5", qos=1).wait_for_publish()
     pub.disconnect()
+    pub.loop_stop()
 
     # Reconnect; broker delivers buffered QoS 1 messages
     sub.reconnect()
@@ -115,8 +124,16 @@ def test_qos1_redelivers_after_disconnect():
     assert b"22.5" in received
 ```
 
-`clean_start=False` is required for the broker to retain offline
-session state; without it, QoS 1 messages are lost.
+The broker keeps offline session state only when the client
+connects with `clean_start=False` **and** a non-zero Session Expiry
+Interval. Per the [MQTT v5.0 spec] (3.1.2.11.2), "If the Session
+Expiry Interval is absent the value 0 is used", and with 0 the
+session ends when the network connection closes. In paho-mqtt 2.x
+`clean_start` is an argument of `connect()`, not of `Client()`
+(`Client()` takes `clean_session`, which is for MQTT v3.1.1 only),
+per the [paho-mqtt client docs](https://eclipse.dev/paho/files/paho.mqtt.python/html/client.html) (accessed 2026-12-19).
+Without both, QoS 1 messages published while the subscriber is
+offline are lost.
 
 ## Step 4 - Retained message test
 
@@ -130,8 +147,10 @@ def test_retained_message_delivered_to_late_subscriber():
     pub = mqtt.Client(client_id="pub", protocol=mqtt.MQTTv5,
                        callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
     pub.connect("localhost", 1883)
+    pub.loop_start()
     pub.publish("device/status", "online", qos=1, retain=True).wait_for_publish()
     pub.disconnect()
+    pub.loop_stop()
 
     # New subscriber connects 5s later - still receives retained msg
     time.sleep(5)
@@ -164,22 +183,23 @@ A sensor gateway publishes temperature to `sensors/temp` at QoS 1. QA
 needs to confirm a subscriber that drops offline still receives messages
 published during the outage.
 
-1. Connect a subscriber with `clean_start=False` and subscribe to `sensors/temp` at QoS 1 (Step 3).
+1. Connect a subscriber with `connect(..., clean_start=False, properties=props)`, where `props` sets a Session Expiry Interval of 300 s, and subscribe to `sensors/temp` at QoS 1 (Step 3).
 2. Disconnect the subscriber to simulate an outage.
 3. From a separate publisher, `publish("sensors/temp", "22.5", qos=1).wait_for_publish()`.
 4. Reconnect the subscriber with `reconnect()` and pump the loop for ~2s.
 5. Assert `b"22.5" in received` - the broker delivered the buffered QoS 1 message on reconnect.
 
 Result: offline-session persistence is verified end to end. Had the test
-used `clean_start=True`, the broker would have discarded the session and
-the message would have been lost - the exact regression this test guards.
+used `clean_start=True`, or left out the Session Expiry Interval, the
+broker would have discarded the session and the message would have been
+lost - the exact regression this test guards.
 
 ## Anti-patterns
 
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Test only QoS 0 ("works on my machine") | QoS 1/2 redelivery bugs ship | Step 3 covers matrix |
-| Use `clean_start=True` then expect persistence | Broker discards session; QoS 1 buffer lost | `clean_start=False` (Step 3) |
+| Use `clean_start=True`, or omit the Session Expiry Interval, then expect persistence | Broker discards session; QoS 1 buffer lost | `clean_start=False` plus `SessionExpiryInterval` > 0 on `connect()` (Step 3) |
 | Skip LWT test | Stale "online" status persists when clients crash | LWT reference |
 | Hardcode same `client_id` across tests | Broker disconnects existing on connect; flake | Unique `client_id` per test |
 | Forget retained-message cleanup | Subsequent test runs see stale state | Publish empty retained payload between tests |
@@ -197,6 +217,8 @@ the message would have been lost - the exact regression this test guards.
 ## References
 
 - [MQTT v5.0 spec] - QoS, retained, LWT, shared subscriptions, $SYS
+- [paho-mqtt client docs](https://eclipse.dev/paho/files/paho.mqtt.python/html/client.html) - `connect(clean_start=..., properties=...)`
+  (accessed 2026-12-19)
 - STOMP over WebSocket + AMQP 0-9-1 broker testing:
   [references/stomp-amqp.md](references/stomp-amqp.md)
 - `websocket-tests` - alternative

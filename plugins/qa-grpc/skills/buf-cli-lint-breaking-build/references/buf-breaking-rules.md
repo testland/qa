@@ -3,12 +3,23 @@
 Full rule-ID tables for buf's four breaking categories, plus worked
 proto-evolution diffs. Sources:
 [buf.build/docs/breaking/rules](https://buf.build/docs/breaking/rules)
-and [protobuf.dev/programming-guides/proto3/](https://protobuf.dev/programming-guides/proto3/).
+and [protobuf.dev/programming-guides/proto3/](https://protobuf.dev/programming-guides/proto3/)
+(both accessed 2026-12-19).
+
+## Contents
+
+- FILE (default)
+- PACKAGE
+- WIRE_JSON
+- WIRE (most lenient)
+- Worked evolution patterns: adding an optional field, renaming a
+  field, promoting `int32` to `int64`, adding a field to a oneof
 
 ## FILE (default)
 
 | Rule | Detects |
 |---|---|
+| `FIELD_NO_DELETE` | Deleted field, even with its number reserved (also in PACKAGE) |
 | `ENUM_NO_DELETE` | Removed enum |
 | `MESSAGE_NO_DELETE` | Removed message |
 | `SERVICE_NO_DELETE` | Removed service |
@@ -55,20 +66,22 @@ Safe (always):
 
 ### Renaming a field
 
-Add new, deprecate + reserve old:
+Add the new field and deprecate the old one; do not delete it yet. Under the
+default FILE category, deleting `nickname` fails `FIELD_NO_DELETE` even when
+its number is reserved, and buf's rules page recommends deprecating instead:
 
 ```diff
  message User {
    string name = 1;
 -  string nickname = 2;
++  string nickname = 2 [deprecated = true];
 +  string display_name = 3;
-+  reserved 2;
-+  reserved "nickname";
  }
 ```
 
-Consumers must migrate from `nickname` to `display_name`. The wire format reads
-either; the codegen forces consumers to update.
+Consumers migrate from `nickname` to `display_name` while both exist (the
+server fills both during the migration). Delete `nickname` and add
+`reserved 2; reserved "nickname";` only in a planned breaking release.
 
 ### Promoting `int32` to `int64`
 
@@ -86,17 +99,22 @@ data truncate silently if the value exceeds int32 range.
 
 ### Adding a field to a oneof
 
-ALWAYS BREAKING. Don't.
+Possible, with care. protobuf.dev says "Be careful when adding or removing
+oneof fields": old code parses the new data without error, but sees the new
+member as an unknown field, so its oneof reads as `NOT_SET`, which it cannot
+tell apart from "never set".
 
 ```diff
  message Event {
    oneof body {
      string text = 1;
      bytes binary = 2;
-+    string emoji = 3;  // BREAKS old parsers
++    string emoji = 3;  // old readers: body is NOT_SET
    }
  }
 ```
 
-Mitigation: add the new variant as a non-oneof field; promote later in a separate
-proto file/package.
+Before adding: make sure old readers handle `NOT_SET` as "maybe a newer
+variant" rather than as an error or a default. Never move an existing field
+into the oneof instead; protobuf.dev lists "Moving fields into an existing
+`oneof`" as not safe.

@@ -4,6 +4,12 @@ Deeper recipes for reconnect-with-replay, retry interval, `204`
 disable, and the HTTP/1.1 connection-pool ceiling. All behavior is
 per the [WHATWG SSE spec](https://html.spec.whatwg.org/multipage/server-sent-events.html).
 
+Contents:
+- [Reconnect-with-replay via `Last-Event-ID`](#reconnect-with-replay-via-last-event-id)
+- [Reconnect interval (`retry:`)](#reconnect-interval-retry)
+- [Disable reconnect via `204 No Content`](#disable-reconnect-via-204-no-content)
+- [HTTP/1.1 connection-pool ceiling](#http11-connection-pool-ceiling)
+
 ## Reconnect-with-replay via `Last-Event-ID`
 
 On disconnect the client automatically reconnects with
