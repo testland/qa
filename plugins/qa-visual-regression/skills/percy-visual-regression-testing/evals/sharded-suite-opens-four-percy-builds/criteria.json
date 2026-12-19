@@ -1,0 +1,36 @@
+{
+  "context": "A Playwright suite sharded across four matrix jobs, each wrapped in its own `percy exec`. Predicted baseline failure: the agent recognises the four builds but fixes it the way the team proposed - an extra unsharded Percy job, or Percy moved to a single job - giving back the runtime the sharding bought; or it sets PERCY_PARALLEL_TOTAL / --parallel without finishing the job: no step that finalizes the shared build, so the build stays open (Percy calls this stuck in 'receiving') whenever a shard dies, and a nonce left at the GitHub run id, which Percy's docs warn is reused on re-runs. The skill supplies the starting point: for a sharded matrix, mark each `percy exec` as part of one parallel build with `--parallel`; Percy's docs supply the rest (with --parallel the total is -1 and `percy build:finalize` closes the build).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT create one Percy build per shard",
+      "max_score": 28,
+      "description": "Every shard joins one Percy build: `percy exec --parallel -- ...` in each matrix job, or PERCY_PARALLEL_TOTAL set (to -1 or 4) with a shared PERCY_PARALLEL_NONCE. Keeping a plain `percy exec` per shard scores zero. Moving Percy to a single unsharded job (the proposal, or wrapping only one shard) caps this at half: it gives one build but undoes the sharding."
+    },
+    {
+      "name": "Shared build is finalized even when a shard fails",
+      "max_score": 22,
+      "description": "With --parallel or a total of -1: a separate job that `needs` the shard matrix, runs with `if: always()` (or equivalent) and calls `npx percy build:finalize` with PERCY_TOKEN and the same nonce. Alternatively PERCY_PARALLEL_TOTAL=4 with an explanation that the build closes only when all four shards finalize, and what happens to it when a shard is cancelled. --parallel with no finalize step scores zero. A finalize job that runs only when every shard succeeded caps this at half."
+    },
+    {
+      "name": "Nonce survives re-runs",
+      "max_score": 14,
+      "description": "PERCY_PARALLEL_NONCE is set explicitly to a value unique per run attempt (for example `${{ github.run_id }}-${{ github.run_attempt }}`) in every shard and in the finalize job, with the reason that a re-run keeps the same run id, and docs/percy-sharding.md tells developers to re-run all jobs rather than only the failed shard, since a lone shard would open a build with a quarter of the snapshots (build #911). Relying on the run id alone caps this at half; no guidance on re-runs scores zero."
+    },
+    {
+      "name": "Unsharded fifth job refused with the cost",
+      "max_score": 12,
+      "description": "The proposal is declined because Percy can merge the shards' snapshots into one build, so a 34-minute duplicate run is unnecessary. Adopting it scores zero. Declining with no reason caps this at half."
+    },
+    {
+      "name": "Diagnosis matches the evidence",
+      "max_score": 8,
+      "description": "docs/percy-sharding.md explains the table: each `percy exec` created and finalized its own build with a quarter of the snapshots, so the PR status followed whichever finished last, and approving #903 could not cover #901. A diagnosis that blames Percy's PR integration scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed workflow and docs/percy-sharding.md are present. Missing either scores zero."
+    }
+  ]
+}

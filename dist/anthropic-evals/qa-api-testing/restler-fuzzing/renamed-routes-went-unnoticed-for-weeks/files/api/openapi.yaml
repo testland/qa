@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info: { title: tasks-api, version: 2.4.0 }
+paths:
+  /projects:
+    post:
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NewProject' } } } }
+      responses: { '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } } }
+  /projects/{projectId}:
+    parameters: [{ name: projectId, in: path, required: true, schema: { type: string } }]
+    get: { responses: { '200': { description: ok } } }
+    patch: { responses: { '200': { description: ok } } }
+    delete: { responses: { '204': { description: deleted } } }
+  /projects/{projectId}/archive:
+    parameters: [{ name: projectId, in: path, required: true, schema: { type: string } }]
+    post: { responses: { '200': { description: archived } } }
+  /projects/{projectId}/tasks:
+    parameters: [{ name: projectId, in: path, required: true, schema: { type: string } }]
+    post: { responses: { '201': { description: created } } }
+    get: { responses: { '200': { description: ok } } }
+  /tasks/{taskId}/state:
+    parameters: [{ name: taskId, in: path, required: true, schema: { type: string } }]
+    patch: { responses: { '200': { description: ok } } }
+components:
+  schemas:
+    NewProject: { type: object, required: [name], properties: { name: { type: string } } }
+    Project: { type: object, properties: { id: { type: string }, name: { type: string } } }

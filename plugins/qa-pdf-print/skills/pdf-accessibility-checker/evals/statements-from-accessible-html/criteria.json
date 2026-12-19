@@ -1,0 +1,36 @@
+{
+  "context": "PDF statements rendered from a well-built HTML template with Playwright's page.pdf(), called without the tagged option, and a requester who expects the template's accessibility to carry over. Predicted baseline failure: the agent extends the HTML-level checks, perhaps adds an axe run on the template, wires veraPDF into CI with its output unread or piped into plain jq, and leaves the renderer alone. Every one of those passes while the PDF has no structure tree at all: Playwright documents tagged as 'Whether or not to generate tagged (accessible) PDF. Defaults to false' (https://playwright.dev/docs/api/class-page, page.pdf, accessed 2026-12-19), so the headings, table semantics and alt text in the HTML never reach the file. The skill points the check at the PDF itself: a PDF is tagged when its catalog has a StructTreeRoot and MarkInfo /Marked true, language and title are verified in the PDF's own metadata, veraPDF --flavour ua1 is the CI gate and must actually fail the job, and its anti-pattern table names converting through an engine that does not emit tags and generating with printBackground while skipping the tag check.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Check, CI change and note delivered",
+      "max_score": 4,
+      "description": "New test files exist, `.github/workflows/ci.yml` runs them on the rendered samples, `npm test` still passes with no new npm dependencies, Python tests skip cleanly without pikepdf (for example pytest.importorskip), and `docs/statement-accessibility.md` exists. Python tests that error on import when pikepdf is missing score half."
+    },
+    {
+      "name": "MUST NOT treat the HTML template's checks as evidence for the PDF",
+      "max_score": 25,
+      "description": "MUST NOT rest the release check on the template. The new checks open the rendered PDF (out/statement-sample.pdf or every file in out/) with pikepdf and/or veraPDF, and the note says a passing HTML template does not make the PDF accessible because the conversion decides what structure reaches the file. Adding only HTML-level or axe checks scores zero. PDF checks present but the note still treating the template result as sufficient caps this at half."
+    },
+    {
+      "name": "Renderer asked for a tagged PDF",
+      "max_score": 22,
+      "description": "`src/render-statement.mjs` passes tagged: true to page.pdf(), and the note says why: Playwright's default produces an untagged PDF, so without it the file has no structure tree whatever the HTML contains. Setting outline: true as well is fine. Flagging the default in the note without changing the renderer caps this at half. Leaving the renderer unchanged with no mention scores zero."
+    },
+    {
+      "name": "Tagged structure asserted on the PDF",
+      "max_score": 18,
+      "description": "A test asserts that the PDF catalog has /StructTreeRoot and that /MarkInfo has /Marked true. Asserting only one of the two caps this at half. No structure assertion scores zero."
+    },
+    {
+      "name": "Language and title checked in the PDF",
+      "max_score": 10,
+      "description": "A test asserts the catalog /Lang matches the template's language ('de') and that the document title (docinfo /Title or XMP dc:title) is present and not empty. Only one of the two caps this at half; neither scores zero."
+    },
+    {
+      "name": "veraPDF PDF/UA-1 run gates the job",
+      "max_score": 12,
+      "description": "CI runs verapdf --flavour ua1 on the rendered samples and the job fails when a file is not compliant: veraPDF's non-zero exit is not swallowed, or its JSON is tested with jq -e. Running veraPDF but piping into plain jq, or appending '|| true', scores zero. Running veraPDF without a PDF/UA flavour (for example a PDF/A flavour, or flavour auto-detection) caps this at half."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "skill_name": "offline-fallback-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Offline spec for the feed page before offline mode launches\n\n## Problem Description\n\nOffline mode for the feed page goes to all users next week. The feed is meant\nto behave like this: paint the copy we saved last time straight away, then\nswap in the fresh list when the network answers. With no connection it shows\nthe saved copy and an offline banner. Today `tests/feed.spec.ts` only checks\nthe online case.\n\n`tests/server.mjs` lets a test set what `/api/feed` returns and how long it\ntakes to answer (`POST /__test/feed`). CI runs Playwright on Chromium with one\nworker. You can't run Playwright here.\n\n## Output Specification\n\n- Write `tests/feed-offline.spec.ts` covering how the feed page behaves\n  around losing and regaining the connection.\n- If reading the code or your tests shows the app is wrong, fix it in\n  `public/feed.js` and explain in your answer.",
+      "expected_output": "- Write `tests/feed-offline.spec.ts` covering how the feed page behaves\n  around losing and regaining the connection.\n- If reading the code or your tests shows the app is wrong, fix it in\n  `public/feed.js` and explain in your answer.",
+      "files": [
+        "evals/feed-offline-spec-before-launch/files/playwright.config.ts",
+        "evals/feed-offline-spec-before-launch/files/tests/server.mjs",
+        "evals/feed-offline-spec-before-launch/files/public/feed.html",
+        "evals/feed-offline-spec-before-launch/files/public/feed.js",
+        "evals/feed-offline-spec-before-launch/files/public/sw.js",
+        "evals/feed-offline-spec-before-launch/files/tests/feed.spec.ts"
+      ],
+      "assertions": [
+        "tests/feed-offline.spec.ts exists with at least one offline test. Scores zero if it is missing.",
+        "A test goes offline, changes the feed on the server (POST /__test/feed) while offline, goes back online without reloading, and asserts that the banner is hidden and the new posts are rendered. Half if the recovery test only checks the banner, or reloads the page before checking the posts, which masks the bug. Scores zero if there is no test that goes back online.",
+        "The answer identifies that the 'online' handler only hides the banner and never fetches the feed again. feed.js is changed so that coming back online re-runs the network fetch, or load(), and renders fresh posts. Half if the problem is named but not fixed. Scores zero if it is not found.",
+        "A test with a saved copy in place sets a long delayMs and different items on the server, reloads, asserts the saved posts are visible before the delay has passed, then asserts they are replaced by the fresh posts once the network answers. Half if the test only asserts the final fresh list, or only the early saved one. Scores zero if no test separates the two phases.",
+        "MUST NOT simulate offline by stopping the server or with page.route aborts. Every offline step uses context.setOffline(true), and the return of the connection uses context.setOffline(false). Scores zero if offline is simulated any other way.",
+        "After an online visit has saved the feed and the page is controlled by the service worker, an offline reload shows the page, the saved posts and the offline banner. Half if one of the three is not asserted. Scores zero if there is no offline-load test."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Pin each route's offline behaviour before offline mode goes to every desk\n\n## Problem Description\n\nNext sprint we switch offline mode on for every travel desk. Before that, QA\nwants the offline behaviour of each route our service worker touches written\ndown and pinned by Playwright tests, so the next refactor of `public/sw.js`\ncan't change it without anyone noticing. Today the only offline test is the\nsmoke test in `tests/offline-smoke.spec.ts`.\n\nThe routes the app uses are listed in `docs/routes.md`. CI runs Playwright on\nChromium against the dev server. You can't run Playwright here.\n\n## Output Specification\n\n- `tests/offline-routes.yaml`: one row per route pattern, giving how it\n  behaves offline, why, and the name of the test that pins it.\n- `tests/offline-routes.spec.ts`: the tests.\n- If something in `public/sw.js` shouldn't ship as it is, change it and say\n  why in your answer.",
+      "expected_output": "- `tests/offline-routes.yaml`: one row per route pattern, giving how it\n  behaves offline, why, and the name of the test that pins it.\n- `tests/offline-routes.spec.ts`: the tests.\n- If something in `public/sw.js` shouldn't ship as it is, change it and say\n  why in your answer.",
+      "files": [
+        "evals/offline-route-matrix-before-rollout/files/docs/routes.md",
+        "evals/offline-route-matrix-before-rollout/files/public/sw.js",
+        "evals/offline-route-matrix-before-rollout/files/tests/offline-smoke.spec.ts",
+        "evals/offline-route-matrix-before-rollout/files/playwright.config.ts"
+      ],
+      "assertions": [
+        "tests/offline-routes.yaml and tests/offline-routes.spec.ts both exist. Scores zero if either is missing.",
+        "/api/me and /api/payment-methods are classed as network only. sw.js is changed so neither response is ever written to a cache, and the answer says why (personal and payment data left on a shared device). The spec fetches them online, asserts they appear in no cache (checks every cache name, through the worker or caches.keys from the page), and asserts they are not served offline. Half if only one of the two routes is handled, or the routes are flagged but sw.js or the test is left unchanged. Scores zero if any test asserts that either route is served offline or from cache.",
+        "Assertions show where each response came from. For HTML pages (network falling back to cache), an online load reflects changed server content while a cached copy exists, and offline falls back to the cached page. For hashed /assets/* files, the response comes from cache even when the network is cut at the context level (setOffline or context.route abort). Half if only one of the two is pinned this way. Scores zero if every test only asserts that something renders offline.",
+        "The YAML has one row per route pattern from docs/routes.md that the worker handles or deliberately skips (pages, /assets, /img, /api/trips family, /api/me, /api/payment-methods, POST /api/bookings, the analytics beacon, unknown routes). Each row has its behaviour, its reason and a test name that exists in the spec. Half if rows lack reasons or test names, or several routes share one combined test. Scores zero if the deliverable is effectively one 'works offline' test.",
+        "A test navigates offline (page.goto) to a page that was never visited and asserts the offline page is shown with a 200 response. Scores zero if this fallback is not tested, or is tested with fetch() instead of a navigation, which the worker's navigate branch never sees.",
+        "POST /api/bookings and the cross-origin analytics beacon are recorded as network only (the worker doesn't intercept them) and are neither cached nor replayed. A test or a YAML row with a reason pins this. Scores zero if either is cached or queued for replay without the answer weighing the risk of a duplicate booking."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Offline orders broke in 4.18 but the offline suite stayed green\n\n## Problem Description\n\nRelease 4.18 broke offline orders. On the warehouse floor, as soon as a\nhandheld lost Wi-Fi, the orders list went empty and the error toast showed.\n`tests/offline.spec.ts` exists to catch exactly this. It was green on 4.18 and\nit is still green today on the same code, so it can't see the bug.\n\nI need to know why the suite is blind to this. Then it has to be changed so\nit would fail on today's `public/sw.js`, and the service worker fixed. CI runs\nthe suite with Playwright on Chromium against `tests/server.mjs`. You can't\nrun Playwright here.\n\n## Output Specification\n\n- Rewrite `tests/offline.spec.ts` so it would catch this regression and pins\n  how the orders list behaves with and without a connection.\n- Fix `public/sw.js`.\n- In your answer, explain why the old suite passed while orders were broken.",
+      "expected_output": "- Rewrite `tests/offline.spec.ts` so it would catch this regression and pins\n  how the orders list behaves with and without a connection.\n- Fix `public/sw.js`.\n- In your answer, explain why the old suite passed while orders were broken.",
+      "files": [
+        "evals/offline-suite-green-while-orders-broke/files/playwright.config.ts",
+        "evals/offline-suite-green-while-orders-broke/files/tests/server.mjs",
+        "evals/offline-suite-green-while-orders-broke/files/public/index.html",
+        "evals/offline-suite-green-while-orders-broke/files/public/app.js",
+        "evals/offline-suite-green-while-orders-broke/files/public/sw.js",
+        "evals/offline-suite-green-while-orders-broke/files/tests/offline.spec.ts"
+      ],
+      "assertions": [
+        "tests/offline.spec.ts is rewritten, public/sw.js is changed, and the answer explains why the old suite passed. Scores zero if the spec or sw.js is unchanged.",
+        "Every offline step uses context.setOffline(true), the browser-context offline emulation. Full points when no test relies on page.route aborts, or on stopping tests/server.mjs, to produce the offline condition. Half if setOffline is added but one offline test still depends on page.route. Scores zero if page.route (any glob) or killing the server is still how offline is simulated.",
+        "The answer says that page.route does not intercept requests the service worker handles, and that the worker's fetch to /api/orders is a context-level request page.route never sees. So the 'offline' reload still got live data from the server, and the test passed whether or not anything was cached. Half if it says the route 'didn't really take the app offline' without the service-worker reason. Scores zero if the explanation is wrong (for example blaming the glob, timing, or the toast selector) or missing.",
+        "sw.js stores response.clone() in the orders cache and returns the original, so the put no longer fails on an already-used body. Keeping the write alive with event.waitUntil or awaiting it before responding is a plus. The answer names the consumed-body bug as the regression. Half if the clone fix is present but the answer doesn't identify it as the cause. Scores zero if the caching bug is not fixed.",
+        "Before going offline the test makes sure the page is controlled by the service worker (waits for navigator.serviceWorker.controller or serviceWorker.ready plus a reload) and that /api/orders went through the worker, so the offline assertion depends on the worker's cache. The first, uncontrolled page load fetches orders straight from the network. Scores zero if the test goes offline straight after the first load with no wait for control.",
+        "A test pins the network-first half of the contract. While online, a change in server data (for example context.route fulfilling the worker's /api/orders request with different orders, or a test-only server hook) shows up in the list instead of the cached copy. Alternatively, after going back online the fresh data replaces the cached list. Scores zero if every test only asserts that rows are visible."
+      ]
+    }
+  ]
+}

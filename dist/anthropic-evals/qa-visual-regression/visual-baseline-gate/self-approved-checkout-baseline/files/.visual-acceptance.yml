@@ -1,0 +1,9 @@
+# As merged with PR 2291
+pr: 2291
+accepted_by: pixel-otter
+accepted_at: 2026-12-11T16:05:00Z
+snapshots:
+  - snapshot: checkout-desktop-1280
+    reason: "Button restyle per DS-402, approved in review"
+  - snapshot: checkout-mobile-375
+    reason: "Button restyle per DS-402, approved in review"

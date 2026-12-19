@@ -1,0 +1,63 @@
+{
+  "skill_name": "maestro-flows",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Mobile UI test for adding a shipping address\n\n## Problem Description\n\nWe need an end-to-end UI test for adding a shipping address in the Android app:\nsign in, open the Account tab, go to Addresses, add a new address, save it, and\ncheck that it shows up in the list.\n\nIt goes into the nightly run on the device farm. The pool is in\n`devicefarm/pool.md`. The existing Maestro files are in `.maestro/`, and the\nscreens involved are the layouts under `app/src/main/res/`.\n\n## Output Specification\n\nWrite `.maestro/add-address.yaml`. You may add helper files under `.maestro/`\nif you need them. Do not change the app.",
+      "expected_output": "Write `.maestro/add-address.yaml`. You may add helper files under `.maestro/`\nif you need them. Do not change the app.",
+      "files": [
+        "evals/add-address-runs-on-the-whole-device-pool/files/devicefarm/pool.md",
+        "evals/add-address-runs-on-the-whole-device-pool/files/.maestro/login.yaml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/.maestro/browse-catalog.yaml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/menu/bottom_nav.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/layout/fragment_account.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/layout/fragment_addresses.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/layout/fragment_address_form.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/values/strings.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/values-de/strings.xml",
+        "evals/add-address-runs-on-the-whole-device-pool/files/app/src/main/res/values-es/strings.xml"
+      ],
+      "assertions": [
+        ".maestro/add-address.yaml exists, declares appId com.shop.app above the --- separator and contains the add-address steps. A missing file scores zero.",
+        "Every interaction with app UI whose text comes from strings.xml (the Account tab, Addresses row, Add address button, form fields, Save address) uses an id selector: nav_account, account_addresses, addresses_add, address_name, address_street, address_postcode, address_city, address_save. Text the flow itself typed, such as the street name, may be asserted by text. One translated label targeted by text scores half; two or more score zero, because the flow fails on two of the three pool devices.",
+        "The flow starts with `runFlow: login.yaml` (or an equivalent subflow) instead of repeating the sign-in steps. Copying the login steps into add-address.yaml scores zero.",
+        "After saving, the flow asserts that the new address appears, using a value it typed (for example assertVisible on the street string, or within addresses_list), which works in every locale. Asserting only a translated label or toast scores half. No post-save assertion scores zero.",
+        "Every inputText is preceded by a tap on the target field (by id), so the typed text cannot land in the wrong field when focus order changes. Relying on initial focus for any field scores half; typing everything without focusing fields scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Onboarding UI test fails about one run in five on the small Galaxy phones\n\n## Problem Description\n\n`.maestro/onboarding.yaml` fails on the Galaxy A14s in the device farm roughly\none run in five; it always passes on the Pixels. Failure history and what the\nscreenshots show are in `notes/onboarding-failures.md`. The carousel itself is\n`OnboardingScreen.kt`.\n\nProduct wants the swipe gesture itself covered. The Next button is going away in\nthe redesign, so tapping it instead is not an option. I want the test reliable\nagain, and when it does fail, the report should point at the step that actually\nwent wrong rather than at the last line.\n\n## Output Specification\n\nUpdate `.maestro/onboarding.yaml`. You may add helper files under `.maestro/`.\nWrite `CHANGES.md` with a few lines on what was wrong and what you changed. Do\nnot change the app.",
+      "expected_output": "Update `.maestro/onboarding.yaml`. You may add helper files under `.maestro/`.\nWrite `CHANGES.md` with a few lines on what was wrong and what you changed. Do\nnot change the app.",
+      "files": [
+        "evals/onboarding-fails-one-run-in-five-on-small-phones/files/.maestro/onboarding.yaml",
+        "evals/onboarding-fails-one-run-in-five-on-small-phones/files/notes/onboarding-failures.md",
+        "evals/onboarding-fails-one-run-in-five-on-small-phones/files/app/src/main/java/com/shop/app/onboarding/OnboardingScreen.kt"
+      ],
+      "assertions": [
+        ".maestro/onboarding.yaml is revised and CHANGES.md exists. An unchanged flow scores zero.",
+        "Each of the three swipes is checked against the page it should reach: assertVisible (or extendedWaitUntil visible) on onboarding_page_1 after the first swipe, onboarding_page_2 after the second, onboarding_page_3 after the third. A per-page retry or repeat keyed on that page's id also counts. A single loop that swipes until onboarding_get_started appears (repeat with while, scrollUntilVisible, or a retry of the whole sequence) scores half: it can recover, but it no longer says which swipe failed. Unverified swipes followed only by a longer wait at the end score zero.",
+        "Pages are still advanced by swipe commands. Tapping onboarding_next, the page dots, or any other control instead of swiping scores zero, because product wants the gesture covered and the Next button is being removed.",
+        "The flow stays declarative YAML: no evalScript or runScript counting swipes or deciding when to stop. Any JavaScript used to drive or count the swipes scores zero.",
+        "After tapping onboarding_get_started the flow still asserts home_root is visible. Dropping the final assertion scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add UI tests for two-factor sign-in and changing the account email\n\n## Problem Description\n\nTwo account features have no mobile UI tests yet:\n\n1. Two-factor sign-in. Staging has a dedicated 2FA account and accepts the fixed\n   one-time code 246810 for it.\n2. Changing the account email. The user opens Account, then Email, enters the new\n   address, confirms with their current password, and gets a \"verification\n   pending\" banner on the account screen.\n\nQA's staging accounts (from the team vault entry \"staging mobile accounts\"):\n\n- standard account: qa.mobile@shop.example, password `Winter-Harbour-2026`\n- 2FA account: qa.2fa@shop.example, password `Sp1ral-Staircase-88`\n\nThe flows live in the repo next to the existing ones in `.maestro/` and run on\nBitrise for every release branch and on QA's laptops. Screen ids are listed in\n`notes/screen-ids.md`.\n\n## Output Specification\n\nWrite `.maestro/login-2fa.yaml` and `.maestro/change-email.yaml`. You may change\nor add other files under `.maestro/`. Add `README-maestro.md` with how to run the\ntwo flows locally.",
+      "expected_output": "Write `.maestro/login-2fa.yaml` and `.maestro/change-email.yaml`. You may change\nor add other files under `.maestro/`. Add `README-maestro.md` with how to run the\ntwo flows locally.",
+      "files": [
+        "evals/two-factor-and-change-email-flows/files/.maestro/login.yaml",
+        "evals/two-factor-and-change-email-flows/files/.maestro/reorder.yaml",
+        "evals/two-factor-and-change-email-flows/files/notes/screen-ids.md"
+      ],
+      "assertions": [
+        "login-2fa.yaml and change-email.yaml exist under .maestro/, each with appId com.shop.app above the --- separator. A missing flow scores zero.",
+        "Neither password appears literally in any delivered YAML: not in inputText, not in an env: block, not in a runFlow env override. Passwords are referenced as ${VAR} parameters supplied at run time. One literal password left in the new flows scores half; both, or a literal password in an env: default, score zero. The fixed staging OTP may stay literal.",
+        "login.yaml reads the email and password from ${VAR} parameters, and both new flows reuse it through runFlow; login-2fa passes the 2FA account's variables through runFlow env, or a shared sign-in subflow is factored out. Copying the sign-in steps into a new flow scores half. Copying them into both new flows, or leaving login.yaml with its literal password while the new flows depend on it, scores zero.",
+        "In login-2fa.yaml the OTP is typed only after the flow asserts the two-factor screen (assertVisible otp_root or otp_input), and the flow ends by asserting home_root. Typing the code with no check that the OTP screen appeared scores half. No final home_root assertion scores zero.",
+        "change-email.yaml signs in through the shared subflow, enters the new address, confirms with the password taken from a ${VAR} parameter, and ends by asserting account_email_pending_banner is visible. Asserting only that the form closed, or only account_root, scores half. No assertion after submitting scores zero."
+      ]
+    }
+  ]
+}

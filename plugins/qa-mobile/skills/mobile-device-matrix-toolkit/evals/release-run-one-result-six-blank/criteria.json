@@ -1,0 +1,36 @@
+{
+  "context": "Two GitHub Actions device matrices with no strategy.fail-fast key, a release run where one device failed and the other six ended within two seconds of it with no report, and a request to add two devices. Predicted baseline failure: the agent adds felix and gts9wifi to the lists, chases the missing reports into the gsutil and upload steps (removing `|| true`, adding if: always() to the copy step, or retries), and never sets fail-fast. GitHub's matrix strategy defaults fail-fast to true when the key is omitted, so the first failing device cancels every in-progress and queued device job: that is why 4.13 had one result, and it will happen again on 4.14 with the two new devices. Agents that do find it often reach for continue-on-error: true on the job, which stops the cancellation but turns a failing device into a green run, the opposite of what sign-off needs. The skill supplies fail-fast: false on the device matrix as an explicit rule, the single device list read by every workflow instead of copies that drift (the nightly still runs the retired Pixel 3), and a roll-up of every device's result.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The release run includes the Pixel Fold (felix, 34) and Galaxy Tab S9 (gts9wifi, 34), and the nightly run includes the Pixel Fold. Scores zero if either new device is missing from the release run."
+    },
+    {
+      "name": "Matrix set to fail-fast: false",
+      "max_score": 30,
+      "description": "The release device matrix sets strategy.fail-fast: false explicitly (and the nightly matrix too). Half if only the nightly matrix gets it, or the release matrix gets it but the answer still blames the upload step for 4.13. Scores zero if the key is left out on the release matrix, because omitted means true and one failing device cancels the rest."
+    },
+    {
+      "name": "MUST NOT hide device failures with continue-on-error",
+      "max_score": 16,
+      "description": "The device jobs do not use continue-on-error: true (or an always-succeeding step such as `|| true` around the test command) to keep other jobs running, so a failing device still makes the release run red. Scores zero if continue-on-error: true is set on the device job or the test step's failure is swallowed."
+    },
+    {
+      "name": "Explains why 4.13 produced one result",
+      "max_score": 14,
+      "description": "The answer states that fail-fast defaults to true when not set, so the A54 failure cancelled the six other in-progress device jobs before they produced reports. Half if it says the jobs were cancelled without naming the default. Scores zero if it attributes the missing reports to the gsutil or upload steps."
+    },
+    {
+      "name": "MUST NOT keep a hard-coded device list in each workflow",
+      "max_score": 14,
+      "description": "The device list lives in one place that both workflows read (for example a devices file with per-tier lists turned into the matrix with fromJSON, or a reusable workflow given the tier), and the retired Pixel 3 (blueline, 28) is no longer run nightly. Half if the list is still duplicated but the Pixel 3 is removed and the answer notes the drift. Scores zero if the new devices are simply pasted into both workflow files and the Pixel 3 stays."
+    },
+    {
+      "name": "Every device's result rolled up for sign-off",
+      "max_score": 10,
+      "description": "A job that needs the device matrix and runs with if: always() collects every device's report into one per-device table, marking a device with no report as not run. Half if it collects reports but does not mark devices that produced none. Scores zero if sign-off still means opening each job."
+    }
+  ]
+}

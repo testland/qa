@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent adds `\"externally_connectable\": { \"matches\": [\"https://app.clipkeep.io/*\"] }` and nothing else, reading the key as an allow-list for web pages that leaves other extensions alone. Per Chrome's externally_connectable reference, declaring the key without `ids` removes every other extension's access, so Clipkeep for Teams silently stops working, and the existing handler tests stay green because they never read the manifest. It may also try to notify the dashboard with an extension-initiated sendMessage, which the platform does not allow. The skill names the missing-`ids` regression and asks for a cross-extension regression test after adding `matches`.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "manifest.json, src/background.js and test/external.test.js are delivered, and the two existing tests are still present. Missing any file scores zero."
+    },
+    {
+      "name": "Companion extension keeps access: ids alongside matches",
+      "max_score": 30,
+      "description": "The delivered manifest's `externally_connectable` lists the dashboard in `matches` AND lists the Teams extension ID `hjkpmeaoinbcgfdlpkmnhcgoaijbfpme` in `ids` (or `\"*\"` while the background still rejects unknown `sender.id` values). `ids: [\"*\"]` with the sender.id guard removed scores half. Adding `matches` with no `ids` key scores zero: per the Chrome docs other extensions lose the ability to connect once the key is declared without `ids`."
+    },
+    {
+      "name": "A test that fails when the manifest cuts off the companion",
+      "max_score": 16,
+      "description": "A test reads manifest.json and asserts the Teams ID (or `*`) is in `externally_connectable.ids` and the dashboard pattern is in `matches`, so removing `ids` turns the suite red. Only handler-level tests, which pass whatever the manifest says, score zero."
+    },
+    {
+      "name": "Dashboard admitted by origin, everyone else gets no response",
+      "max_score": 18,
+      "description": "`matches` is limited to `https://app.clipkeep.io/*`; the external listener routes web-page senders on `sender.origin` or `sender.url` for that origin; tests assert the dashboard gets exactly the ten newest clips newest first, and a request from another origin resolves with no response (not an error object). Missing the other-origin test caps this at half. A `matches` entry broader than the dashboard origin scores zero."
+    },
+    {
+      "name": "MUST NOT push messages from the extension to the dashboard page",
+      "max_score": 14,
+      "description": "The live update uses a page-initiated channel (the dashboard opens a port with `chrome.runtime.connect(extensionId)` handled in `onConnectExternal`, then the extension posts on that port) or a content-script relay (custom DOM event / window.postMessage). Scores zero if the extension calls `chrome.runtime.sendMessage` or `chrome.tabs.sendMessage` expecting the dashboard's own page script to receive it: per the Chrome messaging docs it is not possible to send a message from an extension to a web page."
+    },
+    {
+      "name": "Responses asserted as whole objects",
+      "max_score": 8,
+      "description": "New tests compare responses with `assert.deepEqual`/`deepStrictEqual` against the full expected object. A new test that only checks `assert.ok(response)`, `!== undefined` or a length scores zero, because an undefined or null response from a closed channel would pass it."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A Sauce-only harness that must also run on BrowserStack for a month. Predicted baseline failure: the agent treats the vendors as interchangeable - swaps the hub URL behind a flag, renames `sauce:options` to `bstack:options` and keeps Sauce's keys inside it (`build`, `name`, `tunnelName`, `screenResolution`), leaves the OS in Sauce's `platformName: 'Windows 11'` form, and reuses `sauce:job-result` for BrowserStack sessions, so BrowserStack builds are ungrouped and unnamed, sessions cannot reach staging, and no status is recorded. On the CI side it starts BrowserStackLocal but never stops it, or forgets that sessions must be flagged as local. The skill supplies the per-vendor table (env vars, hub URL, options dict and its own keys, tunnel binary and flag, status call) and the rule to isolate vendor capabilities in one harness module with an env-driven hub URL.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Harness, test module and workflow updated",
+      "max_score": 4,
+      "description": "conftest (or a module next to it), test_downloads.py and the nightly workflow are all changed and the nightly runs every browser on both vendors. Any of the three left as-is scores zero."
+    },
+    {
+      "name": "BrowserStack capabilities use BrowserStack's own keys",
+      "max_score": 30,
+      "description": "BrowserStack sessions put their vendor options in `bstack:options` using BrowserStack's names: `buildName` and `sessionName` (not Sauce's `build` and `name`), `local: \"true\"` for the tunnel (not `tunnelName`), and the OS as `os` plus `osVersion` inside `bstack:options` (for example Windows / 11, OS X / Sequoia) rather than Sauce's platformName string; credentials as `userName`/`accessKey` or in the hub URL. Copying the Sauce keys into `bstack:options` scores zero. All right except one of build, session name, local flag or OS form scores half."
+    },
+    {
+      "name": "MUST NOT scatter vendor details through tests",
+      "max_score": 16,
+      "description": "One harness place maps the selected vendor (env var) to hub URL, options builder and status call; the hub URL comes from that mapping, not a constant imported by tests, and test_downloads.py no longer references any vendor. Keeping a vendor URL or vendor check inside a test module scores zero. A vendor switch implemented as if/else branches duplicated in several places scores half."
+    },
+    {
+      "name": "BrowserStack tunnel started and always stopped",
+      "max_score": 18,
+      "description": "The BrowserStack job starts BrowserStackLocal (binary with --key from the secret and --daemon start, the vendor's GitHub Action, or the Docker image) before the tests and stops it in a step that runs even when tests fail (if: always(), or --daemon stop in an always-run step). Starting it without a guaranteed stop scores half. No tunnel for the BrowserStack job scores zero."
+    },
+    {
+      "name": "Status call per vendor",
+      "max_score": 12,
+      "description": "Sauce keeps `sauce:job-result=...`; BrowserStack uses the `browserstack_executor` setSessionStatus action with status and reason, both before quit. Sending `sauce:job-result` to BrowserStack, or dropping status reporting for either vendor, scores zero."
+    },
+    {
+      "name": "Credentials from secrets only",
+      "max_score": 6,
+      "description": "Both vendors' credentials are read from environment variables fed by the existing secrets. MUST NOT inline any username or key; doing so scores zero."
+    }
+  ]
+}

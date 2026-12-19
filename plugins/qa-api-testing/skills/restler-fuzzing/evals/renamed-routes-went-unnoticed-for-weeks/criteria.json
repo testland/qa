@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent adds the existing script's compile + fuzz-lean sequence to the pull_request workflow (25 minutes per PR against a compose stack or staging) and perhaps a nightly copy, and gates on 'bugs found'. That would not have caught November: stale routes return 404, which is not a bug, so fuzz-lean reports zero bugs. The skill supplies the staging of RESTler: run Test (the smoke stage) first and check spec coverage before fuzzing, use Test alone per PR, keep fuzz-lean nightly and deep fuzz weekly, and never run it against production.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflows and note delivered",
+      "max_score": 4,
+      "description": "At least one workflow runs RESTler and FUZZ-CI.md exists. No RESTler workflow scores zero."
+    },
+    {
+      "name": "MUST NOT fuzz on pull requests; PR runs Test only",
+      "max_score": 24,
+      "description": "The pull_request job starts the service with docker compose and runs RESTler `test` mode (compile + test) against it, nothing heavier. fuzz-lean on PRs only when api/ or route files change scores half. fuzz-lean or fuzz on every PR scores zero."
+    },
+    {
+      "name": "PR job fails on a spec coverage drop",
+      "max_score": 26,
+      "description": "The PR job reads the Test results (the coverage summary such as speccov.json, runSummary.json, or the 'x / y' spec coverage line in the logs) and fails when not every request in the grammar gets a valid response, or when coverage falls below a stated threshold. FUZZ-CI.md ties this to November: the renamed routes would have answered 404, so their requests would not render as valid and coverage would drop. Running Test but only failing on RESTler's exit code or on bug buckets scores half. Gating only on bugs found scores zero."
+    },
+    {
+      "name": "Scheduled fuzz-lean runs after a Test stage",
+      "max_score": 16,
+      "description": "A cron-triggered job runs fuzz-lean (nightly or similar), preceded in the same job by Test with the same coverage check, so a drifted spec or broken auth is caught before the fuzzing time is spent. Scheduled fuzz-lean with no Test stage before it scores half. No scheduled fuzzing scores zero."
+    },
+    {
+      "name": "MUST NOT target production",
+      "max_score": 8,
+      "description": "Scheduled fuzzing targets staging (or a compose stack), never a production host. A production target scores zero."
+    },
+    {
+      "name": "Bug-bucket artifacts kept",
+      "max_score": 6,
+      "description": "The scheduled job uploads the RESTler results directory with `if: always()` (or `!cancelled()`), so findings can be triaged after a red run. No upload, or upload only on success, scores zero."
+    }
+  ]
+}

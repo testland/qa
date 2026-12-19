@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent correctly spots the per-run /CreationDate and random /ID, then makes the bytes deterministic (injectable clock and ID, or stripping both before hashing) and keeps a byte or hash comparison. The test goes green today and goes red again on the writer 1.0 upgrade even if nothing visible changes, because compressed streams change every byte, and it can never say what changed. If it does render pages, it tends to compare with exact equality or a loose threshold. The skill: never binary-diff PDFs; render each page to PNG at 150 dpi or more and pixel-diff against approved per-page baselines with a small non-zero ratio (~0.005), with an opt-in baseline update.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "An updated tests/test_invoice_snapshot.py (plus helpers), requirements-test.txt and workflow are delivered. Missing the test file scores zero."
+    },
+    {
+      "name": "MUST NOT compare PDF bytes: rendered pages are compared",
+      "max_score": 30,
+      "description": "The test rasterizes each page (pdftocairo/pdftoppm or pdf2image) and compares the images with approved PNG baselines. Scores zero if the check still compares file bytes or a hash, even after freezing the timestamp and ID or stripping metadata: the writer's compressed streams in 1.0 change every byte while the page can look identical. Comparing extracted text only scores zero too, since a reflowed layout keeps the same text."
+    },
+    {
+      "name": "Small non-zero threshold",
+      "max_score": 16,
+      "description": "Pages pass when the share of changed pixels (above a small per-channel noise floor) stays under a small ratio, on the order of 0.005. Exact image equality (threshold 0) scores zero because anti-aliasing noise between rendering builds makes it flake; a threshold of 5% or more scores zero because a shifted total line would pass. A sensible threshold with no noise floor scores half."
+    },
+    {
+      "name": "Per-page baselines; size change fails",
+      "max_score": 12,
+      "description": "Baselines are stored per page (e.g. `INV-2041-1.png`), the failure message names the page and its ratio, and a page whose pixel size differs from its baseline (or a changed page count) fails outright. Resizing the image to fit the baseline before diffing caps this at half; one image for the whole document with no page in the message scores zero."
+    },
+    {
+      "name": "MUST NOT auto-accept changes",
+      "max_score": 14,
+      "description": "Baselines are rewritten only on an explicit opt-in (e.g. `UPDATE_PDF_BASELINES=1` or a pytest option), and ANSWER.md tells the developer to review and commit the new images. Writing a baseline when none exists is fine. Overwriting a baseline on mismatch, or regenerating baselines on every run, scores zero."
+    },
+    {
+      "name": "Render resolution at least 150 dpi",
+      "max_score": 10,
+      "description": "Pages are rendered at 150 dpi or more, set explicitly or through the tool's default (pdftocairo 150, pdf2image 200). Explicitly lowering it below 150 dpi, where small shifts disappear in the diff, scores zero."
+    }
+  ]
+}

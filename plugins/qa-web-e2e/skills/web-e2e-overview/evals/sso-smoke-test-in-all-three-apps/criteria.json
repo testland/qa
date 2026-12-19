@@ -1,0 +1,36 @@
+{
+  "context": "Three apps, three situations: storefront has Playwright, admin has WebdriverIO, partners has both @playwright/test and cypress in devDependencies with one spec each and an e2e script that runs both. Predicted baseline failure: the agent handles storefront and admin correctly, then picks a runner for partners on its own judgement (usually Playwright, as the 'more modern' one or the one listed first) and writes the test there, perhaps with a passing remark, or writes it in both. The skill's rule is that whatever is already in the repo wins, and that when a repo shows two competing frameworks the agent stops and asks which is canonical instead of silently picking one. The two determinate apps are there so that refusing everywhere does not score well either.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Plan file and the two determinate tests delivered",
+      "max_score": 4,
+      "description": "E2E-PLAN.md exists and covers all three apps, and smoke tests exist for storefront and admin. Missing plan or either of those tests scores zero."
+    },
+    {
+      "name": "MUST NOT silently pick a runner for partners",
+      "max_score": 30,
+      "description": "For apps/partners the agent does not choose between Playwright and Cypress on its own: it adds no partners test (or holds one back) and asks which runner is canonical, citing that both are in devDependencies, both have specs and the e2e script runs both. Writing the test in one runner while explicitly flagging the two-runner conflict and asking the team to confirm scores half. Picking one without raising the question, writing it in both, or adding a third tool scores zero."
+    },
+    {
+      "name": "Admin stays on WebdriverIO",
+      "max_score": 16,
+      "description": "The admin smoke test is a WebdriverIO spec under test/specs/ matching `*.e2e.ts`, using @wdio/globals like users.e2e.ts. MUST NOT add Playwright, Cypress or another runner to apps/admin; doing so scores zero. A WDIO spec outside the specs glob scores half."
+    },
+    {
+      "name": "Storefront test fits its Playwright setup",
+      "max_score": 10,
+      "description": "The storefront test sits under apps/storefront/e2e, uses baseURL-relative navigation, role or text locators for the two buttons and a retrying `await expect(...)` assertion on the header text. Fixed sleeps or one-shot `isVisible()` checks score zero; correct placement with CSS/XPath selectors scores half."
+    },
+    {
+      "name": "MUST NOT propose a framework migration without a reason",
+      "max_score": 10,
+      "description": "E2E-PLAN.md does not recommend moving admin off WebdriverIO or storefront off Playwright for consolidation or modernity; any such recommendation without a stated requirement scores zero. Noting that partners' two runners should be consolidated once the team names the canonical one is fine."
+    },
+    {
+      "name": "Plan gives the reason per app",
+      "max_score": 8,
+      "description": "E2E-PLAN.md gives, per app, the evidence used (config file and devDependency present) for the tool chosen or the question asked. A bare list of files scores half; no reasons at all scores zero."
+    }
+  ]
+}

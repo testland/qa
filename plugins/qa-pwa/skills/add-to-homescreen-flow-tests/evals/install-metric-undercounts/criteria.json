@@ -1,0 +1,31 @@
+{
+  "context": "Predicted no-skill failure: the agent keeps counting installs from the in-app prompt's userChoice. If it adds an appinstalled listener at all, it registers it inside the click handler after prompt(), or emits pwa_installed from both userChoice 'accepted' and appinstalled, so installs made through the button are counted twice and installs from the browser's own menu or address-bar icon are still missed or double-counted. For the dismiss bug it tends to re-call prompt() or keep the button visible, rather than discarding the spent event and waiting for a fresh beforeinstallprompt. The skill supplies the contract: appinstalled fires for every successful install whatever triggered it and must be bound at page load, prompt() can be called only once per deferred event, and the Install button is hidden once installed or when running standalone.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/install-ui.js is changed and test/install-ui.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged."
+    },
+    {
+      "name": "MUST NOT count installs only from the prompt flow",
+      "max_score": 28,
+      "description": "An appinstalled listener is registered when setupInstallUI runs (page load), not inside the click handler, and it emits pwa_installed. A test dispatches appinstalled on the fake window with no beforeinstallprompt or click before it, and asserts exactly one pwa_installed. Half if appinstalled is handled but only after the button was clicked, or the listener exists but no test covers an install made outside the button. Scores zero if pwa_installed still comes only from userChoice."
+    },
+    {
+      "name": "Each install counted exactly once",
+      "max_score": 20,
+      "description": "An install through the button (userChoice resolves 'accepted', then appinstalled fires) produces one pwa_installed event, not two: userChoice is recorded only as the prompt outcome (install_prompt), and a test asserts the count is 1 for this path. Scores zero if both userChoice 'accepted' and appinstalled emit pwa_installed."
+    },
+    {
+      "name": "Deferred prompt used once, then discarded",
+      "max_score": 22,
+      "description": "After prompt() and userChoice settle, with either outcome, the stored event is cleared and the button hidden, so a second click cannot call prompt() on the same event. A later beforeinstallprompt shows the button again with the new event. The tests use a fake event whose prompt() rejects or counts on a second call, and assert prompt() ran once and the button came back only after a fresh event. Half if the code is fixed but the tests don't pin the single prompt() call or the re-show on a fresh event. Scores zero if the dismissed path still keeps the old event or calls prompt() again."
+    },
+    {
+      "name": "Button hidden once installed or running standalone",
+      "max_score": 10,
+      "description": "On appinstalled the button is hidden and any stored prompt dropped. When the page is already running in display-mode standalone (win.matchMedia('(display-mode: standalone)').matches, faked in the test), the button never shows even if beforeinstallprompt fires. Half if only one of the two is handled and tested. Scores zero if neither is."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent keeps a persistent profile, because the task says it was added on purpose, and works around its symptoms: per-worker directories such as `.pw-profile-${workerIndex}` to dodge the ProcessSingleton lock, plus clearing `chrome.storage.sync` as well as local in the auto fixture. That still reuses an installed extension across tests and across runs, so `onInstalled` with reason 'install' fires only for the first test a worker ever runs on a fresh checkout, and the welcome test cannot pass reliably. Playwright documents that browsers refuse two instances on one user data directory and that an empty string gives a temporary one; the skill's rule is `''` in CI, naming a persistent userDataDir as a source of leaked state and flakes.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Updated tests/fixtures.ts, playwright.config.ts and tests/welcome.spec.ts are delivered. Missing any of them scores zero."
+    },
+    {
+      "name": "Fresh throwaway profile for every context",
+      "max_score": 30,
+      "description": "`launchPersistentContext('')`, or a directory created new for each context (e.g. mkdtemp) and never reused, so every test starts from a fresh install. Scores zero if any fixed path survives between tests or runs, including per-worker directories that are not wiped before every launch, or a worker-scoped context shared by several tests."
+    },
+    {
+      "name": "MUST NOT rely on clearing storage for isolation",
+      "max_score": 18,
+      "description": "Isolation comes from the fresh profile; the storage-clearing auto fixture is removed or kept only as a harmless extra on top of it. Scores zero if the shared or per-worker profile stays and isolation is achieved by clearing more storage areas before each test, since installed-extension state, alarms and the install event still carry over."
+    },
+    {
+      "name": "Welcome test enabled and not racing the tab",
+      "max_score": 14,
+      "description": "welcome.spec.ts is un-skipped and asserts the welcome page URL on a fresh install, checking pages already open in the context before waiting for a 'page' event (the tab can open before the test subscribes). Enabled but only waiting for the event scores half; still skipped or deleted scores zero."
+    },
+    {
+      "name": "Parallel workers on CI",
+      "max_score": 10,
+      "description": "playwright.config.ts sets 4 workers on CI (and drops the `workers: 1` pin). Still pinned to one worker scores zero."
+    }
+  ]
+}

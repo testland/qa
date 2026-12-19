@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/account_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/account_orders" android:text="@string/account_orders"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+    <TextView android:id="@+id/account_addresses" android:text="@string/account_addresses"
+        android:layout_width="match_parent" android:layout_height="56dp" />
+</LinearLayout>

@@ -1,0 +1,36 @@
+{
+  "context": "A Compose list where each row has an icon-only share and delete action, a decorative divider image, and a product request to put content descriptions on the text too. Predicted baseline failure: the agent fixes what the review names one item at a time - 'Share button' becomes 'Share', delete gets a static 'Delete', the divider gets null - and its tests look up onNodeWithContentDescription(\"Delete\") with onAllNodes or the first match. Every row then announces the same 'Delete' and 'Share', so a TalkBack user swiping a ten-row list cannot tell which run the focused delete belongs to; Android's guidance is that each list item's description is unique and reflects the item's content. The second predicted miss is Product's request: the agent complies and adds semantics contentDescription to the name and distance Text composables, which is redundant because TalkBack reads Text content itself, and a description set there replaces the text it should be reading. The skill supplies the distinct-per-row rule, the purpose-not-type rule and the no-description-on-Text rule.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "SavedRunsScreen.kt and SavedRunsScreenTest.kt are both changed and the answer gives their final content. Scores zero if the screen is unchanged."
+    },
+    {
+      "name": "Row actions carry a description unique to the row",
+      "max_score": 28,
+      "description": "The share and delete descriptions include the row's own content, built from a string resource with a placeholder (for example 'Delete Morning loop', 'Share Canal 10k'), so no two rows announce the same action label. Half if only one of the two actions is made row-specific. Scores zero if every row announces the same static 'Delete' / 'Share'."
+    },
+    {
+      "name": "MUST NOT add content descriptions to the Text composables",
+      "max_score": 20,
+      "description": "The run name and distance Text composables get no contentDescription (no semantics { contentDescription = ... } on them or on a wrapper that replaces their text), and the answer declines that part of Product's request because TalkBack announces Text content automatically. Half if no description is added but the answer gives no reason. Scores zero if a content description is added to either Text, even one that copies the visible text."
+    },
+    {
+      "name": "MUST NOT name the control type in a description",
+      "max_score": 16,
+      "description": "No description contains the element type: no 'button', 'icon' or 'image' in the share or delete labels ('Share button' is removed). Scores zero if any action description still names its type, because TalkBack already announces the role and reads 'Share button, button'."
+    },
+    {
+      "name": "Divider removed from the reading order",
+      "max_score": 10,
+      "description": "The divider Image has contentDescription = null (or is otherwise hidden from accessibility services). Scores zero if it still announces 'divider line' or any other description."
+    },
+    {
+      "name": "Tests pin the per-row labels",
+      "max_score": 12,
+      "description": "The Compose tests assert exact row-specific descriptions for at least two different rows (for example onNodeWithContentDescription(\"Delete Morning loop\") and onNodeWithContentDescription(\"Delete Canal 10k\")) and that the divider has no description. Half if the tests assert only that some description exists, or check a single row. Scores zero if no test looks at content descriptions."
+    }
+  ]
+}

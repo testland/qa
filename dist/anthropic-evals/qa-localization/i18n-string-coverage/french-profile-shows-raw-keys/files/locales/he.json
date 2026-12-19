@@ -1,0 +1,6 @@
+{
+  "nav": { "home": "בית", "orders": "הזמנות", "help": "עזרה" },
+  "profile": { "title": "הפרופיל שלך", "edit": "עריכה", "save": "שמירה", "delete_account": "מחיקת חשבון" },
+  "orders": { "title": "ההזמנות שלך", "number": "\u200fהזמנה {{id}}", "paid_with": "שולם באמצעות PayPal" },
+  "help": { "contact": "<b>צריכים עזרה?</b> צרו קשר", "hours": "שעות פעילות" }
+}

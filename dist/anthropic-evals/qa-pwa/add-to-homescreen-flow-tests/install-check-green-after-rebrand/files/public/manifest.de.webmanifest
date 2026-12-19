@@ -1,0 +1,12 @@
+{
+  "name": "Harbor Notizen",
+  "start_url": "/de/?source=pwa",
+  "scope": "/de/",
+  "display": "minimal-ui",
+  "background_color": "#0b1d2a",
+  "theme_color": "#0b1d2a",
+  "icons": [
+    { "src": "/icons/harbor-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/harbor-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

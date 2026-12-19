@@ -1,0 +1,26 @@
+name: nightly-grid
+on:
+  schedule:
+    - cron: "30 1 * * *"
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose -f grid/docker-compose.yml pull
+      - run: docker compose -f grid/docker-compose.yml up -d
+      - name: Wait for grid
+        run: |
+          for i in $(seq 1 60); do
+            curl -s http://localhost:4444/status | grep -q '"ready": *true' && exit 0
+            sleep 2
+          done
+          echo "grid not ready"; exit 1
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests -n 2 --browser ${{ matrix.browser }}
+      - if: always()
+        run: docker compose -f grid/docker-compose.yml down

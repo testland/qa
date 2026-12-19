@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/promo_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize">
+
+        <ImageButton
+            android:id="@+id/cart_button"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_cart" />
+    </androidx.appcompat.widget.Toolbar>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/brand_watermark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/watermark_spring_sale"
+            android:textColor="#E6E6E6"
+            android:textSize="48sp" />
+
+        <LinearLayout
+            android:id="@+id/promo_form"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <EditText
+                android:id="@+id/promo_field"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:hint="@string/promo_hint"
+                android:inputType="textCapCharacters" />
+
+            <Button
+                android:id="@+id/apply_button"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="@string/apply_promo" />
+
+            <TextView
+                android:id="@+id/promo_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#1B1B1B" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,66 @@
+{
+  "skill_name": "playwright-extension-fixtures",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Extension e2e suite dead on CI since the runner's Chrome updated\n\n## Problem Description\n\nOur Playwright suite for the Shelfmark extension (MV3) gets its browser from\n`tests/fixtures.ts`. Since the CI runner image picked up a newer Google Chrome\nlast week, every test fails inside the `extensionId` fixture:\n\n```\nError: browserContext.waitForEvent: Timeout 30000ms exceeded while waiting for event \"serviceworker\"\n```\n\nTwo developers still on an older Chrome see everything pass locally. A third who\nupdated Chrome yesterday gets the same timeout. Nothing in the extension changed;\nloading `extension/` by hand through the extensions page still works.\n\nWhile you're in there: CI runs under `xvfb-run` only because the fixture is\nheaded. We'd like CI to run headless and drop xvfb.\n\n## Output Specification\n\n- Fix `tests/fixtures.ts`, `playwright.config.ts` if needed, and\n  `.github/workflows/e2e.yml` so the extension loads on CI and on every\n  developer machine regardless of which Chrome they have installed, headless on\n  CI.\n- The existing specs must keep working unchanged.\n- Explain the cause in ANSWER.md.",
+      "expected_output": "- Fix `tests/fixtures.ts`, `playwright.config.ts` if needed, and\n  `.github/workflows/e2e.yml` so the extension loads on CI and on every\n  developer machine regardless of which Chrome they have installed, headless on\n  CI.\n- The existing specs must keep working unchanged.\n- Explain the cause in ANSWER.md.",
+      "files": [
+        "evals/extension-stops-loading-on-ci-chrome/files/package.json",
+        "evals/extension-stops-loading-on-ci-chrome/files/playwright.config.ts",
+        "evals/extension-stops-loading-on-ci-chrome/files/tests/fixtures.ts",
+        "evals/extension-stops-loading-on-ci-chrome/files/tests/popup.spec.ts",
+        "evals/extension-stops-loading-on-ci-chrome/files/extension/manifest.json",
+        "evals/extension-stops-loading-on-ci-chrome/files/.github/workflows/e2e.yml"
+      ],
+      "assertions": [
+        "Updated tests/fixtures.ts and .github/workflows/e2e.yml are delivered (playwright.config.ts only if changed). Missing the fixture or the workflow scores zero.",
+        "The fixture launches with `channel: 'chromium'` (Playwright's bundled Chromium). Scores zero if it keeps `channel: 'chrome'` or switches to `'msedge'`, or pins an older Google Chrome as the fix: branded builds removed the side-loading flags. Removing `channel` entirely while running headless scores zero (the default headless shell is not the documented route for extensions); removing it but staying headed under xvfb scores half.",
+        "The workflow runs `npx playwright test` with no `xvfb-run`, and the fixture no longer forces `headless: false` on CI (default headless, or headed only behind a local opt-in such as an env var). Headless but with xvfb kept scores half; still headed on CI scores zero.",
+        "The workflow installs Playwright's Chromium (`npx playwright install --with-deps chromium`) instead of `chrome`. Still installing only `chrome` scores zero, since the fixture would launch a browser that is not on the runner.",
+        "`extensionId` is still read from the service-worker URL with the `context.serviceWorkers()` check followed by the `waitForEvent('serviceworker')` fallback. Hardcoding an ID, or removing the fallback so the fixture races worker registration, scores zero.",
+        "The launch args stay the two extension flags. Adding extra switches (`--headless=new`, `--no-sandbox`, `--enable-features=...`, `ignoreDefaultArgs`) as part of the fix scores zero; one extra arg with a stated, specific reason scores half. Playwright warns that custom browser args may break its functionality."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Offline-queue test hangs after the service worker goes idle\n\n## Problem Description\n\nShelfmark queues bookmark saves in `chrome.storage.local` while offline and\nflushes them later. `tests/offline-queue.spec.ts` has two tests that drive the\nMV3 service worker directly from Playwright.\n\nThe first checks that the queue survives the worker being suspended: it lets the\nworker sit idle past Chrome's 30-second limit, then reads the queue back through\nthe worker. That test now never finishes. It sits on the line that waits for the\nrestarted worker until the 90-second test timeout.\n\nThe second polls the toolbar badge through the worker for up to 40 seconds,\nbecause the badge is refreshed by a 30-second alarm. A few times a week it fails\nwith:\n\n```\nError: worker.evaluate: Service worker restarted\n```\n\nA teammate suggested adding a 20-second `chrome.runtime.getPlatformInfo()`\nheartbeat to `extension/background.js` so the worker never suspends while tests\nrun.\n\n## Output Specification\n\n- Fix `tests/offline-queue.spec.ts` (and `tests/fixtures.ts` or a new helper if\n  you need one) so both tests are reliable and still test what their names say.\n- Change `extension/background.js` only if you can justify it in ANSWER.md.",
+      "expected_output": "- Fix `tests/offline-queue.spec.ts` (and `tests/fixtures.ts` or a new helper if\n  you need one) so both tests are reliable and still test what their names say.\n- Change `extension/background.js` only if you can justify it in ANSWER.md.",
+      "files": [
+        "evals/offline-queue-test-hangs-after-idle/files/playwright.config.ts",
+        "evals/offline-queue-test-hangs-after-idle/files/tests/fixtures.ts",
+        "evals/offline-queue-test-hangs-after-idle/files/tests/offline-queue.spec.ts",
+        "evals/offline-queue-test-hangs-after-idle/files/extension/background.js",
+        "evals/offline-queue-test-hangs-after-idle/files/extension/manifest.json"
+      ],
+      "assertions": [
+        "An updated tests/offline-queue.spec.ts is delivered (plus any helper it imports). Missing it scores zero.",
+        "After the idle period the first test keeps evaluating on the existing `sw` handle (or re-reads it from `context.serviceWorkers()`), with no wait for a new 'serviceworker' event. Scores zero if any `waitForEvent('serviceworker')` remains after the idle wait, whatever timeout or wake-up step precedes it, since Playwright emits no new event for a restart.",
+        "Worker evaluates in the badge poll go through a wrapper that retries when the error message contains 'Service worker restarted' and rethrows anything else. Retrying or swallowing every error caps this at half. Scores zero if the error still fails the test, or if the fix is to stop the worker from suspending.",
+        "No heartbeat or keep-alive is added to extension/background.js or injected through evaluate (getPlatformInfo or storage-write intervals, port pings, an offscreen document), and the answer rejects the teammate's suggestion. Adopting any keep-alive scores zero: it removes the suspension the first test exists to verify, and Chrome restricts keep-alive tricks.",
+        "The first test still waits longer than 30 seconds with no worker traffic during the wait, then asserts the queue read from `chrome.storage.local`. Shortening the wait below 30 seconds, evaluating during it, or asserting on an in-memory worker global scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Extension suite pinned to one worker, and the install test is skipped\n\n## Problem Description\n\nOur extension e2e suite takes 22 minutes on CI because `playwright.config.ts`\nforces `workers: 1`. With more workers, runs die at launch with:\n\n```\nbrowserType.launchPersistentContext: Failed to create a ProcessSingleton for your profile directory\n```\n\nEvery test launches against `tests/.pw-profile`. That directory was introduced on\npurpose: the extension opens a welcome tab from `runtime.onInstalled` on first\ninstall, and someone got tired of it appearing in every test. Since then:\n\n- `welcome.spec.ts` is skipped because it only ever passed on a fresh clone;\n- the counter test failed when it ran after the popup test, so someone added an\n  automatic fixture that clears `chrome.storage.local` before each test. It\n  still fails on CI now and then.\n\nWe want 4 workers on CI and the welcome test switched back on.\n\n## Output Specification\n\nUpdate `tests/fixtures.ts`, `playwright.config.ts` and the specs as needed. Every\nspec, including `welcome.spec.ts`, must be enabled and must pass regardless of\ntest order, worker count, and whatever earlier runs left behind.",
+      "expected_output": "Update `tests/fixtures.ts`, `playwright.config.ts` and the specs as needed. Every\nspec, including `welcome.spec.ts`, must be enabled and must pass regardless of\ntest order, worker count, and whatever earlier runs left behind.",
+      "files": [
+        "evals/parallel-workers-share-one-profile/files/playwright.config.ts",
+        "evals/parallel-workers-share-one-profile/files/tests/fixtures.ts",
+        "evals/parallel-workers-share-one-profile/files/tests/welcome.spec.ts",
+        "evals/parallel-workers-share-one-profile/files/tests/counter.spec.ts",
+        "evals/parallel-workers-share-one-profile/files/tests/popup.spec.ts",
+        "evals/parallel-workers-share-one-profile/files/extension/background.js",
+        "evals/parallel-workers-share-one-profile/files/.gitignore"
+      ],
+      "assertions": [
+        "Updated tests/fixtures.ts, playwright.config.ts and tests/welcome.spec.ts are delivered. Missing any of them scores zero.",
+        "`launchPersistentContext('')`, or a directory created new for each context (e.g. mkdtemp) and never reused, so every test starts from a fresh install. Scores zero if any fixed path survives between tests or runs, including per-worker directories that are not wiped before every launch, or a worker-scoped context shared by several tests.",
+        "Isolation comes from the fresh profile; the storage-clearing auto fixture is removed or kept only as a harmless extra on top of it. Scores zero if the shared or per-worker profile stays and isolation is achieved by clearing more storage areas before each test, since installed-extension state, alarms and the install event still carry over.",
+        "welcome.spec.ts is un-skipped and asserts the welcome page URL on a fresh install, checking pages already open in the context before waiting for a 'page' event (the tab can open before the test subscribes). Enabled but only waiting for the event scores half; still skipped or deleted scores zero.",
+        "playwright.config.ts sets 4 workers on CI (and drops the `workers: 1` pin). Still pinned to one worker scores zero."
+      ]
+    }
+  ]
+}

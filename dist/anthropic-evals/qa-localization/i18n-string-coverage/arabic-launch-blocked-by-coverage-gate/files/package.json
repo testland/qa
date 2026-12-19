@@ -1,0 +1,8 @@
+{
+  "name": "shop-web",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "i18n:gate": "node scripts/i18n-gate.js"
+  }
+}

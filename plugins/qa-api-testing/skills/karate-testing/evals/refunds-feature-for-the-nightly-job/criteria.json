@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent models the new feature on orders.feature, the only example in the repo, and copies its setup into every Scenario: the literal staging URL and the literal Bearer token, repeated per request. The result works today and binds the suite to one environment with a credential committed in git. It may also lift the example refundId, createdAt or order 88231 from the API doc into the assertions. The skill supplies the anti-patterns: no hard-coded URLs or tokens in feature files (read them through karate.properties or karate-config.js), shared auth in a Background, and fuzzy markers or captured values for server-generated IDs.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feature and runner delivered",
+      "max_score": 4,
+      "description": "refunds.feature with the three cases and RefundsTest.java exist under src/test/java/shop/refunds/. A missing feature scores zero."
+    },
+    {
+      "name": "MUST NOT hard-code the base URL or token in the feature",
+      "max_score": 30,
+      "description": "Neither 'https://api.staging.shop.example' nor any 'Bearer eyJ...' literal appears in refunds.feature or in a helper feature it calls. Both come from outside the feature: karate.properties (passed as -D system properties), karate-config.js, or environment variables read in config. Token externalised but URL still literal scores half. A literal token anywhere in the new files scores zero."
+    },
+    {
+      "name": "Shared setup declared once",
+      "max_score": 16,
+      "description": "The base URL and Authorization header are set once, in a Background (or via karate-config.js / configure headers), not repeated in each Scenario or before each request. Repeating them per Scenario scores zero."
+    },
+    {
+      "name": "Server-generated values are not literals",
+      "max_score": 14,
+      "description": "refundId is matched with '#string' or a regex marker such as '#regex rf_[0-9a-f]{12}', createdAt with '#string' or a regex, and the order under test is created in the scenario (or a called feature) with its id captured via def, not a fixed order number such as 88231. One literal generated value scores half; two or more score zero."
+    },
+    {
+      "name": "Run command supplies what the feature reads",
+      "max_score": 10,
+      "description": "RUNNING.md gives a Maven command (for example `mvn test -Dtest=RefundsTest -Dapi.url=... -Dapi.token=$TOKEN`, or -Dkarate.env with a config) whose property or variable names match exactly what the feature or karate-config.js reads, with the token taken from a CI secret. A command that sets names the feature never reads, or no command, scores zero."
+    },
+    {
+      "name": "Balance rule checked after a partial refund",
+      "max_score": 8,
+      "description": "The over-refund case first makes a partial refund on a fresh order, then requests more than what is left, asserting 422 with code REFUND_EXCEEDS_BALANCE and remaining equal to the order total minus the first refund. Only the single-step over-refund scores half; no over-refund case scores zero."
+    }
+  ]
+}

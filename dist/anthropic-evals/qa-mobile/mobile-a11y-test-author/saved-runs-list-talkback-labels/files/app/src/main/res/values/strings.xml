@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Runs</string>
+    <string name="distance_km">%1$.1f km</string>
+</resources>

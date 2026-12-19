@@ -1,0 +1,36 @@
+{
+  "context": "A Storybook test-runner config that resizes the page inside postVisit, after the story has rendered and its play function has run. Predicted baseline failure: the agent keeps the resize where it is and tries to make the story catch up - dispatching a resize event, adding waits, remounting via a reload, or wiring Storybook's viewport addon parameter, which only resizes the iframe in the Storybook UI and does nothing to the page the runner drives. Components that choose their layout at mount never see the new width, the Mobile play function still runs against the desktop nav, and the leaked 375 px size is fixed, if at all, by resetting after the screenshot. The skill's hook table puts viewport setup in preVisit, which runs before the story renders, and keeps postVisit for the screenshot; resetting the default size there for stories without the parameter fixes the leak.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT resize after the story has rendered",
+      "max_score": 30,
+      "description": "The width is applied in `preVisit`: the story's `screenshotViewport` is read with `getStoryContext(page, context)` there and `page.setViewportSize` is called before the story renders, so mount-time layout and the play function see the mobile width. Any approach that still resizes in postVisit (with waits, resize events or a reload) scores zero. Relying on Storybook's viewport addon parameters without setting the page size scores zero."
+    },
+    {
+      "name": "Default size restored for stories without the parameter",
+      "max_score": 16,
+      "description": "preVisit sets the default desktop size (for example 1280x720) whenever a story has no `screenshotViewport`, so a mobile story cannot leak its width into the next story on the same page, which is why WithBadge came out 375 px wide. Resetting only after the screenshot in postVisit caps this at half; no reset scores zero."
+    },
+    {
+      "name": "Evidence explained by render timing",
+      "max_score": 14,
+      "description": "docs/story-viewports.md says the card grid looked right because CSS media queries re-apply on resize, while SiteNav and PricingTable read the width once when they mount, before postVisit ran, so they kept the desktop layout and the Mobile play function looked for a Menu button that was never rendered. An explanation that blames waiting or fonts scores zero."
+    },
+    {
+      "name": "Mobile baselines re-recorded with the fix",
+      "max_score": 10,
+      "description": "The document says the existing mobile baselines (PricingTable Mobile and any other recorded under the old setup, plus WithBadge) captured the wrong layout and must be re-recorded after the fix, in the same change, with the new images reviewed. Keeping them as they are scores zero."
+    },
+    {
+      "name": "Components and comparison untouched",
+      "max_score": 6,
+      "description": "SiteNav, PricingTable and their stories are not changed, and the comparison options (`customSnapshotsDir`, `customSnapshotIdentifier: context.id`) stay as they are. Editing a component scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed .storybook/test-runner.ts and docs/story-viewports.md are present. Missing either scores zero."
+    }
+  ]
+}

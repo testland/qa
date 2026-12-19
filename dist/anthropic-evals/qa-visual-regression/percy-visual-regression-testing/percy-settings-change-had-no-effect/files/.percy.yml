@@ -1,0 +1,9 @@
+version: 2
+snapshot:
+  widths: [375, 768, 1280]
+  min-height: 1024
+  percy-css: |
+    #cookie-consent { display: none !important; }
+    [data-testid="relative-time"] { visibility: hidden; }
+discovery:
+  network-idle-timeout: 250

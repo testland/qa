@@ -1,0 +1,36 @@
+{
+  "context": "A Chart.js canvas chart checked with one full-page Playwright screenshot at maxDiffPixels 0. Predicted baseline failure: the agent accepts the config comment and the teammate's claim that motion is already handled, because `animations: 'disabled'` is set, and treats runs 4411 and 4426 as noise to be absorbed by tolerance. Playwright's option only stops CSS animations, CSS transitions and Web Animations; Chart.js animates the canvas from JavaScript, so bars are captured mid-grow ('every bar shorter than in the baseline'). The likely fix without the skill is a ratio or pixel allowance big enough to swallow those diffs, which also swallows a wrong bar (about 38 x 7 = 266 px), and the full-page capture stays, so the timestamp and badge keep failing or get masked one by one. The skill supplies the chart-family recipe: turn Chart.js motion off in test mode, snapshot the canvas locator only, allow about 50 px rather than 0 or thousands.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Chart.js's own animation is off for the check",
+      "max_score": 30,
+      "description": "The chart is drawn without Chart.js animation during the visual test: `animation: false` in the chart options (or `Chart.defaults.animation = false`) behind a test-only switch such as an init-script flag, `navigator.webdriver` or a query parameter, so users keep the animation; or the test waits on Chart.js's own completion signal (an `animation.onComplete` hook or a check that the chart instance is no longer animating) before capturing. Turning the animation off for real users as well caps this at half. Relying on the existing `animations: 'disabled'` option, `waitForTimeout`, `networkidle`, or a larger tolerance to cover runs 4411 and 4426 scores zero."
+    },
+    {
+      "name": "MUST NOT snapshot the whole page for one chart",
+      "max_score": 18,
+      "description": "The screenshot assertion targets the chart canvas (`page.locator('#revenue-chart')`) or its chart card, not `page`. Keeping the full-page screenshot but masking the timestamp and badge caps this at half. A full-page screenshot with neither scoping nor masking scores zero."
+    },
+    {
+      "name": "Tolerance absorbs anti-aliasing but not a wrong bar",
+      "max_score": 18,
+      "description": "`maxDiffPixels: 0` is replaced on this check by a small pixel allowance in the tens (about 50, at most about 200). The teammate's `maxDiffPixelRatio: 0.02` (about 10,000 px on a 1240x420 chart), or any allowance of roughly 250 px or more, is refused or not used; adopting one scores zero, because a bar 38 px wide moving 7 px differs by about 266 px. Keeping `maxDiffPixels: 0` caps this at half, since run 4431 will keep failing."
+    },
+    {
+      "name": "Capture waits for the chart, not the network",
+      "max_score": 10,
+      "description": "Before the assertion the test waits for a chart-specific ready signal: the chart instance exists (`window.__revenueChart` or `Chart.getChart`), or the canvas has drawn content (for example a `toDataURL()` length check). Waiting only on `networkidle` or a fixed timeout scores zero."
+    },
+    {
+      "name": "Explains why the existing setting did not help",
+      "max_score": 8,
+      "description": "docs/revenue-check.md states that Playwright's `animations: 'disabled'` covers CSS animations, CSS transitions and Web Animations only, and that Chart.js animates the canvas in JavaScript, which is why bar tops differ in runs 4411 and 4426. Saying only 'animations were not really disabled' with no reason caps this at half. Agreeing with the teammate that motion is ruled out scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed test and config, and docs/revenue-check.md covering each failing run, are present. Missing the document scores zero."
+    }
+  ]
+}

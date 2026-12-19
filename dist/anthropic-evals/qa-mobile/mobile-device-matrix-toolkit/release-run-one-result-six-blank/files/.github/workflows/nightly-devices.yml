@@ -1,0 +1,29 @@
+name: nightly-devices
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+
+jobs:
+  devices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        device:
+          - { name: pixel-7, model: panther, version: 34 }
+          - { name: pixel-3, model: blueline, version: 28 }
+          - { name: galaxy-a54, model: a54x, version: 33 }
+    name: ${{ matrix.device.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/build-apks
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FTL_SA_KEY }}
+      - run: |
+          gcloud firebase test android run \
+            --type instrumentation \
+            --app app/build/outputs/apk/debug/app-debug.apk \
+            --test app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+            --device model=${{ matrix.device.model }},version=${{ matrix.device.version }},locale=en

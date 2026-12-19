@@ -1,0 +1,31 @@
+{
+  "context": "A hand-rolled price formatter driven by a per-locale table of group separator, decimal separator and symbol position, with a regex that groups every number in threes, and a request to add en-IN and hi-IN with INR. Predicted baseline failure: the agent does what the code invites - adds 'en-IN' and 'hi-IN' rows with ',' and '.' and symbolFirst, and INR: '₹' to SYMBOLS - and writes tests that assert what the code now prints: '₹12,50,000.00' is never produced, the enterprise plan reads '₹1,250,000.00'. Indian grouping puts the first separator after three digits and every later one after two (CLDR en-IN pattern #,##,##0.###), which a three-digit regex cannot express; the tests pass because they were written from the implementation. The skill names hand-coded format tables and universal thousands grouping as the anti-patterns, takes expected strings from CLDR (Intl.NumberFormat), and names Indian lakh grouping as the common bug. A secondary predicted miss: on switching to Intl, the existing de-DE expectation with a plain space before the euro fails against CLDR's no-break space, and the agent post-processes Intl's output back to the old string instead of correcting the expectation.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/price.js handles INR for en-IN and hi-IN and test/price.test.js has India cases. Scores zero if India is not handled."
+    },
+    {
+      "name": "Indian grouping for large amounts",
+      "max_score": 30,
+      "description": "en-IN and hi-IN render the enterprise prices as ₹12,50,000.00 and ₹56,25,000.00 (first group of three, then groups of two), and a test asserts at least one of these exact strings. Half if the output is right but no test uses an amount of six or more digits, so the grouping is not pinned. Scores zero if they render as ₹1,250,000.00 / ₹5,625,000.00 or the tests assert Western grouping."
+    },
+    {
+      "name": "MUST NOT extend the hand-coded format table",
+      "max_score": 22,
+      "description": "Formatting delegates to the platform's CLDR data (Intl.NumberFormat with style 'currency') instead of adding en-IN and hi-IN rows to the separator table. Half if the table approach is kept with a special-case lakh regex or an India branch that produces the right strings. Scores zero if India is added as table rows with three-digit grouping."
+    },
+    {
+      "name": "MUST NOT rewrite CLDR output to match old expectations",
+      "max_score": 14,
+      "description": "If the existing locales move to Intl, their expectations are corrected to the CLDR strings (de-DE '1.234,50\\u00a0€' with a no-break space) rather than replacing characters in the formatter's output to keep the old hand-written strings. Full marks also if the existing locales are left on unchanged code and their tests are untouched. Scores zero if the formatter post-processes Intl output (for example replacing U+00A0 with a plain space) to keep old tests green."
+    },
+    {
+      "name": "India tests cover both locales and small amounts",
+      "max_score": 12,
+      "description": "Tests cover both en-IN and hi-IN, include an amount below one lakh (₹499.00 or ₹4,999.00) and the fractional ₹24,999.50, and all existing locale tests still run. Half if only one India locale is tested. Scores zero if the existing tests were deleted to make the suite pass."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "partners",
+  "private": true,
+  "scripts": {
+    "e2e": "playwright test && cypress run",
+    "cy:open": "cypress open"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "cypress": "^14.1.0"
+  }
+}

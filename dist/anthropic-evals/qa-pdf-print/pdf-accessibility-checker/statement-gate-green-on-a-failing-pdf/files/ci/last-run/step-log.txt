@@ -1,0 +1,5 @@
+PDF/UA-1 check
+  Checking out/statement-2026-10.pdf
+  Checking out/statement-2026-11.pdf
+  Checking out/statement-2026-12.pdf
+  completed successfully in 41s

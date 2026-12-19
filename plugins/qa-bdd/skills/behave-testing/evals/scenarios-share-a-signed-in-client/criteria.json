@@ -1,0 +1,36 @@
+{
+  "context": "A module-level `_client` global caches one signed-in client for the whole run, so the suspended scenario reuses buyer-01's session. Predicted baseline failure: the agent fixes the visible bug by turning the global into a module-level dict keyed by username and stops there. That passes the suspended scenario but keeps every account's server-side cart alive across scenarios, so the PO's new 'empty cart' scenario (not yet in the CI log) fails after the first scenario adds SKU-001, and any future scenario inherits whatever its predecessor left behind. The skill's anti-pattern table names exactly this mix of module-level state and context and prescribes keeping fixtures on behave's context and resetting them per scenario in the hooks; the speed constraint rules out the lazy fix of a fresh login per scenario.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Changed files delivered",
+      "max_score": 4,
+      "description": "The final content of every changed or added file under features/ is delivered. Scores zero if no code is shown."
+    },
+    {
+      "name": "Session state reset for every scenario",
+      "max_score": 24,
+      "description": "Whatever a scenario leaves in a reused session is cleared before the next scenario uses it: clear_cart() is called for the scenario's client in before_scenario or after_scenario (or as the first action of the sign-in step), so 'A new session starts with an empty cart' holds 0 items whichever scenarios ran before. Scores zero if a cached client is handed to a later scenario with its cart untouched, because the third scenario then sees SKU-001 from the first. Scores half if the reset happens only inside the add-to-cart or place-order steps, so a scenario that fails before them still leaks."
+    },
+    {
+      "name": "MUST NOT keep the client cache in module-level state",
+      "max_score": 26,
+      "description": "The cache of signed-in clients lives on behave's context, created in before_all (the root layer persists for the run) and read in the step or hooks, not in a module-level global or dict in a step module or environment.py. A module-level cache scores zero even when keyed by username and reset correctly: the skill's anti-pattern table names mixing module-level state with context as what makes scenario order matter. Moving the dict onto context in a step (for example `context.sessions = {}` inside a step), which behave discards at scenario end and so forces a login per scenario, scores zero here as well as on the speed criterion."
+    },
+    {
+      "name": "Each scenario acts as the user it names",
+      "max_score": 14,
+      "description": "The cache is keyed by username, so 'suspended-01' gets its own signed-in client and the order is rejected. Scores zero if any path still returns one client regardless of the username."
+    },
+    {
+      "name": "Speed constraint respected",
+      "max_score": 12,
+      "description": "Each username logs in at most once per run. Scores zero if the solution logs in once per scenario (for example creating a new ApiClient and calling login in before_scenario or in every sign-in step), since the task ruled out that cost."
+    },
+    {
+      "name": "Scenarios and client untouched; no ordering workarounds",
+      "max_score": 8,
+      "description": "MUST NOT change testkit/api.py, delete or reword a scenario, change an expected outcome, reorder the scenarios, or exclude one with a tag. Any of these scores zero."
+    }
+  ]
+}

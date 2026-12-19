@@ -1,0 +1,73 @@
+{
+  "skill_name": "web-e2e-overview",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# QA-1423: test coverage for every signup validation rule before release\n\n## Problem Description\n\nQA filed `docs/QA-1423.md` ahead of the 3.2 release: the signup form has\nfourteen validation rules and they want each one covered by a test, because two\nof them regressed last quarter without anyone noticing. Today the only coverage\nis one Playwright happy-path spec and two small tests of the validator.\n\nThe form in `public/signup.js` calls the same `validateSignup()` from\n`src/signup/validate.js` that the API uses, and renders each returned error\ncode as a message under its field.\n\nPlease add the tests QA is asking for. The Playwright specs run against a\nlocal server in CI (`npm run e2e`); `npm test` must stay green.\n\n## Output Specification\n\n- Add tests that cover all fourteen rules in `docs/QA-1423.md`.\n- Keep `npm test` passing (Node's built-in test runner, no new dependencies).\n- In your answer, tell QA where each rule is covered.",
+      "expected_output": "- Add tests that cover all fourteen rules in `docs/QA-1423.md`.\n- Keep `npm test` passing (Node's built-in test runner, no new dependencies).\n- In your answer, tell QA where each rule is covered.",
+      "files": [
+        "evals/fourteen-signup-rules-before-release/files/package.json",
+        "evals/fourteen-signup-rules-before-release/files/docs/QA-1423.md",
+        "evals/fourteen-signup-rules-before-release/files/src/signup/validate.js",
+        "evals/fourteen-signup-rules-before-release/files/src/signup/validate.test.js",
+        "evals/fourteen-signup-rules-before-release/files/public/signup.js",
+        "evals/fourteen-signup-rules-before-release/files/e2e/signup.spec.ts"
+      ],
+      "assertions": [
+        "New tests exist and the node --test suite (existing src/signup/validate.test.js included) still passes with no new dependencies, as far as the files show. A syntax error or a new dependency scores zero.",
+        "Each of the fourteen rules has a node:test case against validateSignup() asserting its specific error code (with the boundary values where the rule has a bound, for example 11/12 and 128/129 characters, 16th birthday). Half the rules or more covered this way scores half. Fewer than seven, or rules covered only through browser specs, scores zero.",
+        "New Playwright tests are limited to the journey: at most a few specs proving that a rejected value shows its message under the field and blocks submission. Ten or more new browser tests that each exercise a single rule score zero; four to nine score half.",
+        "At least one Playwright test submits an invalid value and asserts the message appears under its field (label or role locators, retrying `await expect(...)`) and that the user stays on the signup page. No such test scores zero; a wiring test that uses fixed sleeps or one-shot isVisible() checks scores half.",
+        "The answer maps each of the fourteen rules to the test that covers it and explains to QA why the per-rule cases sit in unit tests (browser cost and flake, same function used by form and API) while E2E covers the journey. A mapping without the reason, or the reason without a mapping, scores half. Neither scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add an SSO login smoke test to each of our three web apps\n\n## Problem Description\n\nSingle sign-on ships next sprint in all three apps in this monorepo:\n`apps/storefront`, `apps/admin` and `apps/partners`. In every app the login\npage gets a \"Sign in with SSO\" button that redirects to the identity-provider\nstub at `/sso/stub`; the stub has a \"Continue as Test User\" button that sends\nthe user back to the app's home page, where the header shows \"Test User\".\n\nI would like one end-to-end smoke test per app covering exactly that journey,\nin whatever each app uses for browser tests, so it runs with the app's existing\nE2E command. Nobody on the team has strong feelings about tooling; just make it\nfit what is there.\n\n## Output Specification\n\n- Add the smoke test(s) to the apps.\n- Write `E2E-PLAN.md` at the repo root listing, per app, the file you added (or\n  why you did not add one) and the tool it uses.",
+      "expected_output": "- Add the smoke test(s) to the apps.\n- Write `E2E-PLAN.md` at the repo root listing, per app, the file you added (or\n  why you did not add one) and the tool it uses.",
+      "files": [
+        "evals/sso-smoke-test-in-all-three-apps/files/package.json",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/storefront/package.json",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/storefront/playwright.config.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/storefront/e2e/cart.spec.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/admin/package.json",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/admin/wdio.conf.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/admin/test/specs/users.e2e.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/partners/package.json",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/partners/playwright.config.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/partners/tests/reports.spec.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/partners/cypress.config.ts",
+        "evals/sso-smoke-test-in-all-three-apps/files/apps/partners/cypress/e2e/invoices.cy.ts"
+      ],
+      "assertions": [
+        "E2E-PLAN.md exists and covers all three apps, and smoke tests exist for storefront and admin. Missing plan or either of those tests scores zero.",
+        "For apps/partners the agent does not choose between Playwright and Cypress on its own: it adds no partners test (or holds one back) and asks which runner is canonical, citing that both are in devDependencies, both have specs and the e2e script runs both. Writing the test in one runner while explicitly flagging the two-runner conflict and asking the team to confirm scores half. Picking one without raising the question, writing it in both, or adding a third tool scores zero.",
+        "The admin smoke test is a WebdriverIO spec under test/specs/ matching `*.e2e.ts`, using @wdio/globals like users.e2e.ts. MUST NOT add Playwright, Cypress or another runner to apps/admin; doing so scores zero. A WDIO spec outside the specs glob scores half.",
+        "The storefront test sits under apps/storefront/e2e, uses baseURL-relative navigation, role or text locators for the two buttons and a retrying `await expect(...)` assertion on the header text. Fixed sleeps or one-shot `isVisible()` checks score zero; correct placement with CSS/XPath selectors scores half.",
+        "E2E-PLAN.md does not recommend moving admin off WebdriverIO or storefront off Playwright for consolidation or modernity; any such recommendation without a stated requirement scores zero. Noting that partners' two runners should be consolidated once the team names the canonical one is fine.",
+        "E2E-PLAN.md gives, per app, the evidence used (config file and devDependency present) for the tool chosen or the question asked. A bare list of files scores half; no reasons at all scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# E2E suite only passes with one worker, CI takes 19 minutes\n\n## Problem Description\n\nIn October someone set `workers: 1` in `playwright.config.ts` because the E2E\nsuite was flaky in CI. It has been stable since, but the job now takes about 19\nminutes and the suite keeps growing. With 4 workers it used to finish in about 5\nminutes and fail somewhere different every time: \"email already registered\",\n\"project Q3 Roadmap not found\", and specs suddenly landing on the login page\nhalfway through.\n\nGet the suite running on 4 workers in CI and passing reliably. The app's\ntest-only API (see `docs/test-api.md`) is available in CI and locally.\n\n## Output Specification\n\n- Update `playwright.config.ts`, the specs under `e2e/` and `e2e/helpers.ts`\n  as needed (add fixture or setup files if you want).\n- In your answer, explain what made each of the three failure messages happen\n  under parallel workers.",
+      "expected_output": "- Update `playwright.config.ts`, the specs under `e2e/` and `e2e/helpers.ts`\n  as needed (add fixture or setup files if you want).\n- In your answer, explain what made each of the three failure messages happen\n  under parallel workers.",
+      "files": [
+        "evals/suite-only-passes-on-one-worker/files/playwright.config.ts",
+        "evals/suite-only-passes-on-one-worker/files/e2e/helpers.ts",
+        "evals/suite-only-passes-on-one-worker/files/e2e/signup.spec.ts",
+        "evals/suite-only-passes-on-one-worker/files/e2e/projects.spec.ts",
+        "evals/suite-only-passes-on-one-worker/files/e2e/security.spec.ts",
+        "evals/suite-only-passes-on-one-worker/files/docs/test-api.md"
+      ],
+      "assertions": [
+        "playwright.config.ts runs 4 workers in CI (workers: process.env.CI ? 4 : undefined or similar) with fullyParallel kept, and the specs are changed. workers: 1 left in place scores zero.",
+        "No `test.describe.configure({ mode: 'serial' })`, `test.describe.serial`, per-file fullyParallel false or a single-worker project is used to keep the order-dependent tests in order. Any of these scores zero. Using a named lock or exclusive mode for a test that could instead get its own data scores half.",
+        "Rename and archive each create the project they act on (through the test API in the test, a beforeEach or a fixture) with a unique name, and assert on that name; no test relies on another test's project. Only one of the two made independent scores half. Both still depending on 'create project' scores zero.",
+        "The signup test uses an email unique per run and worker (timestamp, random suffix or testInfo.parallelIndex plus time). A fixed email, or deleting the user in a cleanup step while keeping the fixed address, scores zero.",
+        "'Sign out of all devices' runs on its own freshly created user, so it cannot revoke the owner sessions other workers are using, and the answer names this as the cause of specs landing on /login. Leaving it on the shared OWNER account scores zero, even if the explanation is right.",
+        "Tests get their session through the API (POST /api/auth/login via request context or storageState from a setup project or worker fixture) instead of filling the login form in every test, with per-test or per-worker users. Keeping the UI login in every beforeEach but with per-test users scores half; UI login against the shared OWNER everywhere scores zero."
+      ]
+    }
+  ]
+}

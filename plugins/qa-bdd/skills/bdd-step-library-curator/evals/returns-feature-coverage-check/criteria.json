@@ -1,0 +1,31 @@
+{
+  "context": "A pre-authoring coverage check of a four-scenario feature against a cucumber-js suite. Predicted baseline failure: the agent compares steps with their keywords, so 'When the order is marked as delivered' looks different from the existing 'Given the order is marked as delivered' and is listed as needing a new When definition. Cucumber ignores keywords when matching, so the existing definition already binds that line, and adding a When with the same text makes every scenario that uses it fail as ambiguous (confirmed on cucumber-js 12: 'Multiple step definitions match'). The agent also tends to call the first scenario 'mostly covered, needs a returns-page variant' rather than stating that every step is already exercised by an existing scenario and it should not be authored again, and to count the shared Background sentence as overlap, labelling an all-new scenario partial. The skill's coverage map fingerprints scenarios by keyword-stripped step text, excludes Background steps, and has an explicit 'already covered: do not author' verdict.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "coverage.md with a verdict per scenario",
+      "max_score": 4,
+      "description": "coverage.md exists and gives a verdict for each of the four returns scenarios. Scores zero if it is missing or a scenario has no verdict."
+    },
+    {
+      "name": "MUST NOT treat a keyword change as a new step",
+      "max_score": 28,
+      "description": "'When the order is marked as delivered' in 'Delivery opens the return window' is reported as already bound by the existing `Given('the order is marked as delivered')` definition, because Cucumber does not take the keyword into account when matching. Scores zero if it appears in the list of sentences needing new step definitions, or if the report recommends adding a When definition with that text (which would make the line ambiguous). Scores half if it is marked covered without any statement that the keyword does not matter."
+    },
+    {
+      "name": "Fully covered scenario identified and not to be authored",
+      "max_score": 20,
+      "description": "'A dispatched order cannot be cancelled from the returns page' is reported as already covered step for step by 'A dispatched order cannot be cancelled' in cancellation.feature, with the recommendation not to author it again (at most a question to the PO about whether the returns-page entry point needs its own test). Scores half if it is reported as partially covered or as needing work. Scores zero if no overlap with the cancellation scenario is reported."
+    },
+    {
+      "name": "Exact list of new sentences",
+      "max_score": 16,
+      "description": "The list of sentences needing step definitions is exactly these five, each once: 'the return deadline is shown', 'the customer has a delivered order', 'the return deadline has passed', 'the customer starts a return', 'the return is refused' (or the other four, if the report proposes replacing 'the customer has a delivered order' with the existing dispatched-then-delivered sentences). Scores half if one is missing or one already-defined sentence is added. Scores zero if two or more are wrong, or if 'the customer starts a return' is counted as two separate definitions."
+    },
+    {
+      "name": "All-new scenario not inflated by the Background",
+      "max_score": 12,
+      "description": "'Returns are refused after the deadline' is reported as entirely new: its own four steps match nothing, and the shared Background step 'a signed-in customer' does not count as overlap. Scores half if it is labelled partial but the report notes that the only overlap is the Background. Scores zero if it is labelled partially covered on the strength of the Background step alone."
+    }
+  ]
+}

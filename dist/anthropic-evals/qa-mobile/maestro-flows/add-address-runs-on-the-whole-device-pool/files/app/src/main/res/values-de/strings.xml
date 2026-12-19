@@ -1,0 +1,13 @@
+<resources>
+    <string name="nav_shop">Shop</string>
+    <string name="nav_cart">Warenkorb</string>
+    <string name="nav_account">Konto</string>
+    <string name="account_orders">Bestellungen</string>
+    <string name="account_addresses">Adressen</string>
+    <string name="addresses_add">Adresse hinzufügen</string>
+    <string name="address_name">Vollständiger Name</string>
+    <string name="address_street">Straße und Hausnummer</string>
+    <string name="address_postcode">Postleitzahl</string>
+    <string name="address_city">Ort</string>
+    <string name="address_save">Adresse speichern</string>
+</resources>

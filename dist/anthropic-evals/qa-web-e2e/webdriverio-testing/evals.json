@@ -1,0 +1,62 @@
+{
+  "skill_name": "webdriverio-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add Android app smoke tests to the repo that runs our web E2E suite\n\n## Problem Description\n\nThe mobile team ships our Android app next quarter and wants its smoke tests to\nlive in this repo with the web E2E suite, using the same runner, framework,\nreporters and screenshot-on-failure hook, so results look the same in CI.\n\nConstraints from both teams:\n\n- The web suite runs on every PR on GitHub's ubuntu runners via `npm run e2e`.\n  That job must keep working exactly as now and must not need Appium, an\n  emulator or the APK.\n- The Android tests will run on the mobile lab's Mac mini, which has Appium 2\n  with the UiAutomator2 driver and an emulator called `Pixel_8_API_35`. The\n  APK is built to `apps/android/build/app-release.apk`.\n\nSet it up with one first smoke test: the app launches and shows the login\nscreen (accessibility id `login-screen`).\n\n## Output Specification\n\n- Add the configuration and the smoke test for the Android app, and an npm\n  script to run them.\n- Change `wdio.conf.ts` and `package.json` only as far as needed; `npm run e2e`\n  must behave as today.\n- Add any devDependencies the Android run needs to `package.json`.",
+      "expected_output": "- Add the configuration and the smoke test for the Android app, and an npm\n  script to run them.\n- Change `wdio.conf.ts` and `package.json` only as far as needed; `npm run e2e`\n  must behave as today.\n- Add any devDependencies the Android run needs to `package.json`.",
+      "files": [
+        "evals/android-app-smoke-tests-in-the-web-repo/files/package.json",
+        "evals/android-app-smoke-tests-in-the-web-repo/files/wdio.conf.ts",
+        "evals/android-app-smoke-tests-in-the-web-repo/files/test/specs/login.e2e.ts",
+        "evals/android-app-smoke-tests-in-the-web-repo/files/.github/workflows/e2e.yml"
+      ],
+      "assertions": [
+        "A separate Android WDIO config, a smoke spec and an npm script (for example `e2e:android`) exist. Any missing scores zero.",
+        "wdio.conf.ts gains no Appium capability, no appium service and no platform switch; the Android run is entirely in its own config file. Adding Appium capabilities or the appium service to wdio.conf.ts, even behind an env var or conditional, scores zero.",
+        "Framework, mochaOpts, reporters, timeouts and the afterTest screenshot hook live in one shared base config that both the web and Android configs import and spread (or deepmerge), so the Android run reports and screenshots like the web run. Copy-pasting the web settings into the Android config scores half. An Android config that lacks the reporters or the hook scores zero.",
+        "The Android spec lives where the web specs glob cannot match it (or the web glob is narrowed to the web folder), and the Android config's specs point only at the mobile folder. A mobile spec that `npm run e2e` would pick up scores zero.",
+        "The Android config uses the appium service with platformName 'Android' and Appium 2 vendor-prefixed capabilities (`appium:automationName` 'UiAutomator2', `appium:deviceName`/`appium:avd` 'Pixel_8_API_35', `appium:app` pointing at the APK) and the smoke test locates `~login-screen` with an awaited expect. Missing the `appium:` prefixes or the app path scores half; a browserName-based capability scores zero.",
+        "`npm run e2e` still runs the same web config with the same capabilities and the PR workflow is unchanged; the appium service package (@wdio/appium-service) is added to devDependencies, which does not change what the web run starts. Changing what `npm run e2e` runs, or making the PR job start Appium, scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Cart specs stayed green while production showed a $0.00 total\n\n## Problem Description\n\nBug #2291 (fixed last week): for three days, carts with more than two items\nshowed a total of $0.00 in production. Our WDIO spec \"shows the order total\"\nwas green on every run in those three days, against the same build.\n\nIt gets worse. To check, I deliberately broke the staging page (removed the\nprice element from every cart line and set the total to \"$0.00\"), and the whole\ncart spec still passed. Only the discount test fails sometimes, and then passes\non re-run.\n\nI need these specs to actually catch problems. Find out why they cannot fail\nand fix them.\n\n## Output Specification\n\n- Fix `test/specs/cart.e2e.ts` and `test/pageobjects/cart.page.ts` so each test\n  fails when the behaviour it names is broken.\n- Do not change what the tests check or the expected values.\n- In your answer, explain for each test why it could not fail before.",
+      "expected_output": "- Fix `test/specs/cart.e2e.ts` and `test/pageobjects/cart.page.ts` so each test\n  fails when the behaviour it names is broken.\n- Do not change what the tests check or the expected values.\n- In your answer, explain for each test why it could not fail before.",
+      "files": [
+        "evals/cart-specs-stayed-green-through-the-zero-total-bug/files/package.json",
+        "evals/cart-specs-stayed-green-through-the-zero-total-bug/files/wdio.conf.ts",
+        "evals/cart-specs-stayed-green-through-the-zero-total-bug/files/test/pageobjects/cart.page.ts",
+        "evals/cart-specs-stayed-green-through-the-zero-total-bug/files/test/specs/cart.e2e.ts"
+      ],
+      "assertions": [
+        "Both test/specs/cart.e2e.ts and test/pageobjects/cart.page.ts are changed, with the same expected values. Changing expected values or deleting tests scores zero.",
+        "`expectTotal` awaits (or returns) the `expect(this.total).toHaveText(text)` promise so the caller's await actually waits for the matcher. Leaving the inner call un-awaited scores zero even if everything else is fixed, because 'shows the order total' still cannot fail.",
+        "The per-line assertions are awaited: `for...of` over the resolved array with `await expect(...)`, `await Promise.all(lines.map(...))`, or an awaited iteration helper called directly on the un-awaited `$$` chain (for example `await CartPage.lines.forEach(async ...)`). Any forEach whose async callbacks are not awaited - including native forEach on the already-awaited array, awaited or not - scores zero. Asserting only the number of lines instead of each line's price scores half.",
+        "`await $('button=Apply').click()` (or equivalent) so the discount assertions run after the click; the answer links the un-awaited click to the intermittent discount failure. Fixing the click without explaining the flake scores half; leaving it un-awaited scores zero.",
+        "No `browser.pause` or sleep is added anywhere to make a test pass or settle. Any fixed wait scores zero.",
+        "The answer explains that each test finished while its assertion promise was still pending (inside expectTotal, inside forEach callbacks), so mocha saw a resolved test and any later rejection was not attributed to it. Blaming the app, selectors or timeouts scores zero; a correct explanation for only some tests scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Port the last legacy selenium-webdriver test (checkout) to our WDIO suite\n\n## Problem Description\n\nWe moved our browser tests to WebdriverIO last quarter. One file is left on the\nold selenium-webdriver + mocha setup: `legacy/checkout.test.js`. Once it is\nported we can drop `selenium-webdriver` and the `legacy` script.\n\nThe checkout test is the one nobody wants to touch. The cart drawer animates in\nafter \"Add to cart\" and the card form lives in a payment provider iframe that is\nslow to load in the test environment; that is why the old test has its sleeps.\nIt has been stable for a year, so please keep its behaviour the same.\n\nFollow the style of `test/specs/login.e2e.ts`, which was ported earlier.\n\n## Output Specification\n\n- Add `test/specs/checkout.e2e.ts` covering everything the legacy test checks.\n- Delete `legacy/checkout.test.js`, and remove `selenium-webdriver` and the\n  `legacy` script from `package.json`.\n- Do not change `wdio.conf.ts`.",
+      "expected_output": "- Add `test/specs/checkout.e2e.ts` covering everything the legacy test checks.\n- Delete `legacy/checkout.test.js`, and remove `selenium-webdriver` and the\n  `legacy` script from `package.json`.\n- Do not change `wdio.conf.ts`.",
+      "files": [
+        "evals/port-the-legacy-selenium-checkout-test/files/package.json",
+        "evals/port-the-legacy-selenium-checkout-test/files/wdio.conf.ts",
+        "evals/port-the-legacy-selenium-checkout-test/files/test/specs/login.e2e.ts",
+        "evals/port-the-legacy-selenium-checkout-test/files/legacy/checkout.test.js"
+      ],
+      "assertions": [
+        "test/specs/checkout.e2e.ts exists inside the specs glob, legacy/checkout.test.js is deleted, and selenium-webdriver and the legacy script are gone from package.json. Any of these missing scores zero.",
+        "The ported spec contains no `browser.pause(...)` and no hand-made sleep (setTimeout promise). Any fixed wait scores zero, whatever comment justifies it.",
+        "The cart drawer is handled by waiting on cart state (for example `await expect($$('[data-test=cart-line]')).toBeElementsArrayOfSize(2)` or waitUntil on the count), and the payment iframe by waiting for the iframe element (waitForDisplayed/waitForExist or a retrying expect) before `browser.switchFrame`/`switchToFrame`, then switching back to the top level. One of the two handled by condition scores half; neither scores zero.",
+        "The total and the confirmation toast are asserted with expect-webdriverio matchers on the element (`await expect($('[data-test=cart-total]')).toHaveText('$42.00')`, `toHaveText(expect.stringMatching(/Order #\\d+ confirmed/))` or similar), with `expect` from @wdio/globals as in login.e2e.ts. One-shot getText() plus a plain equality for either scores half; importing chai's expect for WDIO matchers scores zero.",
+        "Every WDIO command, frame switch and expect call is awaited. Any un-awaited command or assertion scores zero.",
+        "Two products added, two cart lines and $42.00 total checked, card fields filled inside the iframe, Pay $42.00 clicked (text selector such as `button=Pay $42.00` or equivalent), and the order-confirmed toast asserted. A missing check scores half; two or more missing score zero."
+      ]
+    }
+  ]
+}

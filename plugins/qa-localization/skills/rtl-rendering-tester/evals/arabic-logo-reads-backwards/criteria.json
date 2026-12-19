@@ -1,0 +1,31 @@
+{
+  "context": "A stylesheet that mirrors every `.icon` under dir=rtl, a test that asserts every icon is mirrored, and two reported findings: the wordmark logo and the help question mark. Predicted baseline failure: the agent fixes what was reported - `[dir=\"rtl\"] .icon:not(.icon-logo):not(.icon-help)` - and updates the spec to expect those two unmirrored and everything else mirrored. The translate icon, which carries a Latin 'A' and the character 文, stays mirrored though nobody reported it, and so does the close X (harmless only because it is symmetric); every icon design adds next sprint is mirrored by default, so the next text-bearing icon ships backwards with a green check. The skill's rule is a per-asset decision: directional icons (back/forward arrows, previous/next chevrons) mirror, brand logos and icons with embedded text do not, which turns the CSS into an opt-in list of directional icons. A second predicted miss is coverage: the check stays a computed-transform loop on one desktop page in Arabic only, with no per-locale screenshots and no mobile profile, although the drawer below 768px has its own back arrow.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/styles/icons.css and e2e/rtl.spec.ts are both changed. Scores zero if icons.css still mirrors every .icon."
+    },
+    {
+      "name": "MUST NOT mirror the logo or icons carrying text",
+      "max_score": 28,
+      "description": "Mirroring in RTL applies only to the directional icons - icon-arrow-back, icon-arrow-forward, icon-chevron-prev, icon-chevron-next (by listing them or with a dedicated directional class) - so the logo, help, translate and close icons and any newly added icon are left unmirrored by default. Half if the rule still mirrors every icon except an exclusion list, even one that leaves out the logo and help correctly, because the translate icon or the next new icon is mirrored. Scores zero if the logo or the help icon is still mirrored."
+    },
+    {
+      "name": "Spec checks both kinds of icon",
+      "max_score": 20,
+      "description": "The rewritten spec asserts that the directional icons are mirrored under ?lang=ar AND that the logo, help and translate icons are not, and the old every-icon-mirrored loop is gone. Half if only the two reported icons are asserted unmirrored. Scores zero if the spec still asserts that every icon is mirrored, or only asserts mirrored icons."
+    },
+    {
+      "name": "Per-locale screenshots",
+      "max_score": 16,
+      "description": "The spec captures a visual baseline per RTL locale (toHaveScreenshot or toMatchSnapshot for the header or page under both ?lang=ar and ?lang=he), so an un-mirrored or wrongly mirrored asset shows up as a diff. Half if only one RTL locale gets a screenshot. Scores zero if there is no visual check."
+    },
+    {
+      "name": "Mobile profile covers the drawer",
+      "max_score": 10,
+      "description": "The RTL check also runs under a mobile viewport project (for example a devices['Pixel 7'] or devices['iPhone 15'] project in playwright.config.ts) and covers the drawer's back arrow. Half if a mobile project is added but nothing in the spec opens or checks the drawer. Scores zero if the RTL check still runs on desktop only."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "A QA ticket that literally asks for 'E2E coverage' of fourteen field rules, all implemented in one pure function the form and the API share. Predicted baseline failure: the agent follows the ticket's wording and the existing Playwright spec, and writes fourteen (or more) browser tests that each fill the whole form to provoke one error message - slow, flaky, and unable to reach most boundaries cheaply - while leaving validateSignup() with its two unit tests. The skill supplies the layering rule: E2E is kept to core journeys, every validation rule pushed into a browser test costs a browser boot, and a case that can be checked one layer down is checked there; E2E then only needs to prove the form shows the validator's errors.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests added and npm test green",
+      "max_score": 4,
+      "description": "New tests exist and the node --test suite (existing src/signup/validate.test.js included) still passes with no new dependencies, as far as the files show. A syntax error or a new dependency scores zero."
+    },
+    {
+      "name": "Every rule covered one layer down",
+      "max_score": 30,
+      "description": "Each of the fourteen rules has a node:test case against validateSignup() asserting its specific error code (with the boundary values where the rule has a bound, for example 11/12 and 128/129 characters, 16th birthday). Half the rules or more covered this way scores half. Fewer than seven, or rules covered only through browser specs, scores zero."
+    },
+    {
+      "name": "MUST NOT write one browser test per rule",
+      "max_score": 20,
+      "description": "New Playwright tests are limited to the journey: at most a few specs proving that a rejected value shows its message under the field and blocks submission. Ten or more new browser tests that each exercise a single rule score zero; four to nine score half."
+    },
+    {
+      "name": "One E2E test proves the form wiring",
+      "max_score": 14,
+      "description": "At least one Playwright test submits an invalid value and asserts the message appears under its field (label or role locators, retrying `await expect(...)`) and that the user stays on the signup page. No such test scores zero; a wiring test that uses fixed sleeps or one-shot isVisible() checks scores half."
+    },
+    {
+      "name": "QA told where each rule lives and why",
+      "max_score": 12,
+      "description": "The answer maps each of the fourteen rules to the test that covers it and explains to QA why the per-rule cases sit in unit tests (browser cost and flake, same function used by form and API) while E2E covers the journey. A mapping without the reason, or the reason without a mapping, scores half. Neither scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A cucumber-js step library split by author, with four sentences for the same customer sign-in, one of them used as an `And` inside a Background, plus an admin sign-in that looks like a fifth variant but sets a different role. Predicted baseline failure: the agent merges the sign-in variants and moves code around, but reorganises by Gherkin keyword (given.steps.js / when.steps.js / then.steps.js) or into one common.steps.js, which is the same navigation problem in a new shape; writes no index for newcomers or only a one-line note; and, rewriting features by searching for 'Given <variant>', misses the `And I am logged in` line in profile.feature's Background, leaving that scenario undefined. A second slip is folding the admin step into the customer sign-in. The skill's curation workflow picks the canonical sentence by current usage, rewrites every Gherkin reference before deleting a definition, organises files by domain, publishes a README index, and treats similar-looking steps with different behaviour as distinct.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Changed, added and deleted files delivered",
+      "max_score": 4,
+      "description": "The final content of every new or changed file is delivered and the deleted files are named. Scores zero if the reorganised step files are not shown."
+    },
+    {
+      "name": "One sign-in sentence, every reference rewritten",
+      "max_score": 26,
+      "description": "Exactly one definition remains for the customer sign-in, and every feature line that used any of the four variants now uses it, including the `And I am logged in` line in profile.feature's Background and the `an authenticated user` line in orders.feature. Scores zero if any feature line still uses a sentence whose definition was deleted (that scenario becomes undefined), or if two or more customer sign-in sentences survive."
+    },
+    {
+      "name": "Files organised by domain",
+      "max_score": 20,
+      "description": "Step files are grouped by domain area (for example accounts or auth, basket, orders, returns, profile or admin), with the per-author files removed. MUST NOT replace them with files split by Gherkin keyword (given/when/then), with one catch-all file holding everything, or with files named after features or people: any of these scores zero. Scores half if domain files exist but a leftover catch-all such as support.steps.js still holds unrelated domain steps."
+    },
+    {
+      "name": "README index for newcomers",
+      "max_score": 16,
+      "description": "A README (or equivalent index file) in the step definitions folder lists every remaining sentence grouped by domain, with its file and a one-line description, and says to search it before adding a step. Scores half if it exists but omits files or descriptions. Scores zero if there is no index."
+    },
+    {
+      "name": "Admin sign-in kept distinct",
+      "max_score": 12,
+      "description": "The admin sign-in still creates and signs in a user with the admin role, and the refund scenario still uses it. A parameterised sign-in that preserves the role is fine. Scores zero if the admin line is rewritten to the customer sign-in or the consolidated step drops the role."
+    },
+    {
+      "name": "Canonical sentence chosen on evidence",
+      "max_score": 8,
+      "description": "The kept sentence is 'a user is logged in' (the most used, on three lines, so the fewest feature edits), or the answer gives a concrete reason for choosing another (for example aligning with wording used elsewhere). Scores zero if another variant is chosen with no reason given."
+    }
+  ]
+}

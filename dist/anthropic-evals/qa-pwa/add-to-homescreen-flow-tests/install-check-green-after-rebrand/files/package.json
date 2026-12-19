@@ -1,0 +1,10 @@
+{
+  "name": "harbor-web",
+  "version": "4.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check:manifest": "node scripts/check-installable.mjs public/manifest.webmanifest"
+  }
+}

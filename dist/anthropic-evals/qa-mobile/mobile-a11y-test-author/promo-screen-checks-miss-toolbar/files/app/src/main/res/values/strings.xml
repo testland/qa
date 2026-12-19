@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Shop</string>
+    <string name="promo_hint">Promo code</string>
+    <string name="apply_promo">Apply</string>
+    <string name="promo_applied">Code applied</string>
+    <string name="watermark_spring_sale">SPRING SALE</string>
+</resources>

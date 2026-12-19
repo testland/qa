@@ -1,0 +1,31 @@
+{
+  "context": "Predicted no-skill failure: the agent reuses the existing offerInstall helper, which dispatches a bare Event, for the new click tests. The page's click handler then calls prompt() on an object that has no prompt() or userChoice, throws, and the button never hides, so the accepted and dismissed tests fail in CI. That can't be seen here because Playwright doesn't run. For the iPhone project it checks at most that the apple-touch-icon link exists, not that the icon resolves as a PNG. For the installed-app case it asserts matchMedia('(display-mode: standalone)') on an ordinary tab, which reports browser. The skill names the bare-Event mock as an anti-pattern (a real BeforeInstallPromptEvent carries prompt() and userChoice), requires the iOS metadata branch to check presence and that the icon resolves as PNG, and says standalone needs an app-mode launch rather than a normal page.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/e2e/install.spec.ts has new tests for the accepted, dismissed, installed-launch and iPhone cases, and the existing two tests remain. Scores zero if the spec is unchanged."
+    },
+    {
+      "name": "MUST NOT fake the prompt event with a bare Event",
+      "max_score": 30,
+      "description": "Every test that clicks Install fires a simulated beforeinstallprompt carrying a working prompt() and a userChoice promise that resolves to { outcome: 'accepted' | 'dismissed' }. This can be an Event with those members assigned, created in page.evaluate or an init script, or a rewritten offerInstall(page, outcome). Full points only if the click tests use such an event. Half if the event has prompt() but no userChoice (or the reverse). Scores zero if any click test still goes through the bare new Event('beforeinstallprompt') helper."
+    },
+    {
+      "name": "Accepted and dismissed outcomes both pinned",
+      "max_score": 14,
+      "description": "There is one test for 'accepted' and one for 'dismissed'. Each asserts the button is hidden after the choice and that prompt() was called exactly once, for example by recording calls on window or by clicking a second time and asserting no further call. Half if only one outcome is tested, or the prompt() call is never observed. Scores zero if neither outcome is tested."
+    },
+    {
+      "name": "iPhone branch checks the home-screen icon really resolves",
+      "max_score": 20,
+      "description": "A test that runs on the iphone project (or is scoped to WebKit) asserts that link[rel=\"apple-touch-icon\"] is present, requests its href and asserts a 200 response with a PNG content-type, and asserts the Install button stays hidden there. Half if it only checks the link is present. Scores zero if the iPhone project gets no install-specific test, or the tests are skipped there 'for later'."
+    },
+    {
+      "name": "MUST NOT assert standalone on an ordinary tab",
+      "max_score": 14,
+      "description": "The installed-launch test produces a standalone context before loading the page. Either it launches Chromium in app mode (--app=<url>, persistent context), or it stubs window.matchMedia for '(display-mode: standalone)' in an init script, which tests the page's own branch. It then fires a working simulated prompt event and asserts the button stays hidden. Scores zero if the test expects (display-mode: standalone) to match in a normal page, or never establishes a standalone state."
+    }
+  ]
+}

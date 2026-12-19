@@ -1,0 +1,19 @@
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy
+    command: ["-host=0.0.0.0", "-config=/config/proxies.json"]
+    volumes:
+      - ./chaos/proxies.json:/config/proxies.json:ro
+    ports:
+      - "8474:8474"
+  payments-api:
+    build: .
+    environment:
+      CARD_GATEWAY_URL: http://toxiproxy:9101
+      FRAUD_SCORE_URL: http://toxiproxy:9102
+    ports:
+      - "3000:3000"
+  card-gateway-sim:
+    build: ./sim/card-gateway
+  fraud-score:
+    build: ./sim/fraud-score

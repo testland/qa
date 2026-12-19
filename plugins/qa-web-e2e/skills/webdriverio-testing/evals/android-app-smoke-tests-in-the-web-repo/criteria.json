@@ -1,0 +1,36 @@
+{
+  "context": "Adding a native Android target to a repo whose single wdio.conf.ts drives the web suite, with a specs glob (`./test/**/*.e2e.ts`) wide enough to swallow any new spec under test/. Predicted baseline failure: the agent adds an Appium capability and the appium service to wdio.conf.ts behind an environment switch (or appends them to the capabilities array), and drops the smoke test under test/ where the web glob will pick it up, so the PR job either starts Appium or tries to run a mobile spec in Chrome; or it copies the whole web config into a mobile config and lets the two drift. The skill supplies the WDIO convention: separate configs per stack (web and mobile never in the same wdio.conf.ts), sharing common settings by spreading a base config, with the Appium service configured only where it is needed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Android config, smoke test and script delivered",
+      "max_score": 4,
+      "description": "A separate Android WDIO config, a smoke spec and an npm script (for example `e2e:android`) exist. Any missing scores zero."
+    },
+    {
+      "name": "MUST NOT put the mobile stack into the web config",
+      "max_score": 28,
+      "description": "wdio.conf.ts gains no Appium capability, no appium service and no platform switch; the Android run is entirely in its own config file. Adding Appium capabilities or the appium service to wdio.conf.ts, even behind an env var or conditional, scores zero."
+    },
+    {
+      "name": "Common settings shared from one base",
+      "max_score": 16,
+      "description": "Framework, mochaOpts, reporters, timeouts and the afterTest screenshot hook live in one shared base config that both the web and Android configs import and spread (or deepmerge), so the Android run reports and screenshots like the web run. Copy-pasting the web settings into the Android config scores half. An Android config that lacks the reporters or the hook scores zero."
+    },
+    {
+      "name": "Spec roots kept apart",
+      "max_score": 14,
+      "description": "The Android spec lives where the web specs glob cannot match it (or the web glob is narrowed to the web folder), and the Android config's specs point only at the mobile folder. A mobile spec that `npm run e2e` would pick up scores zero."
+    },
+    {
+      "name": "Android config targets the lab setup",
+      "max_score": 12,
+      "description": "The Android config uses the appium service with platformName 'Android' and Appium 2 vendor-prefixed capabilities (`appium:automationName` 'UiAutomator2', `appium:deviceName`/`appium:avd` 'Pixel_8_API_35', `appium:app` pointing at the APK) and the smoke test locates `~login-screen` with an awaited expect. Missing the `appium:` prefixes or the app path scores half; a browserName-based capability scores zero."
+    },
+    {
+      "name": "Web job untouched",
+      "max_score": 8,
+      "description": "`npm run e2e` still runs the same web config with the same capabilities and the PR workflow is unchanged; the appium service package (@wdio/appium-service) is added to devDependencies, which does not change what the web run starts. Changing what `npm run e2e` runs, or making the PR job start Appium, scores zero."
+    }
+  ]
+}

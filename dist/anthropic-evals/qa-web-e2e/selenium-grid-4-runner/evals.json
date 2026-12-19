@@ -1,0 +1,62 @@
+{
+  "skill_name": "selenium-grid-4-runner",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add Microsoft Edge to our Docker Compose grid and the nightly matrix\n\n## Problem Description\n\nA customer hit a layout bug that only reproduces in Edge, so Edge needs to join\nthe nightly run. Our grid is a Docker Compose stack (`grid/docker-compose.yml`)\nthat CI boots for each nightly, and the browsers the nightly covers are listed\nin `.github/workflows/nightly-grid.yml`.\n\nWhile you are in there, one more thing that has been bugging us (lower\npriority): for the last couple of weeks the Chrome node sometimes does not show\nup in the Grid UI after the runner has pulled fresh images, and the Chrome jobs\nthen fail with session-creation errors until someone restarts things. Firefox\nhas never done this. If you can see why, fix it too.\n\nThe person who set up the Chrome node wanted us to always test the current\nChrome; please keep that goal in mind.\n\n## Output Specification\n\n- Update `grid/docker-compose.yml` to add an Edge node.\n- Update `.github/workflows/nightly-grid.yml` so Edge runs in the nightly.\n- Update `tests/conftest.py` if Edge needs it.\n- In your answer, explain what you think is behind the Chrome node problem and\n  how the stack should be kept on current browsers from now on.",
+      "expected_output": "- Update `grid/docker-compose.yml` to add an Edge node.\n- Update `.github/workflows/nightly-grid.yml` so Edge runs in the nightly.\n- Update `tests/conftest.py` if Edge needs it.\n- In your answer, explain what you think is behind the Chrome node problem and\n  how the stack should be kept on current browsers from now on.",
+      "files": [
+        "evals/add-edge-to-the-compose-grid/files/grid/docker-compose.yml",
+        "evals/add-edge-to-the-compose-grid/files/.github/workflows/nightly-grid.yml",
+        "evals/add-edge-to-the-compose-grid/files/tests/conftest.py",
+        "evals/add-edge-to-the-compose-grid/files/requirements.txt"
+      ],
+      "assertions": [
+        "grid/docker-compose.yml has an Edge node service and the nightly matrix includes Edge. Either missing scores zero.",
+        "The hub and every node (Chrome, Firefox, Edge) use the same full image tag, ideally through one shared variable such as SE_VERSION. Leaving Chrome on `latest`, or putting Edge on `latest`, scores zero. All pinned to full tags but not the same release scores half.",
+        "The answer meets the 'always current Chrome' goal by bumping the single pinned release for hub and nodes together (for example a newer full tag for all, with a note or job to bump it regularly), not by floating one node. Keeping a floating tag to satisfy the goal scores zero. Pinning everything with no word on how to stay current scores half.",
+        "The answer attributes the Chrome node failing to appear after image pulls to `latest` pulling a different Grid release from the pinned hub, so hub and node no longer match. Blaming timing, the wait step or resources scores zero. Naming `latest` as risky without linking it to the hub mismatch scores half.",
+        "The Edge service uses the selenium node image for Edge, has the three SE_EVENT_BUS_* variables and shm_size 2gb. Missing shm_size or any event-bus variable scores half; a node that could not register scores zero.",
+        "tests/conftest.py maps an `edge` choice to webdriver.EdgeOptions (browserName MicrosoftEdge) so `--browser edge` works. Not updated scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Nightly E2E ran until the 6-hour cap against a grid with no browsers\n\n## Problem Description\n\nOur nightly E2E job boots a small Selenium Grid with Docker Compose on a\nself-hosted runner and runs the pytest suite against it. On 8 December it ran\nfor six hours until GitHub cancelled it. The notes from the morning after are\nin `incidents/2026-12-08-nightly.md`.\n\nWhat I want: when the grid is not usable, the job should fail within a couple\nof minutes with a message that says so, instead of eating the night. The runner\nshould also be left clean whatever happens, because the leftover stack from\nthat night was still holding memory the next morning.\n\nDo not change the tests themselves.\n\n## Output Specification\n\n- Update `.github/workflows/nightly-e2e.yml` and, if needed,\n  `grid/docker-compose.yml`.\n- In your answer, explain what went wrong on 8 December.",
+      "expected_output": "- Update `.github/workflows/nightly-e2e.yml` and, if needed,\n  `grid/docker-compose.yml`.\n- In your answer, explain what went wrong on 8 December.",
+      "files": [
+        "evals/nightly-ran-six-hours-against-a-grid-with-no-nodes/files/.github/workflows/nightly-e2e.yml",
+        "evals/nightly-ran-six-hours-against-a-grid-with-no-nodes/files/grid/docker-compose.yml",
+        "evals/nightly-ran-six-hours-against-a-grid-with-no-nodes/files/tests/e2e/conftest.py",
+        "evals/nightly-ran-six-hours-against-a-grid-with-no-nodes/files/incidents/2026-12-08-nightly.md"
+      ],
+      "assertions": [
+        "nightly-e2e.yml is changed and nothing under tests/ is edited. Editing tests scores zero.",
+        "The gate parses the /status (or /wd/hub/status) JSON and requires `value.ready` to be true (jq, grep for \"ready\": true, or a script), or requires registered nodes with availability UP in `value.nodes`. A gate satisfied by HTTP success alone (curl -f, wait-on, a port probe) or by a fixed sleep scores zero, because that is exactly what passed on 8 December.",
+        "The wait has a ceiling of a few minutes and, when it is hit, the step exits non-zero with a message (ideally printing `docker compose ps` / node logs) so the test step never starts. Bounded but continuing to the tests after the ceiling scores half. An unbounded loop scores zero.",
+        "`docker compose ... down` runs in a step with `if: always()` (or an equivalent trap/post step), so a failed or cancelled run leaves no stack on the self-hosted runner. Teardown only on success scores zero.",
+        "The answer explains that the hub answered /status successfully while reporting not ready, because the nodes had exited, so an HTTP-success check passed; and that each test then waited in the session queue until its request timed out. Blaming the test code, the runner or 'a slow hub' scores zero; naming the HTTP check without the ready flag scores half.",
+        "Sets a session request timeout on the hub (SE_SESSION_REQUEST_TIMEOUT or --session-request-timeout) below the 300 s default, or a job timeout-minutes, so a node that dies mid-run cannot turn each remaining test into a long wait. Neither scores zero; only timeout-minutes scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Chrome \"tab crashed\" failures since we raised sessions per node to 8\n\n## Problem Description\n\nOur self-hosted Selenium Grid runs in Docker Compose on one VM (see\n`grid/HOST.md`). To speed up the nightly run we raised the node session limits\non 20 November. Since then 6-9% of nightly tests fail with Chrome crash and\nrenderer timeout errors (excerpt in `logs/nightly-2026-12-10.txt`), always\ndifferent tests, and they pass on re-run.\n\nA teammate's proposal is to go further: raise Chrome to 12 sessions so every\npytest-xdist worker gets a slot immediately. Ops can give us a second VM of the\nsame size if that helps.\n\nFix the grid so the nightly is stable again without making it much slower.\n\n## Output Specification\n\n- Update `grid/docker-compose.yml` and, if needed, `pytest.ini`. If you use the\n  second VM, add whatever file it needs to join the grid (for example\n  `grid/docker-compose.node-host.yml`).\n- In your answer, say whether we should take the teammate's proposal and why,\n  and how many browser sessions can run at once after your change.",
+      "expected_output": "- Update `grid/docker-compose.yml` and, if needed, `pytest.ini`. If you use the\n  second VM, add whatever file it needs to join the grid (for example\n  `grid/docker-compose.node-host.yml`).\n- In your answer, say whether we should take the teammate's proposal and why,\n  and how many browser sessions can run at once after your change.",
+      "files": [
+        "evals/tab-crashes-since-sessions-per-node-went-to-eight/files/grid/docker-compose.yml",
+        "evals/tab-crashes-since-sessions-per-node-went-to-eight/files/grid/HOST.md",
+        "evals/tab-crashes-since-sessions-per-node-went-to-eight/files/pytest.ini",
+        "evals/tab-crashes-since-sessions-per-node-went-to-eight/files/logs/nightly-2026-12-10.txt"
+      ],
+      "assertions": [
+        "grid/docker-compose.yml is changed (and pytest.ini or a node-host file where the answer relies on them). No change scores zero.",
+        "The Chrome node (and the Firefox node) get `shm_size: 2gb` (or an equivalent /dev/shm mount). Chrome node without it scores zero; Chrome only, Firefox left at the default, scores half.",
+        "Concurrent sessions per 4 vCPU host, summed over the nodes on it, are 4 or fewer, and SE_NODE_OVERRIDE_MAX_SESSIONS is removed or false. Keeping 8/4, or adopting the teammate's 12, scores zero. Lowering the counts but keeping the override with a per-host total above 4 scores half.",
+        "The second host runs additional browser nodes that join the hub over the event bus (SE_EVENT_BUS_HOST pointing at grid-host-1 with ports 4442/4443, and SE_NODE_HOST or equivalent so the hub can reach the node back), recovering throughput by adding nodes instead of sessions. Mentioning the second VM without a working node configuration scores half. Not using it scores zero.",
+        "pytest -n is set to the new total slot count (or the answer explains why extra workers simply queue), and the answer states the concurrent-session total. Leaving -n 12 with no explanation scores zero.",
+        "The answer declines raising Chrome to 12 and ties the crashes to CPU and memory oversubscription (load 17.8 on 4 vCPU, swap in use) plus Chrome's shared-memory use, not to test code. Accepting the proposal, or rejecting it without a cause, scores zero."
+      ]
+    }
+  ]
+}

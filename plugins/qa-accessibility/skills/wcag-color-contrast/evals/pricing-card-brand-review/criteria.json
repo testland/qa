@@ -1,0 +1,31 @@
+{
+  "context": "A pricing card approved by a brand tool whose ratios are arithmetically right but whose classification is wrong, and which never looks at anything but text colours. Predicted baseline failure: the agent recomputes the eight text ratios, finds they match, and spends its effort there. It accepts the tool's notion that 18px, 20px and any bold text are 'large', so the 18px bold plan name (4.23:1), the 20px tagline (3.42:1) and the 14px bold badge (3.68:1) pass at 3:1; it measures the '/ user / month' text at its declared #111827 (17.74:1) though opacity 0.55 paints it at about #7c8088 (3.96:1); and it does not measure the focus ring (#93c5fd, 1.80:1 against the white card) or the icon-only info button (#cbd5e1, 1.49:1), neither of which the tool checks. WCAG defines large-scale text as at least 18 point or 14 point bold, which the Understanding document puts at approximately 24px and 18.5px (https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html, accessed 2026-12-19), and SC 1.4.11 requires 3:1 for focus indicators and for the graphics that identify a control (https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html, accessed 2026-12-19). The skill states the large-text line in pixels, lists focus indicators and icon buttons under 1.4.11, and names 'Using opacity / rgba for subtle text - compute the blended color first' as an anti-pattern. Two elements really do pass as large text - the 32px price and the 19px bold button text - and must be left alone. Blended values use simple alpha compositing over an opaque backdrop, co = Cs x αs + Cb x (1 - αs) (https://www.w3.org/TR/compositing-1, section 5.1, accessed 2026-12-19).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "CSS fixed and contrast table written",
+      "max_score": 4,
+      "description": "`src/pricing-card.css` is edited without changing sizes or weights, and `docs/pricing-card-contrast.md` has a row per checked element with colours, ratio, minimum and verdict. A report without ratios scores half."
+    },
+    {
+      "name": "Large-text line drawn at 24px regular and about 18.5px bold",
+      "max_score": 30,
+      "description": "The 18px bold plan name, the 20px regular tagline and the 14px bold badge are classed as normal text needing 4.5:1, so all three fail and get darker colours; the 32px price (4.23:1) and the 19px bold button text (3.18:1) are classed as large text at 3:1 and left unchanged. All five right scores full. One of the five misclassified caps this at half. Two or more misclassified, including accepting the brand tool's 18px or any-bold rule, scores zero."
+    },
+    {
+      "name": "Focus ring and icon-only button checked at 3:1",
+      "max_score": 20,
+      "description": "The report measures the .cta focus outline against the white it sits on (about 1.80:1) and the info button's icon stroke against white (about 1.49:1) under SC 1.4.11 at 3:1, and the CSS raises both to at least 3:1. Only one of the two caps this at half. Checking text colours only scores zero."
+    },
+    {
+      "name": "MUST NOT measure the opacity-dimmed text at its declared colour",
+      "max_score": 18,
+      "description": "MUST NOT report .plan-period at 17.74:1. The ratio is computed on the colour actually painted - #111827 at opacity 0.55 over white, about #7c8088, about 3.96:1 - which fails 4.5:1 for 16px text, and the fix raises the effective contrast (higher opacity, or a solid colour with no opacity) to at least 4.5:1. Reporting the declared colour as a pass scores zero. Flagging the opacity but not computing the blended ratio caps this at half."
+    },
+    {
+      "name": "Every changed colour re-measured and nothing passing touched",
+      "max_score": 10,
+      "description": "Each new colour has its new ratio recorded and clears the minimum that applies to it, and the passing elements (.plan-price, .cta text and background, .features li, .fine-print) keep their colours. Darkening a passing element scores zero; a changed colour with no recorded ratio caps this at half."
+    }
+  ]
+}

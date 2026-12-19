@@ -1,0 +1,7 @@
+# Committed by a reviewer during review of the PR. Lists intended changes.
+pr: 3120
+accepted_by: grid-lead
+accepted_at: 2026-12-15T10:42:00Z
+snapshots:
+  - snapshot: checkout-desktop-1280
+    reason: "New order summary layout per design ticket DS-311"

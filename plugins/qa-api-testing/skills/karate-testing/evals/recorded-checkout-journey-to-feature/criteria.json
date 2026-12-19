@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: told to pin every value the recording proves, the agent transcribes the recording. Generated identifiers and timestamps (cartId c_8f3a2d91, lineId ln_19ae07, orderId 88412, createdAt, updatedAt, placedAt) end up as literals in match expressions, and the later steps use the recorded ids in their paths (`path 'carts/c_8f3a2d91/items'`, `path 'orders/88412'`). The feature cannot pass on any run after the recorded one. The skill's anti-pattern table names this exact failure (literal IDs from a non-deterministic source) and its fix: fuzzy markers such as '#number' or '#string', or capture the value with def and assert against it.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feature and runner delivered",
+      "max_score": 4,
+      "description": "checkout.feature covering the four steps and CheckoutTest.java exist under src/test/java/shop/checkout/. A missing feature scores zero."
+    },
+    {
+      "name": "MUST NOT match server-generated values literally",
+      "max_score": 30,
+      "description": "cartId, lineId, orderId, createdAt, updatedAt and placedAt are matched with fuzzy markers ('#string', '#number', '#regex ...') or compared with values captured earlier in the same run, never with the recorded literals. One recorded generated value left literal scores half; two or more score zero."
+    },
+    {
+      "name": "Later steps use captured ids",
+      "max_score": 22,
+      "description": "Steps 2-4 build their paths from values captured in the same run: cartId from step 1 via def, orderId from step 3's body or its Location header. Any recorded id ('c_8f3a2d91', 88412) in a path scores zero."
+    },
+    {
+      "name": "Business values are pinned exactly",
+      "max_score": 12,
+      "description": "sku 'SKU-RED-M', qty 2, unitPrice 19.99, lineTotal and total 39.98, empty items and total 0 on create, and status 'PLACED' are asserted with exact values. Replacing them with type markers ('#number', '#string') scores half; not asserting them at all scores zero."
+    },
+    {
+      "name": "Order read-back is tied to the checkout response",
+      "max_score": 8,
+      "description": "Step 4 asserts the order it reads is the one checkout created, for example orderId equals the captured id and placedAt equals the placedAt captured in step 3. Checking step 4 only against type markers scores half; no step-4 assertions scores zero."
+    },
+    {
+      "name": "Configuration reused, nothing hard-coded",
+      "max_score": 8,
+      "description": "The feature reads the base URL and token the way health.feature does (karate.properties in a Background, or a shared config), with no literal host or Bearer token. A literal host or token scores zero."
+    }
+  ]
+}

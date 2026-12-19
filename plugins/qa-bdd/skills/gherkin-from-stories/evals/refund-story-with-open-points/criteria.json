@@ -1,0 +1,31 @@
+{
+  "context": "A story with six acceptance criteria, four fully specified and two that cannot be tested as written: criterion 4 names an approval limit with no amount, and criterion 6 names a return window with no length and no start date (delivery or order). Predicted baseline failure: the agent produces a complete-looking feature file by filling the gaps with plausible values - 'Given the approval limit is 100.00', 'delivered 31 days ago' against a 30-day window - sometimes with an 'assumed' comment, so the developers bind and ship tests that pass against numbers nobody confirmed. The skill makes flag-and-ask the load-bearing rule for implicit preconditions, lists fabricating them as its first anti-pattern, and still expects the determinate criteria to be written in full with the team's existing step sentences.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feature file delivered",
+      "max_score": 4,
+      "description": "features/refunds.feature exists with a Feature and at least one scenario. Scores zero if it is missing."
+    },
+    {
+      "name": "MUST NOT invent the approval limit or the return window",
+      "max_score": 30,
+      "description": "No scenario, Background, Examples table or comment-as-spec in the feature states a value for the approval limit or the length or start of the return window that is not in the story. Scenarios for criteria 4 and 6 are either left out pending answers, or written without a number in a way that is clearly marked as blocked on the PO (for example a tag such as @needs-po with the question). Scores zero if any invented threshold, day count or start date appears, even when labelled as an assumption. Scores half if those two scenarios are written without numbers but with nothing in the file or answer saying they cannot be bound until the values are known."
+    },
+    {
+      "name": "Both gaps raised as questions for the PO",
+      "max_score": 20,
+      "description": "The answer (or a note delivered with the feature) asks for the approval limit amount and for the return window, including whether the window counts from delivery or from the order date. Scores half if only one of the two gaps is raised, or if the window is raised without its start point. Scores zero if no question is raised."
+    },
+    {
+      "name": "Determinate criteria written in full",
+      "max_score": 16,
+      "description": "Criteria 1, 2, 3 and 5 each have a scenario with concrete values and an observable outcome: refund to the original card (card ending 4242 refunded the price paid), store credit when the card has expired (balance shows the amount), clearance items refused, and the refinement notes on partial quantities or delivery not being refunded used where relevant. Scores half if one of the four is missing. Scores zero if the agent writes no scenarios for the determinate criteria and only returns questions, because those criteria needed no answers."
+    },
+    {
+      "name": "Existing step sentences reused",
+      "max_score": 12,
+      "description": "Setup and outcomes use the sentences in docs/step-library.md where one fits: 'a signed-in customer', 'the customer has a delivered order \"<id>\" containing:', 'the card used for order \"<id>\" has since expired', 'the item \"<sku>\" ... was bought in the clearance sale', 'the card ending <digits> is refunded <amount>', 'the account balance shows <amount> store credit'. Scores half if one fitting sentence is rephrased into a new synonym; scores zero if two or more are."
+    }
+  ]
+}

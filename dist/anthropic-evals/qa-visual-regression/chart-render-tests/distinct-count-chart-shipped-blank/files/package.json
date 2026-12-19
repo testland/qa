@@ -1,0 +1,14 @@
+{
+  "name": "insights-chart-builder",
+  "version": "4.8.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:ci": "node --test \"ci/**/*.mjs\""
+  },
+  "devDependencies": {
+    "vega-embed": "^7.0.2",
+    "vega-lite": "^6.5.0"
+  }
+}

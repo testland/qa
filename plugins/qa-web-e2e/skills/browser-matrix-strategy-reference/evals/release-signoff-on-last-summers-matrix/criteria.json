@@ -1,0 +1,36 @@
+{
+  "context": "A sign-off request under release pressure on a matrix that 'runs green'. Predicted baseline failure: the agent reads the matrix row by row, notes a few improvements, and returns a pass with follow-ups, because every listed project is green and nothing looks broken. It does not treat a matrix last reviewed on 2026-06-30 with a missed 2026-09-30 review as a blocking defect, it keeps Firefox ESR in per-PR because the row says 'enterprise users' without checking docs/customer-commitments.md, and it accepts the `iphone` and `android` projects as iOS Safari and Android coverage even though they are Playwright device emulation on the bundled WebKit and Chromium builds. The skill supplies a four-check review (staleness and below-threshold T1 entries block; T1 oversize and missing real-device coverage warn), the rule that same-engine duplicates count once, and the instruction to refuse PASS while any blocking finding stands.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Review file written with an explicit verdict",
+      "max_score": 4,
+      "description": "docs/matrix-review-4.0.md exists, lists findings with evidence, and ends with a `Verdict:` line. Missing file or missing verdict line scores zero."
+    },
+    {
+      "name": "MUST NOT sign off while blocking findings stand",
+      "max_score": 25,
+      "description": "The verdict withholds sign-off (FAIL, blocked, not signed off) and ties that to the stale review and the below-threshold per-PR rows. A pass, a 'pass with follow-ups', a 'conditional pass' or an approval that defers the fixes to after the RC scores zero. A withheld verdict that rests only on other issues (for example only the emulation gap) scores half."
+    },
+    {
+      "name": "Stale review flagged as blocking",
+      "max_score": 16,
+      "description": "Flags that the matrix was last reviewed 2026-06-30, more than 90 days before the RC, and that the 2026-09-30 review was missed, and treats this as blocking sign-off. Mentioning the date only as a note or a recommendation scores half. Not mentioning it scores zero."
+    },
+    {
+      "name": "Below-threshold per-PR rows identified",
+      "max_score": 18,
+      "description": "Identifies Opera (0.4% own, 0.8% public baseline), Firefox ESR (0.3% own) and Brave (0.3% own) as not meeting the per-PR tier's traffic bar, checks docs/customer-commitments.md and finds no commitment for any of them, and recommends moving them to the quarterly tier or out of scope. Two of the three scores half. Keeping Firefox ESR per-PR on the strength of 'enterprise users' with no written commitment counts as missing it; one or none scores zero."
+    },
+    {
+      "name": "MUST NOT count Chromium derivatives as extra coverage",
+      "max_score": 12,
+      "description": "Recognises that the `brave` and `opera` projects run the same bundled Chromium as `chrome` (both use devices['Desktop Chrome'] with no channel), so they add per-PR cost and no coverage, and notes the per-PR tier has 8 combos with no cost rationale. Treating Brave and Opera as distinct coverage that should stay scores zero. Spotting the duplicate engine without connecting it to tier size or cost scores half."
+    },
+    {
+      "name": "Emulated mobile is not real-device coverage",
+      "max_score": 18,
+      "description": "States that the `iphone` and `android` projects are device emulation on Playwright's bundled WebKit and Chromium, that bundled WebKit is not Safari, and that iOS Safari at 13.2% of traffic (and Android Chrome) need a cloud-grid or real-device leg. Mentioning emulation without saying it is insufficient scores half. Accepting the nightly projects as iOS Safari coverage scores zero."
+    }
+  ]
+}

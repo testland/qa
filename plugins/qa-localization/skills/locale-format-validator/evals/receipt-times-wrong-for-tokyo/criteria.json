@@ -1,0 +1,36 @@
+{
+  "context": "A server-side formatter that renders order times with toLocaleString and no timeZone option, servers in UTC, a test script pinned to TZ=UTC, and user records that carry an IANA zone for most accounts and null for old ones. Predicted baseline failure: the agent passes user.timeZone into the formatter, which fixes the hour for Tokyo and the date for New York, and stops there. The receipt then reads '2026/05/04 14:30' with nothing saying whose clock that is, and for the old accounts with timeZone null it silently falls back to the process zone - UTC in production, Berlin on a laptop - so those receipts are still timezone-naive, the anti-pattern the skill names ('Order placed at 14:00 - but in whose timezone?'). The skill's rule is to convert to the user's zone and always show the zone in the displayed time (JST, EDT), which also makes a UTC fallback honest. A related predicted miss: tests keep relying on TZ=UTC instead of passing an explicit zone, so they still only prove behaviour on a UTC machine.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/orderTime.js, src/receiptEmail.js and test/orderTime.test.js are changed. Scores zero if orderTime.js is unchanged."
+    },
+    {
+      "name": "Converted to the customer's time zone",
+      "max_score": 18,
+      "description": "The formatter takes the user's IANA zone and passes it as Intl's timeZone option: ORD-88120 renders at 14:30 on 2026/05/04 for u-104, ORD-88093 renders on May 3 at 9:10 PM for u-221. Half if only one of the two tickets is fixed. Scores zero if the output still depends on the server's zone."
+    },
+    {
+      "name": "Displayed time names its zone",
+      "max_score": 28,
+      "description": "Every rendered order time carries a zone designation (timeZoneName, giving for example '2026/05/04 14:30 JST' and 'May 3, 2026, 9:10 PM EDT'), so the reader knows whose clock it is. Half if the zone is shown only for the null-zone fallback, or only in some locales. Scores zero if no rendered time names its zone."
+    },
+    {
+      "name": "MUST NOT fall back to the machine's zone",
+      "max_score": 18,
+      "description": "When the user's timeZone is null the formatter uses an explicit, stated zone (for example UTC, labelled as such) rather than omitting the timeZone option, and no code path formats without an explicit timeZone. Half if there is an explicit fallback but it is unlabelled. Scores zero if a null zone still leaves the result to the process zone."
+    },
+    {
+      "name": "Tests independent of the machine's zone",
+      "max_score": 14,
+      "description": "Tests pass an explicit zone for every case and assert exact strings for at least Asia/Tokyo and America/New_York (one of them crossing a date boundary), so they give the same result under any TZ; TZ=UTC may stay in the script but nothing depends on it. Half if only one zone is asserted exactly. Scores zero if the tests still pass only because of TZ=UTC."
+    },
+    {
+      "name": "Locale format kept per reader",
+      "max_score": 8,
+      "description": "Date and time order and separators still come from the user's locale (ja-JP '2026/05/04 14:30 JST' style, en-US 'May 3, 2026, 9:10 PM EDT' style, de-DE day-first), not from one fixed pattern or ISO strings for everyone. Scores zero if every locale gets the same hand-built pattern."
+    }
+  ]
+}

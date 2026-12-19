@@ -1,0 +1,5 @@
+{
+  "name": "shipping-emails",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

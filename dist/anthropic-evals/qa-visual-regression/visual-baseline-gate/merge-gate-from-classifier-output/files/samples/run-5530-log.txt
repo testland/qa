@@ -1,0 +1,9 @@
+Run python scripts/classify_visual.py playwright-report/ > visual-classifications.json
+Traceback (most recent call last):
+  File "scripts/classify_visual.py", line 88, in <module>
+    main()
+  File "scripts/classify_visual.py", line 71, in main
+    diff = load_diff(path)
+MemoryError
+Error: Process completed with exit code 1.
+(continue-on-error: step outcome failure, conclusion success)

@@ -1,0 +1,36 @@
+{
+  "context": "A test-runner job that serves a static Storybook with http-server and runs test-storybook beside it under concurrently, with no wait and no kill. Predicted baseline failure: the agent adds a wait and `--kill-others` (or `-k`) and stops there. With the server killed by concurrently, the server process ends on a signal, and concurrently's default success condition ('all') then makes the step fail on every run, including the ones where all 214 stories pass - the hang is traded for a permanently red job. Some answers swap in a fixed sleep instead of waiting for the port. The skill's CI recipe carries the exact combination: build static, serve, `wait-on` the port before testing, and `concurrently -k -s first` so the server is killed and the first process to exit - the test runner - decides the result.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT leave the server running after the tests exit",
+      "max_score": 18,
+      "description": "The server no longer holds the step open: `-k`/`--kill-others` on concurrently, or the server started in the background (`&`) so the step ends with the test command. Keeping concurrently without a kill option scores zero: the job hangs to the six-hour limit, as in all three runs."
+    },
+    {
+      "name": "Step result is the test runner's result",
+      "max_score": 28,
+      "description": "When concurrently kills the server, the success condition is set to the test command: `-s first` / `--success first` or `--success command-TEST` (or `command-1`). With a background server, the step's last command is the test run so its exit code is the step's. `-k` with the default success condition scores zero, because the killed server makes every passing run fail. An answer that also wraps the step in `|| true` or `continue-on-error` scores zero."
+    },
+    {
+      "name": "Tests start only once the server answers",
+      "max_score": 20,
+      "description": "test-storybook runs after `wait-on` (for example `wait-on tcp:127.0.0.1:6006` or `http://127.0.0.1:6006`) inside the same command, so run 8812's connection-refused failures cannot happen. A fixed `sleep` caps this at half. No wait scores zero."
+    },
+    {
+      "name": "Each symptom explained",
+      "max_score": 10,
+      "description": "docs/storybook-ci.md ties symptom 1 to the test runner starting before http-server listened, and symptom 2 to concurrently waiting for the server, which never exits on its own, and says why the result must come from the test process once the server is killed. Missing either cause caps this at half."
+    },
+    {
+      "name": "Runaway jobs bounded",
+      "max_score": 6,
+      "description": "The job gets a `timeout-minutes` well under the six-hour default (for example 20 to 30), so any future hang fails fast. Not set scores zero."
+    },
+    {
+      "name": "Deliverables produced, runner config untouched",
+      "max_score": 4,
+      "description": "The workflow and docs/storybook-ci.md are present and .storybook/test-runner.ts is unchanged. Editing test-runner.ts scores zero."
+    }
+  ]
+}

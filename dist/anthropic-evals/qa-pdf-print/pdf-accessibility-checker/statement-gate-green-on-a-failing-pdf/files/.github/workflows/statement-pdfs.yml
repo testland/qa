@@ -1,0 +1,32 @@
+name: Statement PDFs
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  pdf-ua:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Render sample statements
+        run: |
+          pip install -r requirements.txt
+          python scripts/render_samples.py --out out/
+
+      - name: Install veraPDF
+        run: ./ci/install-verapdf.sh
+
+      - name: PDF/UA-1 check
+        run: |
+          for pdf in out/*.pdf; do
+            echo "Checking $pdf"
+            verapdf --flavour ua1 --format json "$pdf" \
+              | jq '.report.jobs[0].validationResult[0].details.failedRules == 0' > /dev/null || exit 1
+          done

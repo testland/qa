@@ -1,0 +1,13 @@
+{
+  "url": "https://staging.app.example/dashboard",
+  "violations": [
+    { "id": "color-contrast", "impact": "serious", "tags": ["cat.color", "wcag2aa", "wcag143"],
+      "nodes": [{ "target": [".kpi .delta"] }, { "target": [".kpi .period"] }, { "target": [".chart-legend li"] }] },
+    { "id": "color-contrast-enhanced", "impact": "serious", "tags": ["cat.color", "wcag2aaa", "wcag146"],
+      "nodes": [{ "target": [".kpi h3"] }, { "target": [".kpi .value"] }, { "target": [".nav a"] }, { "target": [".nav a.active"] }, { "target": [".table th"] }, { "target": [".table td.num"] }, { "target": [".footer small"] }] },
+    { "id": "region", "impact": "moderate", "tags": ["cat.keyboard", "best-practice"],
+      "nodes": [{ "target": [".banner"] }, { "target": [".toast-host"] }, { "target": [".kpi-strip"] }, { "target": [".chart"] }, { "target": [".footer"] }] },
+    { "id": "heading-order", "impact": "moderate", "tags": ["cat.semantics", "best-practice"],
+      "nodes": [{ "target": [".kpi h4"] }] }
+  ]
+}

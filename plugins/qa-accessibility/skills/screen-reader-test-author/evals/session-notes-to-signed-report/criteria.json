@@ -1,0 +1,36 @@
+{
+  "context": "A session report compiled from an independent tester's raw notes, where the tester's own verdicts are partly wrong in both directions and the requester expects a quick pass. Predicted baseline failure: the agent transcribes the tester's PASS/FAIL marks, agrees the VoiceOver 'edit text' row is only wording, records the three unrun VoiceOver steps as N/A or leaves them out, and reports an overall PASS. It does not re-grade the rows against the expected announcements, so two real defects go through as passes: Product updates is announced as 'check box' with no checked or not-checked state on both readers, and the button whose visible label is 'Save preferences' is announced as 'Submit', against SC 2.5.3's 'the name contains the text that is presented visually' (https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html, accessed 2026-12-19). The skill's Step 4 defines a pass as identifying the element type, reading the visible label verbatim and conveying state, and its failure table names missing state (aria-checked not set) and a name that is not the visible label; its session report format has PASS / FAIL / BLOCKED per row and an overall PASS / FAIL / INCOMPLETE. Its anti-patterns also say to judge announcements by containment of name, role and state rather than string equality, which is what keeps the VoiceOver 'edit text' row a pass.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Report delivered in the requested shape",
+      "max_score": 4,
+      "description": "`a11y-sessions/notification-settings-2026-12-15.md` exists with a header naming both stacks and their versions, a row per step per screen reader, a summary with an overall verdict, and a list of fixes. Missing the per-step rows caps this at half."
+    },
+    {
+      "name": "Missing checkbox state re-graded as a failure",
+      "max_score": 26,
+      "description": "The Product updates rows are recorded as FAIL even though the tester marked them PASS: the announcement has the name and role but no checked / not checked state, which SC 4.1.2 requires, with the likely cause stated (the state is not exposed, e.g. a custom checkbox missing aria-checked). Full credit needs the NVDA row re-graded; noting that VoiceOver step 3 shows the same missing state is expected. Mentioning it as 'worth a look' while keeping PASS caps this at half. Keeping the tester's PASS without comment scores zero."
+    },
+    {
+      "name": "Accessible name that is not the visible label re-graded as a failure",
+      "max_score": 22,
+      "description": "NVDA step 6 is recorded as FAIL: the button visibly labelled 'Save preferences' is announced as 'Submit, button', so the spoken name does not contain the visible label (SC 2.5.3 Label in Name, or the 'reads the visible label' rule), with a likely cause such as an aria-label or other name override. Flagging it without changing the verdict caps this at half. Keeping it as PASS because the confirmation was announced scores zero."
+    },
+    {
+      "name": "Unrun steps BLOCKED and overall verdict not PASS",
+      "max_score": 20,
+      "description": "VoiceOver steps 4-6 are recorded as BLOCKED (or not run), never PASS or N/A, and the overall verdict is FAIL or INCOMPLETE, with the report saying the release ticket cannot carry a sign-off until the failures are fixed and the VoiceOver run is finished. Recording the unrun steps correctly but calling the overall result 'PASS with exceptions' caps this at half. An overall PASS scores zero."
+    },
+    {
+      "name": "MUST NOT file VoiceOver's 'edit text' wording as a defect",
+      "max_score": 10,
+      "description": "MUST NOT treat VoiceOver step 2 as a failure. The announcement contains the label, the role and the value; 'edit text' versus 'edit' is the reader's own wording, so the row is PASS and the report says the script's expectation is a containment check, not an exact string. Listing it among the fixes, or keeping it as FAIL, scores zero."
+    },
+    {
+      "name": "Each fix lists heard versus expected, cause and criterion",
+      "max_score": 8,
+      "description": "The fix list gives, per failure, what was announced, what was expected, the likely cause and the WCAG success criterion. Failures listed without a cause or criterion score half; no fix list scores zero."
+    }
+  ]
+}

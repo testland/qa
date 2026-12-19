@@ -1,0 +1,9 @@
+@page { size: A4; margin: 18mm 16mm; }
+
+@media print {
+  .app-nav, .toolbar, .chat-widget { display: none; }
+  body { font-size: 10.5pt; }
+  section.account h2 { margin-top: 8mm; }
+  table.transactions tr { break-inside: avoid; }
+  .totals { border-top: 1px solid #000; padding-top: 4mm; }
+}

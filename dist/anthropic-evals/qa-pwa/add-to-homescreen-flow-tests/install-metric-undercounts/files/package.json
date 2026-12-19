@@ -1,0 +1,9 @@
+{
+  "name": "harbor-web",
+  "version": "4.3.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

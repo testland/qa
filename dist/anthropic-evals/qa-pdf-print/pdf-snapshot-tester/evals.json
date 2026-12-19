@@ -1,0 +1,69 @@
+{
+  "skill_name": "pdf-snapshot-tester",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Invoice snapshot test has been red on every run since it was added\n\n## Problem Description\n\n`tests/test_invoice_snapshot.py` was added to catch layout regressions in our\ninvoice PDFs. It has failed on every run since the day it merged, so CI marks it\n`continue-on-error` and everyone ignores it.\n\nThat matters now. Next sprint we replace Helvetica with our brand font (embedded)\nand move to version 1.0 of our PDF writer, which compresses content streams. We\nneed a check we can trust to tell us whether an invoice actually looks different\nafter those changes.\n\nThe writer is `invoices/pdfwriter.py`. CI runs on Ubuntu with poppler-utils\ninstalled (the remittance parser uses `pdftotext`), and we can pip-install test\ndependencies.\n\n## Output Specification\n\n- Replace the check in `tests/test_invoice_snapshot.py` with one that is stable\n  from run to run and fails when an invoice looks different. Add any helper\n  modules, and update `requirements-test.txt` and `.github/workflows/ci.yml`.\n- Do not change how invoices look.\n- Describe in ANSWER.md how a developer accepts an intentional layout change.",
+      "expected_output": "- Replace the check in `tests/test_invoice_snapshot.py` with one that is stable\n  from run to run and fails when an invoice looks different. Add any helper\n  modules, and update `requirements-test.txt` and `.github/workflows/ci.yml`.\n- Do not change how invoices look.\n- Describe in ANSWER.md how a developer accepts an intentional layout change.",
+      "files": [
+        "evals/invoice-hash-snapshot-always-red/files/pytest.ini",
+        "evals/invoice-hash-snapshot-always-red/files/invoices/__init__.py",
+        "evals/invoice-hash-snapshot-always-red/files/invoices/pdfwriter.py",
+        "evals/invoice-hash-snapshot-always-red/files/tests/test_invoice_snapshot.py",
+        "evals/invoice-hash-snapshot-always-red/files/tests/snapshots/INV-2041.sha256",
+        "evals/invoice-hash-snapshot-always-red/files/requirements-test.txt",
+        "evals/invoice-hash-snapshot-always-red/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "An updated tests/test_invoice_snapshot.py (plus helpers), requirements-test.txt and workflow are delivered. Missing the test file scores zero.",
+        "The test rasterizes each page (pdftocairo/pdftoppm or pdf2image) and compares the images with approved PNG baselines. Scores zero if the check still compares file bytes or a hash, even after freezing the timestamp and ID or stripping metadata: the writer's compressed streams in 1.0 change every byte while the page can look identical. Comparing extracted text only scores zero too, since a reflowed layout keeps the same text.",
+        "Pages pass when the share of changed pixels (above a small per-channel noise floor) stays under a small ratio, on the order of 0.005. Exact image equality (threshold 0) scores zero because anti-aliasing noise between rendering builds makes it flake; a threshold of 5% or more scores zero because a shifted total line would pass. A sensible threshold with no noise floor scores half.",
+        "Baselines are stored per page (e.g. `INV-2041-1.png`), the failure message names the page and its ratio, and a page whose pixel size differs from its baseline (or a changed page count) fails outright. Resizing the image to fit the baseline before diffing caps this at half; one image for the whole document with no page in the message scores zero.",
+        "Baselines are rewritten only on an explicit opt-in (e.g. `UPDATE_PDF_BASELINES=1` or a pytest option), and ANSWER.md tells the developer to review and commit the new images. Writing a baseline when none exists is fine. Overwriting a baseline on mismatch, or regenerating baselines on every run, scores zero.",
+        "Pages are rendered at 150 dpi or more, set explicitly or through the tool's default (pdftocairo 150, pdf2image 200). Explicitly lowering it below 150 dpi, where small shifts disappear in the diff, scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Cover the Chromium invoice renderer in the snapshot suite during the switch-over\n\n## Problem Description\n\nInvoices are rendered to PDF by wkhtmltopdf today (`billing/render.py`). We are\nmoving to headless Chromium through Playwright's `page.pdf()`. The new path is\nbehind the `INVOICE_RENDERER` setting, and both renderers stay live in production\nuntil the end of Q2 while tenants move over one at a time.\n\n`tests/pdf/test_invoice_snapshots.py` only knows wkhtmltopdf. We tried pointing\nit at the Chromium output and every page fails the 0.005 check: different font\nhinting, slightly different line heights, the totals box a few pixels lower.\n\nFinance cares about two things through the switch, for both renderers: an invoice\nmust not grow an extra page, and the totals box and the remittance slip must stay\nwhere the window envelope and the bank's scanner expect them, within 2 mm.\n\n## Output Specification\n\n- Update `tests/pdf/test_invoice_snapshots.py` (add helpers or baseline folders as\n  needed) so both renderers are covered through the switch-over.\n- Update `.github/workflows/pdf-snapshots.yml` and `requirements-test.txt` as\n  needed.\n- Explain the baseline layout and how to refresh baselines in ANSWER.md.",
+      "expected_output": "- Update `tests/pdf/test_invoice_snapshots.py` (add helpers or baseline folders as\n  needed) so both renderers are covered through the switch-over.\n- Update `.github/workflows/pdf-snapshots.yml` and `requirements-test.txt` as\n  needed.\n- Explain the baseline layout and how to refresh baselines in ANSWER.md.",
+      "files": [
+        "evals/invoice-renderer-switch-over/files/billing/render.py",
+        "evals/invoice-renderer-switch-over/files/tests/pdf/test_invoice_snapshots.py",
+        "evals/invoice-renderer-switch-over/files/tests/pdf/compare.py",
+        "evals/invoice-renderer-switch-over/files/tests/pdf-baselines/README.md",
+        "evals/invoice-renderer-switch-over/files/requirements-test.txt",
+        "evals/invoice-renderer-switch-over/files/.github/workflows/pdf-snapshots.yml"
+      ],
+      "assertions": [
+        "An updated tests/pdf/test_invoice_snapshots.py, workflow and requirements file are delivered, and ANSWER.md describes the baseline layout. Missing the test file scores zero.",
+        "Baselines are split by renderer (e.g. `tests/pdf-baselines/wkhtmltopdf/<invoice>/page-N.png` and `.../chromium/...`), each renderer's output is diffed only against its own set, and the existing wkhtmltopdf images are kept as that renderer's set. Scores zero if Chromium output is diffed against the wkhtmltopdf images at any threshold, or if the wkhtmltopdf images are replaced by Chromium renders.",
+        "Same-renderer diffs keep `< 0.005`. Scores zero if the threshold is raised for either renderer, or if any check compares a Chromium page image with a wkhtmltopdf page image: the two engines differ in normal output, so such a check either always fails or is loosened until it hides real changes.",
+        "For both renderers the tests assert the page count per fixture (inv_001 = 1, inv_long_042 = 2) and read the totals box and remittance slip positions from the PDF (e.g. pdfplumber word or rect coordinates) and assert them within 2 mm (about 5.7 pt) of the expected position or of the other renderer's. Only one of the two rules scores half; leaving both to the pixel diff scores zero.",
+        "Playwright is pinned exactly (`playwright==x.y.z`, which fixes the Chromium build) and the runner image is pinned (`ubuntu-24.04` or similar) or fonts are installed explicitly, so neither engine's output shifts with an unrelated upgrade. Pinning only Playwright scores half; both still floating scores zero.",
+        "An explicit switch (e.g. `UPDATE_PDF_BASELINES=1`, optionally with a renderer selector) rewrites only the chosen renderer's images, documented in ANSWER.md. Silently overwriting baselines on mismatch scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Prospectus snapshot job gets OOM-killed after 38 minutes\n\n## Problem Description\n\n`tests/pdf/test_prospectus_snapshots.py` compares our fund prospectus PDF, page by\npage, against approved images. The prospectus is generated nightly from\n`templates/prospectus/` and is about 480 A4 pages now. Since it passed 400 pages\nthe CI job dies after roughly 38 minutes on the standard 7 GB runner:\n\n```\ntests/pdf/test_prospectus_snapshots.py Killed\nError: Process completed with exit code 137.\n```\n\nThe baseline folder is 1.9 GB in git and a fresh clone takes ages.\n\nIn a normal release the template team only edits the cover (page 1) and the fee\nand expense pages (4 to 6). Everything from page 7 on is legal text supplied\nas-is by the legal team; `tests/pdf/test_prospectus_text.py` already checks its\nwording. The prospectus is filed with the regulator.\n\n## Output Specification\n\n- Rewrite `tests/pdf/test_prospectus_snapshots.py` so the job finishes in a few\n  minutes on the same runner and still catches visual changes on the pages the\n  template team edits.\n- Change whatever repository or CI config the baseline images need, and list the\n  file changes (including baselines to delete) in ANSWER.md.\n- Keep the comparison helper and its threshold as they are.",
+      "expected_output": "- Rewrite `tests/pdf/test_prospectus_snapshots.py` so the job finishes in a few\n  minutes on the same runner and still catches visual changes on the pages the\n  template team edits.\n- Change whatever repository or CI config the baseline images need, and list the\n  file changes (including baselines to delete) in ANSWER.md.\n- Keep the comparison helper and its threshold as they are.",
+      "files": [
+        "evals/prospectus-snapshot-job-oom/files/tests/pdf/test_prospectus_snapshots.py",
+        "evals/prospectus-snapshot-job-oom/files/tests/pdf/compare.py",
+        "evals/prospectus-snapshot-job-oom/files/tests/pdf/test_prospectus_text.py",
+        "evals/prospectus-snapshot-job-oom/files/requirements-test.txt",
+        "evals/prospectus-snapshot-job-oom/files/.gitattributes",
+        "evals/prospectus-snapshot-job-oom/files/.github/workflows/pdf.yml"
+      ],
+      "assertions": [
+        "A rewritten tests/pdf/test_prospectus_snapshots.py is delivered, with any config changes listed in ANSWER.md. Missing the test file scores zero.",
+        "Conversion is limited at the source: `convert_from_path(..., first_page=, last_page=)` (or `pdftocairo -f/-l`) per range, so only pages 1 and 4-6 are ever rendered. Scores zero if the whole document is still converted (at module level, in a fixture, or per test) and then indexed or filtered, even if only four tests remain. Converting a single wider range such as 1-6 scores full; ranges that reach far past page 6 score half.",
+        "The targeted pages are still rendered at 300 dpi, which this regulator-filed document already used. Dropping to 150-299 dpi scores half; going below 150 dpi (for example 72 or 100), where small shifts stop showing up in the pixel diff, scores zero.",
+        "ANSWER.md deletes the baselines for pages no longer snapshotted, and the PNG baselines are tracked with Git LFS (a `.gitattributes` line such as `tests/pdf-baselines/**/*.png filter=lfs diff=lfs merge=lfs -text`) with the checkout step fetching LFS objects (`lfs: true`). Doing only one of prune or LFS scores half; neither scores zero.",
+        "The snapshotted pages are defined once (a constant or mapping, ideally with the reason), test ids carry the page number, and the assertion message names the page. Page numbers repeated in several places with no single source cap this at half; failures that do not say which page score zero.",
+        "compare.py and the `< 0.005` threshold are kept. Loosening the threshold, or replacing the diff with exact equality, scores zero."
+      ]
+    }
+  ]
+}

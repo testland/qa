@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Harbour feed</title></head>
+<body>
+  <p data-testid="offline-banner" hidden>You're offline. Showing saved posts.</p>
+  <ul data-testid="feed-list"></ul>
+  <script>navigator.serviceWorker.register('/sw.js');</script>
+  <script src="/feed.js"></script>
+</body>
+</html>

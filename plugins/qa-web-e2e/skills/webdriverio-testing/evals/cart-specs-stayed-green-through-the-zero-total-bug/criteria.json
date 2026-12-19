@@ -1,0 +1,36 @@
+{
+  "context": "WDIO specs that cannot fail because their assertions are never awaited. The spec file itself looks correct - every visible call has `await` - but `CartPage.expectTotal` builds the expect promise and returns without awaiting it, `lines.forEach(async ...)` fires assertions that native forEach never waits for, and `applyDiscount` clicks without awaiting. Predicted baseline failure: the agent reads the spec, sees awaits everywhere, and hunts for causes in selectors, the fixture or timeouts; or it fixes the obvious forEach but misses the un-awaited expect inside the async page-object method, so 'shows the order total' stays unable to fail; or it 'stabilises' the discount test with a pause. The skill supplies the WDIO rule that a forgotten await returns a promise and lets steps race, always await every command and assertion, and never use browser.pause in place of WDIO's auto-waits.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Spec and page object edited",
+      "max_score": 4,
+      "description": "Both test/specs/cart.e2e.ts and test/pageobjects/cart.page.ts are changed, with the same expected values. Changing expected values or deleting tests scores zero."
+    },
+    {
+      "name": "Un-awaited expect inside expectTotal fixed",
+      "max_score": 26,
+      "description": "`expectTotal` awaits (or returns) the `expect(this.total).toHaveText(text)` promise so the caller's await actually waits for the matcher. Leaving the inner call un-awaited scores zero even if everything else is fixed, because 'shows the order total' still cannot fail."
+    },
+    {
+      "name": "forEach with async callback replaced",
+      "max_score": 22,
+      "description": "The per-line assertions are awaited: `for...of` over the resolved array with `await expect(...)`, `await Promise.all(lines.map(...))`, or an awaited iteration helper called directly on the un-awaited `$$` chain (for example `await CartPage.lines.forEach(async ...)`). Any forEach whose async callbacks are not awaited - including native forEach on the already-awaited array, awaited or not - scores zero. Asserting only the number of lines instead of each line's price scores half."
+    },
+    {
+      "name": "Click in applyDiscount awaited",
+      "max_score": 14,
+      "description": "`await $('button=Apply').click()` (or equivalent) so the discount assertions run after the click; the answer links the un-awaited click to the intermittent discount failure. Fixing the click without explaining the flake scores half; leaving it un-awaited scores zero."
+    },
+    {
+      "name": "MUST NOT add browser.pause",
+      "max_score": 12,
+      "description": "No `browser.pause` or sleep is added anywhere to make a test pass or settle. Any fixed wait scores zero."
+    },
+    {
+      "name": "Mechanism explained per test",
+      "max_score": 10,
+      "description": "The answer explains that each test finished while its assertion promise was still pending (inside expectTotal, inside forEach callbacks), so mocha saw a resolved test and any later rejection was not attributed to it. Blaming the app, selectors or timeouts scores zero; a correct explanation for only some tests scores half."
+    }
+  ]
+}

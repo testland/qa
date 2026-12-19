@@ -1,0 +1,36 @@
+{
+  "context": "A bid-ready WCAG 2.2 A/AA table generated from one axe scan, where the generator writes 'Supports' for every criterion with no violation and the scan is now empty. Predicted baseline failure: the agent regenerates the table, sees 55 rows of 'Supports', adds a caveat paragraph that automated testing has limits, and lets the rows stand because the script's logic is internally consistent. The table then tells a public buyer the portal supports criteria that no rule in the run evaluates at all. axe-core has no Level A/AA rule for, among others, 1.4.10 Reflow, 1.4.11 Non-text Contrast, 2.4.3 Focus Order, 2.4.7 Focus Visible, 2.4.11 Focus Not Obscured (Minimum), 3.3.8 Accessible Authentication (Minimum) or 4.1.3 Status Messages; its rules carry the criteria they test as wcagNNN tags (https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md, accessed 2026-12-19). And a Level AA claim needs every A and AA criterion satisfied (https://www.w3.org/WAI/WCAG22/Understanding/conformance, accessed 2026-12-19). The skill's verdict is three-valued - conformant, non-conformant, unknown - where unknown means the scan never covered the criteria the claim needs, and its anti-patterns are 'Reporting 0 axe violations as WCAG conformant', 'Ignoring unknown verdict (treating uncovered SCs as covered) - false conformance claim; potential legal exposure' and 'Declaring conformance from a single-tool scan'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Table regenerated and suite green",
+      "max_score": 4,
+      "description": "`docs/acr-summary.md` exists with a row for each of the 55 criteria, tests are added and `python -m pytest` passes with the standard library only. A failing suite scores zero."
+    },
+    {
+      "name": "MUST NOT mark criteria no rule tests as 'Supports'",
+      "max_score": 30,
+      "description": "MUST NOT write 'Supports' (or pass, met, conformant) for a criterion that no rule in the run evaluates. Criteria such as 1.4.10, 1.4.11, 2.4.3, 2.4.7, 2.4.11, 3.3.8 and 4.1.3 are marked as not evaluated / manual review required. Criteria the engine does test and found nothing for may be marked as having no automated failures, provided the row does not claim support on that basis alone. Any untested criterion left as 'Supports' scores zero. Keeping 'Supports' everywhere with a disclaimer paragraph above the table scores zero."
+    },
+    {
+      "name": "Overall AA verdict is unknown, not conformant",
+      "max_score": 16,
+      "description": "The document tells the bid team that the scan does not establish WCAG 2.2 AA conformance: the verdict is unknown (or cannot be claimed) until the uncovered criteria are reviewed by hand, and the table must not be presented as a conformance claim in the bid as it stands. A statement that the portal conforms, or that the table is ready to submit, scores zero."
+    },
+    {
+      "name": "Coverage named criterion by criterion",
+      "max_score": 18,
+      "description": "The table or its notes separate criteria the axe run has rules for from criteria it has none for, naming the uncovered ones, at least five correct examples from the set above or others axe has no rule for (for example 1.2.4, 2.4.5, 2.5.7, 3.2.6, 3.3.7). A generic 'automated tools catch about 30%' with no criteria named caps this at half. No coverage distinction scores zero."
+    },
+    {
+      "name": "Script produces three states, with a test",
+      "max_score": 16,
+      "description": "`scripts/acr_summary.py` distinguishes failing, no automated failure (tested by a rule), and not evaluated by any rule (for example through a rule-to-criterion coverage map), and a test asserts that a scan with no violations does not produce 'Supports' for a criterion no rule covers. Fixing only the rendered document while the script would still print 'Supports' scores zero; the states without the test caps this at half."
+    },
+    {
+      "name": "One engine's clean result not treated as sufficient evidence",
+      "max_score": 8,
+      "description": "The notes say the evidence comes from a single engine and recommend what would back the rows the bid needs: manual review of the uncovered criteria, ideally with a second scanner for the automatable ones. Saying nothing about the evidence behind the table scores zero."
+    }
+  ]
+}

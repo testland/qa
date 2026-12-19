@@ -1,0 +1,31 @@
+{
+  "context": "Session-limit overflow on a cloud grid. Six matrix jobs start at once and each opens one session per pytest-xdist worker; the worker count is not in the workflow at all but in pytest.ini (`-n auto`, 4 workers on a GitHub runner, as the log's '4 workers' shows), so up to 24 sessions hit a plan with 5 parallels and its small queue. Predicted baseline failure: the agent adds `max-parallel` to the matrix (often 5) and stops, leaving `-n auto` in pytest.ini, so the job still opens up to 20 sessions; or it trims browsers but keeps the matrix unthrottled. It also tends to keep all six browsers on the PR check, which cannot fit in 25 minutes through 5 sessions (6 x 80 x 35 s / 5 = 56 min). The skill supplies the rule that concurrency must be throttled to the plan limit at the worker pool and matrix together, and that the matrix is tiered rather than run in full on every PR.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow changed",
+      "max_score": 4,
+      "description": ".github/workflows/cross-browser.yml is modified. Unchanged scores zero."
+    },
+    {
+      "name": "MUST NOT exceed 5 concurrent grid sessions",
+      "max_score": 30,
+      "description": "The PR check can open at most 5 sessions at once: matrix max-parallel multiplied by the pytest-xdist worker count per job is 5 or less, and the agent has overridden or removed `-n auto` from pytest.ini (or pinned `-n` explicitly on the command line) rather than leaving the worker count to the runner's CPU count. Throttling only one of the two levers so the product can still exceed 5 (for example max-parallel 5 while `-n auto` gives 4 workers per job, 20 sessions) scores zero. A product of exactly 5 or less reached only by luck of the runner size (for example max-parallel 1 with `-n auto` left in place) scores half."
+    },
+    {
+      "name": "MUST NOT run every browser on every PR",
+      "max_score": 18,
+      "description": "The PR check runs a tiered subset (by the arithmetic, at most two browser combinations fit in 25 minutes through 5 sessions) and the remaining combinations move to a scheduled nightly workflow that obeys the same session cap. All six still on the PR check, throttled, scores half. Dropping the other browsers with no nightly run scores zero."
+    },
+    {
+      "name": "Wall-clock arithmetic shown",
+      "max_score": 14,
+      "description": "The answer computes the PR check's time from 80 tests x 35 s per combination and the 5-session ceiling and shows it is under 25 minutes. Asserting it fits without numbers scores half. No estimate, or one that assumes more than 5 sessions run at once, scores zero."
+    },
+    {
+      "name": "Build grouping and credentials preserved",
+      "max_score": 8,
+      "description": "buildName stays tied to the PR (and the nightly run gets its own build name), and credentials stay in secrets read from the environment. Hard-coding credentials anywhere scores zero."
+    }
+  ]
+}

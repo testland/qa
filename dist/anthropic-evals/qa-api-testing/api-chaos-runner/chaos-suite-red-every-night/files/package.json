@@ -1,0 +1,8 @@
+{
+  "name": "orders-api",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/unit/*.test.js",
+    "test:chaos": "node --test test/chaos/*.test.js"
+  }
+}

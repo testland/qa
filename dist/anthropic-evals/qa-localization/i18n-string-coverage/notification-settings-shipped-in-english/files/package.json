@@ -1,0 +1,8 @@
+{
+  "name": "shop-web",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "i18n:report": "node scripts/coverage-report.js"
+  }
+}

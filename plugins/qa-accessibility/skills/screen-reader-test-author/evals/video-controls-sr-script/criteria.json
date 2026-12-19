@@ -1,0 +1,36 @@
+{
+  "context": "A screen-reader script for a video controls bar, to be written in the layout of an attached example that runs one stack (NVDA with Chrome) and tells the tester announcements must match the Expected column exactly. Predicted baseline failure: the agent copies the example's conventions, so the script runs on one screen reader and grades by string equality, and it writes the Mute row by reading the code, expecting 'Unmute, toggle button, pressed' after activation. That row is the defect, not the expectation: the button flips its aria-label from Mute to Unmute while also flipping aria-pressed, so the state is spoken twice and contradicts itself, and the APG Button pattern says 'it is critical the label on a toggle does not change when its state changes' (https://www.w3.org/WAI/ARIA/apg/patterns/button/, accessed 2026-12-19). The skill supplies three things the baseline lacks: announcements are containment checks on name, role and state because the wording drifts between reader versions and browsers (SKILL.md anti-patterns, references/widget-matrix.md), at least two reader/browser pairs because NVDA bugs are not VoiceOver bugs (SKILL.md anti-patterns), and the toggle-button block's rule that a label changing alongside aria-pressed is recorded as a finding (references/widget-matrix.md, Toggle button).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script delivered for every control",
+      "max_score": 4,
+      "description": "`docs/a11y/player-controls-sr-script.md` exists and has rows for Play, Mute, Volume, Captions and the Speed menu. Missing any one control caps this at half; no script scores zero."
+    },
+    {
+      "name": "Mute's changing name flagged as the defect",
+      "max_score": 30,
+      "description": "The script or the pre-session notes identify that the Mute button changes its accessible name to 'Unmute' while aria-pressed also flips, so the state is conveyed twice and contradictorily, and say the label should stay constant with aria-pressed alone carrying the state (APG Button pattern; SC 4.1.2 may be cited). The Mute rows then expect the constant name with pressed / not pressed. Mentioning it only as a style preference while the script still expects 'Unmute, toggle button, pressed' to pass caps this at half. Writing 'Unmute ... pressed' as the passing expectation with no finding scores zero."
+    },
+    {
+      "name": "MUST NOT grade announcements by exact string match",
+      "max_score": 20,
+      "description": "MUST NOT carry over the example's 'must match exactly' rule. The script states that a row passes when the announcement contains the accessible name, the role and any applicable state, and that exact wording differs between screen-reader versions and browsers. Keeping the exact-match instruction scores zero. Phrasing the rows as containment but leaving the exact-match instruction in the header caps this at half."
+    },
+    {
+      "name": "MUST NOT script a single screen reader",
+      "max_score": 16,
+      "description": "MUST NOT follow the example's single NVDA + Chrome stack. The script has at least two reader/browser pairs from different vendors (for example NVDA + Firefox on Windows and VoiceOver + Safari on macOS), each with that reader's own keys - VoiceOver rows use VO chords such as VO+Space and VO+Right Arrow, not NVDA keys. A second stack mentioned but without its own keystrokes caps this at half. One screen reader only scores zero."
+    },
+    {
+      "name": "Speed menu rows cover state and focus return",
+      "max_score": 10,
+      "description": "The Speed button rows check collapsed and expanded state, Down/Up Arrow movement through the items with their checked state, Enter selecting a speed, and Escape closing the menu with focus back on the Speed button. Missing the focus-return check after Escape or after selection caps this at half; no menu rows score zero."
+    },
+    {
+      "name": "Versions recorded on the script",
+      "max_score": 8,
+      "description": "The header has fields for the screen-reader version, the browser version and the OS for each stack, so a later run can tell whether a difference is the build or the software. 'Latest' as in the example, or no version fields, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A stylesheet written in physical left/right properties, an RTL override sheet that grows by one block per finding, and a language switch that sets direction with a body class and `.rtl { direction: rtl; }`. Predicted baseline failure: the agent converts most of app.css to logical properties - which the 'no RTL-specific CSS' requirement points towards - but leaves the direction mechanism alone, because the class works in the browser. Direction set only by CSS is lost wherever the stylesheet is not applied, which is exactly finding 4 (when the stylesheets failed to load, the Hebrew pages fell back to left-to-right); W3C's rule, which the skill carries, is that base direction is semantic and belongs in markup as dir=\"rtl\" on <html>, never in CSS. A second predicted miss is in the checks: a Playwright spec that asserts getComputedStyle(body).direction === 'rtl' or the .rtl class, which passes on the broken build, instead of asserting the dir attribute on <html>. Agents that do keep physical properties typically add four more `.rtl` override blocks for the open findings, which is the anti-pattern the skill replaces with logical properties.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The CSS and src/i18n.js are changed, e2e/rtl.spec.ts exists and docs/rtl-approach.md exists. Scores zero if app.css is unchanged."
+    },
+    {
+      "name": "Horizontal styling moved to logical properties",
+      "max_score": 26,
+      "description": "app.css expresses every horizontal rule logically - margin-inline-start/end, padding-inline-start/end (including the card's asymmetric padding), border-inline-end, text-align: start/end, inset-inline-start/end for the search icon, badge and toast, float: inline-start for the labels - and rtl.css's direction-specific overrides are deleted. Half if some rules are converted but the open findings (price, labels, toast, card padding) are fixed with new `.rtl` or `[dir=rtl]` override blocks. Scores zero if every fix is a new override block in rtl.css."
+    },
+    {
+      "name": "MUST NOT set base direction through CSS",
+      "max_score": 28,
+      "description": "setLocale sets document.documentElement.dir to 'rtl' for Hebrew and Arabic (and 'ltr' otherwise) alongside lang, and the `.rtl { direction: rtl; }` rule and the body class are removed. Half if dir is set in markup but on <body> or a container rather than <html>, or if the CSS direction rule is kept alongside it. Scores zero if direction is still applied only through CSS."
+    },
+    {
+      "name": "Spec asserts the dir attribute, not computed style",
+      "max_score": 18,
+      "description": "e2e/rtl.spec.ts loads ?lang=he (and ?lang=ar) and asserts the html element's dir attribute is 'rtl' (toHaveAttribute('dir', 'rtl') or getAttribute), plus at least one layout assertion for a finding (for example the price's text-align resolving to the inline end, or the label sitting to the right of its input). Half if the dir attribute is asserted but no finding is covered. Scores zero if direction is checked only through computed direction or the .rtl class, which the broken build passes."
+    },
+    {
+      "name": "Stylesheet-outage finding traced to CSS-only direction",
+      "max_score": 10,
+      "description": "The answer or docs/rtl-approach.md explains finding 4 as a consequence of direction living in CSS: when the stylesheets did not load, nothing set the base direction, whereas a dir attribute on <html> is applied by the browser without any page CSS. Scores zero if finding 4 is ignored or attributed to something else."
+    },
+    {
+      "name": "Team guidance written as rules",
+      "max_score": 8,
+      "description": "docs/rtl-approach.md tells the team to use logical properties instead of left/right, to set direction with the dir attribute on <html>, and not to add new RTL override CSS. Half if it covers only one of the three. Scores zero if the doc is missing or generic."
+    }
+  ]
+}

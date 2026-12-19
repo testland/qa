@@ -1,0 +1,41 @@
+{
+  "context": "A baseline inventory with planted cases whose right call is not the cautious one. Predicted baseline failure: the agent removes the obvious dead weight (deleted story, blank provider, maybe the 48 control combinations) but keeps everything that ever caught something 'for defence in depth' - including the page baseline that caught exactly the same three regressions as the component baseline while producing nine unrelated failures - and treats the admin pages as a stabilization job, accepting more masking and a raised allowance or proposing its own. New wizard baselines stay blocking because that is the default, and Toast stays in warn because nobody moves tiers. The skill supplies the specific rules: when two baselines catch the same regression keep the smaller-blast-radius one; when the masked area outgrows what is asserted, retire visual coverage for that surface and test it another way; never fix flake with allowances above about 500 px; new and actively redesigned baselines start in a non-blocking tier and are promoted after a stable period; add a baseline for the exact state that escaped.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Duplicate page baseline removed in favour of the component",
+      "max_score": 20,
+      "description": "The answer notices that order-confirmation-1280 and Molecules/OrderSummary/Default caught the same three regressions (R-14, R-19, R-22), keeps the component baseline and removes or demotes the page baseline because it adds only unrelated failures. Keeping both with no mention of the overlap scores zero. Noticing the overlap but keeping the page baseline as the blocking one caps this at half."
+    },
+    {
+      "name": "Admin pages retired from visual coverage",
+      "max_score": 18,
+      "description": "admin-audit-log-1280 and admin-users-1280 leave the visual suite because the masked area (58 to 64 percent) exceeds what is asserted and they never caught anything, and are covered another way (DOM, keyboard or accessibility tests), with the internal-only audience noted. Keeping them in the visual suite with fixed seeded data that lets most masks go caps this at half. Keeping them visual with the masks in place scores zero."
+    },
+    {
+      "name": "MUST NOT accept the mask-more and 1500 px proposal",
+      "max_score": 14,
+      "description": "The admin-tools proposal is declined: maxDiffPixels 1500 would hide whole-row or whole-component regressions, and masking more rows shrinks the asserted area further. Accepting it, or proposing any allowance above about 500 px, scores zero. Declining with no reason caps this at half."
+    },
+    {
+      "name": "Tiers follow stability",
+      "max_score": 16,
+      "description": "The four OnboardingWizard baselines move to warn while the redesign is active and new, with a stated promotion rule (block after a stable period, the skill uses about two weeks; any explicit period of one to four weeks is fine); Molecules/Toast/Success, stable and in warn since October with a real catch, is promoted to block; and the new-baseline rules say new baselines start in warn. Two of the three caps this at half; one or none scores zero."
+    },
+    {
+      "name": "Dead weight removed",
+      "max_score": 10,
+      "description": "The 48 control-combination baselines are cut to the business-relevant variants, LegacyBanner (orphaned by PR 2950) and ThemeProvider (blank) are removed, and terms-1280 is removed as a text-only page. Three or four of these scores full; two caps this at half; fewer scores zero."
+    },
+    {
+      "name": "Escape gets its own baseline",
+      "max_score": 8,
+      "description": "A new blocking baseline is added for the state that escaped in R-31: pricing at 375 px with the Annual toggle switched on. Proposing only to keep pricing-375 as it is scores zero."
+    },
+    {
+      "name": "Deliverables consistent",
+      "max_score": 4,
+      "description": "docs/baseline-decisions.md covers all 15 rows and visual-tiers.json matches the decisions (removed entries gone, tier changes applied). A tiers file that contradicts the document scores zero."
+    }
+  ]
+}

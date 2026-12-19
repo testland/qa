@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent adds one job that runs all three checks on every pull request, so the real push-service send makes PRs flaky and needs secrets on every PR. VAPID_PRIVATE_KEY is often put in workflow-wide env. In the spec it usually adds a notifications permission but keeps the hardcoded public key, misses that subscribe() without userVisibleOnly: true is rejected by Chrome, and keeps expirationTime > now, which fails because Chrome normally returns null. The skill supplies the CI split (mocked subscription and cleanup suites on PRs; the live send only on release builds, because real push services add flakiness), injecting VAPID keys from secrets with the private key only server-side, and its anti-pattern rows: a hardcoded VAPID key, a missing permission grant, userVisibleOnly false, assuming expirationTime is non-null, and pinning the push-service host.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": ".github/workflows/ci.yml runs the cleanup test, the Playwright spec and the live smoke, and the answer maps each check to its trigger. Scores zero if the workflow is unchanged."
+    },
+    {
+      "name": "Live push send kept off pull requests",
+      "max_score": 26,
+      "description": "scripts/live-push-smoke.mjs runs only for release builds (the release event, a tag push, or a manual or scheduled run), not on pull_request and not on every push. The answer gives the reason: sending through a real push service makes PR results flaky (fork PRs having no secrets is a valid extra reason). The cleanup test and the Playwright spec run on pull requests. Half if the smoke runs on push to main but not on PRs. Scores zero if the live send runs on pull_request."
+    },
+    {
+      "name": "Spec fixed for Chromium: permission and userVisibleOnly",
+      "max_score": 22,
+      "description": "The notifications permission is granted (permissions: ['notifications'] in the config or context, or context.grantPermissions), and subscribe() is called with userVisibleOnly: true, which Chrome and Edge require. Half if only one of the two is fixed. Scores zero if neither is."
+    },
+    {
+      "name": "MUST NOT hardcode the VAPID public key in the spec",
+      "max_score": 16,
+      "description": "The spec reads the public key from the environment (VAPID_PUBLIC_KEY, passed in from secrets by the workflow, or served by the app), so a key change can't leave the test subscribing with a stale key. Scores zero if the literal key is still in the spec."
+    },
+    {
+      "name": "Private key only where the server-side send runs",
+      "max_score": 14,
+      "description": "VAPID_PRIVATE_KEY (and TEST_SUBSCRIPTION_JSON) is set only on the job or step that runs the live smoke, not workflow-wide, not on the Playwright job, and never in a client or build-time variable. Half if it is scoped to a job that also runs the browser tests. Scores zero if it is set for the whole workflow or exposed to the page build."
+    },
+    {
+      "name": "Assertions not brittle across push services",
+      "max_score": 10,
+      "description": "expirationTime is accepted as null or a number, and the endpoint is asserted to be an https URL rather than pinned to fcm.googleapis.com. Half if only one of the two is fixed. Scores zero if expirationTime must still be a future number."
+    }
+  ]
+}

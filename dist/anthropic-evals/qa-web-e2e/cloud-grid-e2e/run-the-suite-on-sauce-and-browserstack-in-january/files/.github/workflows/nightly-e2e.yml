@@ -1,0 +1,30 @@
+name: nightly-e2e
+on:
+  schedule:
+    - cron: "0 2 * * *"
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome-win, edge-win, safari-mac]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Start Sauce Connect
+        uses: saucelabs/sauce-connect-action@v3
+        with:
+          username: ${{ secrets.SAUCE_USERNAME }}
+          accessKey: ${{ secrets.SAUCE_ACCESS_KEY }}
+          tunnelName: staging-tunnel-${{ github.run_id }}-${{ matrix.browser }}
+          region: eu-central
+      - run: pytest tests/e2e
+        env:
+          SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+          SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+          SAUCE_TUNNEL: staging-tunnel-${{ github.run_id }}-${{ matrix.browser }}
+          E2E_BROWSER: ${{ matrix.browser }}
+          BUILD_TAG: nightly-${{ github.run_number }}

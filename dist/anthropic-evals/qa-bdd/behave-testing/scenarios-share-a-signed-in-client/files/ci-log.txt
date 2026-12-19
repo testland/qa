@@ -1,0 +1,15 @@
+$ behave -f plain
+Feature: Placing orders
+  Scenario: Adding a product to the cart
+    Given I am signed in as "buyer-01" ... passed
+    When I add "SKU-001" to my cart ... passed
+    Then my cart holds 1 item ... passed
+  Scenario: A suspended customer cannot order
+    Given I am signed in as "suspended-01" ... passed
+    When I add "SKU-001" to my cart ... passed
+    And I place the order ... passed
+    Then the order is rejected with "account suspended" ... failed
+Assertion Failed: <Response 201 Created>
+
+0 features passed, 1 failed, 0 skipped
+1 scenario passed, 1 failed, 0 skipped

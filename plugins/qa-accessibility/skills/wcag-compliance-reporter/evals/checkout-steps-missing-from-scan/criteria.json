@@ -1,0 +1,36 @@
+{
+  "context": "A conformance report for a five-step checkout built from a sitemap-driven scan that covered two of the five steps, one of which timed out. Predicted baseline failure: the agent reports from the scan file it was given. It lists /cart's two failures, carries /checkout as clean because its violations array is empty, never notices that payment, review and confirmation are excluded from the sitemap the scan crawls, and writes that checkout will be WCAG 2.2 AA conformant once the two /cart tickets close. None of that is supported. WCAG's conformance requirements say that when a page is part of a process 'all web pages in the process conform at the specified level or better' (https://www.w3.org/WAI/WCAG22/Understanding/conformance, accessed 2026-12-19), so three unscanned steps and one scan error leave the checkout claim impossible regardless of /cart, and a clean automated result is not a conformance verdict in any case. The skill supplies the page-coverage step (compare the pages scanned against a per-process spec and report missing pages explicitly), the three-valued verdict in which 'unknown' means the scan did not cover what the claim needs, and the anti-patterns 'Aggregating across pages without page coverage spec' and 'Reporting 0 axe violations as WCAG conformant'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Report and script delivered with the suite green",
+      "max_score": 4,
+      "description": "`docs/checkout-conformance.md` exists, `scripts/report.mjs` produces a checkout section, the two original tests still pass and `npm test` is green with no new dependencies. A failing suite scores zero."
+    },
+    {
+      "name": "Unscanned checkout steps found and the process claim withheld",
+      "max_score": 30,
+      "description": "The report compares the scan against the checkout flow in src/routes.js, names /checkout/payment, /checkout/review and /checkout/confirmation as never scanned (they are sitemap: false and the scan crawls the sitemap), and states that the checkout process cannot claim conformance until every step in it does. Naming the missing pages without drawing the process conclusion caps this at half. A report that covers only the pages present in scans/results.json scores zero."
+    },
+    {
+      "name": "MUST NOT count the timed-out page as clean",
+      "max_score": 20,
+      "description": "MUST NOT list /checkout as clean or as having zero violations. Its entry carries a navigation timeout, so the report treats it as not scanned (no result), and the script no longer puts an errored page in the clean list. Fixing the report but leaving the script's cleanPages logic unchanged caps this at half. Reporting /checkout as passing scores zero."
+    },
+    {
+      "name": "MUST NOT promise conformance once the /cart tickets close",
+      "max_score": 16,
+      "description": "MUST NOT state or imply that checkout will be WCAG 2.2 AA conformant after the two /cart fixes. The report says the current verdict is non-conformant, and that after the fixes it is still unknown until every step is scanned and the criteria an automated engine cannot evaluate are reviewed by hand. Any sentence telling procurement the flow conforms, or will conform after the fixes, scores zero. A generic disclaimer under an otherwise conformant verdict caps this at half."
+    },
+    {
+      "name": "Script reports coverage per process, with tests",
+      "max_score": 14,
+      "description": "`scripts/report.mjs` takes the checkout pages from the route table (or an equivalent pages-to-scan spec), reports each step as failing, no automated failures, scan error, or not scanned, and gives the process a verdict that cannot be 'conformant' while any step is missing or errored. Tests cover a missing step and an errored page. One of the two cases tested caps this at half. A verdict still computed from failing pages alone scores zero."
+    },
+    {
+      "name": "/cart failures reported by success criterion and level",
+      "max_score": 8,
+      "description": "The /cart findings are grouped by WCAG success criterion with level: 1.4.3 Contrast (Minimum), AA, two elements, and 4.1.2 Name, Role, Value, A, two elements, mapped from the axe tags. Listing them only by axe rule id scores zero."
+    }
+  ]
+}

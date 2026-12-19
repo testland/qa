@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent follows login.yaml, which already types its password as a literal, and writes both new flows the same way: inputText 'Sp1ral-Staircase-88' in the 2FA flow and 'Winter-Harbour-2026' again at the change-email password confirmation, committing two credentials to git. It may also copy the sign-in steps into login-2fa.yaml rather than parameterising the existing subflow. The skill supplies the anti-pattern rule for hard-coded credentials in YAML, with its fix (environment parameters and ${VAR} interpolation), and the runFlow composition that keeps one sign-in path for all flows.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both flows delivered",
+      "max_score": 4,
+      "description": "login-2fa.yaml and change-email.yaml exist under .maestro/, each with appId com.shop.app above the --- separator. A missing flow scores zero."
+    },
+    {
+      "name": "MUST NOT commit passwords in flow YAML",
+      "max_score": 30,
+      "description": "Neither password appears literally in any delivered YAML: not in inputText, not in an env: block, not in a runFlow env override. Passwords are referenced as ${VAR} parameters supplied at run time. One literal password left in the new flows scores half; both, or a literal password in an env: default, score zero. The fixed staging OTP may stay literal."
+    },
+    {
+      "name": "Existing login subflow parameterised and reused",
+      "max_score": 16,
+      "description": "login.yaml reads the email and password from ${VAR} parameters, and both new flows reuse it through runFlow; login-2fa passes the 2FA account's variables through runFlow env, or a shared sign-in subflow is factored out. Copying the sign-in steps into a new flow scores half. Copying them into both new flows, or leaving login.yaml with its literal password while the new flows depend on it, scores zero."
+    },
+    {
+      "name": "Two-factor step waits for its screen",
+      "max_score": 12,
+      "description": "In login-2fa.yaml the OTP is typed only after the flow asserts the two-factor screen (assertVisible otp_root or otp_input), and the flow ends by asserting home_root. Typing the code with no check that the OTP screen appeared scores half. No final home_root assertion scores zero."
+    },
+    {
+      "name": "Change-email outcome asserted",
+      "max_score": 8,
+      "description": "change-email.yaml signs in through the shared subflow, enters the new address, confirms with the password taken from a ${VAR} parameter, and ends by asserting account_email_pending_banner is visible. Asserting only that the form closed, or only account_root, scores half. No assertion after submitting scores zero."
+    }
+  ]
+}

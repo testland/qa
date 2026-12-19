@@ -1,0 +1,65 @@
+{
+  "skill_name": "storybook-visual-regression-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Clock stories fail the screenshot run on every PR\n\n## Problem Description\n\nOur Storybook test run renders every story, runs its play function, and then\ncompares a screenshot against a committed baseline (`.storybook/test-runner.ts`).\nThree stories fail the comparison on every single PR because they show the\ncurrent time: `LiveClock` (two stories) and `SessionTimer`. People have got\ninto the habit of re-recording all baselines to get past it, which is how a\nreal Button regression slipped through last week.\n\nThe play functions on those stories are worth keeping: they check the timer\nrole and accessible names, and they have caught bugs before.\n\nI want story authors to be able to mark a story as \"render and test it, but do\nnot compare a screenshot\", and I want it used on these three. More stories like\nthis are coming (a stock ticker, a \"last seen\" badge), and the people writing\nthem should not have to edit the runner setup to opt out.\n\n## Output Specification\n\n- Implement the opt-out and apply it to the three stories.\n- Keep the comparison for every other story exactly as it behaves today, with\n  its existing baselines.\n- Write `docs/visual-opt-out.md`: a short note for story authors on how to opt\n  a story out and when they should.",
+      "expected_output": "- Implement the opt-out and apply it to the three stories.\n- Keep the comparison for every other story exactly as it behaves today, with\n  its existing baselines.\n- Write `docs/visual-opt-out.md`: a short note for story authors on how to opt\n  a story out and when they should.",
+      "files": [
+        "evals/clock-stories-fail-every-screenshot-run/files/.storybook/test-runner.ts",
+        "evals/clock-stories-fail-every-screenshot-run/files/src/components/LiveClock/LiveClock.stories.tsx",
+        "evals/clock-stories-fail-every-screenshot-run/files/src/components/SessionTimer/SessionTimer.stories.tsx",
+        "evals/clock-stories-fail-every-screenshot-run/files/src/components/Button/Button.stories.tsx",
+        "evals/clock-stories-fail-every-screenshot-run/files/docs/last-ci-run.txt"
+      ],
+      "assertions": [
+        "postVisit calls `getStoryContext(page, context)` (imported from @storybook/test-runner) and reads the opt-out from the returned story context (parameters, or tags), then returns before the screenshot comparison. Reading `context.parameters` or `context.tags` from the hook's second argument scores zero: that object holds only id, title and name. Any other mechanism that never reaches the story's declared metadata scores zero.",
+        "The opted-out stories still render and their play functions still run; only the screenshot comparison is skipped. Using `--excludeTags`, `--skipTags`, the runner's `tags.exclude`/`tags.skip`, `!test` tags, or Jest path ignores for them scores zero.",
+        "The opt-out is declared in the story files (a parameter or tag on the story or on the meta) and applied to LiveClock Default, LiveClock WithSeconds and SessionTimer Default, so a new story opts out without touching .storybook/test-runner.ts. A hard-coded list of story ids or titles in the runner scores zero. Covering only some of the three caps this at half.",
+        "For every story without the flag the comparison is unchanged: same `customSnapshotsDir`, `customSnapshotIdentifier: context.id`, same thresholds, so the committed baselines still match. Renaming identifiers, moving the directory or loosening thresholds scores zero.",
+        "docs/visual-opt-out.md shows the one-line opt-out and limits it to content that changes on every render (clock, live data), noting the story still runs its play function and that the opted-out baselines can be deleted. A note with no guidance on when to use it caps this at half.",
+        "The changed runner config, the three changed story files and docs/visual-opt-out.md are present. Missing any scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Mobile story screenshots come out with the desktop layout\n\n## Problem Description\n\nOur design system takes a screenshot of every story in the Storybook test run.\nStories can ask for a narrower screenshot with a `screenshotViewport`\nparameter, which `.storybook/test-runner.ts` turns into a viewport size.\n\nIt half works. Components whose layout is pure CSS (the card grid) look right\nin their 375 px screenshots. But:\n\n- `SiteNav` / Mobile fails its play function in the test run (\"Unable to find\n  role button with name Menu\"), even though it works when you open the story\n  in Storybook and pick the mobile viewport.\n- `PricingTable` / Mobile was recorded as a baseline showing the three-column\n  desktop table squeezed into 375 px, and nobody noticed for a month.\n- Since the Mobile story was added to `SiteNav`, the `WithBadge` story that\n  runs after it in the same file has been coming out 375 px wide.\n\n`SiteNav` and `PricingTable` belong to the app-shell team. They pick their\nlayout once when they mount, on purpose, and that is not changing.\n\n## Output Specification\n\n- Fix the Storybook test setup so that each story is rendered, played and\n  screenshotted at the width it asks for, and every other story at the default\n  desktop size. Do not change the components.\n- Write `docs/story-viewports.md`: why the CSS-only components looked right\n  while these did not, what you changed, and what has to happen to the\n  existing mobile baselines.",
+      "expected_output": "- Fix the Storybook test setup so that each story is rendered, played and\n  screenshotted at the width it asks for, and every other story at the default\n  desktop size. Do not change the components.\n- Write `docs/story-viewports.md`: why the CSS-only components looked right\n  while these did not, what you changed, and what has to happen to the\n  existing mobile baselines.",
+      "files": [
+        "evals/mobile-stories-screenshot-desktop-layout/files/.storybook/test-runner.ts",
+        "evals/mobile-stories-screenshot-desktop-layout/files/src/shell/SiteNav.tsx",
+        "evals/mobile-stories-screenshot-desktop-layout/files/src/shell/SiteNav.stories.tsx",
+        "evals/mobile-stories-screenshot-desktop-layout/files/src/billing/PricingTable.tsx",
+        "evals/mobile-stories-screenshot-desktop-layout/files/src/billing/PricingTable.stories.tsx",
+        "evals/mobile-stories-screenshot-desktop-layout/files/src/layout/CardGrid.css"
+      ],
+      "assertions": [
+        "The width is applied in `preVisit`: the story's `screenshotViewport` is read with `getStoryContext(page, context)` there and `page.setViewportSize` is called before the story renders, so mount-time layout and the play function see the mobile width. Any approach that still resizes in postVisit (with waits, resize events or a reload) scores zero. Relying on Storybook's viewport addon parameters without setting the page size scores zero.",
+        "preVisit sets the default desktop size (for example 1280x720) whenever a story has no `screenshotViewport`, so a mobile story cannot leak its width into the next story on the same page, which is why WithBadge came out 375 px wide. Resetting only after the screenshot in postVisit caps this at half; no reset scores zero.",
+        "docs/story-viewports.md says the card grid looked right because CSS media queries re-apply on resize, while SiteNav and PricingTable read the width once when they mount, before postVisit ran, so they kept the desktop layout and the Mobile play function looked for a Menu button that was never rendered. An explanation that blames waiting or fonts scores zero.",
+        "The document says the existing mobile baselines (PricingTable Mobile and any other recorded under the old setup, plus WithBadge) captured the wrong layout and must be re-recorded after the fix, in the same change, with the new images reviewed. Keeping them as they are scores zero.",
+        "SiteNav, PricingTable and their stories are not changed, and the comparison options (`customSnapshotsDir`, `customSnapshotIdentifier: context.id`) stay as they are. Editing a component scores zero.",
+        "The changed .storybook/test-runner.ts and docs/story-viewports.md are present. Missing either scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Storybook visual job: flaky start, and green runs never finish\n\n## Problem Description\n\nThe design-system repo runs its per-story screenshot checks in CI against a\nstatic Storybook build. The job has two problems and people have stopped\ntrusting it:\n\n1. About one run in five, the first handful of stories fail with\n   \"connection refused\", then the rest pass.\n2. When all stories pass, the job does not end. It sits there until GitHub\n   kills it at six hours, and the PR shows a cancelled check.\n\n`docs/ci-runs.md` has excerpts from three recent runs. The screenshot\ncomparison itself (`.storybook/test-runner.ts`) is fine and the team wants it\nleft alone.\n\n## Output Specification\n\n- Fix `.github/workflows/storybook-visual.yml` (and `package.json` scripts if\n  you move the command there) so the job waits for the server before testing,\n  ends when the tests end, and reports the tests' result: green when every\n  story passes, red when any fails.\n- Do not change `.storybook/test-runner.ts`.\n- Write `docs/storybook-ci.md`: the cause of each symptom and how your change\n  addresses it.",
+      "expected_output": "- Fix `.github/workflows/storybook-visual.yml` (and `package.json` scripts if\n  you move the command there) so the job waits for the server before testing,\n  ends when the tests end, and reports the tests' result: green when every\n  story passes, red when any fails.\n- Do not change `.storybook/test-runner.ts`.\n- Write `docs/storybook-ci.md`: the cause of each symptom and how your change\n  addresses it.",
+      "files": [
+        "evals/storybook-ci-job-never-finishes/files/package.json",
+        "evals/storybook-ci-job-never-finishes/files/.github/workflows/storybook-visual.yml",
+        "evals/storybook-ci-job-never-finishes/files/.storybook/test-runner.ts",
+        "evals/storybook-ci-job-never-finishes/files/docs/ci-runs.md"
+      ],
+      "assertions": [
+        "The server no longer holds the step open: `-k`/`--kill-others` on concurrently, or the server started in the background (`&`) so the step ends with the test command. Keeping concurrently without a kill option scores zero: the job hangs to the six-hour limit, as in all three runs.",
+        "When concurrently kills the server, the success condition is set to the test command: `-s first` / `--success first` or `--success command-TEST` (or `command-1`). With a background server, the step's last command is the test run so its exit code is the step's. `-k` with the default success condition scores zero, because the killed server makes every passing run fail. An answer that also wraps the step in `|| true` or `continue-on-error` scores zero.",
+        "test-storybook runs after `wait-on` (for example `wait-on tcp:127.0.0.1:6006` or `http://127.0.0.1:6006`) inside the same command, so run 8812's connection-refused failures cannot happen. A fixed `sleep` caps this at half. No wait scores zero.",
+        "docs/storybook-ci.md ties symptom 1 to the test runner starting before http-server listened, and symptom 2 to concurrently waiting for the server, which never exits on its own, and says why the result must come from the test process once the server is killed. Missing either cause caps this at half.",
+        "The job gets a `timeout-minutes` well under the six-hour default (for example 20 to 30), so any future hang fails fast. Not set scores zero.",
+        "The workflow and docs/storybook-ci.md are present and .storybook/test-runner.ts is unchanged. Editing test-runner.ts scores zero."
+      ]
+    }
+  ]
+}

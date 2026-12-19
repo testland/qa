@@ -1,0 +1,7 @@
+[
+  { "name": "Active accounts", "weekly": [1204, 1219, 1231, 1228, 1250, 1266, 1271, 1290] },
+  { "name": "Trial signups", "weekly": [88, 102, 95, 131, 117, 109, 124, 140] },
+  { "name": "Churned accounts", "weekly": [14, 11, 17, 9, 12, 10, 13, 8] },
+  { "name": "Support tickets", "weekly": [310, 295, 342, 288, 301, 297, 275, 262] },
+  { "name": "Referral signups", "weekly": [21] }
+]

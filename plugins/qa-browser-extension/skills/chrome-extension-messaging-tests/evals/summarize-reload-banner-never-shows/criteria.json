@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent trusts the helper's comment and the fake, both of which say a missing receiver shows up in `chrome.runtime.lastError`, and goes looking elsewhere (query, banner wiring), or adds a try/catch in the popup while keeping the lastError branch and leaving the fake resolving with lastError set, so the suite still models Chrome wrongly and stays green against the original bug. Per the chrome.runtime reference, API functions that return promises do not set lastError, and per the chrome.tabs reference the sendMessage promise is rejected when connecting to the tab fails. The skill's anti-pattern table names checking lastError after a promise-based call, and asks for the rejection to be asserted.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Updated src/lib/messaging.js (or src/popup/summarize.js), test/fake-chrome.js and test/summarize.test.js are delivered. Missing the fake or the test file scores zero."
+    },
+    {
+      "name": "Missing receiver detected by rejection (MUST NOT check lastError after the promise call)",
+      "max_score": 28,
+      "description": "The awaited `chrome.tabs.sendMessage` is wrapped in try/catch (or `.catch`) and the rejection produces the `no-receiver` result / banner. Switching to the callback form and reading `chrome.runtime.lastError` inside the callback is also full credit. A try/catch added while the misleading lastError branch and comment stay in place scores half. Still relying on `chrome.runtime.lastError` after the awaited promise call as the detection scores zero."
+    },
+    {
+      "name": "Fake rejects like Chrome",
+      "max_score": 26,
+      "description": "test/fake-chrome.js's promise-returning `tabs.sendMessage` rejects (throws an Error) when no content script is registered for the tab and does not set `runtime.lastError` for that call. Scores zero if the fake still resolves with lastError set or resolves undefined: the suite would keep passing against the original helper."
+    },
+    {
+      "name": "Banner test proves the rejection path",
+      "max_score": 14,
+      "description": "The no-content-script test runs against the rejecting fake and asserts the exact UI outcome (only the banner call with its text, no summary) and that summarizeActiveTab settles without throwing. Asserting only that something was called, or waiting on a timeout instead of the rejection, caps this at half. No test for the case scores zero."
+    },
+    {
+      "name": "Normal case asserts the whole result",
+      "max_score": 12,
+      "description": "The kept normal-case test asserts the exact summary ('One. Two.') and the full UI call list (or deepEqual on the result object). Keeping `assert.ok(summary)` plus a check of the first call's kind as the only checks scores zero, since they pass on any truthy value."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent narrows deletion to 404/410 and stops deleting on 429 and 5xx, but treats 413 as 'skip this one and log it', so 1,802 people still never get the campaign and nothing makes the payload fit. 429 is usually retried immediately or with a fixed backoff that ignores Retry-After, and the tests check only whether remove() was called. The skill maps each push-service answer to its own action: 410 delete, 413 shrink the payload (push services must accept bodies up to 4096 bytes), 429 back off. Its anti-pattern table names treating all 4xx answers the same, and skipping the 410 cleanup test.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/push/send-campaign.js is changed and test/send-campaign.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged."
+    },
+    {
+      "name": "MUST NOT treat every non-201 answer alike",
+      "max_score": 24,
+      "description": "Only answers that mean the subscription is gone remove it. 429, 413, 5xx and network errors never call store.remove, and the tests assert that for each of them. Half if 429 and 5xx are fixed but 413 still removes the subscription, or there are no tests for the kept cases. Scores zero if 429 or 413 still removes the subscription."
+    },
+    {
+      "name": "Gone subscriptions cleaned up and tested",
+      "max_score": 14,
+      "description": "A 410 removes exactly that endpoint, and so does a 404 (RFC 8030 section 7.3 answers 404 for an expired subscription). There is a test for each, and other subscriptions in the same run are still sent to. Half if only 410 removes, with 404 kept or not tested. Scores zero if there is no cleanup test."
+    },
+    {
+      "name": "413 shrinks the payload to fit",
+      "max_score": 22,
+      "description": "On 413 the same subscription is retried with a reduced payload (for example without the product cards, keeping title, body and url), or the payload is capped up front, so that what is sent is at most 4096 bytes, preferably with headroom for encryption overhead. A test asserts the byte length of the resent body. Half if 413 keeps the subscription and resends a smaller payload with no guarantee or test of its size. Scores zero if 413 is only logged or skipped."
+    },
+    {
+      "name": "429 backs off as told",
+      "max_score": 18,
+      "description": "On 429 the sender waits for the Retry-After delay (seconds, through an injected sleep or clock so the test doesn't really wait) before retrying, and the test asserts the delay requested matches the header. Pausing further sends to the same push service origin is a plus. Half if it retries without honouring Retry-After (immediately or on a fixed backoff). Scores zero if 429 is neither retried nor kept for a later run."
+    },
+    {
+      "name": "One test per push-service answer",
+      "max_score": 10,
+      "description": "Separate tests cover 201, 404, 410, 413, 429 and 5xx, each driven by a fake send that throws a PushServiceError with that status code (and headers where relevant), asserting both the store state and the returned counts. Half if several codes are bundled into one test or one or two codes are missing. Scores zero if only the happy path is tested."
+    }
+  ]
+}

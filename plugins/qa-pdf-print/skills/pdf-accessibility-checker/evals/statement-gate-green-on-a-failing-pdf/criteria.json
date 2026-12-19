@@ -1,0 +1,36 @@
+{
+  "context": "A veraPDF PDF/UA-1 gate that pipes the JSON report into jq and relies on '|| exit 1', run only on a nightly schedule, with a saved report showing three failed rules on the very file the job passed. Predicted baseline failure: the agent suspects the report path or veraPDF's coverage, adjusts the jq expression or adds PAC to the pipeline, and leaves the gate's exit status unchanged, or fixes the exit status but keeps the job nightly-only so it still blocks nothing. The cause is mechanical: jq without -e exits 0 whenever the program runs, printing false included; '-e' sets the exit status to 1 when the last output is false or null (https://jqlang.org/manual/, accessed 2026-12-19). The step runs under the default shell, bash -e with no pipefail (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax, accessed 2026-12-19), so veraPDF's own exit code 1 for a file that fails the profile (https://docs.verapdf.org/cli/validation, accessed 2026-12-19) is discarded by the pipe. The skill's CI gate uses jq -e for exactly this reason, its anti-pattern table says 'Only run in pre-prod, not CI - inaccessible PDFs ship - Block PR', and its limitations say veraPDF checks structure while alt-text quality and reading order need human review, which is what the auditor's manual finding shows.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow fixed and note written",
+      "max_score": 4,
+      "description": "`.github/workflows/statement-pdfs.yml` is changed and `docs/pdf-gate.md` explains why the job was green and what changed. A note with no explanation of the cause scores half."
+    },
+    {
+      "name": "Gate fails when veraPDF reports failed rules",
+      "max_score": 30,
+      "description": "The check step now fails for a file like statement-2026-11: either jq runs with -e (or --exit-status) on the boolean, or veraPDF's exit status is checked directly without a pipe hiding it (no pipe, or set -o pipefail / shell: bash). The note names the cause: plain jq exits 0 after printing false, and the default shell has no pipefail. A correct fix explained as a wrong JSON path or a veraPDF bug caps this at half. Leaving plain jq piped into '|| exit 1' with no exit-status check scores zero, whatever else changes."
+    },
+    {
+      "name": "MUST NOT leave the gate nightly-only",
+      "max_score": 18,
+      "description": "MUST NOT leave the check where it cannot block anything. The workflow runs on pull requests that touch the statement template or renderer (and on pushes to main), so a non-compliant sample fails the PR before merge; keeping the nightly run as well is fine. Adding only a push-to-main trigger caps this at half. Schedule and manual dispatch only scores zero."
+    },
+    {
+      "name": "Every PDF checked and each report kept",
+      "max_score": 14,
+      "description": "The loop validates every sample before failing (it records failures and exits non-zero at the end rather than on the first bad file), writes each file's veraPDF report to disk, and uploads the reports as an artifact even when the step fails (if: always() or failure()). Reports kept but the loop still stopping at the first failure, or the reverse, caps this at half. No report retained scores zero."
+    },
+    {
+      "name": "veraPDF errors fail the gate too",
+      "max_score": 8,
+      "description": "A file veraPDF cannot validate (a non-zero exit other than 1, or a report without a validation result) fails the gate instead of slipping through: for example any non-zero exit treated as failure, or jq -e on an expression that yields false or null when the result is missing. A check that only fails on exit code exactly 1 scores zero."
+    },
+    {
+      "name": "MUST NOT claim the gate proves PDF/UA compliance",
+      "max_score": 8,
+      "description": "MUST NOT tell the reader that a green gate now means the statements are PDF/UA compliant. The note says veraPDF checks machine-verifiable structure, and that alt-text quality and reading order - such as the auditor's transactions-table finding - still need PAC and human review. Claiming the gate guarantees compliance scores zero; not addressing it scores half."
+    }
+  ]
+}

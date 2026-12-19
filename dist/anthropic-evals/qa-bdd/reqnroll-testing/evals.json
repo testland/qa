@@ -1,0 +1,71 @@
+{
+  "skill_name": "reqnroll-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Bind the new order-cancellation scenarios\n\n## Problem Description\n\nThe PO added `tests/Orders.Specs/Features/Cancellation.feature`. None of its lines\nare bound yet except the ones it shares with `PlaceOrder.feature`, so the run\nreports them as having no matching step definition.\n\nThe order API client already supports cancellation (`CancelOrderAsync` in\n`src/Orders.Client/OrdersClient.cs`). `tests/Orders.Specs/Steps/OrderSteps.cs`\nshows how the project currently binds steps and talks to the client, and\n`Support/OrderContext.cs` is the per-scenario state the step classes share.\n\n## Output Specification\n\n- Bind every unbound line of `Cancellation.feature`, driving `OrdersClient`.\n- `PlaceOrder.feature` must keep working.\n- Do not change anything under `src/`.\n- Deliver the final content of every file you change or add under `tests/`.",
+      "expected_output": "- Bind every unbound line of `Cancellation.feature`, driving `OrdersClient`.\n- `PlaceOrder.feature` must keep working.\n- Do not change anything under `src/`.\n- Deliver the final content of every file you change or add under `tests/`.",
+      "files": [
+        "evals/cancellation-steps-block-on-client/files/tests/Orders.Specs/Orders.Specs.csproj",
+        "evals/cancellation-steps-block-on-client/files/tests/Orders.Specs/Support/OrderContext.cs",
+        "evals/cancellation-steps-block-on-client/files/tests/Orders.Specs/Steps/OrderSteps.cs",
+        "evals/cancellation-steps-block-on-client/files/src/Orders.Client/OrdersClient.cs",
+        "evals/cancellation-steps-block-on-client/files/tests/Orders.Specs/Features/PlaceOrder.feature",
+        "evals/cancellation-steps-block-on-client/files/tests/Orders.Specs/Features/Cancellation.feature"
+      ],
+      "assertions": [
+        "The final content of the changed or added binding class(es) under tests/ is delivered. Scores zero if no binding code is shown.",
+        "Every new binding that calls OrdersClient (cancel, dispatch precondition, store credit, any status re-read) returns Task (normally `async Task`) and awaits the call. Scores zero if any new binding blocks with .Result, .Wait() or .GetAwaiter().GetResult(), or if any binding is `async void`.",
+        "The comment claiming bindings must be synchronous is removed or corrected, and the existing blocking bindings in OrderSteps.cs are converted to async Task as well. Scores half if the answer flags the note as wrong but leaves the existing bindings blocking, or converts them but keeps the comment. Scores zero if the new code repeats or relies on the claim.",
+        "The new bindings use Cucumber expressions such as `the customer cancels the order because {string}` and `the cancellation is refused with {string}` rather than regex patterns; the skill lists regex-only steps where an expression would do as an anti-pattern, and Reqnroll generates expression-style skeletons by default. Scores half if the new bindings copy the regex style of the existing file.",
+        "All five unbound sentences of Cancellation.feature have a binding, and the lines shared with PlaceOrder.feature reuse the existing bindings. Scores zero if any line is left unbound or if a second binding is added for an already-bound sentence such as `the order status is \"...\"`.",
+        "Nothing under src/ is modified; in particular no synchronous wrapper methods (Cancel(), GetStoreCredit()) are added to OrdersClient to fit the synchronous convention. Any change under src/ scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Returns scenarios fail on the sign-in step since the Reqnroll move\n\n## Problem Description\n\nLast sprint we moved `tests/Returns.Specs` from SpecFlow to Reqnroll. The plan was\nto move `tests/Orders.Specs` and the shared sign-in steps in `tests/Shared.Steps`\n\"later\". Since then every Returns scenario fails on its first line, the sign-in\nstep (see `ci-output.txt`); Orders is still green.\n\nBoth test projects use the sign-in bindings from `Shared.Steps`, and we don't want\ntwo copies of them: the sign-in flow changes often and we have been bitten by\ncopies drifting before.\n\n## Output Specification\n\n- Get both `Returns.Specs` and `Orders.Specs` green again with one copy of the\n  sign-in bindings.\n- Change whatever project files, configs and C# files you think are right; deliver\n  the final content of every file you change or add.\n- Do not delete, skip or reword any scenario.\n- In your answer, explain what you changed and what state each project is in\n  afterwards.",
+      "expected_output": "- Get both `Returns.Specs` and `Orders.Specs` green again with one copy of the\n  sign-in bindings.\n- Change whatever project files, configs and C# files you think are right; deliver\n  the final content of every file you change or add.\n- Do not delete, skip or reword any scenario.\n- In your answer, explain what you changed and what state each project is in\n  afterwards.",
+      "files": [
+        "evals/half-migrated-shared-steps/files/tests/Shared.Steps/Shared.Steps.csproj",
+        "evals/half-migrated-shared-steps/files/tests/Shared.Steps/SignInSteps.cs",
+        "evals/half-migrated-shared-steps/files/tests/Orders.Specs/Orders.Specs.csproj",
+        "evals/half-migrated-shared-steps/files/tests/Orders.Specs/specflow.json",
+        "evals/half-migrated-shared-steps/files/tests/Orders.Specs/Steps/OrderSteps.cs",
+        "evals/half-migrated-shared-steps/files/tests/Returns.Specs/Returns.Specs.csproj",
+        "evals/half-migrated-shared-steps/files/tests/Returns.Specs/reqnroll.json",
+        "evals/half-migrated-shared-steps/files/tests/Returns.Specs/Steps/ReturnSteps.cs",
+        "evals/half-migrated-shared-steps/files/tests/Returns.Specs/Features/Returns.feature",
+        "evals/half-migrated-shared-steps/files/ci-output.txt"
+      ],
+      "assertions": [
+        "The final content of every changed or added project file, config and C# file is delivered. Scores zero if no file content is shown.",
+        "After the change no project in the solution references a SpecFlow.* package: Shared.Steps and Orders.Specs are on Reqnroll alongside Returns.Specs. Scores zero if any SpecFlow package remains next to Reqnroll anywhere, including a Shared.Steps that references both packages, methods decorated with both SpecFlow and Reqnroll attributes, or a second build of the sign-in source against SpecFlow via linked files or conditional compilation. Reverting Returns.Specs to SpecFlow also scores zero: it removes the mix by standing the whole solution on an end-of-life runner.",
+        "Orders.Specs swaps SpecFlow.xUnit for Reqnroll.xUnit (same test framework) and drops SpecFlow.Tools.MsBuild.Generation (Reqnroll.xUnit already brings the generator; an explicit Reqnroll.Tools.MsBuild.Generation is acceptable); Shared.Steps swaps SpecFlow for the Reqnroll package. Scores half if the Reqnroll versions differ between projects. Scores zero if Orders.Specs moves to the NUnit or MSTest variant.",
+        "SignInSteps.cs and OrderSteps.cs use `using Reqnroll;` in place of `using TechTalk.SpecFlow;` (or Reqnroll.SpecFlowCompatibility is added to every project that keeps the TechTalk.SpecFlow namespace). Scores zero if any binding file still depends on a namespace that no referenced package provides.",
+        "Orders.Specs registers Shared.Steps as an external binding assembly in its Reqnroll config: a reqnroll.json with bindingAssemblies (the old stepAssemblies key is still accepted by Reqnroll). Keeping specflow.json scores full only if the answer states that Reqnroll still reads it. Scores zero if the registration is dropped, since the Orders sign-in step then goes unbound exactly as Returns did.",
+        "MUST NOT copy SignInSteps into Returns.Specs or Orders.Specs, and MUST NOT delete, skip or reword any scenario. Either scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Set up the Payments acceptance tests the way the Orders team did\n\n## Problem Description\n\nWe're adding acceptance tests for the Payments service. The Orders team has had\ntheirs running for a couple of years and we want both teams to work the same\nway, so I copied the relevant parts of their test project into `reference/` to\nuse as the template: the project file, its config, and one of their step classes.\n\nOur product owner already wrote `tests/Payments.Specs/Features/Refunds.feature`.\nThe client the tests should drive is `src/Payments.Client/PaymentsClient.cs`.\n\n## Output Specification\n\n- Create `tests/Payments.Specs/Payments.Specs.csproj`, set up like the reference\n  project, referencing `src/Payments.Client/Payments.Client.csproj`.\n- Add whatever config file the project needs.\n- Add step bindings under `tests/Payments.Specs/Steps/` for every line of\n  `Refunds.feature`, driving `PaymentsClient`. Assertions may use FluentAssertions,\n  as Orders does.\n- It must build and run with `dotnet test` in CI like the Orders project does.",
+      "expected_output": "- Create `tests/Payments.Specs/Payments.Specs.csproj`, set up like the reference\n  project, referencing `src/Payments.Client/Payments.Client.csproj`.\n- Add whatever config file the project needs.\n- Add step bindings under `tests/Payments.Specs/Steps/` for every line of\n  `Refunds.feature`, driving `PaymentsClient`. Assertions may use FluentAssertions,\n  as Orders does.\n- It must build and run with `dotnet test` in CI like the Orders project does.",
+      "files": [
+        "evals/payments-specs-copied-from-orders/files/reference/Orders.Specs/Orders.Specs.csproj",
+        "evals/payments-specs-copied-from-orders/files/reference/Orders.Specs/specflow.json",
+        "evals/payments-specs-copied-from-orders/files/reference/Orders.Specs/Steps/PlaceOrderSteps.cs",
+        "evals/payments-specs-copied-from-orders/files/src/Payments.Client/PaymentsClient.cs",
+        "evals/payments-specs-copied-from-orders/files/tests/Payments.Specs/Features/Refunds.feature"
+      ],
+      "assertions": [
+        "tests/Payments.Specs/Payments.Specs.csproj and at least one binding class under tests/Payments.Specs/Steps/ are delivered. Scores zero if either is missing.",
+        "The new project references Reqnroll (Reqnroll.xUnit) and its bindings use `using Reqnroll;`. Scores zero if any SpecFlow.* package or `TechTalk.SpecFlow` namespace appears in the new project, or if both SpecFlow and Reqnroll packages are referenced. Scores half if it is on Reqnroll but routed through Reqnroll.SpecFlowCompatibility and TechTalk.SpecFlow namespaces, a migration shim that a project with no SpecFlow history does not need.",
+        "Every binding that calls PaymentsClient is declared `async Task` and awaits the call. Scores zero if any new binding blocks on the client with .Result, .Wait() or .GetAwaiter().GetResult() (the pattern in the reference), or if any binding is `async void`, which Reqnroll does not allow.",
+        "The project stays on xUnit (Reqnroll.xUnit with xunit and xunit.runner.visualstudio) and Microsoft.NET.Test.Sdk, so both teams run `dotnet test` the same way. Scores zero if it switches to NUnit or MSTest without a reason given.",
+        "The answer says the new project deliberately differs from the reference, names SpecFlow's end-of-life (or that it is no longer maintained) as the reason, and suggests the Orders project move to Reqnroll as well. Scores half if it switches without saying why; scores zero if it follows the reference without comment.",
+        "All six distinct step patterns in Refunds.feature have a binding, and the amounts, order id and refusal reason are captured as parameters (amounts as decimal, matching the client), not written as literals in the step text. Scores zero if any sentence is unbound or bound with a hard-coded amount such as `30.00 is refunded`."
+      ]
+    }
+  ]
+}

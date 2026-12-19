@@ -1,0 +1,11 @@
+$ dotnet test tests/Orders.Specs
+Passed!  - Failed: 0, Passed: 14, Skipped: 0, Total: 14
+
+$ dotnet test tests/Returns.Specs
+  Failed Returns.Specs.Features.ReturnsFeature.ADeliveredOrderCanBeReturned
+  Error Message:
+   No matching step definition found for one or more steps.
+  Given the customer "C-1001" is signed in
+  -> No matching step definition found for the step.
+
+Failed!  - Failed: 9, Passed: 0, Skipped: 0, Total: 9

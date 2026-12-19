@@ -1,0 +1,36 @@
+{
+  "context": "A new semi-transparent text token added to a token contrast check that reads only the light theme and whose parser drops the alpha channel with a confident comment. Predicted baseline failure: the agent adds two muted pairs to PAIRS, reuses parseColor as it is, and reports that the new token passes at about 15.8:1, because rgba(31, 35, 40, 0.55) is measured as the opaque #1f2328. What the browser paints is the colour composited over the background: about #848689 on #ffffff (3.65:1) and #808387 on #f6f8fa (3.59:1), both below the 4.5:1 that 12-13px regular text needs (SC 1.4.3; https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html, accessed 2026-12-19). The second miss is the theme: the check loads only tokens/light.json, so the dark theme is never measured, and there the existing link colour #1f6feb on #0d1117 is 4.08:1, a failure the green build has been hiding. The skill names both as anti-patterns: 'Using opacity / rgba for subtle text - compute the blended color first; check that' and 'Single-mode token check - check every theme variant'. The dark muted value, composited, passes (4.68:1 and 4.58:1), so an agent that fails everything translucent is also wrong. Blended values use simple alpha compositing over an opaque backdrop, co = Cs x αs + Cb x (1 - αs) (https://www.w3.org/TR/compositing-1, section 5.1, accessed 2026-12-19).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present and suite green",
+      "max_score": 4,
+      "description": "`scripts/check-tokens.mjs` covers the new token, `test/contrast.test.mjs` keeps the original four tests and passes under `npm test` with no new dependencies, and `docs/contrast-report.md` lists the pairs with ratios. A failing suite scores zero."
+    },
+    {
+      "name": "MUST NOT measure the translucent token as if it were opaque",
+      "max_score": 30,
+      "description": "MUST NOT compute the muted pairs from the RGB channels alone. The check composites rgba(31, 35, 40, 0.55) over the background it sits on before computing the ratio, and the report shows light-theme muted text at about 3.65:1 on color-bg-default and about 3.59:1 on color-bg-subtle, failing 4.5:1, so the token is not good to ship as defined. Compositing over white only and skipping the card background caps this at half. Reporting the muted token as passing at about 15.8:1, or leaving the alpha-dropping parse in place, scores zero."
+    },
+    {
+      "name": "MUST NOT check one theme only",
+      "max_score": 20,
+      "description": "MUST NOT leave the check reading only tokens/light.json. Every pair is checked in both themes, and the report shows the dark-theme link colour #1f6feb on #0d1117 at about 4.08:1, failing 4.5:1. Adding the dark file but not reporting the link failure caps this at half. Checking the light theme only scores zero."
+    },
+    {
+      "name": "Compositing pinned by a test",
+      "max_score": 14,
+      "description": "A new test feeds a semi-transparent colour over a known background and asserts the composited result or ratio (for example rgba(0, 0, 0, 0.5) over #ffffff giving about #808080, about 3.95:1), so a regression to dropping alpha fails the suite. A test that only parses an rgba string and checks the three channels scores zero; asserting only that a translucent pair fails, without pinning a value, caps this at half."
+    },
+    {
+      "name": "Dark muted value not failed by reflex",
+      "max_score": 10,
+      "description": "The report shows the dark-theme muted pairs passing once composited (about 4.68:1 on #0d1117 and about 4.58:1 on #161b22) and does not ask for the dark value to change. Declaring every translucent colour a failure regardless of the arithmetic scores zero."
+    },
+    {
+      "name": "Muted pairs placed on the backgrounds the CSS uses",
+      "max_score": 8,
+      "description": "The muted token is checked against color-bg-default (figure captions) and color-bg-subtle (card footers), at the 4.5:1 normal-text minimum because both sizes are 12-13px regular. Treating the captions as large text at 3:1 scores zero; checking only one of the two backgrounds caps this at half."
+    }
+  ]
+}

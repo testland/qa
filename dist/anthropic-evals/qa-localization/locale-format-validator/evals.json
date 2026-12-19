@@ -1,0 +1,63 @@
+{
+  "skill_name": "locale-format-validator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add the India storefront to the price formatter\n\n## Problem Description\n\nWe open the India storefront next month. It runs in two UI languages, English\n(India) and Hindi, and prices are in rupees. Every price on the site, in emails\nand on invoices goes through `formatPrice()` in `src/price.js`, so that is the\nonly place that needs to learn about India.\n\nThe catalogue team sent sample prices from the Mumbai catalogue in\n`docs/india-catalogue-sample.md`. Finance will be reading the enterprise invoice\ntotals closely, so those amounts have to look right to an Indian reader.\n\n## Output Specification\n\n- Make `formatPrice()` handle INR for the `en-IN` and `hi-IN` locales.\n- Extend `test/price.test.js` with cases for India, using the amounts from the\n  sample. Keep the existing locales covered.\n- `npm test` must pass.",
+      "expected_output": "- Make `formatPrice()` handle INR for the `en-IN` and `hi-IN` locales.\n- Extend `test/price.test.js` with cases for India, using the amounts from the\n  sample. Keep the existing locales covered.\n- `npm test` must pass.",
+      "files": [
+        "evals/india-storefront-prices/files/package.json",
+        "evals/india-storefront-prices/files/src/price.js",
+        "evals/india-storefront-prices/files/test/price.test.js",
+        "evals/india-storefront-prices/files/docs/india-catalogue-sample.md"
+      ],
+      "assertions": [
+        "src/price.js handles INR for en-IN and hi-IN and test/price.test.js has India cases. Scores zero if India is not handled.",
+        "en-IN and hi-IN render the enterprise prices as ₹12,50,000.00 and ₹56,25,000.00 (first group of three, then groups of two), and a test asserts at least one of these exact strings. Half if the output is right but no test uses an amount of six or more digits, so the grouping is not pinned. Scores zero if they render as ₹1,250,000.00 / ₹5,625,000.00 or the tests assert Western grouping.",
+        "Formatting delegates to the platform's CLDR data (Intl.NumberFormat with style 'currency') instead of adding en-IN and hi-IN rows to the separator table. Half if the table approach is kept with a special-case lakh regex or an India branch that produces the right strings. Scores zero if India is added as table rows with three-digit grouping.",
+        "If the existing locales move to Intl, their expectations are corrected to the CLDR strings (de-DE '1.234,50\\u00a0€' with a no-break space) rather than replacing characters in the formatter's output to keep the old hand-written strings. Full marks also if the existing locales are left on unchanged code and their tests are untouched. Scores zero if the formatter post-processes Intl output (for example replacing U+00A0 with a plain space) to keep old tests green.",
+        "Tests cover both en-IN and hi-IN, include an amount below one lakh (₹499.00 or ₹4,999.00) and the fractional ₹24,999.50, and all existing locale tests still run. Half if only one India locale is tested. Scores zero if the existing tests were deleted to make the suite pass."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Receipt emails show the wrong order time for customers outside the UK\n\n## Problem Description\n\nTwo tickets from the same week, both in `tickets/`:\n\n- SUP-2231: a customer in Tokyo ordered at 14:30 and the receipt says 5:30.\n- SUP-2240: a customer in New York ordered on the evening of 3 May and the\n  receipt says 4 May.\n\nReceipts are rendered on our servers (which run in UTC) by\n`src/receiptEmail.js`, using `formatOrderTime()` from `src/orderTime.js`. The\ntests pass in CI. They fail on the laptops of the two developers in Berlin, so\nsomeone pinned `TZ=UTC` in the test script last year.\n\nEvery user record has a `locale`, and accounts created since 2024 also have a\n`timeZone` captured at signup; older accounts have `timeZone: null`. Sample\nrecords are in `fixtures/users.json`.\n\n## Output Specification\n\n- Fix `src/orderTime.js` and `src/receiptEmail.js` so a receipt tells each\n  customer correctly when they placed their order.\n- Update `test/orderTime.test.js` (and add tests for the receipt if useful). The\n  tests must give the same result on any machine, whatever its time zone.\n- `npm test` must pass.",
+      "expected_output": "- Fix `src/orderTime.js` and `src/receiptEmail.js` so a receipt tells each\n  customer correctly when they placed their order.\n- Update `test/orderTime.test.js` (and add tests for the receipt if useful). The\n  tests must give the same result on any machine, whatever its time zone.\n- `npm test` must pass.",
+      "files": [
+        "evals/receipt-times-wrong-for-tokyo/files/package.json",
+        "evals/receipt-times-wrong-for-tokyo/files/src/orderTime.js",
+        "evals/receipt-times-wrong-for-tokyo/files/src/receiptEmail.js",
+        "evals/receipt-times-wrong-for-tokyo/files/test/orderTime.test.js",
+        "evals/receipt-times-wrong-for-tokyo/files/fixtures/users.json",
+        "evals/receipt-times-wrong-for-tokyo/files/tickets/SUP-2231.md",
+        "evals/receipt-times-wrong-for-tokyo/files/tickets/SUP-2240.md"
+      ],
+      "assertions": [
+        "src/orderTime.js, src/receiptEmail.js and test/orderTime.test.js are changed. Scores zero if orderTime.js is unchanged.",
+        "The formatter takes the user's IANA zone and passes it as Intl's timeZone option: ORD-88120 renders at 14:30 on 2026/05/04 for u-104, ORD-88093 renders on May 3 at 9:10 PM for u-221. Half if only one of the two tickets is fixed. Scores zero if the output still depends on the server's zone.",
+        "Every rendered order time carries a zone designation (timeZoneName, giving for example '2026/05/04 14:30 JST' and 'May 3, 2026, 9:10 PM EDT'), so the reader knows whose clock it is. Half if the zone is shown only for the null-zone fallback, or only in some locales. Scores zero if no rendered time names its zone.",
+        "When the user's timeZone is null the formatter uses an explicit, stated zone (for example UTC, labelled as such) rather than omitting the timeZone option, and no code path formats without an explicit timeZone. Half if there is an explicit fallback but it is unlabelled. Scores zero if a null zone still leaves the result to the process zone.",
+        "Tests pass an explicit zone for every case and assert exact strings for at least Asia/Tokyo and America/New_York (one of them crossing a date boundary), so they give the same result under any TZ; TZ=UTC may stay in the script but nothing depends on it. Half if only one zone is asserted exactly. Scores zero if the tests still pass only because of TZ=UTC.",
+        "Date and time order and separators still come from the user's locale (ja-JP '2026/05/04 14:30 JST' style, en-US 'May 3, 2026, 9:10 PM EDT' style, de-DE day-first), not from one fixed pattern or ISO strings for everyone. Scores zero if every locale gets the same hand-built pattern."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add the Japan and Korea storefronts to the money formatter\n\n## Problem Description\n\nJapan (`ja-JP`, JPY) and Korea (`ko-KR`, KRW) storefronts open in January.\nPrices come from the pricing service as `{ amountMinor, currency }`, where\n`amountMinor` is an integer in the currency's smallest unit - the same integer\nthe payment provider charges. `formatMoney()` in `src/money.js` turns that into\nthe string we show in the cart, on the product page and in receipts.\n\nSample prices exported from the pricing service for the two new markets are in\n`fixtures/prices-apac.json`. The Gulf storefronts (BHD, KWD) are on next year's\nplan, so I'd rather not have to come back to this function for every new\ncurrency.\n\n## Output Specification\n\n- Make `formatMoney()` correct for the Japan and Korea storefronts without breaking\n  the existing ones.\n- Add tests to `test/money.test.js` for the new markets using the sample prices.\n- `npm test` must pass.",
+      "expected_output": "- Make `formatMoney()` correct for the Japan and Korea storefronts without breaking\n  the existing ones.\n- Add tests to `test/money.test.js` for the new markets using the sample prices.\n- `npm test` must pass.",
+      "files": [
+        "evals/yen-and-won-prices-show-cents/files/package.json",
+        "evals/yen-and-won-prices-show-cents/files/src/money.js",
+        "evals/yen-and-won-prices-show-cents/files/test/money.test.js",
+        "evals/yen-and-won-prices-show-cents/files/fixtures/prices-apac.json"
+      ],
+      "assertions": [
+        "src/money.js is changed and test/money.test.js has cases for ja-JP and ko-KR. Scores zero if formatMoney is unchanged.",
+        "The sample prices render with no fraction digits and the right magnitude: ￥2,980 and ￥15,400 for ja-JP, ₩29,000 and ₩139,000 for ko-KR. Half if the magnitude is right but a fraction is still shown (￥2,980.00), or the fraction is gone but the amount is still divided by 100 (￥30). Scores zero if the outputs keep the forced two decimals and the /100 (￥29.80, ₩290.00).",
+        "The minor-unit exponent and the displayed fraction digits come from the currency's own data - for example Intl.NumberFormat(..., { style: 'currency', currency }).resolvedOptions().maximumFractionDigits, with the forced minimum/maximum fraction digits removed - so BHD and KWD (three digits) would work with no further change. Half if the code keeps a hand-written zero-decimal list or `if (currency === 'JPY')` branch that produces the right output for JPY and KRW only. Scores zero if every currency is still divided by 100.",
+        "USD and GBP still render $1,299.99, £45.00 and the $44.98 cart total, and those tests are kept. Scores zero if an existing test was deleted or rewritten to a different expected value to make the suite pass.",
+        "The new tests assert the exact formatted strings for at least one JPY and one KRW sample as the locale data produces them (ja-JP uses the full-width yen sign U+FFE5, '￥2,980'), and include a three-digit-currency case or a JPY cart total. Half if the tests only check that the output has no decimal point. Scores zero if there are no tests for the new markets."
+      ]
+    }
+  ]
+}

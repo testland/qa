@@ -1,0 +1,19 @@
+<div class="player" data-video="intro">
+  <video id="video" src="/media/intro.mp4">
+    <track id="track" kind="captions" src="/media/intro.en.vtt" srclang="en" label="English">
+  </video>
+
+  <div class="controls" role="group" aria-label="Video controls">
+    <button id="play" type="button" aria-label="Play"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button id="mute" type="button" aria-pressed="false" aria-label="Mute"><svg aria-hidden="true"><use href="#i-vol"/></svg></button>
+    <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+    <button id="captions" type="button" aria-pressed="false">Captions</button>
+    <button id="speed" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="speed-menu">Speed: 1×</button>
+    <ul id="speed-menu" role="menu" aria-label="Playback speed" hidden>
+      <li role="menuitemradio" aria-checked="false" tabindex="-1">0.5×</li>
+      <li role="menuitemradio" aria-checked="true" tabindex="-1">1×</li>
+      <li role="menuitemradio" aria-checked="false" tabindex="-1">1.5×</li>
+      <li role="menuitemradio" aria-checked="false" tabindex="-1">2×</li>
+    </ul>
+  </div>
+</div>

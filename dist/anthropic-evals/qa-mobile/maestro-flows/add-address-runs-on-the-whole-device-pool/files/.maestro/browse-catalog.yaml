@@ -1,0 +1,8 @@
+appId: com.shop.app
+---
+- runFlow: login.yaml
+- tapOn: "Shop"
+- tapOn: "Running"
+- assertVisible: "Trail Runner 2"
+- tapOn: "Trail Runner 2"
+- assertVisible: "Add to cart"

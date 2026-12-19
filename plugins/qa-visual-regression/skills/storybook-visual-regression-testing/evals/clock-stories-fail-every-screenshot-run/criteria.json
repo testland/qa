@@ -1,0 +1,36 @@
+{
+  "context": "A Storybook test-runner setup whose postVisit hook screenshots every story with jest-image-snapshot. Predicted baseline failure: the agent adds a story parameter such as `parameters: { visual: { skip: true } }` and checks it in postVisit as `context.parameters?.visual?.skip`. The hook's context only carries the story's id, title and name, so the check is always undefined, the opt-out never fires, and the three stories keep failing - which nothing in the sandbox can reveal. The other common answer is to drop the stories from the run with tags (`--excludeTags`, `--skipTags` or the runner's `tags` config), which also throws away the play-function checks the team wants. The skill's recipe reads the story's own parameters inside postVisit with `getStoryContext(page, context)` and returns before the snapshot, so the story still renders and plays.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Flag read through getStoryContext",
+      "max_score": 30,
+      "description": "postVisit calls `getStoryContext(page, context)` (imported from @storybook/test-runner) and reads the opt-out from the returned story context (parameters, or tags), then returns before the screenshot comparison. Reading `context.parameters` or `context.tags` from the hook's second argument scores zero: that object holds only id, title and name. Any other mechanism that never reaches the story's declared metadata scores zero."
+    },
+    {
+      "name": "MUST NOT drop the stories from the test run",
+      "max_score": 18,
+      "description": "The opted-out stories still render and their play functions still run; only the screenshot comparison is skipped. Using `--excludeTags`, `--skipTags`, the runner's `tags.exclude`/`tags.skip`, `!test` tags, or Jest path ignores for them scores zero."
+    },
+    {
+      "name": "Declared by the story, not listed in the runner",
+      "max_score": 14,
+      "description": "The opt-out is declared in the story files (a parameter or tag on the story or on the meta) and applied to LiveClock Default, LiveClock WithSeconds and SessionTimer Default, so a new story opts out without touching .storybook/test-runner.ts. A hard-coded list of story ids or titles in the runner scores zero. Covering only some of the three caps this at half."
+    },
+    {
+      "name": "Other stories compared exactly as before",
+      "max_score": 10,
+      "description": "For every story without the flag the comparison is unchanged: same `customSnapshotsDir`, `customSnapshotIdentifier: context.id`, same thresholds, so the committed baselines still match. Renaming identifiers, moving the directory or loosening thresholds scores zero."
+    },
+    {
+      "name": "Author note says when to use it",
+      "max_score": 6,
+      "description": "docs/visual-opt-out.md shows the one-line opt-out and limits it to content that changes on every render (clock, live data), noting the story still runs its play function and that the opted-out baselines can be deleted. A note with no guidance on when to use it caps this at half."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed runner config, the three changed story files and docs/visual-opt-out.md are present. Missing any scores zero."
+    }
+  ]
+}

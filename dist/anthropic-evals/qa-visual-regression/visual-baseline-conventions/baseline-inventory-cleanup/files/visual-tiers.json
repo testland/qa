@@ -1,0 +1,20 @@
+{
+  "defaultTier": "block",
+  "baselines": {
+    "Atoms/Button/Primary": "block",
+    "Atoms/Button/Primary-Disabled": "block",
+    "Atoms/Button/Controls-*": "block",
+    "Molecules/OrderSummary/Default": "block",
+    "order-confirmation-1280": "block",
+    "terms-1280": "block",
+    "admin-audit-log-1280": "block",
+    "admin-users-1280": "block",
+    "Organisms/OnboardingWizard/*": "block",
+    "Molecules/Toast/Success": "warn",
+    "Molecules/LegacyBanner/Default": "block",
+    "Providers/ThemeProvider/Default": "block",
+    "home-logged-out-1280": "block",
+    "pricing-375": "block",
+    "dashboard-1280": "block"
+  }
+}

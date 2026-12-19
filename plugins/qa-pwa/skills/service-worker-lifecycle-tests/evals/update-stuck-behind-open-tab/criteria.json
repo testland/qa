@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent accepts that v2 waits, but models 'ignores the banner' as a reload or a page.goto on the same tab and expects v2 afterwards. That is the same mistake as the original test: a navigation overlaps the old page, so v1 still controls it and the waiting worker never activates. Some agents instead 'fix' the test by making the worker skip waiting or by clicking the banner in every path. The waiting state is usually checked with a one-shot read or a sleep. The skill gives the no-skipWaiting variant explicitly: v2 must sit in reg.waiting in the installed state while a v1 page is open and the page still reports 1, and only after every page is closed and a new one opened does swVersion report 2. Waits use statechange or expect.poll, not sleeps or slot polling.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/sw-update.spec.mjs is rewritten with tests for the open-tab, banner-click and ignored-banner paths, and the answer explains why the original test failed. Scores zero if the spec is unchanged."
+    },
+    {
+      "name": "Waiting state pinned for the open tab",
+      "max_score": 18,
+      "description": "After deploy(request, 2) and registration.update(), the test waits (expect.poll, or statechange on the installing worker) until reg.waiting exists in state 'installed', and asserts the open page still reports version 1. Half if it asserts version 1 but never checks that v2 is actually waiting, so a failed install would also pass. Scores zero if the open-tab path is not tested."
+    },
+    {
+      "name": "MUST NOT expect a reload to activate the waiting worker",
+      "max_score": 20,
+      "description": "The answer explains that a reload of the only v1 tab can't activate the waiting worker: the old page is still a client while the new navigation starts, so v1 handles the reload. If the spec reloads at all, it asserts version 1 after the reload. Half if the explanation is right but the spec doesn't pin it. Scores zero if any test still expects version 2 after a plain reload or same-tab navigation, or if sw.js or app.js is changed (for example to call skipWaiting on install) to make it pass."
+    },
+    {
+      "name": "Ignored banner: close every tab, then come back",
+      "max_score": 25,
+      "description": "The ignored-banner test closes every page controlled by v1 (all pages in the context), opens a new page, navigates to the app and asserts swVersion is 2 (polled), and that the old drafts-v1 cache is gone. Half if it closes the page and opens a new one but asserts nothing about the version, or never checks the old cache. Scores zero if this path uses reload, goto on the same page, or the banner."
+    },
+    {
+      "name": "Banner click hands over to v2",
+      "max_score": 15,
+      "description": "The banner test waits for the update banner to become visible after the deploy, clicks Reload, waits for the page to reload after controllerchange (for example page.waitForEvent('load') or polling swVersion), and asserts version 2 through the worker's own reply. Half if it clicks but asserts something weaker than the version, such as the banner disappearing. Scores zero if the banner path is not tested."
+    },
+    {
+      "name": "MUST NOT use fixed sleeps or one-shot slot reads",
+      "max_score": 10,
+      "description": "The waits for the waiting worker, activation and the version change are event-driven or use expect.poll or waitForFunction. No page.waitForTimeout or setTimeout sleeps, and no single read of reg.waiting or reg.active taken as the result. Scores zero if a fixed sleep or a one-shot slot read decides any assertion."
+    }
+  ]
+}

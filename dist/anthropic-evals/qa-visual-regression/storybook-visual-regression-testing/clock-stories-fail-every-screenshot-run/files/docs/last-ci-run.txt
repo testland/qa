@@ -1,0 +1,16 @@
+Test Suites: 3 failed, 61 passed, 64 total
+Tests:       3 failed, 211 passed, 214 total
+
+  ● Widgets/LiveClock › Default › play-test
+    Expected image to match or be a close match to snapshot but was 0.42% different
+  ● Widgets/LiveClock › With Seconds › play-test
+    Expected image to match or be a close match to snapshot but was 0.61% different
+  ● Widgets/SessionTimer › Default › play-test
+    Expected image to match or be a close match to snapshot but was 0.18% different
+
+$ ls __snapshots__ | head -5
+atoms-button--destructive-snap.png
+atoms-button--primary-snap.png
+widgets-liveclock--default-snap.png
+widgets-liveclock--with-seconds-snap.png
+widgets-sessiontimer--default-snap.png

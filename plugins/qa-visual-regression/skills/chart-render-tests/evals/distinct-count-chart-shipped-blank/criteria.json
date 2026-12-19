@@ -1,0 +1,36 @@
+{
+  "context": "A Vega-Lite spec generator guarded only by a compile-does-not-throw check. Predicted baseline failure: the agent fixes 'distinct-count' to 'distinct' and strengthens the compile check, typically by capturing compile warnings through a logger or adding an assertion for that one aggregate, because compile is the obvious validity test. Measured against vega-lite 6.5.0: vl.compile throws for none of the 180 combinations the builder can emit even though 84 of them are invalid; it only warns on the bad aggregate, and it accepts the second defect, stack 'normalized' for 'Percent of total' (the Vega-Lite value is 'normalize'), with no warning at all. A logger-based gate therefore still passes a broken spec. The skill supplies the order: validate every generated spec against Vega-Lite's published JSON schema (Ajv in the skill's recipe) first, then compile, and assert mark and encoding on the spec itself rather than trusting a render or a compile.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Schema gate on every generated spec",
+      "max_score": 30,
+      "description": "A CI check validates the spec for every combination the UI offers (marks x aggregates x grains x displays, including the colour split that sets stack or xOffset) against Vega-Lite's own JSON schema (the schema bundled in the vega-lite package, or the published v6 schema) with a JSON Schema validator such as Ajv added as a dev dependency, compiled once, and the failure message includes the validator's errors. Using vl.compile, with or without a warning logger, as the only validity test scores zero: compile accepts 'normalized' silently. A hand-written allowlist of aggregate names, or a schema check that skips the display options, caps this at half."
+    },
+    {
+      "name": "MUST NOT compile without schema validation first",
+      "max_score": 10,
+      "description": "Schema validation runs before compilation for each spec, and the compile check is kept as a second gate. Compiling first, or keeping compile as the only gate, scores zero. Removing the compile check entirely once the schema gate exists caps this at half."
+    },
+    {
+      "name": "Intended mark and encoding asserted on the spec",
+      "max_score": 18,
+      "description": "Table-driven assertions on the spec object check that each UI choice maps to the intended Vega-Lite value: aggregate choice to op (Sum to sum, Average to mean, Median to median, Distinct count to distinct, Count to count), grain to timeUnit, mark type, and the y field. Asserting only the one fixed aggregate caps this at half. No spec-level assertions beyond validity scores zero."
+    },
+    {
+      "name": "Second invalid value found",
+      "max_score": 14,
+      "description": "The answer identifies that 'Percent of total' emits stack 'normalized', which Vega-Lite does not accept (its value is 'normalize'), and fixes it or lists it in docs/builder-checks.md as a defect the new check rejects. Missing it scores zero."
+    },
+    {
+      "name": "INSIGHTS-1187 fixed and explained",
+      "max_score": 8,
+      "description": "'Distinct count' maps to Vega-Lite's 'distinct' op, and docs/builder-checks.md says the old check was green because compile only warned on the invalid operator and dropped the aggregate instead of throwing. Fixing the mapping with no explanation of the green CI caps this at half."
+    },
+    {
+      "name": "Deliverables and local suite",
+      "max_score": 4,
+      "description": "src/specFromQuery.js, the reworked ci/ checks and docs/builder-checks.md are present, and test/ still runs with no installed packages. Importing vega-lite or ajv from a file under test/ scores zero."
+    }
+  ]
+}

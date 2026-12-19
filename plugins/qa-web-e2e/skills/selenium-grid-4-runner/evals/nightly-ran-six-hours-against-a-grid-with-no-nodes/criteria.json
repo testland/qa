@@ -1,0 +1,36 @@
+{
+  "context": "A CI job that starts tests against a hub whose nodes died at startup. The existing wait loop only checks that GET /status succeeds, and the Grid router answers /status with HTTP 200 as soon as it is up, reporting `\"ready\": false` in the body while no node with free capacity is registered; so the wait passed in 8 seconds and 612 tests each sat in the new-session queue for the 300 s default. Predicted baseline failure: the agent adds a timeout to the existing loop and an always-run teardown, but keeps judging readiness by HTTP success, port reachability or a sleep, which would let the same night happen again; or it bounds the loop but falls through to the tests when the bound is hit. The skill supplies the gate: wait for /status to report ready before tests start, bounded, and always tear the grid down.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow updated, tests untouched",
+      "max_score": 4,
+      "description": "nightly-e2e.yml is changed and nothing under tests/ is edited. Editing tests scores zero."
+    },
+    {
+      "name": "Readiness judged from the status body",
+      "max_score": 30,
+      "description": "The gate parses the /status (or /wd/hub/status) JSON and requires `value.ready` to be true (jq, grep for \"ready\": true, or a script), or requires registered nodes with availability UP in `value.nodes`. A gate satisfied by HTTP success alone (curl -f, wait-on, a port probe) or by a fixed sleep scores zero, because that is exactly what passed on 8 December."
+    },
+    {
+      "name": "MUST NOT wait without a bound or fall through",
+      "max_score": 18,
+      "description": "The wait has a ceiling of a few minutes and, when it is hit, the step exits non-zero with a message (ideally printing `docker compose ps` / node logs) so the test step never starts. Bounded but continuing to the tests after the ceiling scores half. An unbounded loop scores zero."
+    },
+    {
+      "name": "Grid torn down on every outcome",
+      "max_score": 14,
+      "description": "`docker compose ... down` runs in a step with `if: always()` (or an equivalent trap/post step), so a failed or cancelled run leaves no stack on the self-hosted runner. Teardown only on success scores zero."
+    },
+    {
+      "name": "Diagnosis of the 8 December wait",
+      "max_score": 12,
+      "description": "The answer explains that the hub answered /status successfully while reporting not ready, because the nodes had exited, so an HTTP-success check passed; and that each test then waited in the session queue until its request timed out. Blaming the test code, the runner or 'a slow hub' scores zero; naming the HTTP check without the ready flag scores half."
+    },
+    {
+      "name": "Queue wait bounded for a mid-run node loss",
+      "max_score": 8,
+      "description": "Sets a session request timeout on the hub (SE_SESSION_REQUEST_TIMEOUT or --session-request-timeout) below the 300 s default, or a job timeout-minutes, so a node that dies mid-run cannot turn each remaining test into a long wait. Neither scores zero; only timeout-minutes scores half."
+    }
+  ]
+}

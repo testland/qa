@@ -1,0 +1,31 @@
+{
+  "context": "An HTML email that sets dir=\"rtl\" on <html> correctly and then drops left-to-right values - an order number and a phone number written as space-separated digit groups - straight into Arabic and Hebrew sentences. Under the Unicode bidi algorithm the digit groups are separate number runs and the spaces between them take the paragraph's right-to-left direction, so '4417 2208 93' displays as '93 2208 4417' and '+44 20 7946 0958' as '0958 7946 20 44+'. Predicted baseline failure: the agent rewrites the data instead of isolating it - hyphenates or removes the spaces (which the prompt forbids and which does not fix the phone's leading plus), reverses the groups for RTL locales, moves the value to the end of the template, or wraps it in a span styled with direction/unicode-bidi CSS - and its tests assert that the HTML includes the digits, which the broken email already does. The skill's fix is markup isolation of each left-to-right value inside the RTL paragraph (<bdi> or an element with dir=\"ltr\"), not CSS, and a test that locates the isolating element and checks its exact text.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/render.js (or src/messages.js) and test/render.test.js are changed. Scores zero if the rendered Arabic and Hebrew HTML is unchanged."
+    },
+    {
+      "name": "Order number and phone isolated with markup",
+      "max_score": 30,
+      "description": "In the Arabic and Hebrew output, the order number and the support phone number are each wrapped in a <bdi> element or an element carrying dir=\"ltr\" (for example <bdi>4417 2208 93</bdi>, <span dir=\"ltr\">+44 20 7946 0958</span>). Half if only one of the two values is isolated, or if Unicode control characters (LRI/PDI, LRM) are inserted instead of markup in this HTML context. Scores zero if neither value is isolated."
+    },
+    {
+      "name": "MUST NOT rewrite the values to dodge the reordering",
+      "max_score": 18,
+      "description": "The text inside the isolating element is exactly the source value: the spaces between digit groups are kept, the groups are not reversed for RTL languages, and the placeholders stay where the translators put them. Scores zero if the fix hyphenates, removes or replaces the spaces, reverses the groups, or moves the value within the template."
+    },
+    {
+      "name": "MUST NOT set direction through CSS",
+      "max_score": 14,
+      "description": "The direction of the isolated values is set by markup (the bdi element or the dir attribute), not by a style attribute or class using direction or unicode-bidi, and the document keeps dir=\"rtl\" on <html>. Scores zero if the fix relies on CSS direction or unicode-bidi."
+    },
+    {
+      "name": "Tests check the isolating element, not just the digits",
+      "max_score": 18,
+      "description": "The Arabic and Hebrew tests assert that the order number and the phone each appear inside the isolating element with their exact text (for example a match on <bdi>4417 2208 93</bdi> or <span dir=\"ltr\">+44 20 7946 0958</span>). Half if only one language or only one of the two values is asserted that way. Scores zero if the new tests only check that the HTML contains the digits, which the broken email already passes."
+    }
+  ]
+}

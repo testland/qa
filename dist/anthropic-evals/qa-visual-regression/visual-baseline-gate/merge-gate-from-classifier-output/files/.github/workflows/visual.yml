@@ -1,0 +1,28 @@
+name: visual
+
+on:
+  pull_request:
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: pip install pyyaml pillow
+
+      - name: Screenshot checks
+        run: npx playwright test --project=visual || true
+
+      - name: Default classifier output
+        run: echo '[]' > visual-classifications.json
+
+      - name: Classify diffs
+        continue-on-error: true
+        run: python scripts/classify_visual.py playwright-report/ > visual-classifications.json

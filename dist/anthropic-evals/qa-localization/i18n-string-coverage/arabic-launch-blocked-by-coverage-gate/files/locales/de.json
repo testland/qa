@@ -1,0 +1,12 @@
+{
+  "nav.home": "Startseite",
+  "nav.orders": "Bestellungen",
+  "orders.title": "Deine Bestellungen",
+  "orders.empty": "Du hast noch keine Bestellungen",
+  "orders.track": "Sendung verfolgen",
+  "returns.title": "Artikel zurücksenden",
+  "returns.locations": "Abgabestelle finden",
+  "checkout.pay": "Jetzt bezahlen",
+  "checkout.total": "Gesamt",
+  "checkout.secure": "Sicherer Checkout"
+}

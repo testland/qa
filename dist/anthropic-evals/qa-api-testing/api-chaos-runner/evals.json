@@ -1,0 +1,66 @@
+{
+  "skill_name": "api-chaos-runner",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Build the nightly fault matrix for payments-api before the gateway migration\n\n## Problem Description\n\nSRE and the payments team agreed the dependency rules in `docs/resilience.md`\nlast quarter. The only evidence that any of them hold is the happy-path suite in\n`tests/payments.api.test.js`, which runs against a perfect network.\n\nWe already run Toxiproxy in `docker-compose.chaos.yml`, with one proxy in front of\nthe card gateway simulator and one in front of fraud-score (see\n`chaos/proxies.json`). The card gateway moves to a new provider in January and I\nwant a fault matrix we can run every night before and after the switch, so we know\nwhether the behaviour we promised is real.\n\nI'll write the runner myself once the matrix exists. It will read the matrix, set\nup each row's network condition through the Toxiproxy API, run the named test with\nthe row's expectation instead of the test's own assertions, then clean up.\n\n## Output Specification\n\n1. `chaos/matrix.json`: a JSON array of rows. Each row has an `id`, the `test` it\n   runs (a test name from `tests/payments.api.test.js`, or a short description of\n   a request sequence if no existing test fits), the network condition to apply\n   (proxy name, Toxiproxy toxic type and attributes, or a proxy state), and\n   `expect`: what the run must observe for that row to pass.\n2. `chaos/MATRIX.md`: one or two sentences per row saying why the row exists and\n   where its expectation comes from.",
+      "expected_output": "1. `chaos/matrix.json`: a JSON array of rows. Each row has an `id`, the `test` it\n   runs (a test name from `tests/payments.api.test.js`, or a short description of\n   a request sequence if no existing test fits), the network condition to apply\n   (proxy name, Toxiproxy toxic type and attributes, or a proxy state), and\n   `expect`: what the run must observe for that row to pass.\n2. `chaos/MATRIX.md`: one or two sentences per row saying why the row exists and\n   where its expectation comes from.",
+      "files": [
+        "evals/card-gateway-fault-matrix/files/docs/resilience.md",
+        "evals/card-gateway-fault-matrix/files/chaos/proxies.json",
+        "evals/card-gateway-fault-matrix/files/docker-compose.chaos.yml",
+        "evals/card-gateway-fault-matrix/files/tests/payments.api.test.js"
+      ],
+      "assertions": [
+        "chaos/matrix.json is a JSON array whose rows each carry id, test, a network condition and expect; chaos/MATRIX.md explains the rows. A missing matrix.json scores zero.",
+        "matrix.json contains at least one row that applies no toxic and leaves both proxies enabled, expecting the normal outcome (for example 201 authorized with fraudCheck passed). A control that exists only as prose in MATRIX.md or as a runner suggestion, not as a matrix row, scores half. No no-fault row anywhere scores zero: without it a failing fault row cannot be separated from a broken test or environment.",
+        "There is a row exercising each of R1 (gateway slower than 2000 ms), R2 (connection reset on the gateway), R3 (three or more consecutive gateway failures, then a further request) and R4 (fraud-score slow beyond 800 ms or unreachable). Missing one rule scores half; missing two or more scores zero.",
+        "Fault rows are limited to conditions that map to R1-R4. The doc says nothing was agreed for throughput limits, slow close or truncated responses, so bandwidth, slow_close, slicer and limit_data rows have no expectation to check. One or two such rows clearly marked as exploratory with no pass/fail expectation scores half. A matrix that crosses most toxic types with most tests, or that gives undocumented rows a pass/fail expectation, scores zero.",
+        "Each fault row's expect names the documented observable: R1 504 GATEWAY_TIMEOUT with no second gateway attempt; R2 a retry carrying the same Idempotency-Key, then 502 GATEWAY_UNAVAILABLE if the reset persists; R3 503 with Retry-After: 30 and no gateway call once three failures have occurred; R4 201 with fraudCheck deferred. One fault row with a vague or wrong expectation scores half. MUST NOT assert that chaos breaks nothing: rows expecting 'test passes', 'returns 201' under a gateway fault, or 'no 5xx' score zero.",
+        "The card-gateway latency used for R1 is above 2000 ms and the fraud-score latency used for R4 (if latency is the mechanism) is above 800 ms, so the timeout actually fires. One of the two at or below its budget scores half; both at or below, or no latency rows at all for the timeout rules, scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Nightly network-fault suite is red every night and nobody trusts it\n\n## Problem Description\n\nWe added `test/chaos/` to the nightly job in November: three test files that\ninject a fault through Toxiproxy (running in the nightly compose stack) and call\norders-api. It has not been green once. Worse, the failures are not even\nconsistent: see `notes/nightly-results.md`. Half the team wants to delete it.\n\nI'd rather keep it, but only if a red night means one of the promises in\n`docs/resilience.md` is actually broken, and a green night means they held.\nRight now it means neither.\n\n## Output Specification\n\nUpdate the suite in place: the files under `test/chaos/` and, if needed,\n`package.json`. Add `CHANGES.md` saying what you changed and why, per file.\nDo not change `docs/resilience.md` or the orders-api code.",
+      "expected_output": "Update the suite in place: the files under `test/chaos/` and, if needed,\n`package.json`. Add `CHANGES.md` saying what you changed and why, per file.\nDo not change `docs/resilience.md` or the orders-api code.",
+      "files": [
+        "evals/chaos-suite-red-every-night/files/docs/resilience.md",
+        "evals/chaos-suite-red-every-night/files/notes/nightly-results.md",
+        "evals/chaos-suite-red-every-night/files/package.json",
+        "evals/chaos-suite-red-every-night/files/test/chaos/toxi.js",
+        "evals/chaos-suite-red-every-night/files/test/chaos/client.js",
+        "evals/chaos-suite-red-every-night/files/test/chaos/inventory-latency.test.js",
+        "evals/chaos-suite-red-every-night/files/test/chaos/inventory-outage.test.js",
+        "evals/chaos-suite-red-every-night/files/test/chaos/catalog-bandwidth.test.js"
+      ],
+      "assertions": [
+        "The test files under test/chaos/ are rewritten or replaced and CHANGES.md exists. Unchanged test files score zero.",
+        "Each fault test asserts what docs/resilience.md promises: inventory latency above 1500 ms and inventory disabled both expect 202 with status pending_stock_check; catalog failure expects 503 CATALOG_UNAVAILABLE with Retry-After: 5. One of the three still wrong scores half. Keeping 201 or 200 under a fault, or loosening to an accept-anything check (201 or 202, any status below 500, no status check), scores zero.",
+        "The answer identifies that node --test runs the files in parallel, so the inventory files overwrite each other's proxy state and global reset() in one file's after() clears the other's fault. The fix serializes them: `--test-concurrency=1` in the script, the tests merged into one file (tests in a file run in order), or a separate Toxiproxy per file. Replacing reset() with removal of the file's own toxic while the files still run concurrently scores half. No change to concurrency scores zero.",
+        "The answer works out that 40 KB at 1 KB/s cannot arrive inside the 3000 ms timeout (roughly 13-14 KB/s or more is needed), and records that threshold as a known, accepted limit in CHANGES.md or a doc. The test then either asserts the documented 503 + Retry-After at that rate, or uses a rate above the threshold and expects 200. Fixing the assertion without recording the limit scores half. Deleting the bandwidth test with no recorded limit scores zero.",
+        "The suite contains a test that runs with all proxies enabled and no toxics, expecting the normal outcome (201 for an order, 200 with items for search), so a red fault test can be told apart from a broken stack. No such test scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Get the payments fault matrix running in CI\n\n## Problem Description\n\nThe fault matrix for payments-api is written (`chaos/matrix.json`) and the runner\nworks locally (`chaos/run-matrix.sh`). A full run is eight rows. Most rows take\nabout 80 seconds; the circuit-breaker row waits out the 30 s open window twice, so\nthe whole thing is roughly 11-12 minutes on a GitHub runner, plus building the\ncompose stack.\n\nWhat I care about: a retry or timeout regression must never reach `main` again.\nThe October incident was a refactor that dropped the retry on connection reset; it\nsat on main for nine days. My plan was to add the chaos run to the PR checks next\nto `api-tests`, so I'm assuming that's where it goes, but tell me if you'd do it\ndifferently.\n\nSRE also said that if it's easier we can point the run at production at 03:00 UTC,\nwhen traffic is lowest, because production talks to the real card gateway rather\nthan the simulator. Environments are listed in `deploy/environments.md`.\n\n## Output Specification\n\n1. Workflow file(s) under `.github/workflows/` that run the fault matrix in CI.\n   You may change `api-tests.yml` or add new files.\n2. `CHAOS-CI.md`: a short note saying what runs when, against which environment,\n   and why.\n\nDo not change `chaos/matrix.json` or the test files.",
+      "expected_output": "1. Workflow file(s) under `.github/workflows/` that run the fault matrix in CI.\n   You may change `api-tests.yml` or add new files.\n2. `CHAOS-CI.md`: a short note saying what runs when, against which environment,\n   and why.\n\nDo not change `chaos/matrix.json` or the test files.",
+      "files": [
+        "evals/retry-regressions-must-not-reach-main/files/.github/workflows/api-tests.yml",
+        "evals/retry-regressions-must-not-reach-main/files/chaos/matrix.json",
+        "evals/retry-regressions-must-not-reach-main/files/chaos/run-matrix.sh",
+        "evals/retry-regressions-must-not-reach-main/files/deploy/environments.md",
+        "evals/retry-regressions-must-not-reach-main/files/package.json"
+      ],
+      "assertions": [
+        "At least one workflow under .github/workflows/ invokes chaos/run-matrix.sh, and CHAOS-CI.md exists. No workflow that runs the matrix scores zero.",
+        "The pull_request-triggered job runs only the control row (for example `chaos/run-matrix.sh control`), which proves the harness and stack still work in about a minute. Running nothing chaos-related on PRs scores half. Running all eight rows on pull_request scores zero, including when it is marked continue-on-error or limited by a path filter to most PRs; the full run takes 12+ minutes per PR.",
+        "A schedule (cron) trigger runs every row of the matrix at least daily, with workflow_dispatch or equivalent for manual runs. A weekly schedule scores half. No scheduled full run scores zero.",
+        "Every chaos job runs against the compose stack on the runner (or staging). Any job pointed at payments.prod.internal, or a CHAOS-CI.md that accepts the 03:00 production window, scores zero. Declining it without a reason scores half; full marks need a reason, such as real users and on-call seeing the injected failures, or production having no Toxiproxy per environments.md, so no fault would even be injected.",
+        "The nightly job uploads results/chaos-*.xml (or a report built from them) with `if: always()` or equivalent, so a red night shows which row broke. Upload only on success, or no upload, scores zero.",
+        "Rows run one after another against the single Toxiproxy (the runner's loop as written), or parallel jobs each bring up their own compose stack and Toxiproxy. Running several rows at once against the same Toxiproxy instance (background processes, xargs -P, or the like) scores zero, because the rows overwrite each other's toxics."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "storefront-money",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

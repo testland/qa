@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Kontoauszug {{period}} - {{customer}}</title>
+  <link rel="stylesheet" href="statement.css">
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="Nordbank">
+  </header>
+  <main>
+    <h1>Kontoauszug {{period}}</h1>
+    <p>Kunde: {{customer}}</p>
+    <h2>Übersicht</h2>
+    <p>Saldo zum Monatsende: <strong>{{balance}}</strong></p>
+    <img src="chart.svg" alt="Saldoverlauf im {{period}}: Anstieg von 3.100 € auf 4.218 €">
+    <h2>Umsätze</h2>
+    <table>
+      <thead>
+        <tr><th scope="col">Datum</th><th scope="col">Beschreibung</th><th scope="col">Betrag</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>03.11.2026</td><td>Gutschrift Rechnung 2026-118</td><td>1.250,00 €</td></tr>
+        <tr><td>17.11.2026</td><td>Lastschrift Miete</td><td>-980,00 €</td></tr>
+      </tbody>
+    </table>
+  </main>
+  <footer><p>Nordbank AG · Dieses Dokument wurde maschinell erstellt.</p></footer>
+</body>
+</html>

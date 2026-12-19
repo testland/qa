@@ -1,0 +1,5 @@
+.icon { width: 24px; height: 24px; fill: currentColor; }
+.icon-logo { width: 96px; }
+
+/* RTL: mirror icons so they point the right way */
+[dir="rtl"] .icon { transform: scaleX(-1); }

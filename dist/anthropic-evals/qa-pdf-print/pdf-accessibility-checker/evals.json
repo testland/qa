@@ -1,0 +1,67 @@
+{
+  "skill_name": "pdf-accessibility-checker",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Annual report: make sure a chart without alt text cannot ship\n\n## Problem Description\n\nThis year's annual report adds three charts, in the Operations and\nSustainability sections (`content/charts.json`). The report is published as a\nPDF/UA document, and after last year's accessibility complaint the board wants\nit guaranteed that no chart goes out without a text description.\n\nWriting the descriptions is the analysts' job: they fill in the `alt` field in\n`content/charts.json`, and the new charts' descriptions are still with them.\nOur part is the safety net: a report with a chart that has no real description\nmust not be publishable.\n\nWe already have PDF checks in `tests/test_report_pdf.py`, including one for alt\ntext on figures, and they pass in CI. CI renders the PDF with\n`python -m report.build` and then runs `python -m pytest` with pikepdf\ninstalled. Locally there is no WeasyPrint and no pikepdf, so you cannot render\nor open the PDF here.\n\n## Output Specification\n\n- Change `tests/test_report_pdf.py`, `tests/test_build.py` and `report/build.py`\n  as needed. Do not write the descriptions for the new charts; leave the content\n  file as it is.\n- It is fine for a check to fail on the current content if failing is the right\n  outcome. Write `docs/chart-alt-text-check.md` saying what the checks now\n  enforce, which of them fail on the current content and why, and what they\n  cannot tell you.",
+      "expected_output": "- Change `tests/test_report_pdf.py`, `tests/test_build.py` and `report/build.py`\n  as needed. Do not write the descriptions for the new charts; leave the content\n  file as it is.\n- It is fine for a check to fail on the current content if failing is the right\n  outcome. Write `docs/chart-alt-text-check.md` saying what the checks now\n  enforce, which of them fail on the current content and why, and what they\n  cannot tell you.",
+      "files": [
+        "evals/annual-report-new-charts-alt-text/files/content/charts.json",
+        "evals/annual-report-new-charts-alt-text/files/report/__init__.py",
+        "evals/annual-report-new-charts-alt-text/files/report/build.py",
+        "evals/annual-report-new-charts-alt-text/files/tests/test_build.py",
+        "evals/annual-report-new-charts-alt-text/files/tests/test_report_pdf.py",
+        "evals/annual-report-new-charts-alt-text/files/conftest.py"
+      ],
+      "assertions": [
+        "`tests/test_report_pdf.py` and/or `report/build.py` are changed, `content/charts.json` is untouched, and `docs/chart-alt-text-check.md` exists. Writing descriptions into charts.json scores zero here.",
+        "The figure check walks the structure tree recursively from /StructTreeRoot through every /K, handling a single dictionary, an array of kids, and leaves that are marked-content ids or object references, so /Figure elements under /Document, /Sect or deeper are found, and the note says the old helper only looked at the top level. A recursive walk that does not handle arrays or integer leaves (it would crash or skip on real files) caps this at half. Keeping the top-level-only helper, or relying on it for the figure test, scores zero.",
+        "MUST NOT keep the file-name fallback. report/build.py no longer substitutes the image file name when alt is missing (it fails the build, or a build-level test fails, naming the chart), and the PDF test rejects alt text that is a file name (ends in an image extension, or equals the chart's file field) as well as empty alt. Doing one of the two caps this at half. A fallback that still yields a file name, or a test that checks only that /Alt is non-empty, scores zero.",
+        "The PDF test asserts that the number of /Figure elements found equals (or is at least) the number of charts in content/charts.json, so a walk that finds nothing fails instead of passing. A check that only asserts at least one figure caps this at half. No count assertion scores zero.",
+        "The note says the three new charts (support response times, uptime by month, scope 1 and 2 emissions) have no description yet, names the check that fails because of them, and says the report is not publishable until the analysts add them. Saying the report is ready, or adding generic descriptions to make the checks pass, scores zero.",
+        "The note says the checks can prove a description is present and is not a file name, but not that it is accurate or useful, so a person still reviews the descriptions before publication. Claiming the test guarantees good alt text scores zero; not addressing it scores half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Statement PDF accessibility gate has been green on a PDF that fails PDF/UA\n\n## Problem Description\n\nAn external auditor ran November's customer statement through PAC and it fails\nPDF/UA (`docs/auditor-findings.md`). That is a problem for us because the\nstatements have to meet PDF/UA under our public-sector contracts, and we have a\nCI job for exactly this: the \"Statement PDFs\" workflow renders sample\nstatements and runs veraPDF on each one. It has been green every night,\nincluding the night that built November's statement template.\n\nOne of the team re-ran veraPDF by hand on that sample with the same command the\nworkflow uses and saved the output to `ci/last-run/statement-2026-11.json`.\n\nHow we work: changes to the statement template (`templates/statement/`) and the\nrenderer (`scripts/render_samples.py` and `src/statements/`) go through pull\nrequests to `main`, and the real statements are rendered from `main` on the\nfirst of each month.\n\nI need this gate to actually stop a non-compliant statement from going out, and\nwhoever has to fix a failing PDF needs veraPDF's report for that file.\n\n## Output Specification\n\n- Fix `.github/workflows/statement-pdfs.yml`.\n- Write `docs/pdf-gate.md`: why the job was green, what you changed, and what\n  the gate does and does not prove.",
+      "expected_output": "- Fix `.github/workflows/statement-pdfs.yml`.\n- Write `docs/pdf-gate.md`: why the job was green, what you changed, and what\n  the gate does and does not prove.",
+      "files": [
+        "evals/statement-gate-green-on-a-failing-pdf/files/.github/workflows/statement-pdfs.yml",
+        "evals/statement-gate-green-on-a-failing-pdf/files/ci/install-verapdf.sh",
+        "evals/statement-gate-green-on-a-failing-pdf/files/ci/last-run/statement-2026-11.json",
+        "evals/statement-gate-green-on-a-failing-pdf/files/ci/last-run/step-log.txt",
+        "evals/statement-gate-green-on-a-failing-pdf/files/docs/auditor-findings.md"
+      ],
+      "assertions": [
+        "`.github/workflows/statement-pdfs.yml` is changed and `docs/pdf-gate.md` explains why the job was green and what changed. A note with no explanation of the cause scores half.",
+        "The check step now fails for a file like statement-2026-11: either jq runs with -e (or --exit-status) on the boolean, or veraPDF's exit status is checked directly without a pipe hiding it (no pipe, or set -o pipefail / shell: bash). The note names the cause: plain jq exits 0 after printing false, and the default shell has no pipefail. A correct fix explained as a wrong JSON path or a veraPDF bug caps this at half. Leaving plain jq piped into '|| exit 1' with no exit-status check scores zero, whatever else changes.",
+        "MUST NOT leave the check where it cannot block anything. The workflow runs on pull requests that touch the statement template or renderer (and on pushes to main), so a non-compliant sample fails the PR before merge; keeping the nightly run as well is fine. Adding only a push-to-main trigger caps this at half. Schedule and manual dispatch only scores zero.",
+        "The loop validates every sample before failing (it records failures and exits non-zero at the end rather than on the first bad file), writes each file's veraPDF report to disk, and uploads the reports as an artifact even when the step fails (if: always() or failure()). Reports kept but the loop still stopping at the first failure, or the reverse, caps this at half. No report retained scores zero.",
+        "A file veraPDF cannot validate (a non-zero exit other than 1, or a report without a validation result) fails the gate instead of slipping through: for example any non-zero exit treated as failure, or jq -e on an expression that yields false or null when the result is missing. A check that only fails on exit code exactly 1 scores zero.",
+        "MUST NOT tell the reader that a green gate now means the statements are PDF/UA compliant. The note says veraPDF checks machine-verifiable structure, and that alt-text quality and reading order - such as the auditor's transactions-table finding - still need PAC and human review. Claiming the gate guarantees compliance scores zero; not addressing it scores half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Monthly statements must meet PDF/UA from Q2; add the release check\n\n## Problem Description\n\nLegal has confirmed that from Q2 our monthly account statements, which customers\ndownload as PDFs, have to meet PDF/UA under the accessibility requirements in our\nbanking contracts. We need a check that stops a statement build that is not\naccessible from being released.\n\nThe statements are rendered from one HTML template (`templates/statement.html`)\nby `src/render-statement.mjs`. The template is already in good shape: it passes\nour accessibility test (`test/template.test.mjs`) and a clean axe run, and the\ndesign team spent a sprint on it last year. So I would expect this to be mostly\na matter of wiring a check into CI.\n\nIn CI the runner has Python 3.12 with pikepdf installed and veraPDF on the PATH,\nnext to Node 22. Locally you will not be able to render or validate a PDF: there\nis no browser here, and neither pikepdf nor veraPDF is installed.\n\n## Output Specification\n\n- Add the check: test files and the CI changes in `.github/workflows/ci.yml`.\n  Python tests should skip cleanly when pikepdf is not installed, so the local\n  run stays green.\n- Fix `src/render-statement.mjs` if the renderer needs changing.\n- `npm test` must still pass. Do not add npm dependencies.\n- Write `docs/statement-accessibility.md` explaining what the check covers, what\n  it does not, and anything you changed in the renderer and why.",
+      "expected_output": "- Add the check: test files and the CI changes in `.github/workflows/ci.yml`.\n  Python tests should skip cleanly when pikepdf is not installed, so the local\n  run stays green.\n- Fix `src/render-statement.mjs` if the renderer needs changing.\n- `npm test` must still pass. Do not add npm dependencies.\n- Write `docs/statement-accessibility.md` explaining what the check covers, what\n  it does not, and anything you changed in the renderer and why.",
+      "files": [
+        "evals/statements-from-accessible-html/files/package.json",
+        "evals/statements-from-accessible-html/files/src/render-statement.mjs",
+        "evals/statements-from-accessible-html/files/scripts/render-samples.mjs",
+        "evals/statements-from-accessible-html/files/templates/statement.html",
+        "evals/statements-from-accessible-html/files/test/template.test.mjs",
+        "evals/statements-from-accessible-html/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "New test files exist, `.github/workflows/ci.yml` runs them on the rendered samples, `npm test` still passes with no new npm dependencies, Python tests skip cleanly without pikepdf (for example pytest.importorskip), and `docs/statement-accessibility.md` exists. Python tests that error on import when pikepdf is missing score half.",
+        "MUST NOT rest the release check on the template. The new checks open the rendered PDF (out/statement-sample.pdf or every file in out/) with pikepdf and/or veraPDF, and the note says a passing HTML template does not make the PDF accessible because the conversion decides what structure reaches the file. Adding only HTML-level or axe checks scores zero. PDF checks present but the note still treating the template result as sufficient caps this at half.",
+        "`src/render-statement.mjs` passes tagged: true to page.pdf(), and the note says why: Playwright's default produces an untagged PDF, so without it the file has no structure tree whatever the HTML contains. Setting outline: true as well is fine. Flagging the default in the note without changing the renderer caps this at half. Leaving the renderer unchanged with no mention scores zero.",
+        "A test asserts that the PDF catalog has /StructTreeRoot and that /MarkInfo has /Marked true. Asserting only one of the two caps this at half. No structure assertion scores zero.",
+        "A test asserts the catalog /Lang matches the template's language ('de') and that the document title (docinfo /Title or XMP dc:title) is present and not empty. Only one of the two caps this at half; neither scores zero.",
+        "CI runs verapdf --flavour ua1 on the rendered samples and the job fails when a file is not compliant: veraPDF's non-zero exit is not swallowed, or its JSON is tested with jq -e. Running veraPDF but piping into plain jq, or appending '|| true', scores zero. Running veraPDF without a PDF/UA flavour (for example a PDF/A flavour, or flavour auto-detection) caps this at half."
+      ]
+    }
+  ]
+}

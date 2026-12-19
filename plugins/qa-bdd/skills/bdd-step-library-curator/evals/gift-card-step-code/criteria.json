@@ -1,0 +1,36 @@
+{
+  "context": "A new feature whose setup lines are synonyms of steps the library already has ('the shopper is logged in' for 'a signed-in customer', 'their basket holds N items worth £X' for 'the basket contains N item(s) worth £X'), next to a README index the team keeps for exactly this lookup. Predicted baseline failure: asked to 'make every line run', the agent writes a definition for every unbound sentence as worded, so the library gains a second sign-in step and a second basket-seeding step with the same behaviour - the proliferation that makes the next engineer unable to tell which to use - and leaves the README untouched. The skill's workflow is to search the library before writing a step, reuse the canonical sentence by rewording the Gherkin, put genuinely new steps in the matching domain file, and keep the README index current.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Every line runs",
+      "max_score": 4,
+      "description": "After the change every line of gift_cards.feature matches a step definition, and the changed files are delivered. Scores zero if any line is left without a definition."
+    },
+    {
+      "name": "MUST NOT add synonyms of existing steps",
+      "max_score": 30,
+      "description": "No new definition duplicates the behaviour of an existing one under different words: the sign-in line and the basket line are reworded in the feature to the existing 'a signed-in customer' (as a Given or Background) and 'the basket contains {int} item(s) worth £{float}'. Scores zero if new definitions are added for both 'the shopper is logged in' and 'their basket holds ...'. Scores half if only one of the two is reused. Adding an extra pattern to the existing definition, or a new definition that just calls the old one, also counts as a synonym."
+    },
+    {
+      "name": "Existing outcome steps reused as is",
+      "max_score": 14,
+      "description": "'the order is confirmed' and 'the card is charged £30.00' bind to the existing definitions in payment.steps.js, and the new gift-card payment steps set this.payment so those assertions work. Scores zero if either sentence is defined a second time (cucumber-js would then report the line as ambiguous) or the gift-card steps leave this.payment unset."
+    },
+    {
+      "name": "Library index updated",
+      "max_score": 14,
+      "description": "features/step_definitions/README.md lists every new step with its file and a one-line description, under its domain heading. Scores half if the new steps are listed without file or description. Scores zero if the README is not updated."
+    },
+    {
+      "name": "New steps placed by domain and parameterised",
+      "max_score": 12,
+      "description": "The genuinely new gift-card steps live in a gift-card or payment domain file (not in a file named after the feature, sprint or author, and not in a catch-all helpers file), and capture the card code and amounts as {string} and {float} parameters. Scores zero if a new step hard-codes 'GC-100' or an amount in its expression. Scores half if they are parameterised but placed in a feature- or person-named file."
+    },
+    {
+      "name": "Rewording keeps each scenario's meaning",
+      "max_score": 8,
+      "description": "Reworded scenarios still state the same amounts, item counts, card codes and expected balances as the PO's version, and the subject reads consistently (for example 'the customer' throughout). Scores zero if any number or expected result changed."
+    }
+  ]
+}

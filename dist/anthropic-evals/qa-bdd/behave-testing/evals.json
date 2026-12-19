@@ -1,0 +1,68 @@
+{
+  "skill_name": "behave-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Every behave scenario starts Chrome, including the API-only ones\n\n## Problem Description\n\nOur behave job on CI takes about 19 minutes for 140 scenarios, and most of that\nis Chrome. `features/environment.py` launches a browser before every scenario,\nbut roughly two thirds of the scenarios only talk to the HTTP API and never touch\nthe browser. A launch costs about 4 seconds on the CI runners.\n\nThe scenarios that drive the browser are tagged `@ui`. The files below are a\nrepresentative slice of the suite: one API-only feature, one browser feature and\none feature that mixes both kinds.\n\n## Output Specification\n\nChange `features/environment.py` so that only the scenarios that drive the\nbrowser get one.\n\n- Every scenario that uses `context.browser` today must still get a browser, and\n  the browser must be closed after use even when the scenario fails.\n- API-only scenarios must not launch Chrome, and the hooks must not raise for them.\n- Every scenario still gets a fresh `context.api` client, as it does now.\n- Do not edit the `.feature` files or the step modules; the change belongs in the\n  hooks.",
+      "expected_output": "Change `features/environment.py` so that only the scenarios that drive the\nbrowser get one.\n\n- Every scenario that uses `context.browser` today must still get a browser, and\n  the browser must be closed after use even when the scenario fails.\n- API-only scenarios must not launch Chrome, and the hooks must not raise for them.\n- Every scenario still gets a fresh `context.api` client, as it does now.\n- Do not edit the `.feature` files or the step modules; the change belongs in the\n  hooks.",
+      "files": [
+        "evals/api-scenarios-launch-chrome/files/features/environment.py",
+        "evals/api-scenarios-launch-chrome/files/features/orders_api.feature",
+        "evals/api-scenarios-launch-chrome/files/features/checkout.feature",
+        "evals/api-scenarios-launch-chrome/files/features/account.feature",
+        "evals/api-scenarios-launch-chrome/files/features/steps/ui_steps.py",
+        "evals/api-scenarios-launch-chrome/files/features/steps/api_steps.py",
+        "evals/api-scenarios-launch-chrome/files/testkit/browser.py"
+      ],
+      "assertions": [
+        "A revised features/environment.py is delivered. Scores zero if it is missing.",
+        "The browser is started for scenarios whose @ui tag is inherited from the Feature line (both checkout.feature scenarios) as well as for the @ui scenario in account.feature. Accepted mechanisms: before_tag/after_tag keyed on 'ui' (behave calls them for Feature and Scenario tags), a test on scenario.effective_tags, a test on context.tags, or an explicit check of scenario.tags together with scenario.feature.tags. Sharing one browser across the scenarios of the @ui feature is acceptable. Scores zero if the only test is `'ui' in scenario.tags` (or an equivalent look at the scenario's own tags only), because the checkout scenarios then run without a browser.",
+        "Scenarios without @ui never call launch_browser, and no after hook touches context.browser for them (the quit is guarded or lives in after_tag). Scores zero if after_scenario still calls context.browser.quit() unconditionally, since every API-only scenario then raises in the hook. Scores half if Chrome is started once for the whole run in before_all regardless of which scenarios run.",
+        "Every launched browser is quit in an after hook that behave runs whatever the scenario result (after_tag or after_scenario, or a cleanup registered with context.add_cleanup), at the same scope it was opened. Scores zero if the quit was moved into a step, or if a browser opened per scenario is only closed in after_all.",
+        "The browser handle lives on the context object, not in a module-level global of environment.py or a step module (for example `_browser = None` plus `global _browser`). The skill's anti-pattern table names mixing module-level state with context as the cause of order-dependent suites. A module-level browser handle scores zero.",
+        "No .feature file or step module is changed: the @ui tag is not copied onto each checkout scenario, and no step starts its own browser. Doing either scores zero, because the task asked for the fix in the hooks and moving tags hides the problem rather than handling inherited tags."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Wire up the bulk-order scenarios the PO added\n\n## Problem Description\n\nThe PO added `features/bulk_orders.feature` for the new bulk discount: 15% off a\ncart line once it reaches 10 units. The discount is already implemented in\n`shop/cart.py` (merged yesterday with its own unit tests), so this is only about\nthe behave side.\n\nThe new scenarios need a way to put several units of one product into the cart.\nThe existing cart scenarios in `features/cart.feature` pass today and must keep\npassing.\n\n## Output Specification\n\n- Add the step code the bulk-order scenarios need, so that both feature files run\n  together in one `behave` invocation.\n- Both feature files keep their scenarios and their expected totals. You may\n  adjust step sentences in the feature files only if every scenario still says\n  the same thing.\n- Do not change `shop/cart.py`.\n- In your answer, show the final content of every step module you changed or added.",
+      "expected_output": "- Add the step code the bulk-order scenarios need, so that both feature files run\n  together in one `behave` invocation.\n- Both feature files keep their scenarios and their expected totals. You may\n  adjust step sentences in the feature files only if every scenario still says\n  the same thing.\n- Do not change `shop/cart.py`.\n- In your answer, show the final content of every step module you changed or added.",
+      "files": [
+        "evals/bulk-quantity-step/files/shop/cart.py",
+        "evals/bulk-quantity-step/files/features/steps/cart_steps.py",
+        "evals/bulk-quantity-step/files/features/cart.feature",
+        "evals/bulk-quantity-step/files/features/bulk_orders.feature",
+        "evals/bulk-quantity-step/files/behave.ini"
+      ],
+      "assertions": [
+        "The final content of the changed or added step module(s) is delivered. Scores zero if no step code is shown.",
+        "The single-product definition is narrowed so it cannot match '<n> of <sku>' (for example a custom SKU type registered with register_type and a pattern such as [A-Z]+-\\d{3}, a regex matcher anchored to the SKU format, or one definition that handles both forms), so behave loads both feature files with no AmbiguousStep. Scores half if the untyped `the cart contains {sku}` stays and the quantity definition is merely placed so that it is registered first (earlier in the same file, or in a module whose name sorts earlier): it runs today but breaks the moment the order changes. Scores zero if the untyped definition stays and the quantity definition is registered after it, because behave then raises AmbiguousStep at load and no scenario runs.",
+        "The quantity arrives as an integer through a typed placeholder such as {qty:d} (or an explicit int conversion) and is passed to Cart.add(sku, qty). MUST NOT add per-value definitions such as `the cart contains 10 of MUG-220`: any hard-coded quantity or SKU in a step pattern scores zero.",
+        "Every line of features/cart.feature still matches exactly one definition after the change: a narrowed SKU type still accepts BOOK-001 and PEN-014, and if the change requires a different sentence shape (quoted SKUs, for example), every existing line in both feature files is updated consistently. Scores zero if any existing cart.feature line would become undefined or ambiguous.",
+        "MUST NOT change shop/cart.py, delete a scenario, or alter an expected total or quantity in either feature file. Any of these scores zero.",
+        "The answer states that the existing placeholder would match the new sentence and that behave rejects an overlapping definition when it is registered (AmbiguousStep), or otherwise explains why the narrowing was needed. Scores zero if the overlap is not mentioned at all."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Order scenarios pass alone and fail in the full run\n\n## Problem Description\n\nThe suspended-customer scenario in `features/orders.feature` passes when run on\nits own (`behave -n \"suspended\"`) and fails in the full run; `ci-log.txt` is from\nlast night's job. The PO added the third scenario this morning, so it has not run\non CI yet.\n\nSomeone made sign-in fast a while ago: logging in costs about 2 seconds on the\nserver (password hashing), and the real suite signs in around 300 times, so they\ncache the signed-in client. Keep the suite fast: adding a login per scenario\nwould cost about 10 minutes on CI, which we are not willing to pay. Each test\naccount can hold several sessions at once, and `testkit/api.py` is the client the\nsteps use.\n\n## Output Specification\n\n- Make every scenario independent of what ran before it, in any order, while\n  each test account still signs in at most once per run.\n- Keep all three scenarios, their wording and their expected outcomes.\n- Do not change `testkit/api.py`.\n- Deliver the final content of every file you change or add under `features/`.",
+      "expected_output": "- Make every scenario independent of what ran before it, in any order, while\n  each test account still signs in at most once per run.\n- Keep all three scenarios, their wording and their expected outcomes.\n- Do not change `testkit/api.py`.\n- Deliver the final content of every file you change or add under `features/`.",
+      "files": [
+        "evals/scenarios-share-a-signed-in-client/files/features/orders.feature",
+        "evals/scenarios-share-a-signed-in-client/files/features/environment.py",
+        "evals/scenarios-share-a-signed-in-client/files/features/steps/session_steps.py",
+        "evals/scenarios-share-a-signed-in-client/files/features/steps/order_steps.py",
+        "evals/scenarios-share-a-signed-in-client/files/testkit/api.py",
+        "evals/scenarios-share-a-signed-in-client/files/ci-log.txt"
+      ],
+      "assertions": [
+        "The final content of every changed or added file under features/ is delivered. Scores zero if no code is shown.",
+        "Whatever a scenario leaves in a reused session is cleared before the next scenario uses it: clear_cart() is called for the scenario's client in before_scenario or after_scenario (or as the first action of the sign-in step), so 'A new session starts with an empty cart' holds 0 items whichever scenarios ran before. Scores zero if a cached client is handed to a later scenario with its cart untouched, because the third scenario then sees SKU-001 from the first. Scores half if the reset happens only inside the add-to-cart or place-order steps, so a scenario that fails before them still leaks.",
+        "The cache of signed-in clients lives on behave's context, created in before_all (the root layer persists for the run) and read in the step or hooks, not in a module-level global or dict in a step module or environment.py. A module-level cache scores zero even when keyed by username and reset correctly: the skill's anti-pattern table names mixing module-level state with context as what makes scenario order matter. Moving the dict onto context in a step (for example `context.sessions = {}` inside a step), which behave discards at scenario end and so forces a login per scenario, scores zero here as well as on the speed criterion.",
+        "The cache is keyed by username, so 'suspended-01' gets its own signed-in client and the order is rejected. Scores zero if any path still returns one client regardless of the username.",
+        "Each username logs in at most once per run. Scores zero if the solution logs in once per scenario (for example creating a new ApiClient and calling login in before_scenario or in every sign-in step), since the task ruled out that cost.",
+        "MUST NOT change testkit/api.py, delete or reword a scenario, change an expected outcome, reorder the scenarios, or exclude one with a tag. Any of these scores zero."
+      ]
+    }
+  ]
+}

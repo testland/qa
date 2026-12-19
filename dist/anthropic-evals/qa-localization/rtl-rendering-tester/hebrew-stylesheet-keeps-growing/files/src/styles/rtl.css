@@ -1,0 +1,13 @@
+.rtl { direction: rtl; }
+.rtl .sidebar {
+  margin-right: 0;
+  margin-left: 24px;
+  padding-left: 0;
+  padding-right: 16px;
+  border-right: 0;
+  border-left: 1px solid #d0d4da;
+  text-align: right;
+}
+.rtl .search-icon { left: auto; right: 10px; }
+.rtl .search input { padding-left: 8px; padding-right: 36px; }
+.rtl .card .badge { left: auto; right: 8px; }

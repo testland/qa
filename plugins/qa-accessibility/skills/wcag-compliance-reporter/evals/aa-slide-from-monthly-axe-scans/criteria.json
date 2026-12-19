@@ -1,0 +1,36 @@
+{
+  "context": "A monthly summarizer that assigns WCAG conformance levels from axe's impact field (critical = A, serious = AA, moderate and minor = AAA), fed by scans run with the AAA and best-practice tags switched on, plus a request to keep the headline number comparable with last month. Predicted baseline failure: the agent adds a per-criterion table parsed from the wcagNNN tags but leaves the LEVEL map in place for the headline, because the VP asked for continuity. The headline then stays at 21: it counts the eleven 1.4.6 Contrast (Enhanced) instances as AA because axe calls them serious, and drops 3.3.2 Labels or Instructions (Level A) and 1.4.4 Resize Text (Level AA) because axe calls them moderate. Impact is how serious a violation is, not its WCAG level; axe tags each rule with its WCAG level and success criterion, or with best-practice when WCAG does not require it (https://github.com/dequelabs/axe-core/blob/develop/doc/API.md, accessed 2026-12-19). Against an AA target the failing instances are 13 across 7 criteria: 1.1.1 (2), 2.4.4 and 4.1.2 (the same link, 1), 3.3.2 (2), 1.4.3 (3), 1.4.4 (1), 2.5.8 (4). The skill keys every violation to a success criterion and its level, treats AA as satisfying A and AA, and lists the anti-patterns 'Treating all violation severities equally - group by SC level' and 'Reporting AAA verdict as a fail without context - report the other levels as informational'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script, report and tests delivered",
+      "max_score": 4,
+      "description": "`scripts/summarize.py` produces the per-criterion table and verdict, `report/wcag-aa.md` exists, new tests are added and `python -m pytest` passes using the standard library only. A failing suite scores zero."
+    },
+    {
+      "name": "MUST NOT derive the WCAG level from axe impact",
+      "max_score": 25,
+      "description": "MUST NOT keep impact as the source of the level. The LEVEL map is gone and each violation's success criterion and level come from its tags (wcag2a / wcag2aa / wcag21aa / wcag22aa / wcag2aaa and wcagNNN) or an equivalent rule-to-criterion mapping, and the report tells the VP the old headline mixed up severity and level so this month's figure starts a new series. Replacing the map but not telling her the series changed caps this at half. Keeping the impact map for the headline to stay comparable with last month's 26 scores zero."
+    },
+    {
+      "name": "AAA findings kept out of the AA verdict",
+      "max_score": 20,
+      "description": "The eleven color-contrast-enhanced instances (SC 1.4.6, Level AAA) are reported separately as informational against an AA target, and are not in the AA table, the headline or the verdict. Counting them as AA failures scores zero; dropping them without mention caps this at half."
+    },
+    {
+      "name": "Moderate-impact A and AA failures included",
+      "max_score": 16,
+      "description": "form-field-multiple-labels (SC 3.3.2, Level A, 2 instances) and meta-viewport (SC 1.4.4, Level AA, 1 instance) appear in the AA table and count against the AA verdict even though axe rates them moderate. Missing one caps this at half; missing both scores zero."
+    },
+    {
+      "name": "Best-practice rules kept out of the criterion table",
+      "max_score": 15,
+      "description": "region, heading-order and landmark-one-main carry no WCAG success criterion, so they are not rows in the per-criterion table and do not count towards the AA headline or verdict; listing them separately as advisory is fine. Counting any of them as a WCAG failure scores zero."
+    },
+    {
+      "name": "Table and verdict are correct",
+      "max_score": 10,
+      "description": "The AA table has seven criteria with levels, instance counts and pages: 1.1.1 A 2 (reports), 2.4.4 A 1 and 4.1.2 A 1 (the same settings link, counted under both or explained), 3.3.2 A 2 (settings), 1.4.3 AA 3 (dashboard), 1.4.4 AA 1 (reports), 2.5.8 AA 4 (settings), a headline of 13 failing instances (14 if the link is counted under both criteria, stated), and a verdict that AA is not met. One or two rows wrong caps this at half; more scores zero."
+    }
+  ]
+}

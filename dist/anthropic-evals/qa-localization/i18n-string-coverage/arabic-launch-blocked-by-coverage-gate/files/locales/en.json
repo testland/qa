@@ -1,0 +1,12 @@
+{
+  "nav.home": "Home",
+  "nav.orders": "Orders",
+  "orders.title": "Your orders",
+  "orders.empty": "You have no orders yet",
+  "orders.track": "Track package",
+  "returns.title": "Return an item",
+  "returns.locations": "Find a drop-off point",
+  "checkout.pay": "Pay now",
+  "checkout.total": "Total",
+  "checkout.secure": "Secure checkout"
+}

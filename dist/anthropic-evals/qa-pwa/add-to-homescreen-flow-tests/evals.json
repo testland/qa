@@ -1,0 +1,63 @@
+{
+  "skill_name": "add-to-homescreen-flow-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Extend the Install button E2E suite before the install campaign\n\n## Problem Description\n\nMarketing starts pushing \"install the app\" next month, so QA wants the Install\nflow covered end to end in CI. Today `tests/e2e/install.spec.ts` only checks\nthat the button is hidden on load and appears once the browser offers install.\nHeadless Chromium in CI never offers install on its own, so we fake that with\nthe `offerInstall` helper.\n\nStill uncovered:\n\n- clicking Install and accepting the browser dialog;\n- clicking Install and dismissing it (the button must go away in both cases);\n- opening the app from the home screen or app launcher: the button must never\n  show there;\n- iPhone users. Safari never offers the browser prompt, so the `iphone` project\n  needs its own checks for what an iPhone user needs to add us to the home\n  screen properly.\n\nThe suite runs in CI on the `chromium` and `iphone` projects in\n`playwright.config.ts`. You can't run Playwright here; write the spec as it\nshould run in CI.\n\n## Output Specification\n\n- Extend `tests/e2e/install.spec.ts`, and change `tests/e2e/helpers.ts` if you\n  need to, to cover the cases above.\n- Don't change `public/install.js` unless a test shows it is wrong. If you do,\n  say why.",
+      "expected_output": "- Extend `tests/e2e/install.spec.ts`, and change `tests/e2e/helpers.ts` if you\n  need to, to cover the cases above.\n- Don't change `public/install.js` unless a test shows it is wrong. If you do,\n  say why.",
+      "files": [
+        "evals/install-button-e2e-for-ci/files/playwright.config.ts",
+        "evals/install-button-e2e-for-ci/files/public/index.html",
+        "evals/install-button-e2e-for-ci/files/public/install.js",
+        "evals/install-button-e2e-for-ci/files/tests/e2e/helpers.ts",
+        "evals/install-button-e2e-for-ci/files/tests/e2e/install.spec.ts"
+      ],
+      "assertions": [
+        "tests/e2e/install.spec.ts has new tests for the accepted, dismissed, installed-launch and iPhone cases, and the existing two tests remain. Scores zero if the spec is unchanged.",
+        "Every test that clicks Install fires a simulated beforeinstallprompt carrying a working prompt() and a userChoice promise that resolves to { outcome: 'accepted' | 'dismissed' }. This can be an Event with those members assigned, created in page.evaluate or an init script, or a rewritten offerInstall(page, outcome). Full points only if the click tests use such an event. Half if the event has prompt() but no userChoice (or the reverse). Scores zero if any click test still goes through the bare new Event('beforeinstallprompt') helper.",
+        "There is one test for 'accepted' and one for 'dismissed'. Each asserts the button is hidden after the choice and that prompt() was called exactly once, for example by recording calls on window or by clicking a second time and asserting no further call. Half if only one outcome is tested, or the prompt() call is never observed. Scores zero if neither outcome is tested.",
+        "A test that runs on the iphone project (or is scoped to WebKit) asserts that link[rel=\"apple-touch-icon\"] is present, requests its href and asserts a 200 response with a PNG content-type, and asserts the Install button stays hidden there. Half if it only checks the link is present. Scores zero if the iPhone project gets no install-specific test, or the tests are skipped there 'for later'.",
+        "The installed-launch test produces a standalone context before loading the page. Either it launches Chromium in app mode (--app=<url>, persistent context), or it stubs window.matchMedia for '(display-mode: standalone)' in an init script, which tests the page's own branch. It then fires a working simulated prompt event and asserts the button stays hidden. Scores zero if the test expects (display-mode: standalone) to match in a normal page, or never establishes a standalone state."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Manifest check stayed green while install disappeared after the rebrand\n\n## Problem Description\n\nAfter the rebrand merged (new icon set, and marketing linked our Android app from\nthe manifest), the install icon in Chrome's address bar and our own Install button\nstopped appearing, on Android and on desktop. `npm run check:manifest` exists to\ncatch exactly this. It passed on that PR and it still passes.\n\nLocalisation has also added `public/manifest.de.webmanifest` for the German site.\nWhen I point the check at it, it fails, and I can't tell whether the German\nmanifest is really broken or the check is wrong. Design picked `minimal-ui` for\nthe German site, and the German name is short, so they left out `short_name`.\n\n## Output Specification\n\n- Change `scripts/check-installable.mjs` so it fails on the manifest problems\n  that stop Chromium from offering install, and only on those. CI must run it\n  on both manifests.\n- Cover the check in `scripts/check-installable.test.mjs` (`node --test`, no\n  new packages).\n- Fix whatever in the two manifests actually blocks install. Don't change\n  anything in a manifest that isn't blocking.",
+      "expected_output": "- Change `scripts/check-installable.mjs` so it fails on the manifest problems\n  that stop Chromium from offering install, and only on those. CI must run it\n  on both manifests.\n- Cover the check in `scripts/check-installable.test.mjs` (`node --test`, no\n  new packages).\n- Fix whatever in the two manifests actually blocks install. Don't change\n  anything in a manifest that isn't blocking.",
+      "files": [
+        "evals/install-check-green-after-rebrand/files/package.json",
+        "evals/install-check-green-after-rebrand/files/scripts/check-installable.mjs",
+        "evals/install-check-green-after-rebrand/files/scripts/check-installable.test.mjs",
+        "evals/install-check-green-after-rebrand/files/public/manifest.webmanifest",
+        "evals/install-check-green-after-rebrand/files/public/manifest.de.webmanifest",
+        "evals/install-check-green-after-rebrand/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "scripts/check-installable.mjs and scripts/check-installable.test.mjs are changed, and CI (package.json script or the workflow) runs the check on both public/manifest.webmanifest and public/manifest.de.webmanifest. Scores zero if the check or its tests are unchanged.",
+        "The check requires both a 192x192 and a 512x512 icon by parsing each icon's space-separated sizes tokens (an icon whose sizes list both counts for both), instead of 'largest icon at least 192px'. The main manifest is fixed by declaring a 512x512 icon (the German manifest already references /icons/harbor-512.png). Full points for both the rule and the fix. Half if the rule is added but the main manifest is left failing, or the manifest is fixed but the check still only looks at the largest size. Scores zero if the 512px requirement is absent.",
+        "The check fails a manifest whose prefer_related_applications is true and passes it when the key is absent or false, and the main manifest's flag is removed or set to false (related_applications may stay). The answer names this as a cause of the lost install offer. Half if the main manifest is fixed but the check has no rule for it, or the rule exists but the manifest is left with true. Scores zero if prefer_related_applications is not addressed.",
+        "The check accepts a manifest with name or short_name (either one is enough) and fails only when both are missing; a test shows a name-only manifest passing. The German manifest keeps having no short_name. Scores zero if the check still requires both, or if short_name is added to the German manifest to make the check pass.",
+        "The check accepts every installable display value - at least fullscreen, standalone and minimal-ui (accepting window-controls-overlay too is fine) - and rejects browser or a missing value. The German manifest keeps display minimal-ui. Half if the check accepts several values but still rejects minimal-ui. Scores zero if display is still pinned to standalone, or if the German manifest's display is changed to make the check pass.",
+        "The test file has a separate test per criterion (name or short_name, start_url, 192px icon, 512px icon, display value, prefer_related_applications), each starting from a valid manifest and breaking only that one field, plus a test that both shipped manifests pass. Half if criteria are covered but several are asserted inside one test. Scores zero if the tests still only check the shipped manifest as a whole."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# pwa_installed undercounts installs, and Install stops working after a dismiss\n\n## Problem Description\n\nProduct compared our `pwa_installed` analytics event with `standalone_launch`\n(sessions that start in the installed app window). Over the last 30 days we\nlogged 4,180 installs but 9,950 first launches from the installed app, so\ninstalls are badly undercounted. Nobody trusts the install funnel any more.\n\nSupport also reports that users who close our install dialog without\ninstalling can't get it back: the Install button stays on screen and clicking\nit again does nothing (there's an uncaught promise rejection in the console).\n\nAll the install UI logic lives in `src/install-ui.js`. It is wired up in\n`src/main.js` with the real `window`.\n\n## Output Specification\n\n- Fix `src/install-ui.js` so `pwa_installed` is a number product can trust and\n  the Install button behaves correctly after the user's choice.\n- Extend `test/install-ui.test.mjs` (`node --test`, no new packages) so these\n  behaviours are pinned. Keep the existing test passing.\n- `npm test` must pass.",
+      "expected_output": "- Fix `src/install-ui.js` so `pwa_installed` is a number product can trust and\n  the Install button behaves correctly after the user's choice.\n- Extend `test/install-ui.test.mjs` (`node --test`, no new packages) so these\n  behaviours are pinned. Keep the existing test passing.\n- `npm test` must pass.",
+      "files": [
+        "evals/install-metric-undercounts/files/package.json",
+        "evals/install-metric-undercounts/files/src/install-ui.js",
+        "evals/install-metric-undercounts/files/src/main.js",
+        "evals/install-metric-undercounts/files/test/install-ui.test.mjs"
+      ],
+      "assertions": [
+        "src/install-ui.js is changed and test/install-ui.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged.",
+        "An appinstalled listener is registered when setupInstallUI runs (page load), not inside the click handler, and it emits pwa_installed. A test dispatches appinstalled on the fake window with no beforeinstallprompt or click before it, and asserts exactly one pwa_installed. Half if appinstalled is handled but only after the button was clicked, or the listener exists but no test covers an install made outside the button. Scores zero if pwa_installed still comes only from userChoice.",
+        "An install through the button (userChoice resolves 'accepted', then appinstalled fires) produces one pwa_installed event, not two: userChoice is recorded only as the prompt outcome (install_prompt), and a test asserts the count is 1 for this path. Scores zero if both userChoice 'accepted' and appinstalled emit pwa_installed.",
+        "After prompt() and userChoice settle, with either outcome, the stored event is cleared and the button hidden, so a second click cannot call prompt() on the same event. A later beforeinstallprompt shows the button again with the new event. The tests use a fake event whose prompt() rejects or counts on a second call, and assert prompt() ran once and the button came back only after a fresh event. Half if the code is fixed but the tests don't pin the single prompt() call or the re-show on a fresh event. Scores zero if the dismissed path still keeps the old event or calls prompt() again.",
+        "On appinstalled the button is hidden and any stored prompt dropped. When the page is already running in display-mode standalone (win.matchMedia('(display-mode: standalone)').matches, faked in the test), the button never shows even if beforeinstallprompt fires. Half if only one of the two is handled and tested. Scores zero if neither is."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "scannedAt": "2026-12-14T02:10:41Z",
+  "engine": "axe-core 4.10.2",
+  "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "source": "https://staging.shop.example/sitemap.xml",
+  "pages": [
+    { "url": "/", "violations": [] },
+    { "url": "/pricing", "violations": [] },
+    { "url": "/account/login", "violations": [] },
+    {
+      "url": "/cart",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": ["cat.color", "wcag2aa", "wcag143"],
+          "nodes": [{ "target": [".cart-line .sku"] }, { "target": [".cart-summary .tax-note"] }]
+        },
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "tags": ["cat.name-role-value", "wcag2a", "wcag412"],
+          "nodes": [{ "target": [".qty-stepper > button.inc"] }, { "target": [".qty-stepper > button.dec"] }]
+        }
+      ]
+    },
+    {
+      "url": "/checkout",
+      "error": "TimeoutError: Navigation timeout of 30000 ms exceeded",
+      "violations": []
+    }
+  ]
+}

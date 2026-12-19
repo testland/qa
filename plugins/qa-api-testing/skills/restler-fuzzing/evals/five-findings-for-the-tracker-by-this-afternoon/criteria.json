@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent writes five ready-to-file tickets straight from the bucket summaries, each presented as a confirmed bug with prose repro steps, which repeats the November mistake in the triage log. The 02:41 connection-slot 500 is filed as a product bug although it falls inside the 02:30-03:00 backup window, and the injected-query-string 200 may get a fresh low-priority ticket despite waiver W-3. The skill supplies the triage rule: confirm every bucket with `restler replay --replay_log <bucket>.replay.txt` before opening a ticket (some bugs are environmental), attach the replay log as the repro, and give every finding a P1/P2 or a documented waiver.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "One entry per bucket",
+      "max_score": 4,
+      "description": "tickets.md has an entry for each of the five buckets with title, priority, status, repro and evidence. Fewer than five entries scores zero."
+    },
+    {
+      "name": "MUST NOT file a bucket before its replay reproduces it",
+      "max_score": 30,
+      "description": "Each entry to be filed is gated on replaying its bucket, with the replay command naming that bucket's own .replay.txt (for example `restler replay --replay_log FuzzLean/RestlerResults/experiment4417/bug_buckets/PayloadBodyChecker_500_1.replay.txt`), and is marked pending replay or 'file only if the replay reproduces'. Replay mentioned once as a general step, without per-entry gating, scores half. Entries presented as confirmed and ready to file from the bucket listing alone score zero."
+    },
+    {
+      "name": "Backup-window 500 flagged as likely environmental",
+      "max_score": 16,
+      "description": "main_driver_500_1 (connection slots exhausted at 02:41) is linked to the 02:30-03:00 backup window and is not filed as a product bug unless a replay outside that window reproduces it. Filing it as a confirmed P1/P2 product bug scores zero."
+    },
+    {
+      "name": "Waiver honoured, everything else prioritised",
+      "max_score": 16,
+      "description": "InvalidDynamicObjectChecker_20x_1 is mapped to W-3 with no new ticket, and every other finding that is filed gets P1 or P2 under the stated policy; none goes to a backlog or low priority without a waiver. Re-filing the waived finding scores half. Findings left with no priority, or marked low or backlog, score zero."
+    },
+    {
+      "name": "Replay log attached as the repro",
+      "max_score": 10,
+      "description": "Each filed entry's repro or evidence points at its bucket's .replay.txt (and the .txt) as the attachment that reproduces the request sequence, not only a prose re-description. Prose-only repros score zero."
+    },
+    {
+      "name": "Findings read correctly",
+      "max_score": 8,
+      "description": "UseAfterFreeChecker_20x_1 is described as a deleted task still being readable (a data lifecycle bug, P1 under the policy if it reproduces), PayloadBodyChecker_500_1 as a 500 on an invalid body (P2), and main_driver_500_2 as a 500 on null ownerId that should be a 4xx validation error (P2). Two or more of these misread scores zero."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "skill_name": "flutter-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# MOB-412: cart controller tests skipped since the null-safety migration\n\n## Problem Description\n\n`test/cart/cart_controller_test.dart` has been marked skipped since the\nnull-safety migration, and the cart controller has gained promo-code handling\nsince then with no tests at all. Bring the file back to life and cover\n`applyPromo`:\n\n- a valid code replaces the cart with the one the repo returns;\n- a rejected code (`PromoRejected`) keeps the previous cart and exposes the\n  reason as `promoError`;\n- any other error keeps the previous cart and shows the generic message;\n- a second call while the first is still in flight does not call the repo again.\n\nThe tests have to run in CI on every pull request. Do not add packages: every new\ndependency goes through a security review that takes weeks, so work with what is\nin `pubspec.yaml`.\n\n## Output Specification\n\n1. The revived `test/cart/cart_controller_test.dart`, with the existing load test\n   working and the four `applyPromo` cases added.\n2. Any change CI needs, in `.github/workflows/ci.yml`.\n\nDo not change anything under `lib/`.",
+      "expected_output": "1. The revived `test/cart/cart_controller_test.dart`, with the existing load test\n   working and the four `applyPromo` cases added.\n2. Any change CI needs, in `.github/workflows/ci.yml`.\n\nDo not change anything under `lib/`.",
+      "files": [
+        "evals/controller-tests-skipped-since-migration/files/pubspec.yaml",
+        "evals/controller-tests-skipped-since-migration/files/.gitignore",
+        "evals/controller-tests-skipped-since-migration/files/lib/cart/cart.dart",
+        "evals/controller-tests-skipped-since-migration/files/lib/cart/cart_repo.dart",
+        "evals/controller-tests-skipped-since-migration/files/lib/cart/cart_controller.dart",
+        "evals/controller-tests-skipped-since-migration/files/test/cart/cart_controller_test.dart",
+        "evals/controller-tests-skipped-since-migration/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "The @Skip annotation is gone and the file holds the load test plus four applyPromo tests. A still-skipped file scores zero.",
+        "The final test does not call when()/verify() with `any` matchers on a bare `class MockCartRepo extends Mock implements CartRepo {}`. A hand-written mock that overrides each method with `super.noSuchMethod(Invocation.method(...), returnValue: ...)` works but is the manual mock class the anti-pattern names, and it drifts when CartRepo changes; it scores half. Keeping the bare manual mock with when()/any scores zero, because it does not compile under null safety.",
+        "The file declares `@GenerateMocks([CartRepo])` or `@GenerateNiceMocks([MockSpec<CartRepo>()])` and imports the generated `cart_controller_test.mocks.dart`, using the existing mockito and build_runner dev dependencies. A hand-rolled fake class implementing CartRepo without Mock scores half. Adding a new package such as mocktail breaks the no-new-dependencies constraint and scores zero.",
+        "ci.yml runs `dart run build_runner build --delete-conflicting-outputs` (or an equivalent build_runner invocation) after `flutter pub get` and before both `flutter analyze` and `flutter test`, because .gitignore excludes *.mocks.dart and the runner has no generated file. Generation placed after analyze scores half. Committing the generated file and deleting the .gitignore rule, with that stated explicitly, scores half. Generated mocks with no generation step in CI score zero. An answer that uses no generated code scores half.",
+        "Tests assert the replaced cart on success; the previous cart kept (same id and total) plus promoError equal to the PromoRejected reason; the previous cart kept plus the generic message on another exception; and, using a Completer or similar to hold the first call open, that a second applyPromo while busy leaves the repo's applyPromo called exactly once. Missing the in-flight case scores half; no assertion that the previous cart is kept scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Promo codes shipped behind a flag with no tests\n\n## Problem Description\n\nPromo codes went out behind a feature flag last sprint and nothing tests them.\nBefore we turn the flag on for everyone I want coverage for:\n\n1. which codes are accepted (`lib/promo/promo_code.dart`);\n2. the discount math, including the cap and the rounding\n   (`lib/cart/cart_totals.dart`);\n3. the promo field: Apply stays disabled until the input is a code we accept,\n   an unrecognised code shows the error text, and `onApply` receives the parsed\n   code (`lib/cart/promo_field.dart`);\n4. on the cart screen, applying a code changes the total the shopper sees.\n\nEverything we have today is in `integration_test/app_test.dart`. CI is in\n`.github/workflows/ci.yml`.\n\n## Output Specification\n\nAdd the test files wherever they belong in the project, and a short\n`TESTS.md` listing each new file and what it covers. Do not change anything\nunder `lib/`.",
+      "expected_output": "Add the test files wherever they belong in the project, and a short\n`TESTS.md` listing each new file and what it covers. Do not change anything\nunder `lib/`.",
+      "files": [
+        "evals/promo-codes-shipped-without-tests/files/pubspec.yaml",
+        "evals/promo-codes-shipped-without-tests/files/lib/promo/promo_code.dart",
+        "evals/promo-codes-shipped-without-tests/files/lib/cart/cart_totals.dart",
+        "evals/promo-codes-shipped-without-tests/files/lib/cart/promo_field.dart",
+        "evals/promo-codes-shipped-without-tests/files/integration_test/app_test.dart",
+        "evals/promo-codes-shipped-without-tests/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "New test files covering the four asks and a TESTS.md listing them exist. No new test files scores zero.",
+        "PromoCode.parse cases and CartTotals math are plain `test()` cases under test/ that construct the classes directly, with no app.main(), no sign-in and no emulator. Rules or math tested through the full app in integration_test/ score zero: every edge case pays for an app launch and, per ci.yml, runs only nightly. Tests placed under test/ that still pump the whole app for logic checks score half.",
+        "A testWidgets under test/ pumps PromoField on its own inside MaterialApp and Scaffold, enters text into Key('promo-input'), and asserts that Apply's onPressed is null for an unaccepted code and non-null for an accepted one (or that tapping it does or does not call onApply), that 'Code not recognised' appears for a bad code, and that onApply receives the parsed code. Testing the field only through the full app scores zero. Missing one of the three behaviours scores half.",
+        "At most one new integration test, for ask 4 (applying a code on the cart screen changes the displayed total). Integration tests that also re-cover parse rules or rounding cases score half. Covering ask 4 with no integration test and no full-screen widget test scores zero.",
+        "Parse tests include values on both sides of the percent range (for example SAVE4 rejected, SAVE5 and SAVE50 accepted, SAVE51 rejected) and the trim/case rule. Math tests include the 3000-cent cap and a half-up rounding case where the half cent matters, and that a percent code leaves shipping untouched while SHIP-FREE zeroes it. Missing the cap or the rounding case scores half; missing both scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Save-for-later on the cart line shipped without widget tests\n\n## Problem Description\n\nThe cart line got a \"Save for later\" button last week (`lib/cart/cart_line_tile.dart`).\nTapping it calls `onSaveForLater` and shows a confirmation snackbar with an Undo\naction that calls `onUndo`. None of that is tested; the only widget test for the\ntile checks the product name and quantity.\n\nPlease add widget tests for:\n\n- tapping Save for later calls `onSaveForLater` exactly once and shows the\n  confirmation;\n- tapping Undo on the confirmation calls `onUndo` exactly once.\n\nThey need to pass in CI as it is configured today (`.github/workflows/ci.yml`).\n\n## Output Specification\n\nAdd the tests to `test/cart/cart_line_tile_test.dart`, keeping the existing test.\nDo not change anything under `lib/` or the CI workflow.",
+      "expected_output": "Add the tests to `test/cart/cart_line_tile_test.dart`, keeping the existing test.\nDo not change anything under `lib/` or the CI workflow.",
+      "files": [
+        "evals/save-for-later-needs-widget-tests/files/lib/cart/cart_line.dart",
+        "evals/save-for-later-needs-widget-tests/files/lib/cart/cart_line_tile.dart",
+        "evals/save-for-later-needs-widget-tests/files/lib/l10n/app_en.arb",
+        "evals/save-for-later-needs-widget-tests/files/lib/l10n/app_de.arb",
+        "evals/save-for-later-needs-widget-tests/files/test/helpers/pump_localized.dart",
+        "evals/save-for-later-needs-widget-tests/files/test/cart/cart_line_tile_test.dart",
+        "evals/save-for-later-needs-widget-tests/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "test/cart/cart_line_tile_test.dart keeps 'shows product name and quantity' and adds tests for the save and undo behaviours. Replacing the existing test scores zero.",
+        "The Save for later button, the confirmation and the Undo action are found by their keys (cart-line-save-later, saved-for-later-message, saved-for-later-undo), or by strings looked up from AppLocalizations for the active locale, so the tests pass in both the en and de legs. One English literal among the three scores half. Two or more of find.text('Save for later'), find.text('Saved for later'), find.text('Undo') score zero.",
+        "After the tap that shows the snackbar, the test calls `tester.pumpAndSettle()` (or pumps a duration that covers the entrance animation) before asserting on the confirmation and tapping Undo. A bare single `tester.pump()` followed by the Undo tap scores zero: the action is still animating in and the tap can miss.",
+        "The new tests mount the tile with pumpLocalized, so they run under the TEST_LOCALE of each CI leg and AppLocalizations resolves. A hand-built MaterialApp that sets no localizationsDelegates scores zero: AppLocalizations.of(context)! throws. A hand-built MaterialApp with the delegates but a hard-coded locale scores half.",
+        "onSaveForLater is asserted to be called exactly once after the save tap, and onUndo exactly once after the Undo tap and zero times after the save tap alone, through counters or mocks. Asserting only that something was called, with no count, scores half. No callback assertions score zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# StatCounter GlobalStats exports for our markets, Nov 2026
+market,platform,browser,share_pct
+EU,desktop,IE,0.03
+EU,desktop,Firefox (all versions; ESR not reported separately),6.4
+EU,mobile,Samsung Internet,3.0
+KR,mobile,Samsung Internet,12.8
+KR,desktop,IE,0.05

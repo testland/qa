@@ -1,0 +1,16 @@
+name: ci
+on: [pull_request]
+
+jobs:
+  widget-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        locale: [en, de]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test --dart-define=TEST_LOCALE=${{ matrix.locale }}

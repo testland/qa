@@ -1,0 +1,36 @@
+{
+  "context": "Three cucumber-js shards each write `reports/cucumber.json` and upload it under a per-shard artifact name; a new job must merge them into one stakeholder page. Predicted baseline failure: the agent adds a publish job that downloads the artifacts with `pattern: cucumber-json-*` and `merge-multiple: true` into `reports/` - the shape of the download action's own multi-artifact example - without noticing that all three files have the same name, so each extraction overwrites the last and the page silently shows one third of the scenarios. A second likely slip is `if: always()` (or `!cancelled()`) on the publish job, copied from the habit of always uploading test results, which ships a page built from a red or partial run to finance. The skill's reporter notes call for per-shard JSON filenames because the merge happens by file, and its anti-pattern table gates publication on a green run.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": "The final content of .github/workflows/acceptance.yml is delivered with a publish job (or steps) that renders the report and deploys it to Pages. Scores zero if no publishing is added."
+    },
+    {
+      "name": "All three shards reach the page",
+      "max_score": 30,
+      "description": "Every shard's results survive into the directory the report script reads: either the shard step writes a shard-indexed file (for example json:reports/cucumber-${{ matrix.shard }}.json) and the upload path matches, or the artifacts are downloaded without merge-multiple so each lands in its own sub-directory of reports/ (the reporter collects .json files recursively). Scores zero if three identically named cucumber.json files are downloaded into one directory with merge-multiple: true, or copied over each other, because only the last shard survives. Scores half if the files are distinct but the download path is not under reports/, so the script finds nothing without an unstated extra step."
+    },
+    {
+      "name": "MUST NOT publish a red or partial run",
+      "max_score": 22,
+      "description": "The publish job depends on all shard jobs and runs only when they all succeed (plain `needs:` with no override), so a failed or cancelled shard leaves the previous page in place. Scores zero if the publish job or its deploy step uses if: always(), if: !cancelled(), if: failure(), continue-on-error: true or `|| true` in a way that lets a red run be deployed."
+    },
+    {
+      "name": "Publishes from main only",
+      "max_score": 12,
+      "description": "The publish job is limited to push events on main (for example `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`), so pull requests run the shards and publish nothing. Scores zero if a pull request run can deploy to Pages."
+    },
+    {
+      "name": "Work-in-progress scenarios stay off the page",
+      "max_score": 8,
+      "description": "The JSON used for the page still comes from runs filtered with `not @wip`, so the unbuilt approval scenario is not presented as accepted behaviour. Scores zero if the filter is removed or a separate unfiltered run feeds the page."
+    },
+    {
+      "name": "Pages deployment wired correctly",
+      "max_score": 8,
+      "description": "The publish job has the permissions Pages needs (pages: write and id-token: write with actions/upload-pages-artifact and actions/deploy-pages, or contents: write with a gh-pages branch action) and deploys the site/ directory produced by the script. Scores zero if it deploys a different directory or lacks any write permission for Pages."
+    }
+  ]
+}

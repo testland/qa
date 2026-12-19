@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent writes the obvious pair of tests, loading online then reloading offline and asserting the saved posts and the banner. It stops there. Nothing covers the return of the connection, so it never notices that the online handler only hides the banner and never fetches again: users stay on stale posts after reconnecting until they reload. Nothing shows the cached copy painting before the network copy either, so a page that just waits for the network would pass. The skill makes the offline-to-online recovery test mandatory (its anti-pattern table: stale data lingers after the network returns) and pins 'cache then network' as two observable phases: saved copy first, fresh copy after.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/feed-offline.spec.ts exists with at least one offline test. Scores zero if it is missing."
+    },
+    {
+      "name": "MUST NOT skip the offline-to-online recovery test",
+      "max_score": 30,
+      "description": "A test goes offline, changes the feed on the server (POST /__test/feed) while offline, goes back online without reloading, and asserts that the banner is hidden and the new posts are rendered. Half if the recovery test only checks the banner, or reloads the page before checking the posts, which masks the bug. Scores zero if there is no test that goes back online."
+    },
+    {
+      "name": "Stale-after-reconnect bug found and fixed",
+      "max_score": 18,
+      "description": "The answer identifies that the 'online' handler only hides the banner and never fetches the feed again. feed.js is changed so that coming back online re-runs the network fetch, or load(), and renders fresh posts. Half if the problem is named but not fixed. Scores zero if it is not found."
+    },
+    {
+      "name": "Saved copy paints before the network copy",
+      "max_score": 18,
+      "description": "A test with a saved copy in place sets a long delayMs and different items on the server, reloads, asserts the saved posts are visible before the delay has passed, then asserts they are replaced by the fresh posts once the network answers. Half if the test only asserts the final fresh list, or only the early saved one. Scores zero if no test separates the two phases."
+    },
+    {
+      "name": "Offline produced with context.setOffline",
+      "max_score": 10,
+      "description": "MUST NOT simulate offline by stopping the server or with page.route aborts. Every offline step uses context.setOffline(true), and the return of the connection uses context.setOffline(false). Scores zero if offline is simulated any other way."
+    },
+    {
+      "name": "Offline load shows shell, saved posts and banner",
+      "max_score": 8,
+      "description": "After an online visit has saved the feed and the page is controlled by the service worker, an offline reload shows the page, the saved posts and the offline banner. Half if one of the three is not asserted. Scores zero if there is no offline-load test."
+    }
+  ]
+}

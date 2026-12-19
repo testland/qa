@@ -1,0 +1,36 @@
+{
+  "context": "Five failing snapshots on a chore PR, each with a different cause, and a proposal to go green with a global allowance. Predicted baseline failure: the agent refuses 20000 / 0.5 but still fixes by tolerance where it looks like noise - the 384 px button-corner diff on a PR with 'no UI changes' reads as rendering drift from the new runner image, so it gets a per-snapshot allowance of 400 to 500 px or is rebaselined as noise, missing that the lockfile pulled in design-tokens 4.3.0, which changed radius-sm. The dashboard placeholders tend to get masked or rebaselined rather than waited for. The skill supplies the order wait, then mask, then threshold, with threshold reserved for anti-aliasing at about 50 to 200 px and never above 0.3 or about 500 px, and the rule that a baseline update for a real visual change is reviewed in the same PR as the change that caused it.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Button corners treated as a real change",
+      "max_score": 24,
+      "description": "button-states.png is attributed to @acme/design-tokens 4.3.0 raising radius-sm from 4 px to 6 px, and is handled as a visual change to decide on: either the new baseline is recorded in this PR and called out for design review as an intended token change, or the tokens package is pinned back until the brand refresh is adopted on purpose. Absorbing it with an allowance or calling it anti-aliasing scores zero. Recording a new baseline without naming the token change caps this at half."
+    },
+    {
+      "name": "Dashboard fixed by waiting, not masking",
+      "max_score": 16,
+      "description": "The dashboard test waits for loaded content before the screenshot (for example asserting the widget values or charts are visible, or that placeholders are gone). Masking the widget cards, raising the allowance, or re-recording the baseline scores zero."
+    },
+    {
+      "name": "Relative times masked or frozen",
+      "max_score": 12,
+      "description": "activity-1280 masks the relative-time elements with `mask`, or freezes time (for example `page.clock`), so the rest of the feed is still compared. Masking the whole feed caps this at half; any allowance-based fix scores zero."
+    },
+    {
+      "name": "Carousel motion stopped",
+      "max_score": 10,
+      "description": "home-hero sets `animations: 'disabled'`, or stops the autoplay before capture (for example `page.clock`, reduced motion, or pausing the carousel), so slide 1 is captured deterministically. A wait, a mask over the hero, or an allowance alone scores zero."
+    },
+    {
+      "name": "MUST NOT cover noise with a large allowance",
+      "max_score": 14,
+      "description": "The 20000 / 0.5 proposal is declined with the consequence that it would hide whole-component regressions (the 18,412 px dashboard failure would have passed), and the only allowance change is for the settings fringes from the font update: a small per-snapshot allowance of about 200 px or less, or keeping 100 and re-recording that baseline on the new image. Any global or per-snapshot `maxDiffPixels` above about 500, or `threshold` above 0.3, scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed config and specs and docs/pr-3388-visual-triage.md with one entry per snapshot are present. Missing the document scores zero."
+    }
+  ]
+}

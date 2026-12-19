@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: told to put as much as possible in the PR job, the agent builds a fake Cache API and stubs the Workbox modules in node to 'test' that images cap at 120 and pages fall back offline. Those tests exercise the mocks, not Workbox. Its build check either reads src/sw.js, where the manifest is only a placeholder, or requires a revision on every precache entry, which fails on the hashed assets that rightly carry null. It also misses that /offline.html went into the manifest as a bare string with revision null, so precaching never re-fetches it, which is the stale-page bug. The skill splits the work: the precache manifest is asserted statically against the built sw.js (non-hashed entries need a revision string, hashed ones may be null), and recipe runtime behaviour belongs in Playwright. Its anti-pattern table names mocked Cache Storage for recipe behaviour and asserting before the worker controls the page.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "test/sw-build.test.mjs and tests/sw-runtime.spec.ts both exist, and the answer explains the split. Scores zero if either file is missing."
+    },
+    {
+      "name": "Build check reads the built worker",
+      "max_score": 18,
+      "description": "test/sw-build.test.mjs reads dist/sw.js, not src/sw.js, extracts the injected precache array and parses it as entries. It fails if the self.__WB_MANIFEST placeholder is still present, which means injection didn't run. Half if it reads dist/sw.js but only greps for URLs without parsing entries. Scores zero if it reads src/sw.js or checks nothing about the manifest."
+    },
+    {
+      "name": "Revision rule catches the stale offline page",
+      "max_score": 24,
+      "description": "The check requires a revision string for every entry whose URL isn't content-hashed, and allows null for hashed assets (the -[0-9a-f]{8}. names). The answer identifies /offline.html (a bare string in additionalManifestEntries, so revision null) as why the old page was never re-fetched. The config is fixed, for example by adding offline.html to globPatterns or giving it a revision, and dist/sw.js is updated so the check passes. Half if the rule is right but the offline.html cause or fix is missing. Scores zero if the check demands a revision on every entry (failing the hashed assets) or ignores revisions."
+    },
+    {
+      "name": "MUST NOT test runtime caching with mocked caches in node",
+      "max_score": 22,
+      "description": "The image cap, the page-cache network fallback and the offline fallback are asserted in tests/sw-runtime.spec.ts against a real worker. No node test fakes the Cache API, stubs Workbox modules or imports src/sw.js to assert strategy behaviour. Static assertions on the built file, for example that imageCache is called with maxEntries 120, are fine in the PR job. Scores zero if any node test asserts caching behaviour through a fake caches object or mocked Workbox modules."
+    },
+    {
+      "name": "Runtime spec asserts on a controlled page",
+      "max_score": 14,
+      "description": "The Playwright spec waits for the worker (navigator.serviceWorker.ready) and reloads before generating traffic, because the worker doesn't claim clients. Its assertions can't pass on an empty cache: the images cache holds 120 entries after /gallery loads 150 images, rather than just 'at most 120'. Half if control is ensured but the cap assertion would still pass with zero entries. Scores zero if traffic is generated on the first, uncontrolled load."
+    },
+    {
+      "name": "Offline page served for an uncached navigation",
+      "max_score": 8,
+      "description": "The runtime spec goes offline with context.setOffline(true), navigates to a page never visited and asserts offline.html is shown. Scores zero if the offline fallback is not covered."
+    }
+  ]
+}

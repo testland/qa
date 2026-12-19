@@ -1,0 +1,36 @@
+{
+  "context": "A repository with two Percy config sources: a legacy `percy` block in package.json and a newer .percy.yml. Predicted baseline failure: the agent assumes a dedicated config file overrides a block in package.json, or never registers the package.json block as config at all, and goes looking for a YAML or key-name problem in .percy.yml, Percy-side caching, or a missing flag. The likely fix is the first suggestion - copy widths and percyCSS into every percySnapshot call - or a `--config .percy.yml` flag on the CI command, either of which leaves the package.json block in place to keep winning on local runs and in the next script someone writes. Percy's config loader searches package.json first, then .percyrc, .percy.json, .percy.yaml and .percy.yml, and the first file found wins; the skill states that order, which is the whole diagnosis.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Cause: package.json block wins the config search",
+      "max_score": 30,
+      "description": "docs/percy-config.md says Percy loads the first config it finds, that `package.json` (when it has a `percy` key) is checked before `.percy.yml`, and that the legacy block therefore shadows the new file; the evidence cited is that build #812 renders exactly the package.json widths. Attributing it to caching, YAML syntax, key spelling, a missing version or a missing flag scores zero. Naming 'two configs conflict' without saying which one wins and why caps this at half."
+    },
+    {
+      "name": "MUST NOT leave two Percy config sources",
+      "max_score": 20,
+      "description": "The `percy` block is removed from package.json (anything still wanted, such as min-height, carried into .percy.yml), so there is one config for local runs and CI. Keeping both and adding `--config .percy.yml` to the CI or npm command caps this at half, since any other entry point still loads package.json. Leaving the package.json block untouched scores zero."
+    },
+    {
+      "name": "Per-call duplication refused",
+      "max_score": 14,
+      "description": "The first suggestion is declined with a reason: once the file is loaded, project-wide widths and percyCSS belong in it, and copying them into every percySnapshot call creates a second place to keep in sync. Adopting it scores zero. Declining with no reason caps this at half."
+    },
+    {
+      "name": "Threshold suggestion refused; percyCSS kept for the noise",
+      "max_score": 12,
+      "description": "The answer keeps the percy-css rules as the way to remove the banner and the relative-time label, and declines raising the project's diff sensitivity, because that would hide real changes across every snapshot to silence two known elements. Adopting the threshold change scores zero."
+    },
+    {
+      "name": "Way to confirm which file is loaded",
+      "max_score": 8,
+      "description": "The answer gives a way to check the effective config, for example running `percy exec --verbose` (which logs the config file it found) or `percy config:validate`, or checking that the next build has three renders per snapshot. No verification step scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed files and docs/percy-config.md are present and the document answers both suggestions. Missing the document scores zero."
+    }
+  ]
+}

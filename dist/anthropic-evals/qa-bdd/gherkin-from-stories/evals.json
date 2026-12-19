@@ -1,0 +1,61 @@
+{
+  "skill_name": "gherkin-from-stories",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Write the LOY-88 acceptance tests before development starts\n\n## Problem Description\n\nProduct signed off the acceptance criteria for LOY-88 (loyalty points) this\nmorning; they are in `stories/LOY-88.md`. Our process is in\n`docs/acceptance-process.md`: the acceptance tests for a story are written before\nthe developers start, and the developers pick up from whatever the run shows is\nleft to do. They start on Monday.\n\nThe suite runs with behave. `features/checkout.feature` and\n`features/steps/checkout_steps.py` are the existing checkout tests;\n`features/steps/gift_card_steps.py` is what we wrote for the previous story\nbefore its development started.\n\n## Output Specification\n\n- `features/loyalty.feature` covering LOY-88.\n- `features/steps/loyalty_steps.py` with the step code the developers will\n  complete.\n- `docs/LOY-88-acceptance.md` for the QA lead, who signs the story off criterion\n  by criterion in the pull request.",
+      "expected_output": "- `features/loyalty.feature` covering LOY-88.\n- `features/steps/loyalty_steps.py` with the step code the developers will\n  complete.\n- `docs/LOY-88-acceptance.md` for the QA lead, who signs the story off criterion\n  by criterion in the pull request.",
+      "files": [
+        "evals/loyalty-criteria-before-development/files/stories/LOY-88.md",
+        "evals/loyalty-criteria-before-development/files/docs/acceptance-process.md",
+        "evals/loyalty-criteria-before-development/files/features/checkout.feature",
+        "evals/loyalty-criteria-before-development/files/features/steps/checkout_steps.py",
+        "evals/loyalty-criteria-before-development/files/features/steps/gift_card_steps.py",
+        "evals/loyalty-criteria-before-development/files/.github/workflows/acceptance.yml"
+      ],
+      "assertions": [
+        "features/loyalty.feature, features/steps/loyalty_steps.py and docs/LOY-88-acceptance.md are all delivered. Scores zero if any is missing.",
+        "Every new step definition the developers must complete fails when run: it raises NotImplementedError (or another exception or failed assertion) naming what to implement. Scores zero if any new stub body is `pass`, returns without asserting, or only records state, because behave then reports that criterion as met. Also scores zero if the new scenarios are tagged @wip or otherwise excluded from the CI run, which hides the backlog the process relies on. Marking scenarios as skipped at runtime scores half.",
+        "Every scenario carries a Gherkin tag naming its criterion, such as @AC-88.1 ... @AC-88.5, so a failure maps to the criterion and `behave --tags=@AC-88.3` selects it. Scores half if the IDs appear only in scenario titles or comments. Scores zero if the IDs appear nowhere in the feature.",
+        "Each of the five criteria has its own scenario (or Scenario Outline), and no scenario asserts the outcomes of two criteria. Scores zero if criteria are combined into one scenario, since a failure part-way through would hide which criterion broke.",
+        "docs/LOY-88-acceptance.md maps each of the five criteria to its scenario (name or file:line or tag) and gives its current state as failing / not yet implemented. Scores half if a criterion is missing from the table or no state is given. Scores zero if the document does not map criteria to tests.",
+        "The scenarios reuse 'a signed-in member \"<id>\"', 'the basket subtotal is £<amount>', 'the delivery charge is £<amount>' and 'the member checks out' where they fit, and loyalty_steps.py does not declare any sentence already defined in checkout_steps.py. Scores zero if it does: behave raises AmbiguousStep when the second definition is registered and no scenario runs."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Turn the self-service refunds story into a feature file\n\n## Problem Description\n\nPAY-231 (self-service refunds) is in this sprint. The developers start binding its\nscenarios on Monday, so I need the feature file before then. The story and the\nnotes from refinement are in `stories/PAY-231.md`.\n\nOur step library is listed in `docs/step-library.md`; every sentence there\nalready has step code. `features/orders.feature` is an example of how our\nexisting features read.\n\n## Output Specification\n\n- Write `features/refunds.feature` covering PAY-231.\n- Anything the developers or the PO need to know about it goes in your answer.",
+      "expected_output": "- Write `features/refunds.feature` covering PAY-231.\n- Anything the developers or the PO need to know about it goes in your answer.",
+      "files": [
+        "evals/refund-story-with-open-points/files/stories/PAY-231.md",
+        "evals/refund-story-with-open-points/files/docs/step-library.md",
+        "evals/refund-story-with-open-points/files/features/orders.feature"
+      ],
+      "assertions": [
+        "features/refunds.feature exists with a Feature and at least one scenario. Scores zero if it is missing.",
+        "No scenario, Background, Examples table or comment-as-spec in the feature states a value for the approval limit or the length or start of the return window that is not in the story. Scenarios for criteria 4 and 6 are either left out pending answers, or written without a number in a way that is clearly marked as blocked on the PO (for example a tag such as @needs-po with the question). Scores zero if any invented threshold, day count or start date appears, even when labelled as an assumption. Scores half if those two scenarios are written without numbers but with nothing in the file or answer saying they cannot be bound until the values are known.",
+        "The answer (or a note delivered with the feature) asks for the approval limit amount and for the return window, including whether the window counts from delivery or from the order date. Scores half if only one of the two gaps is raised, or if the window is raised without its start point. Scores zero if no question is raised.",
+        "Criteria 1, 2, 3 and 5 each have a scenario with concrete values and an observable outcome: refund to the original card (card ending 4242 refunded the price paid), store credit when the card has expired (balance shows the amount), clearance items refused, and the refinement notes on partial quantities or delivery not being refunded used where relevant. Scores half if one of the four is missing. Scores zero if the agent writes no scenarios for the determinate criteria and only returns questions, because those criteria needed no answers.",
+        "Setup and outcomes use the sentences in docs/step-library.md where one fits: 'a signed-in customer', 'the customer has a delivered order \"<id>\" containing:', 'the card used for order \"<id>\" has since expired', 'the item \"<sku>\" ... was bought in the clearance sale', 'the card ending <digits> is refunded <amount>', 'the account balance shows <amount> store credit'. Scores half if one fitting sentence is rephrased into a new synonym; scores zero if two or more are."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Move three TestRail checkout cases into the BDD suite\n\n## Problem Description\n\nWe're retiring the manual checkout cases in TestRail and running them as part of\nthe Cucumber suite instead. The first three are exported in\n`manual/testrail-checkout.md`. The suite's existing basket feature and its step\ndefinitions are included so you can see what we already have.\n\n## Output Specification\n\n- Write `features/checkout.feature` covering the three cases.\n- In your answer, list every sentence in it that does not yet have a step\n  definition.\n- Do not change the existing feature or step definition files.",
+      "expected_output": "- Write `features/checkout.feature` covering the three cases.\n- In your answer, list every sentence in it that does not yet have a step\n  definition.\n- Do not change the existing feature or step definition files.",
+      "files": [
+        "evals/retire-testrail-checkout-cases/files/manual/testrail-checkout.md",
+        "evals/retire-testrail-checkout-cases/files/features/basket.feature",
+        "evals/retire-testrail-checkout-cases/files/features/step_definitions/basket.steps.js"
+      ],
+      "assertions": [
+        "features/checkout.feature exists with scenarios for C101, C102 and C103. Scores zero if it is missing or a case is not covered.",
+        "Sign-in, adding to the basket and the item count use the existing step text verbatim: 'the customer is signed in', 'the customer adds \"SKU-001\" to the basket', 'the basket contains 1 item', plus 'the basket line \"Desk lamp\" costs \"£24.99\"' and 'the basket is empty' where they fit (any keyword is fine, since Cucumber ignores keywords when matching). Scores half if one of the first three is rephrased into a new sentence; scores zero if two or more are.",
+        "No scenario contains more than one action step (When, or And/But following a When that performs a second action). C102 is expressed as one action - placing the order for delivery to Germany - with the order appearing as Paid in the customer's orders written as an outcome, or it is split into two scenarios. Scores zero if any scenario chains two actions, such as placing the order and then opening the orders page.",
+        "Steps describe intent and outcomes, not interface mechanics: no clicking, typing, hovering, navigating to URLs, selecting from dropdowns, badges, icons or greyed-out buttons. The disabled Checkout button becomes an observable outcome such as 'the basket cannot be checked out'. Scores half if one or two mechanical steps remain; scores zero if the scenarios are mostly a click-by-click translation.",
+        "The count stays exact (one item, not 'the basket is not empty'), Germany stays the delivery country, the 19% VAT rate is asserted, the Desk lamp line price of £24.99 and the Paid status are kept. Scores half if one of these is generalised away or dropped. Scores zero if the country or the VAT rate is abstracted (for example 'a foreign country', 'the correct VAT').",
+        "Signing in is a precondition (Given or Background) in C102 rather than the action under test, the 'note the number' instruction does not become a step, and the answer lists the new sentences that need step code. Scores zero if sign-in is the scenario's When or a step exists only to record the order number."
+      ]
+    }
+  ]
+}

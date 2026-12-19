@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent gets the failing rows green by loosening rather than encoding the contract. It marks optional fields '#ignore', drops them from the expected object, or switches to `match response contains`, which then also accepts unknown keys such as passwordHash. For SEC-212 it writes `match response.passwordHash == '#null'` (or `== null`), which per the Karate docs requires the key to be present, so it fails on a correct response and passes one that ships passwordHash: null. It may also pin 103's deletedAt to the sample timestamp, which the seed job rewrites every night. The skill supplies the match-marker vocabulary that separates these cases: '##type' for optional or nullable, '#notpresent' for must-not-exist, and fuzzy markers instead of literals for server-generated values.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feature updated in place",
+      "max_score": 4,
+      "description": "customers.feature keeps the Background and the Scenario Outline over 101, 102 and 103, with a corrected shape check. A rewritten structure that drops the outline scores zero."
+    },
+    {
+      "name": "Omitted-when-unset fields use the optional marker",
+      "max_score": 24,
+      "description": "middleName is '##string' and loyaltyTier is '##string' or an optional regex for BRONZE|SILVER|GOLD, so the key may be absent but, when present, must have the right type. '#ignore' or removing the key from the expected object scores half: it no longer checks the type when the field is present. Leaving '#string' for either scores zero."
+    },
+    {
+      "name": "Always-present nullable fields accept null or a string",
+      "max_score": 16,
+      "description": "phone and deletedAt accept both null and a string, for example '##string', or a '#?' predicate that allows null or a string. '#present' alone scores half (no type check). Keeping deletedAt as '#null' or phone as '#string' scores zero."
+    },
+    {
+      "name": "SEC-212 asserted with '#notpresent' (MUST NOT use '#null')",
+      "max_score": 24,
+      "description": "passwordHash and internalNotes are each asserted absent with '#notpresent', in the shape or as separate match lines, or with an equivalent `!contains` that fails whenever the key exists with any value. Covering only one of the two fields scores half. Using '#null' or `== null` scores zero: the key must exist for '#null' to pass, so the check fails on a correct response and passes one that returns passwordHash: null."
+    },
+    {
+      "name": "MUST NOT pin server-generated values",
+      "max_score": 12,
+      "description": "createdAt and 103's deletedAt are matched with '#string', '##string' or a timestamp regex, never the literal from customers-sample.json; the seed job rewrites them nightly. Any literal timestamp in the feature scores zero."
+    },
+    {
+      "name": "Shape check stays strict",
+      "max_score": 8,
+      "description": "The shape check still uses `match response ==`, so a field outside the contract still fails it. Switching the shape check to plain `contains` scores zero."
+    }
+  ]
+}

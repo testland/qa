@@ -1,0 +1,21 @@
+name: e2e
+on:
+  pull_request:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [grid-chrome-win, grid-chrome-prev-win, grid-edge-win, grid-firefox-win,
+                  grid-brave-win, grid-opera-win, grid-safari-mac, grid-iphone-real, grid-pixel-real]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx playwright test --project=${{ matrix.project }}
+        env:
+          GRID_USER: ${{ secrets.GRID_USER }}
+          GRID_KEY: ${{ secrets.GRID_KEY }}
+          GRID_BUILD: pr-${{ github.event.pull_request.number }}

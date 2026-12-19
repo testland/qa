@@ -1,0 +1,9 @@
+{
+  "name": "design-tokens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check:contrast": "node scripts/check-tokens.mjs"
+  }
+}

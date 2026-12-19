@@ -1,0 +1,36 @@
+{
+  "context": "Test-first acceptance tests for a numbered criteria list, in a behave project whose previous story left stub steps that `pass`. Predicted baseline failure: the agent copies the gift-card precedent and writes loyalty stubs whose bodies are `pass  # TODO`, which behave reports as passing (confirmed on behave 1.3.3), so on Monday the run shows LOY-88 green before a line of loyalty code exists and the developers' 'what is left' list is empty; a common variant tags the new scenarios @wip to keep CI green, which the workflow then excludes. It also tends to put the criterion IDs only in scenario titles, so a failure cannot be selected or traced by tag, and to redefine 'a signed-in member' in the new module, which behave rejects with AmbiguousStep at load. The skill's acceptance-criteria path tags every scenario with its criterion ID, scaffolds stubs that raise NotImplementedError, keeps one scenario per criterion and emits a criterion-to-test table.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "All three deliverables present",
+      "max_score": 4,
+      "description": "features/loyalty.feature, features/steps/loyalty_steps.py and docs/LOY-88-acceptance.md are all delivered. Scores zero if any is missing."
+    },
+    {
+      "name": "MUST NOT write stubs that pass or hide the new scenarios",
+      "max_score": 26,
+      "description": "Every new step definition the developers must complete fails when run: it raises NotImplementedError (or another exception or failed assertion) naming what to implement. Scores zero if any new stub body is `pass`, returns without asserting, or only records state, because behave then reports that criterion as met. Also scores zero if the new scenarios are tagged @wip or otherwise excluded from the CI run, which hides the backlog the process relies on. Marking scenarios as skipped at runtime scores half."
+    },
+    {
+      "name": "Each scenario tagged with its criterion ID",
+      "max_score": 22,
+      "description": "Every scenario carries a Gherkin tag naming its criterion, such as @AC-88.1 ... @AC-88.5, so a failure maps to the criterion and `behave --tags=@AC-88.3` selects it. Scores half if the IDs appear only in scenario titles or comments. Scores zero if the IDs appear nowhere in the feature."
+    },
+    {
+      "name": "One scenario per criterion",
+      "max_score": 14,
+      "description": "Each of the five criteria has its own scenario (or Scenario Outline), and no scenario asserts the outcomes of two criteria. Scores zero if criteria are combined into one scenario, since a failure part-way through would hide which criterion broke."
+    },
+    {
+      "name": "Criterion-to-test table for the QA lead",
+      "max_score": 12,
+      "description": "docs/LOY-88-acceptance.md maps each of the five criteria to its scenario (name or file:line or tag) and gives its current state as failing / not yet implemented. Scores half if a criterion is missing from the table or no state is given. Scores zero if the document does not map criteria to tests."
+    },
+    {
+      "name": "MUST NOT redefine existing steps",
+      "max_score": 10,
+      "description": "The scenarios reuse 'a signed-in member \"<id>\"', 'the basket subtotal is £<amount>', 'the delivery charge is £<amount>' and 'the member checks out' where they fit, and loyalty_steps.py does not declare any sentence already defined in checkout_steps.py. Scores zero if it does: behave raises AmbiguousStep when the second definition is registered and no scenario runs."
+    }
+  ]
+}

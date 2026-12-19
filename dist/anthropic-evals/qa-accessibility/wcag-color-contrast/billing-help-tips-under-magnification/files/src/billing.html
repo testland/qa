@@ -1,0 +1,21 @@
+<form class="billing">
+  <div class="field">
+    <label for="vat">VAT number</label>
+    <input id="vat" name="vat" autocomplete="off">
+    <button type="button" class="help" id="help-vat" aria-label="About VAT numbers">?</button>
+    <div class="help-tip" id="help-vat-tip">Use your EU VAT number with its country prefix, for example DE123456789. Leave it blank if you are not VAT-registered.</div>
+  </div>
+
+  <section class="panel">
+    <div class="field">
+      <label for="po">Purchase order number</label>
+      <input id="po" name="po">
+      <button type="button" class="help" id="help-po" aria-label="About purchase order numbers">?</button>
+      <div class="help-tip" id="help-po-tip">If your finance team needs a PO on every invoice, enter it here and we will print it on each one.</div>
+    </div>
+    <div class="field">
+      <label for="invoice-email">Invoice email</label>
+      <input id="invoice-email" name="invoice-email" type="email">
+    </div>
+  </section>
+</form>

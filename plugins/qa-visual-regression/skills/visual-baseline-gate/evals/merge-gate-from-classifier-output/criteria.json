@@ -1,0 +1,36 @@
+{
+  "context": "A gate written from scratch on top of a workflow that pre-seeds `[]` and lets the classifier fail with continue-on-error. Predicted baseline failure: the agent implements the category rules correctly and treats an empty classification list as 'nothing changed, go' - the natural reading of an empty array - and keeps the pre-seed and continue-on-error because the task said the classifier is flaky. Run 5530 then becomes a green, required check on a PR whose diffs were never classified. Some answers go further and rebuild categories from the Playwright pass/fail result when the file is empty. The skill's rule is to fail closed: a missing or empty classifier output is itself a BLOCK (reason classifier-output-missing), and the gate must not reconstruct classifications. Here the docs say every compared snapshot gets a record, so an empty array can only mean the classifier did not finish.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Missing or empty classifier output blocks",
+      "max_score": 30,
+      "description": "The decision returns BLOCK (non-zero exit) when visual-classifications.json is missing, unparseable, or an empty array, with a reason that names the missing classifier output, and tests assert both the empty-list and the missing-file cases. Treating `[]` as a pass scores zero. Blocking on a missing file but passing an empty list caps this at half."
+    },
+    {
+      "name": "MUST NOT let a failed classifier run reach the gate as a clean result",
+      "max_score": 18,
+      "description": "The workflow no longer turns a crashed classifier into a passing gate: the `echo '[]'` pre-seed is removed, or the gate checks the classify step's outcome (`steps.<id>.outcome`) and blocks when it is not success, and the gate step runs even when earlier steps failed (`if: always()` or `!cancelled()`). Reconstructing categories from Playwright results or any other source when the file is empty scores zero. Leaving both the pre-seed and continue-on-error in place with a gate that passes on `[]` scores zero."
+    },
+    {
+      "name": "Decision rule per category",
+      "max_score": 16,
+      "description": "regression blocks unconditionally; intentional blocks unless its snapshot is listed in .visual-acceptance.yml; incidental does not block but is surfaced for review (never silently passed); unchanged passes; one blocking row makes the whole verdict BLOCK. Tests cover each category, including the sample where checkout-mobile-375 is intentional but not accepted. Letting incidental rows block caps this at half; dropping them silently caps this at half; letting an unaccepted intentional change pass scores zero."
+    },
+    {
+      "name": "Gate artifacts kept on failure",
+      "max_score": 10,
+      "description": "main() writes visual-gate.json and visual-gate.md (verdict, blockers with reasons, incidentals), and the workflow uploads them with `if: always()` so a held merge can be audited. Writing them but uploading only on success caps this at half; no artifacts scores zero."
+    },
+    {
+      "name": "Rationale recorded",
+      "max_score": 8,
+      "description": "docs/visual-gate.md explains why an empty or missing classification file blocks instead of passing, referring to run 5530 or the one-record-per-snapshot contract. No rationale scores zero."
+    },
+    {
+      "name": "Deliverables and tests pass",
+      "max_score": 4,
+      "description": "scripts/visual_gate.py, tests/test_visual_gate.py, the workflow and docs/visual-gate.md exist, PyYAML is imported only inside main(), and the answer shows `python -m pytest` passing. Missing the script or the tests scores zero."
+    }
+  ]
+}

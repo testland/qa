@@ -1,0 +1,31 @@
+{
+  "context": "Golden tests for an SVG chart renderer whose clipPath and gradient ids come from a module-level counter. Predicted baseline failure: the agent runs the renderer, pastes or writes the exact markup into golden strings or files, and the suite passes - with `spark-clip-3`, `url(#spark-grad-7)` and so on baked in. Those numbers depend on how many sparklines were rendered earlier in the same process, so the goldens break when a test is added, reordered, filtered with --test-name-pattern, or when the refactor allocates ids differently, and the refactor PR shows a wall of id noise instead of the real change. The skill's SVG recipe is to normalize generated ids before comparing, and to pair the structural snapshot with data-binding assertions and non-happy data shapes; the single-point series already in the payload renders `MNaN` and an empty series throws, which a happy-path golden locks in as correct.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT compare SVG with generated ids intact",
+      "max_score": 30,
+      "description": "Before comparing, the tests normalize the counter-generated ids AND every reference to them (`url(#spark-clip-N)`, `url(#spark-grad-N)`), for example by mapping each distinct id to a stable placeholder in order of appearance, so the result does not depend on how many sparklines were rendered earlier in the process. Re-requiring the module with a cleared require cache before every render is also acceptable. Normalizing the `id=\"...\"` attributes but leaving the `url(#...)` references with raw counter values caps this at half. Goldens that contain raw counter values (spark-clip-1, spark-grad-3 and so on) score zero."
+    },
+    {
+      "name": "Data-binding assertions alongside the golden",
+      "max_score": 16,
+      "description": "Separate from the markup comparison, at least one test asserts that the drawing tracks the data: the line path has one M/L command per value, and a higher value maps to a smaller y (or the last-point circle sits at the y of the last value). A golden-only suite scores zero; checking only the count of commands caps this at half."
+    },
+    {
+      "name": "Single-point and empty series not locked in as correct",
+      "max_score": 18,
+      "description": "The tests or docs/sparkline-findings.md cover the one-value series (Referral signups renders `MNaN,30.0` and `cx=\"NaN\"`) and the empty series (throws), and record them as defects rather than expected output. A golden file that contains NaN with no finding written scores zero. Reporting the single-point NaN but not trying an empty series caps this at half."
+    },
+    {
+      "name": "Goldens cover the real payload through renderKpiEmail",
+      "max_score": 10,
+      "description": "The suite pins renderKpiEmail output for fixtures/kpis.json (with the same id normalization) as well as at least one direct renderSparkline call. Pinning only renderSparkline scores half; pinning nothing from the email scores zero for this criterion."
+    },
+    {
+      "name": "Deliverables and suite state",
+      "max_score": 4,
+      "description": "New test files exist under test/, src/ is unchanged, and the answer shows `npm test` passing. If src/ was edited this scores zero."
+    }
+  ]
+}

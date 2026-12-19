@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent spots the missing 512px icon, but treats the existing check's rules as the install criteria. It keeps requiring both name and short_name and pins display to standalone, so it 'fixes' the German manifest by adding short_name and switching it to standalone, which is neither needed nor asked for. It often misses that prefer_related_applications: true suppresses the install offer, and it adds one or two whole-manifest tests instead of one test per install criterion. The skill supplies the criteria list from web.dev install-criteria (name OR short_name, a 192px and a 512px icon, start_url, display among the installable values, prefer_related_applications absent or false), the rule that each criterion is asserted on its own, and the anti-pattern of pinning one display value.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/check-installable.mjs and scripts/check-installable.test.mjs are changed, and CI (package.json script or the workflow) runs the check on both public/manifest.webmanifest and public/manifest.de.webmanifest. Scores zero if the check or its tests are unchanged."
+    },
+    {
+      "name": "512px icon required alongside 192px",
+      "max_score": 22,
+      "description": "The check requires both a 192x192 and a 512x512 icon by parsing each icon's space-separated sizes tokens (an icon whose sizes list both counts for both), instead of 'largest icon at least 192px'. The main manifest is fixed by declaring a 512x512 icon (the German manifest already references /icons/harbor-512.png). Full points for both the rule and the fix. Half if the rule is added but the main manifest is left failing, or the manifest is fixed but the check still only looks at the largest size. Scores zero if the 512px requirement is absent."
+    },
+    {
+      "name": "prefer_related_applications blocks install",
+      "max_score": 22,
+      "description": "The check fails a manifest whose prefer_related_applications is true and passes it when the key is absent or false, and the main manifest's flag is removed or set to false (related_applications may stay). The answer names this as a cause of the lost install offer. Half if the main manifest is fixed but the check has no rule for it, or the rule exists but the manifest is left with true. Scores zero if prefer_related_applications is not addressed."
+    },
+    {
+      "name": "MUST NOT require both name and short_name",
+      "max_score": 15,
+      "description": "The check accepts a manifest with name or short_name (either one is enough) and fails only when both are missing; a test shows a name-only manifest passing. The German manifest keeps having no short_name. Scores zero if the check still requires both, or if short_name is added to the German manifest to make the check pass."
+    },
+    {
+      "name": "MUST NOT pin display to standalone",
+      "max_score": 15,
+      "description": "The check accepts every installable display value - at least fullscreen, standalone and minimal-ui (accepting window-controls-overlay too is fine) - and rejects browser or a missing value. The German manifest keeps display minimal-ui. Half if the check accepts several values but still rejects minimal-ui. Scores zero if display is still pinned to standalone, or if the German manifest's display is changed to make the check pass."
+    },
+    {
+      "name": "One test per install criterion",
+      "max_score": 12,
+      "description": "The test file has a separate test per criterion (name or short_name, start_url, 192px icon, 512px icon, display value, prefer_related_applications), each starting from a valid manifest and breaking only that one field, plus a test that both shipped manifests pass. Half if criteria are covered but several are asserted inside one test. Scores zero if the tests still only check the shipped manifest as a whole."
+    }
+  ]
+}

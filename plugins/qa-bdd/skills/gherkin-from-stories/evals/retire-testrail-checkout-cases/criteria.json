@@ -1,0 +1,36 @@
+{
+  "context": "Three imperative manual cases (navigate, click, type, select from dropdown, note the number) to turn into Gherkin next to a suite that already has sentences for signing in, adding to the basket and counting items. Predicted baseline failure: the agent translates row by row - 'When I click the \"Add to basket\" button', 'And I select \"Germany\" from the Country dropdown' - or invents its own vocabulary ('Given I am logged in as the test user', 'Then the cart badge shows 1') instead of the existing sentences, so every line needs new step code that duplicates code the suite already has. C102 also bundles two actions (placing the order, then browsing to the order list), and a literal translation keeps both as When steps in one scenario. The skill's manual-step rules strip UI mechanics, collapse a UI sequence into one business action, keep at most one When per scenario, preserve the project's existing vocabulary, and keep numeric and domain-meaningful specifics such as the count, the country and the VAT rate.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Feature file delivered",
+      "max_score": 4,
+      "description": "features/checkout.feature exists with scenarios for C101, C102 and C103. Scores zero if it is missing or a case is not covered."
+    },
+    {
+      "name": "Existing sentences reused exactly",
+      "max_score": 22,
+      "description": "Sign-in, adding to the basket and the item count use the existing step text verbatim: 'the customer is signed in', 'the customer adds \"SKU-001\" to the basket', 'the basket contains 1 item', plus 'the basket line \"Desk lamp\" costs \"£24.99\"' and 'the basket is empty' where they fit (any keyword is fine, since Cucumber ignores keywords when matching). Scores half if one of the first three is rephrased into a new sentence; scores zero if two or more are."
+    },
+    {
+      "name": "At most one When per scenario",
+      "max_score": 20,
+      "description": "No scenario contains more than one action step (When, or And/But following a When that performs a second action). C102 is expressed as one action - placing the order for delivery to Germany - with the order appearing as Paid in the customer's orders written as an outcome, or it is split into two scenarios. Scores zero if any scenario chains two actions, such as placing the order and then opening the orders page."
+    },
+    {
+      "name": "MUST NOT carry UI mechanics into the steps",
+      "max_score": 16,
+      "description": "Steps describe intent and outcomes, not interface mechanics: no clicking, typing, hovering, navigating to URLs, selecting from dropdowns, badges, icons or greyed-out buttons. The disabled Checkout button becomes an observable outcome such as 'the basket cannot be checked out'. Scores half if one or two mechanical steps remain; scores zero if the scenarios are mostly a click-by-click translation."
+    },
+    {
+      "name": "Specifics preserved",
+      "max_score": 16,
+      "description": "The count stays exact (one item, not 'the basket is not empty'), Germany stays the delivery country, the 19% VAT rate is asserted, the Desk lamp line price of £24.99 and the Paid status are kept. Scores half if one of these is generalised away or dropped. Scores zero if the country or the VAT rate is abstracted (for example 'a foreign country', 'the correct VAT')."
+    },
+    {
+      "name": "Preconditions as Givens, observations dropped",
+      "max_score": 8,
+      "description": "Signing in is a precondition (Given or Background) in C102 rather than the action under test, the 'note the number' instruction does not become a step, and the answer lists the new sentences that need step code. Scores zero if sign-in is the scenario's When or a step exists only to record the order number."
+    }
+  ]
+}

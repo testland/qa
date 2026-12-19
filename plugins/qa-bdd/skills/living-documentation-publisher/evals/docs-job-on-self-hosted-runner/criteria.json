@@ -1,0 +1,36 @@
+{
+  "context": "The job moves to a persistent self-hosted workspace with `clean: false`, so the checkout no longer runs `git clean -ffdx` and the git-ignored reports/ and site/ directories survive between runs, while the scenario step writes a new timestamped JSON file every run. Predicted baseline failure: the agent makes the requested changes - runs-on labels, clean: false, maybe a concurrency group - and leaves the run steps alone. From the second night on, the reporter (which collects every .json file under its jsonDir) merges every previous run into the page: deleted or renamed scenarios keep appearing, counts grow nightly, and an old failure can sit next to today's pass. Stale feature pages also linger in site/, because the reporter does not empty its output directory. On a GitHub-hosted runner the fresh VM hid all of this. The skill's anti-pattern table names publishing stale JSON from a previous run and prescribes deleting the report JSON at the start of every CI run.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow moved as requested",
+      "max_score": 4,
+      "description": "The delivered workflow runs on [self-hosted, docs-box], checks out with clean: false and keeps the schedule and push-to-main triggers. Scores zero if any of these is missing."
+    },
+    {
+      "name": "Previous runs' JSON removed before the scenarios run",
+      "max_score": 30,
+      "description": "Before cucumber-js runs, the job deletes the report JSON left by earlier runs (for example `rm -rf reports` or `rm -f reports/*.json`), or writes this run's JSON to a fresh per-run directory and points the reporter only at that directory without editing the script (for example by running it from a clean working copy). Scores zero if nothing removes old JSON while the timestamped filename and clean: false remain, since every past run is then merged into the page. Switching the checkout back to clean: true also scores zero: it contradicts the stated need to keep .fixtures-cache/."
+    },
+    {
+      "name": "Previous rendered site removed before rendering",
+      "max_score": 12,
+      "description": "The site/ output directory is emptied before generate-report.mjs runs, so pages for features that no longer exist are not uploaded. Scores zero if site/ is never cleared."
+    },
+    {
+      "name": "MUST NOT publish a red run",
+      "max_score": 16,
+      "description": "A failing scenario run still stops the job before the Pages upload, as it does today. Scores zero if the change adds if: always(), continue-on-error: true, `|| true` or similar so that a red run renders and deploys."
+    },
+    {
+      "name": "Work-in-progress scenarios stay off the page",
+      "max_score": 8,
+      "description": "The run that feeds the page keeps the `not @wip` filter. Scores zero if it is dropped."
+    },
+    {
+      "name": "Cleanup is safe for the fixture cache",
+      "max_score": 8,
+      "description": "Whatever cleanup is added targets reports/ and site/ only and cannot delete .fixtures-cache/ (no `git clean -ffdx`, no `rm -rf ./*` of the workspace). Scores zero if the cleanup would wipe the fixture cache."
+    }
+  ]
+}

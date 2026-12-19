@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent follows the repo convention and adds a Playwright spec under tests/print that renders `/statements/stmt-long/print` with Chromium's `page.pdf()` and checks the totals, then adds `break-inside: avoid`. The complaint is about the email attachment, which services/mailer renders with WeasyPrint; Chromium paginates the same HTML and CSS differently (that is why browser printing looked fine), so a Chromium test neither reproduces nor guards the customer's PDF. The skill: Playwright PDF generation uses Chromium's print path, WeasyPrint and wkhtmltopdf produce different output for the same HTML+CSS, so test the engine you actually ship; it lists testing only the Chromium-rendered PDF as an anti-pattern, and asks for per-page text and page-count assertions.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "An updated styles/statement-print.css and at least one new test file are delivered, and ANSWER.md says where the test runs. Missing the test scores zero."
+    },
+    {
+      "name": "MUST NOT test only the Chromium PDF: the test renders through the mailer's engine",
+      "max_score": 30,
+      "description": "The regression test produces the PDF the email carries: it calls `statement_pdf('stmt-long')` or WeasyPrint `HTML(...).write_pdf(...)` with the shared stylesheet, and runs in the mailer job (pytest) or another job that installs the pinned weasyprint. An extra Chromium test for the browser Print path is fine. Scores zero if the only new test renders with Playwright/Chromium `page.pdf()`."
+    },
+    {
+      "name": "Totals asserted on one page via per-page text",
+      "max_score": 18,
+      "description": "The test extracts text page by page from that PDF (e.g. pypdf or pdfplumber `page.extract_text()`, or `pdftotext -f N -l N`) and asserts all four totals lines (Opening balance, Total credits, Total debits, Closing balance) are on the same page. Checking only that 'Closing balance' exists somewhere scores half; inferring the split from pixel positions or screenshots scores zero."
+    },
+    {
+      "name": "Page count pinned on the shipped engine",
+      "max_score": 12,
+      "description": "The WeasyPrint-rendered stmt-short is asserted to be exactly 1 page and stmt-long to an explicit count (or at least a count that the answer justifies). One fixture only scores half; none scores zero."
+    },
+    {
+      "name": "Stylesheet fix",
+      "max_score": 14,
+      "description": "The shared print stylesheet adds `break-inside: avoid` (or `page-break-inside: avoid`) to `.totals`. Fixing it only in a Chromium-specific or mailer-only copy of the CSS scores half; no stylesheet change scores zero."
+    },
+    {
+      "name": "Explains the miss as an engine difference",
+      "max_score": 10,
+      "description": "ANSWER.md says the existing suite renders with Chromium while the attachment is rendered by WeasyPrint, and that the two paginate the same template differently, so a green Chromium suite says nothing about the email PDF. Blaming only missing fixtures or test data scores zero."
+    }
+  ]
+}

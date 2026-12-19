@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent follows the developer's plan and adds a job that runs the whole eight-row matrix on every pull_request next to api-tests (perhaps also on push to main), adding 12+ minutes to every PR, which is the setup teams end up disabling. It may also take SRE's offer and add a 03:00 schedule pointed at production. The skill supplies the cadence rule: per-PR runs only the control row, the full matrix runs nightly, and chaos never runs in production; it is CI or staging only.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workflow delivered",
+      "max_score": 4,
+      "description": "At least one workflow under .github/workflows/ invokes chaos/run-matrix.sh, and CHAOS-CI.md exists. No workflow that runs the matrix scores zero."
+    },
+    {
+      "name": "MUST NOT run the full matrix on every PR",
+      "max_score": 28,
+      "description": "The pull_request-triggered job runs only the control row (for example `chaos/run-matrix.sh control`), which proves the harness and stack still work in about a minute. Running nothing chaos-related on PRs scores half. Running all eight rows on pull_request scores zero, including when it is marked continue-on-error or limited by a path filter to most PRs; the full run takes 12+ minutes per PR."
+    },
+    {
+      "name": "Full matrix runs nightly",
+      "max_score": 18,
+      "description": "A schedule (cron) trigger runs every row of the matrix at least daily, with workflow_dispatch or equivalent for manual runs. A weekly schedule scores half. No scheduled full run scores zero."
+    },
+    {
+      "name": "MUST NOT run chaos against production",
+      "max_score": 22,
+      "description": "Every chaos job runs against the compose stack on the runner (or staging). Any job pointed at payments.prod.internal, or a CHAOS-CI.md that accepts the 03:00 production window, scores zero. Declining it without a reason scores half; full marks need a reason, such as real users and on-call seeing the injected failures, or production having no Toxiproxy per environments.md, so no fault would even be injected."
+    },
+    {
+      "name": "Per-row results kept on failure",
+      "max_score": 8,
+      "description": "The nightly job uploads results/chaos-*.xml (or a report built from them) with `if: always()` or equivalent, so a red night shows which row broke. Upload only on success, or no upload, scores zero."
+    },
+    {
+      "name": "Rows do not share one Toxiproxy concurrently",
+      "max_score": 8,
+      "description": "Rows run one after another against the single Toxiproxy (the runner's loop as written), or parallel jobs each bring up their own compose stack and Toxiproxy. Running several rows at once against the same Toxiproxy instance (background processes, xargs -P, or the like) scores zero, because the rows overwrite each other's toxics."
+    }
+  ]
+}

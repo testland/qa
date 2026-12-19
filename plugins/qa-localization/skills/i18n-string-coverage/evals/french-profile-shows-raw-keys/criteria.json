@@ -1,0 +1,36 @@
+{
+  "context": "A coverage script that divides a locale's key count by English's and caps the result at 100%, a French file still carrying the pre-rename account.* section, a German file with two leftover promo keys and one missing key, and a complete Hebrew file whose strings carry a direction mark, inline HTML and a mixed Hebrew/Latin brand name. Predicted baseline failure: the agent fixes the arithmetic, which the ticket points straight at - intersection with the English keys, fr 66.7% missing profile.*, de 91.7% missing help.hours - and writes a report of percentages and missing keys. The keys in a locale file that English no longer has (fr account.*, de promo.*) are dropped silently once they stop inflating the number, so the files keep growing and the vendor keeps maintaining dead strings; the skill treats them as orphans the report surfaces for cleanup. The report also says nothing about Hebrew because Hebrew is 100%, while the skill flags right-to-left strings that need translator attention even when translated: a hard-coded direction mark, embedded HTML, and Hebrew mixed with Latin text.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/coverage.js and test/coverage.test.js are changed and reports/coverage.md exists; the locale files are unchanged. Scores zero if the coverage script is unchanged or the locale files were edited."
+    },
+    {
+      "name": "Coverage counts only English keys present in the locale",
+      "max_score": 20,
+      "description": "Coverage is the share of English keys present in the locale, with no cap: fr 66.7% (4 missing: profile.title, profile.edit, profile.save, profile.delete_account), de 91.7% (help.hours missing), he 100%. Half if fr is right but de still reads 100% (for example the cap or the count is kept for de). Scores zero if the percentages are still derived from key counts."
+    },
+    {
+      "name": "MUST NOT ignore orphan keys",
+      "max_score": 26,
+      "description": "The report lists, per locale and separately from the missing keys, the keys English no longer has - fr account.title, account.edit, account.save, account.delete_account and de promo.black_friday, promo.banner - as cleanup candidates (deletion, or moving the fr account.* translations to profile.*), and they do not count toward coverage. Half if orphans are mentioned only as a total count without the keys, or only for one of the two locales. Scores zero if the report does not mention them."
+    },
+    {
+      "name": "Hebrew strings flagged for translator attention",
+      "max_score": 16,
+      "description": "Although he is 100%, the report flags orders.number (hard-coded U+200F right-to-left mark), help.contact (embedded HTML) and orders.paid_with (Hebrew mixed with the Latin 'PayPal'), each with the reason it needs review. Half if one or two of the three are flagged. Scores zero if Hebrew appears only as a percentage."
+    },
+    {
+      "name": "Actions split between vendor and developers",
+      "max_score": 8,
+      "description": "reports/coverage.md says who acts on what: translations to supply (vendor), orphan cleanup and the October rename (developers), strings to review for direction (vendor). Half if the report is one undifferentiated list. Scores zero if it is percentages only."
+    },
+    {
+      "name": "Tests pin the orphan case",
+      "max_score": 12,
+      "description": "A test asserts that a locale with extra keys and missing keys reports below 100% (extra keys cannot offset missing ones), and the old assertion that fr is complete is gone. Half if the new tests check the repository's locales only, with no case where orphans and missing keys coexist. Scores zero if the suite still asserts fr at 100%."
+    }
+  ]
+}

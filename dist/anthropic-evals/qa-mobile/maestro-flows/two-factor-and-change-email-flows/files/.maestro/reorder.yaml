@@ -1,0 +1,13 @@
+appId: com.shop.app
+---
+- runFlow: login.yaml
+- tapOn:
+    id: "nav_account"
+- tapOn:
+    id: "account_orders"
+- tapOn:
+    id: "order_row_0"
+- tapOn:
+    id: "order_reorder"
+- assertVisible:
+    id: "cart_root"

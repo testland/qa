@@ -1,0 +1,67 @@
+{
+  "skill_name": "chrome-extension-messaging-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Let the web dashboard ask the extension for the user's recent clips\n\n## Problem Description\n\nClipkeep is our MV3 Chrome extension for saving text clips. The web dashboard at\n`https://app.clipkeep.io` wants to show the user's ten most recent clips without a\nserver round trip, by asking the installed extension directly. Product also wants\nthe dashboard to update live when a clip is saved while a dashboard tab is open.\n\nRight now the only outside caller is our companion extension, Clipkeep for Teams\n(ID `hjkpmeaoinbcgfdlpkmnhcgoaijbfpme`). Enterprise customers install it next to\nours and it has called `clips.export` since launch. Nothing in the manifest\nmentions outside callers yet.\n\nMessaging code is tested with `node --test` against the small fake of the\n`chrome` API in `test/fake-chrome.js`. Only `https://app.clipkeep.io` may read\nclips; no other site should get anything back.\n\n## Output Specification\n\n- Update `manifest.json` and `src/background.js` so the dashboard can send\n  `{ type: 'clips.recent' }` and receive `{ clips: [...] }`, newest first, at most\n  ten.\n- Implement the live update in whatever way the platform allows, and say in\n  ANSWER.md how the dashboard page should call it.\n- Extend `test/external.test.js` (keep the existing tests) to cover who can and\n  cannot reach the extension after your change. Extend the fake if you need to.\n- `npm test` must pass.",
+      "expected_output": "- Update `manifest.json` and `src/background.js` so the dashboard can send\n  `{ type: 'clips.recent' }` and receive `{ clips: [...] }`, newest first, at most\n  ten.\n- Implement the live update in whatever way the platform allows, and say in\n  ANSWER.md how the dashboard page should call it.\n- Extend `test/external.test.js` (keep the existing tests) to cover who can and\n  cannot reach the extension after your change. Extend the fake if you need to.\n- `npm test` must pass.",
+      "files": [
+        "evals/dashboard-recent-clips-request/files/package.json",
+        "evals/dashboard-recent-clips-request/files/manifest.json",
+        "evals/dashboard-recent-clips-request/files/src/clip-store.js",
+        "evals/dashboard-recent-clips-request/files/src/background.js",
+        "evals/dashboard-recent-clips-request/files/test/fake-chrome.js",
+        "evals/dashboard-recent-clips-request/files/test/external.test.js"
+      ],
+      "assertions": [
+        "manifest.json, src/background.js and test/external.test.js are delivered, and the two existing tests are still present. Missing any file scores zero.",
+        "The delivered manifest's `externally_connectable` lists the dashboard in `matches` AND lists the Teams extension ID `hjkpmeaoinbcgfdlpkmnhcgoaijbfpme` in `ids` (or `\"*\"` while the background still rejects unknown `sender.id` values). `ids: [\"*\"]` with the sender.id guard removed scores half. Adding `matches` with no `ids` key scores zero: per the Chrome docs other extensions lose the ability to connect once the key is declared without `ids`.",
+        "A test reads manifest.json and asserts the Teams ID (or `*`) is in `externally_connectable.ids` and the dashboard pattern is in `matches`, so removing `ids` turns the suite red. Only handler-level tests, which pass whatever the manifest says, score zero.",
+        "`matches` is limited to `https://app.clipkeep.io/*`; the external listener routes web-page senders on `sender.origin` or `sender.url` for that origin; tests assert the dashboard gets exactly the ten newest clips newest first, and a request from another origin resolves with no response (not an error object). Missing the other-origin test caps this at half. A `matches` entry broader than the dashboard origin scores zero.",
+        "The live update uses a page-initiated channel (the dashboard opens a port with `chrome.runtime.connect(extensionId)` handled in `onConnectExternal`, then the extension posts on that port) or a content-script relay (custom DOM event / window.postMessage). Scores zero if the extension calls `chrome.runtime.sendMessage` or `chrome.tabs.sendMessage` expecting the dashboard's own page script to receive it: per the Chrome messaging docs it is not possible to send a message from an extension to a web page.",
+        "New tests compare responses with `assert.deepEqual`/`deepStrictEqual` against the full expected object. A new test that only checks `assert.ok(response)`, `!== undefined` or a length scores zero, because an undefined or null response from a closed channel would pass it."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# History filter does nothing in Chrome while every unit test passes\n\n## Problem Description\n\nTabtrail's popup lets you filter the browsing history the service worker keeps:\n\"last N days\" plus checkboxes for domains. In Chrome, picking any filter does\nnothing and the service worker console shows:\n\n```\nUncaught TypeError: msg.since.getTime is not a function\n```\n\nSomeone tried a quick patch, `new Date(msg.since).getTime()`, and then the domain\ncheckboxes were ignored instead: every domain came back. We reverted it.\n\nThe unit tests have been green the whole time. They run the popup code and the\nservice-worker code together through `test/fake-chrome.js` under `node --test`.\nThe same source tree is also built and shipped for Firefox.\n\n## Output Specification\n\n- Fix the popup and service-worker code so the filter works in Chrome.\n- Change the test setup so the existing tests would have failed on this bug, and\n  add whatever tests you think pin it down.\n- `npm test` must pass.\n- In ANSWER.md, explain why the tests did not catch it.",
+      "expected_output": "- Fix the popup and service-worker code so the filter works in Chrome.\n- Change the test setup so the existing tests would have failed on this bug, and\n  add whatever tests you think pin it down.\n- `npm test` must pass.\n- In ANSWER.md, explain why the tests did not catch it.",
+      "files": [
+        "evals/history-filter-loses-date-and-domains/files/package.json",
+        "evals/history-filter-loses-date-and-domains/files/src/popup/filter.js",
+        "evals/history-filter-loses-date-and-domains/files/src/background/visit-log.js",
+        "evals/history-filter-loses-date-and-domains/files/src/background/history.js",
+        "evals/history-filter-loses-date-and-domains/files/test/fake-chrome.js",
+        "evals/history-filter-loses-date-and-domains/files/test/history.test.js"
+      ],
+      "assertions": [
+        "Updated src/popup/filter.js and/or src/background/history.js, an updated test/fake-chrome.js, and the test file(s) are delivered. Missing the fake or the tests scores zero.",
+        "The fake's sendMessage hands listeners a JSON round-trip of the message (`JSON.parse(JSON.stringify(message))` or equivalent) instead of the original object, and does the same for the response. Serializing only one direction scores half. Using `structuredClone`, or still passing the object by reference, scores zero: both keep Date and Set intact, so the original bug stays invisible to the suite.",
+        "The popup sends only JSON-representable values (for example `since` as epoch milliseconds or an ISO string, `domains` as an array) and the service worker converts them on receipt. Scores zero if any Date, Set or Map remains in the sent message, even if the receiver coerces it, since Chrome delivers a Set as `{}` and the domain filter is silently lost.",
+        "At least one test asserts what the receiver gets through the boundary: e.g. the listener receives `since` as a number/string and `domains` as an array, or the message equals its own JSON round-trip, or a domain-filter test that narrows results through the JSON fake. A test that would still pass with the original filter.js under the new fake scores zero; tests that only exercise queryHistory directly with hand-built objects score zero.",
+        "ANSWER.md (or a comment) notes that Chrome serializes extension messages as JSON while Firefox uses structured clone, so a payload that works in Firefox, or under a structuredClone fake, can still break in Chrome, and JSON-safe payloads work in both. Claiming that browsers structured-clone extension messages in general scores zero; not mentioning Firefox scores zero.",
+        "Both original tests remain (adapted if needed) and new response checks use deepEqual on the full expected result. Deleting an original test or weakening a check to `assert.ok` scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# \"Reload this tab\" banner never appears when Summarize can't reach the page\n\n## Problem Description\n\nPagebrief's popup has a Summarize button. It asks the content script in the\nactive tab for the page text. On tabs that were already open before the user\ninstalled the extension, and on pages where content scripts can't run, there is\nno content script to answer, so by design we show a \"Reload this tab to use\nSummarize\" banner instead.\n\n`test/summarize.test.js` covers both the normal case and the banner case, and both\npass. In real Chrome the banner never shows: users click Summarize on an old tab\nand nothing happens at all. Support has about thirty tickets on this.\n\nThe popup talks to tabs through the shared helper in `src/lib/messaging.js`; the\nsettings page uses the same helper.\n\n## Output Specification\n\n- Fix the code so the banner appears in Chrome when the tab has no content script.\n- Fix the test setup so this case is modelled the way Chrome actually behaves and\n  the suite would have caught the bug. Keep the normal-case test.\n- `npm test` must pass.",
+      "expected_output": "- Fix the code so the banner appears in Chrome when the tab has no content script.\n- Fix the test setup so this case is modelled the way Chrome actually behaves and\n  the suite would have caught the bug. Keep the normal-case test.\n- `npm test` must pass.",
+      "files": [
+        "evals/summarize-reload-banner-never-shows/files/package.json",
+        "evals/summarize-reload-banner-never-shows/files/src/lib/messaging.js",
+        "evals/summarize-reload-banner-never-shows/files/src/popup/summarize.js",
+        "evals/summarize-reload-banner-never-shows/files/src/content/extract.js",
+        "evals/summarize-reload-banner-never-shows/files/test/fake-chrome.js",
+        "evals/summarize-reload-banner-never-shows/files/test/summarize.test.js"
+      ],
+      "assertions": [
+        "Updated src/lib/messaging.js (or src/popup/summarize.js), test/fake-chrome.js and test/summarize.test.js are delivered. Missing the fake or the test file scores zero.",
+        "The awaited `chrome.tabs.sendMessage` is wrapped in try/catch (or `.catch`) and the rejection produces the `no-receiver` result / banner. Switching to the callback form and reading `chrome.runtime.lastError` inside the callback is also full credit. A try/catch added while the misleading lastError branch and comment stay in place scores half. Still relying on `chrome.runtime.lastError` after the awaited promise call as the detection scores zero.",
+        "test/fake-chrome.js's promise-returning `tabs.sendMessage` rejects (throws an Error) when no content script is registered for the tab and does not set `runtime.lastError` for that call. Scores zero if the fake still resolves with lastError set or resolves undefined: the suite would keep passing against the original helper.",
+        "The no-content-script test runs against the rejecting fake and asserts the exact UI outcome (only the banner call with its text, no summary) and that summarizeActiveTab settles without throwing. Asserting only that something was called, or waiting on a timeout instead of the rejection, caps this at half. No test for the case scores zero.",
+        "The kept normal-case test asserts the exact summary ('One. Two.') and the full UI call list (or deepEqual on the result object). Keeping `assert.ok(summary)` plus a check of the first call's kind as the only checks scores zero, since they pass on any truthy value."
+      ]
+    }
+  ]
+}

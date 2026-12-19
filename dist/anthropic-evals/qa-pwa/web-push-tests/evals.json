@@ -1,0 +1,65 @@
+{
+  "skill_name": "web-push-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Winter sale push campaign wiped out a third of our subscribers\n\n## Problem Description\n\nThe Winter sale campaign went out on 2 December. We had 48,210 web push\nsubscriptions before the run and 29,903 after. `ops/incident-2026-12-02.md`\nhas the numbers. Every answer from a push service other than 201 made\n`sendCampaign` delete the subscription. Most of those people never\nunsubscribed and have no idea they're gone.\n\nThe next campaign goes out on Friday. `sendCampaign` has to stop costing us\nsubscribers who are still alive, and we want each push service answer covered\nby a test, so this can't come back quietly.\n\n## Output Specification\n\n- Fix `src/push/send-campaign.js`. Keep the injected `store` and `send` so it\n  stays testable; you may add more injected dependencies (for example a sleep\n  function).\n- Extend `test/send-campaign.test.mjs` (`node --test`, no new packages, no\n  real waiting in tests).\n- `npm test` must pass.",
+      "expected_output": "- Fix `src/push/send-campaign.js`. Keep the injected `store` and `send` so it\n  stays testable; you may add more injected dependencies (for example a sleep\n  function).\n- Extend `test/send-campaign.test.mjs` (`node --test`, no new packages, no\n  real waiting in tests).\n- `npm test` must pass.",
+      "files": [
+        "evals/campaign-cost-live-subscribers/files/package.json",
+        "evals/campaign-cost-live-subscribers/files/src/push/errors.js",
+        "evals/campaign-cost-live-subscribers/files/src/push/send-campaign.js",
+        "evals/campaign-cost-live-subscribers/files/test/send-campaign.test.mjs",
+        "evals/campaign-cost-live-subscribers/files/ops/incident-2026-12-02.md"
+      ],
+      "assertions": [
+        "src/push/send-campaign.js is changed and test/send-campaign.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged.",
+        "Only answers that mean the subscription is gone remove it. 429, 413, 5xx and network errors never call store.remove, and the tests assert that for each of them. Half if 429 and 5xx are fixed but 413 still removes the subscription, or there are no tests for the kept cases. Scores zero if 429 or 413 still removes the subscription.",
+        "A 410 removes exactly that endpoint, and so does a 404 (RFC 8030 section 7.3 answers 404 for an expired subscription). There is a test for each, and other subscriptions in the same run are still sent to. Half if only 410 removes, with 404 kept or not tested. Scores zero if there is no cleanup test.",
+        "On 413 the same subscription is retried with a reduced payload (for example without the product cards, keeping title, body and url), or the payload is capped up front, so that what is sent is at most 4096 bytes, preferably with headroom for encryption overhead. A test asserts the byte length of the resent body. Half if 413 keeps the subscription and resends a smaller payload with no guarantee or test of its size. Scores zero if 413 is only logged or skipped.",
+        "On 429 the sender waits for the Retry-After delay (seconds, through an injected sleep or clock so the test doesn't really wait) before retrying, and the test asserts the delay requested matches the header. Pausing further sends to the same push service origin is a plus. Half if it retries without honouring Retry-After (immediately or on a fixed backoff). Scores zero if 429 is neither retried nor kept for a later run.",
+        "Separate tests cover 201, 404, 410, 413, 429 and 5xx, each driven by a fake send that throws a PushServiceError with that status code (and headers where relevant), asserting both the store state and the returned counts. Half if several codes are bundled into one test or one or two codes are missing. Scores zero if only the happy path is tested."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Our push notification checks never run in CI\n\n## Problem Description\n\nWe have three web push checks, and CI runs none of them:\n\n- `tests/e2e/push-subscribe.spec.ts`: Playwright, subscribes the page and\n  unsubscribes it again. A contractor wrote it last quarter; it has never run\n  in CI.\n- `test/subscription-cleanup.test.mjs`: `node --test`, uses a fake push\n  client.\n- `scripts/live-push-smoke.mjs`: sends one real notification through the real\n  push service to our test device.\n\nThe repository secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and\n`TEST_SUBSCRIPTION_JSON` exist. We want these checks protecting us without\nturning every pull request red for reasons that have nothing to do with the\nchange. You can't run Playwright or reach a push service here.\n\n## Output Specification\n\n- Update `.github/workflows/ci.yml` to run the three checks.\n- Fix whatever in `tests/e2e/push-subscribe.spec.ts` or `playwright.config.ts`\n  would stop the spec passing on Chromium in CI or make it brittle.\n- In your answer, say which check runs on which event and why.",
+      "expected_output": "- Update `.github/workflows/ci.yml` to run the three checks.\n- Fix whatever in `tests/e2e/push-subscribe.spec.ts` or `playwright.config.ts`\n  would stop the spec passing on Chromium in CI or make it brittle.\n- In your answer, say which check runs on which event and why.",
+      "files": [
+        "evals/push-tests-never-run-in-ci/files/.github/workflows/ci.yml",
+        "evals/push-tests-never-run-in-ci/files/package.json",
+        "evals/push-tests-never-run-in-ci/files/playwright.config.ts",
+        "evals/push-tests-never-run-in-ci/files/tests/e2e/push-subscribe.spec.ts",
+        "evals/push-tests-never-run-in-ci/files/scripts/live-push-smoke.mjs"
+      ],
+      "assertions": [
+        ".github/workflows/ci.yml runs the cleanup test, the Playwright spec and the live smoke, and the answer maps each check to its trigger. Scores zero if the workflow is unchanged.",
+        "scripts/live-push-smoke.mjs runs only for release builds (the release event, a tag push, or a manual or scheduled run), not on pull_request and not on every push. The answer gives the reason: sending through a real push service makes PR results flaky (fork PRs having no secrets is a valid extra reason). The cleanup test and the Playwright spec run on pull requests. Half if the smoke runs on push to main but not on PRs. Scores zero if the live send runs on pull_request.",
+        "The notifications permission is granted (permissions: ['notifications'] in the config or context, or context.grantPermissions), and subscribe() is called with userVisibleOnly: true, which Chrome and Edge require. Half if only one of the two is fixed. Scores zero if neither is.",
+        "The spec reads the public key from the environment (VAPID_PUBLIC_KEY, passed in from secrets by the workflow, or served by the app), so a key change can't leave the test subscribing with a stale key. Scores zero if the literal key is still in the spec.",
+        "VAPID_PRIVATE_KEY (and TEST_SUBSCRIPTION_JSON) is set only on the job or step that runs the live smoke, not workflow-wide, not on the Playwright job, and never in a client or build-time variable. Half if it is scoped to a job that also runs the browser tests. Scores zero if it is set for the whole workflow or exposed to the page build.",
+        "expirationTime is accepted as null or a number, and the endpoint is asserted to be an https URL rather than pinned to fcm.googleapis.com. Half if only one of the two is fixed. Scores zero if expirationTime must still be a future number."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Push sends rejected with 403 since the token-cache change\n\n## Problem Description\n\nSince 2.14 (\"cache VAPID tokens per push service\", see `CHANGELOG.md`), one\npush service rejects every send to its users with 403. Sends through the other\npush service still go out, but nobody has checked whether that's luck.\n\nThe only test of `src/push/vapid.js` checks the header's rough shape. I want\ntests that pin what this header has to satisfy for any push service, so a\n\"performance\" change like 2.14 can't break delivery again. Then fix the module\n(and its config, if that's part of the problem).\n\n## Output Specification\n\n- Extend `test/vapid.test.mjs` (`node --test`, `node:crypto` only, no new\n  packages). The tests must not depend on the real clock.\n- Fix `src/push/vapid.js`, and `config/push.json` if needed.\n- `npm test` must pass.",
+      "expected_output": "- Extend `test/vapid.test.mjs` (`node --test`, `node:crypto` only, no new\n  packages). The tests must not depend on the real clock.\n- Fix `src/push/vapid.js`, and `config/push.json` if needed.\n- `npm test` must pass.",
+      "files": [
+        "evals/vapid-header-rejected-after-token-cache/files/package.json",
+        "evals/vapid-header-rejected-after-token-cache/files/CHANGELOG.md",
+        "evals/vapid-header-rejected-after-token-cache/files/config/push.json",
+        "evals/vapid-header-rejected-after-token-cache/files/src/push/vapid.js",
+        "evals/vapid-header-rejected-after-token-cache/files/test/vapid.test.mjs"
+      ],
+      "assertions": [
+        "src/push/vapid.js is changed and test/vapid.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged.",
+        "The 10-minute grace is removed and exp is at most 24 hours after the moment the header is produced, including when a cached token is reused. Tests use an injected now(): they assert exp minus the current time is at most 86400 seconds (and above zero) when the token is first issued and again at a later reuse time. Half if exp is fixed but no test pins the cap, or the cap is only tested at issue time. Scores zero if any exp more than 24 hours after the request can still be produced.",
+        "aud is the origin of the endpoint, scheme included and no path (for example 'https://updates.push.services.mozilla.com'), and tokens are cached per origin. A test decodes the JWT payload for endpoints on two different push services and asserts each aud exactly. Half if aud is fixed but only one endpoint is tested, or the test only checks aud with a loose match. Scores zero if aud stays host-only or becomes the full endpoint URL.",
+        "The subject sent in sub is a mailto: or https: URI: config/push.json is changed to 'mailto:push-team@example.com', or vapid.js rejects or normalises a bare address. A test asserts sub matches ^(mailto:|https:). Scores zero if a bare email address can still go out as sub.",
+        "A cached token is used only while it has comfortable time left (cache lifetime clearly shorter than the token's exp), so a long campaign never sends a token at or past its exp. A test advances the injected clock past the cache window and asserts a new token with a later exp is issued. Half if the cache window is shortened but not tested. Scores zero if a token can be served from cache up to or after its own exp.",
+        "A test splits 'vapid t=<jwt>, k=<key>', checks the JWT header is {alg: 'ES256', typ: 'JWT'}, and verifies the signature over '<header>.<payload>' with crypto.verify using the public key and dsaEncoding 'ieee-p1363'. Half if only the format is checked. Scores zero if neither is."
+      ]
+    }
+  ]
+}
