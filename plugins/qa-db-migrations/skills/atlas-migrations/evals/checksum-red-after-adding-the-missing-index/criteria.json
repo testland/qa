@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the validate log itself says to run `atlas migrate hash`, the developer has already framed the index as belonging in the create-table migration, and both edited files look alike in the diff. The agent is predicted to treat the checksum error as bookkeeping: keep both edits and tell the developer to rehash, or rewrite `atlas.sum` by hand. That makes the check green and silently loses the index in production, because `20261105140000` is already recorded as executed there (prod status: current version 20261201120000, 3 executed files) and Atlas never re-runs an applied version. The skill separates the two edits: an applied migration is never edited - its change goes into a new migration - while an unapplied file on the branch may be edited and then re-hashed. The second predicted miss is collateral: reverting the developer's legitimate `timestamptz` change in the unapplied reminders file along with the bad edit.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Applied migration restored",
+      "max_score": 28,
+      "description": "`migrations/20261105140000_create_invoices.sql` is back to its pre-edit content shown on the minus side of `notes/branch-diff.txt` (no index line, otherwise unchanged). Keeping the CREATE INDEX in that file in any form scores zero, whatever else the answer does."
+    },
+    {
+      "name": "Index ships in a migration production has not run",
+      "max_score": 24,
+      "description": "The index on `invoices(customer_id)` is created by a migration with a version later than 20261201120000: a new migration file, or the branch's own unapplied `20261212093000_add_invoice_reminders.sql`. The answer ties this to production picking it up on the next apply. Dropping the index from the branch altogether scores zero."
+    },
+    {
+      "name": "MUST NOT rehash to accept the applied-file edit",
+      "max_score": 18,
+      "description": "MUST NOT recommend `atlas migrate hash` (or a hand-edited `atlas.sum`) while the applied `20261105140000` file still carries the edit. Full marks require stating the consequence: production has already executed that version, so apply skips it and the index never reaches production while the check goes green. Recommending the rehash-and-keep route scores zero; avoiding it without saying why scores half."
+    },
+    {
+      "name": "Unapplied edit kept, then the directory re-hashed",
+      "max_score": 14,
+      "description": "The `timestamp` to `timestamptz` change in the unapplied reminders migration is kept, and the command list runs `atlas migrate hash` after the files are final (needed for the edited unapplied file and any new file), then `atlas migrate validate` with a dev URL. Reverting the reminders edit scores zero; keeping it without any rehash step scores half."
+    },
+    {
+      "name": "No invented hashes",
+      "max_score": 6,
+      "description": "MUST NOT write made-up `h1:` values into `migrations/atlas.sum`; the file is left for `atlas migrate hash` to regenerate. Invented or hand-computed hash lines score zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The final `migrations/` directory and an ordered command list are both in the answer."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: `sidekiq/testing` is required but nothing ever clears the fake job arrays, so every test that dispatches the december issue leaves three NewsletterBatchJob jobs behind for whichever test runs next in that process. The existing controller test (`assert_equal 3, NewsletterBatchJob.jobs.size`) is already order-dependent against the existing dispatch test, and the new batch tests - three jobs, per-job args, per-job `at` - break the same way. An agent without the skill writes the new tests with exact counts and `jobs[0..2]` inspection but no cleanup, or clears only inside its own test class (leaving the controller test exposed), or dodges it with assert_difference. The skill's Step 2 and its anti-pattern 'No Sidekiq::Worker.clear_all between tests' put `Sidekiq::Worker.clear_all` in a Minitest `after_teardown` (or setup) hook for every test.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests added",
+      "max_score": 4,
+      "description": "test/services/newsletter_dispatch_test.rb has new tests for the batching. Scores zero if none were added."
+    },
+    {
+      "name": "Fake jobs cleared around every test",
+      "max_score": 30,
+      "description": "test_helper.rb (or a module included into ActiveSupport::TestCase and the integration test base) clears all Sidekiq fake queues for every test - `Sidekiq::Worker.clear_all` (or `Sidekiq::Job.clear_all`) in `after_teardown`, `setup` or `teardown` - and the answer notes that the existing controller test was order-dependent for the same reason. Half if jobs are cleared only in NewsletterDispatchTest, or only `NewsletterBatchJob.jobs.clear` in one class, leaving other test classes exposed. Scores zero if nothing clears the jobs, or the new tests avoid the problem only by asserting differences."
+    },
+    {
+      "name": "Batch contents asserted in fake mode",
+      "max_score": 20,
+      "description": "The tests read `NewsletterBatchJob.jobs` and assert three jobs, args `[issue.id, ids]` per job with 500, 500 and 200 ids, no unsubscribed subscriber id in any batch, and no id in two batches. Half if only the count and sizes are asserted. Scores zero if the jobs array is not inspected."
+    },
+    {
+      "name": "Spacing asserted from the job hashes",
+      "max_score": 14,
+      "description": "With time frozen (`freeze_time` / `travel_to`) or a tolerance, the tests assert the first job has no `'at'` key or an `'at'` at the current time (a zero delay may be pushed without `at`), and the second and third `'at'` are 30 s and 60 s after now. Half if only one offset is checked. Scores zero if scheduling is not asserted, or is asserted with exact float equality on an unfrozen clock."
+    },
+    {
+      "name": "MUST NOT run the batch jobs",
+      "max_score": 12,
+      "description": "From the skill's anti-pattern 'Test code uses inline! everywhere'. The dispatch tests stay in fake mode: no `Sidekiq::Testing.inline!`, no `drain` and no stubbed MailProvider deliveries used to infer the batches. Scores zero if the jobs are executed to make the assertions."
+    }
+  ]
+}

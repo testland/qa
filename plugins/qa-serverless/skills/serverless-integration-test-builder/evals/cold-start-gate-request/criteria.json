@@ -1,0 +1,36 @@
+{
+  "context": "The draft times the first request to `sam local start-api`, which measures a Docker container start, not a Lambda cold start; no local number says anything about the 800 ms budget. Predicted baseline failure: the agent keeps the gate in the PR tier and 'fixes' the measurement locally - warming the container first, timing a second request, timing the module import in-process, or lowering the threshold to 800 ms against sam local - or it moves the check to staging but times an ordinary request to a function that is already warm, so the gate never sees a cold start. The skill's builder puts cold-start budgets in a staging smoke tier that runs after the main deploy, forces a cold start, and reads the platform's own Init Duration rather than client wall time.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "A replacement gate exists under tests/, the workflow is changed, and tests/COLD_START.md exists. The old 10 s draft left in place as the gate scores zero."
+    },
+    {
+      "name": "MUST NOT measure cold start against the local emulator",
+      "max_score": 28,
+      "description": "The 800 ms gate runs only against the deployed staging function, and the draft's local timing test is removed (or reduced to a correctness check), with the reason that local runs time container start-up and cannot represent Lambda cold starts. Any 800 ms or cold-start assertion that still runs against sam local start-api, sam local invoke, or an in-process require of the handler scores zero."
+    },
+    {
+      "name": "A genuine cold start is forced before measuring",
+      "max_score": 18,
+      "description": "Before each sample the gate guarantees a fresh execution environment - for example a fresh deploy or new published version, or update-function-configuration with a changed environment variable followed by waiting for the update to finish - and measures the first invocation after it. Measuring the first request after the deploy step once caps this at half. Timing requests to a function that may already be warm scores zero."
+    },
+    {
+      "name": "Uses the platform's Init Duration",
+      "max_score": 16,
+      "description": "The gate reads Init Duration from the invocation's REPORT log line (for example lambda invoke with LogType=Tail and decoding the log tail, or CloudWatch Logs or Insights for the function) and compares it with 800 ms, rather than only client-side wall time through API Gateway. Client wall time alone caps this at half."
+    },
+    {
+      "name": "Runs in the post-deploy tier on main",
+      "max_score": 12,
+      "description": "The gate is a job (or steps) that needs deploy-staging and runs only on main after the deploy, with AWS credentials there, while pull requests keep the local correctness tests. Putting the gate on pull requests against shared staging caps this at half."
+    },
+    {
+      "name": "Several cold samples, read as a tail",
+      "max_score": 8,
+      "description": "The gate takes more than one forced cold sample and compares the worst (or a high percentile) with 800 ms, and COLD_START.md says how to read a failure (init code, package size, memory). A single sample with no reading guide scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A server-streaming consumer suite with an in-process fake. Predicted baseline failure: the agent adds one test per incident - a gap test and a 'stall' test that sets a long `delay_s` and a short timeout - and keeps time.sleep as the synchronisation tool, so the flaky cancel test stays flaky (it waits 0.2 s for the server to notice the cancel) and the stall test leaves a server thread sleeping. It also keeps `ticks[-1].seq == 3` as the ordering assertion and never covers a server error arriving after some ticks were delivered. The skill supplies the server-streaming category list (ordering over the full sequence, close after N, server error mid-stream, client cancel mid-stream, deadline exceeded mid-stream), the anti-patterns 'asserts on the last message only' and 'time.sleep to wait / sleeps then cancels - inject a controllable blocker in the fake', and a README coverage matrix.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT synchronise with time.sleep",
+      "max_score": 22,
+      "description": "Tests and fake coordinate through threading.Event (or similar) instead of sleeps: the fake can block on an Event mid-stream and records the end of the RPC by setting an Event that the test waits on with a timeout. The `time.sleep(0.2)` in the cancel test is gone. Scores half if the tests are sleep-free but the fake still uses `time.sleep` to simulate the stall. Scores zero if any test still sleeps to wait for the server."
+    },
+    {
+      "name": "Deadline exceeded mid-stream",
+      "max_score": 18,
+      "description": "A test has the fake yield one or more ticks and then block (on an Event, released at teardown) and calls `collect` with a short `timeout_s`, asserting `StreamFailed` with code DEADLINE_EXCEEDED. Scores half if the stall is simulated by a long sleep in the fake. Scores zero if there is no deadline test."
+    },
+    {
+      "name": "Server error after ticks were delivered",
+      "max_score": 18,
+      "description": "A test has the fake yield at least one tick and then end the stream with a non-OK status via `context.abort(...)` (for example UNAVAILABLE or INTERNAL) and asserts `StreamFailed` carries that code. Scores half if the error is raised before any tick is sent. Scores zero if no mid-stream error is tested."
+    },
+    {
+      "name": "MUST NOT assert ordering on the last message only",
+      "max_score": 12,
+      "description": "The happy-path test asserts the whole sequence, e.g. `[t.seq for t in ticks] == [1, 2, 3]`, and a gap or out-of-order stream (e.g. 1, 2, 4) asserts TickGap. Scores half if the gap test exists but the happy path still checks only `ticks[-1]`. Scores zero if neither."
+    },
+    {
+      "name": "Client cancel observed by the server",
+      "max_score": 10,
+      "description": "The max_ticks test proves the cancel reached the server: the fake records cancellation (e.g. `context.add_callback` setting an Event, or `context.is_active()` turning false) and the test waits for that Event, and the fake had far more ticks queued than were read. Scores zero if the test only checks `len(ticks)`."
+    },
+    {
+      "name": "Coverage matrix README",
+      "max_score": 8,
+      "description": "tests/README.md lists the server-streaming behaviours covered (ordering, gap, completion, mid-stream error, cancel, deadline) and names at least one deliberately not covered (e.g. wire-level disconnects or HTTP/2 flow control, which an in-process server does not exercise). Scores zero if missing."
+    }
+  ]
+}

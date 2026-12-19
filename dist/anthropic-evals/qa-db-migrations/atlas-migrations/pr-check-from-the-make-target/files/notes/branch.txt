@@ -1,0 +1,9 @@
+$ git log --oneline main..chore/customer-cleanup
+a91c0de add customers.tier
+5d2e7b1 drop unused customers.fax
+
+$ git diff --stat main..chore/customer-cleanup
+ migrations/20261216094500_drop_customers_fax.sql | 1 +
+ migrations/20261216101500_add_customers_tier.sql | 1 +
+ migrations/atlas.sum                             | 4 +++-
+ 3 files changed, 5 insertions(+), 1 deletion(-)

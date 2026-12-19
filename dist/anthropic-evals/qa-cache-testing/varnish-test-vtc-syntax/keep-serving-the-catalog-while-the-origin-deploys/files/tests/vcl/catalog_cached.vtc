@@ -1,0 +1,22 @@
+varnishtest "catalog responses are cached"
+
+server s1 {
+  rxreq
+  txresp -hdr "Cache-Control: max-age=600" -body "[1,2,3]"
+} -start
+
+varnish v1 -vcl+backend {
+  include "${testdir}/../../vcl/catalog_logic.vcl";
+} -start
+
+client c1 {
+  txreq -url "/api/catalog/featured"
+  rxresp
+  expect resp.status == 200
+
+  txreq -url "/api/catalog/featured"
+  rxresp
+  expect resp.body == "[1,2,3]"
+} -run
+
+varnish v1 -expect cache_hit == 1

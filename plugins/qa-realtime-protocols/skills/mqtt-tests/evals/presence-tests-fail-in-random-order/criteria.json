@@ -1,0 +1,36 @@
+{
+  "context": "announce() publishes retained messages, the broker keeps the last retained message per topic (and with persistence on, across restarts), and no test ever removes what it published. Whichever test runs after another inherits its retained statuses, and the long-lived laptop broker carries them between runs - so the 'no status' test sees dev-7 and dev-9. Predicted baseline failure: the agent identifies the leakage but isolates around it instead of cleaning up - unique topic prefixes per test (impossible without changing fleet.py's topics, which the prompt forbids), a filter that ignores retained messages (which deletes the very behaviour the dashboard relies on), sleeps, restarting the broker or turning persistence off. The skill's fix is cleanup: publish a zero-length payload with retain=True to every status topic a test set, which removes the retained message, in a teardown that runs even when the test fails, plus a sweep for leftovers from earlier runs.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/conftest.py and/or tests/test_presence.py are changed and the answer explains the cause. src/fleet.py topics, pytest-randomly and persistence are unchanged; changing any of them scores zero."
+    },
+    {
+      "name": "MUST NOT leave retained messages behind",
+      "max_score": 30,
+      "description": "A fixture tracks every status topic a test publishes as retained and, in teardown that runs even when the test fails (yield fixture or addfinalizer), publishes a zero-length payload with retain=True (payload b'' or None) to each, waiting for the publish to complete. Clearing only in the test body, so a failing test skips it, caps this at half. No clearing at all scores zero."
+    },
+    {
+      "name": "Leftovers from earlier runs swept",
+      "max_score": 18,
+      "description": "Before the suite (or before the 'unknown device' test) a sweep subscribes to fleet/+/status, collects the retained messages the broker delivers, and clears each one with a zero-length retained publish, so a broker that has been up for days starts clean. Per-test teardown alone with no sweep caps this at half."
+    },
+    {
+      "name": "Retained behaviour still asserted, not filtered away",
+      "max_score": 16,
+      "description": "test_late_dashboard_gets_current_status and test_status_update_replaces_previous still assert that a late subscriber receives the retained status (retain flag True), and the 'unknown device' test still subscribes to the real wildcard and asserts nothing arrives. Making the tests ignore retained messages, or narrowing the wildcard to dodge leftovers, scores zero."
+    },
+    {
+      "name": "Cause explained precisely",
+      "max_score": 12,
+      "description": "The answer explains that the broker keeps the last retained message per topic until replaced or cleared with an empty retained publish, that persistence keeps them across restarts, and that the order dependence comes from tests inheriting each other's retained statuses. A vague 'shared state on the broker' caps this at half."
+    },
+    {
+      "name": "No timing patches",
+      "max_score": 8,
+      "description": "The fix does not rely on added sleeps, test retries or re-runs to get green. Bounded waits for messages that are expected to arrive (like Recorder.drain or a sweep's collection window) are fine. Adding a fixed sleep, a rerun plugin or retry loop as part of the fix scores zero."
+    }
+  ]
+}

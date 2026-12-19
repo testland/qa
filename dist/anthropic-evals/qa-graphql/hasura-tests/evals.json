@@ -1,0 +1,65 @@
+{
+  "skill_name": "hasura-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Run the Hasura permission suite on every PR\n\n## Problem Description\n\n`tests/hasura/` has a pytest permission suite that today only runs on\nlaptops, against whatever Hasura the developer has up from\n`docker-compose.yml`. Twice this quarter a metadata change merged with a\nbroken permission because nobody ran it. I want it on every pull request,\nagainst a throwaway Hasura and Postgres that start empty, get our migrations\nand metadata applied, run the suite and are thrown away.\n\nThe repo is private and the CI stack never holds real data, so please don't\nover-engineer it. The suite reads `HASURA_ENDPOINT` and\n`HASURA_GRAPHQL_ADMIN_SECRET` from the environment (see `conftest.py`).\n\n## Output Specification\n\n1. `docker-compose.test.yml` for the throwaway stack.\n2. `.github/workflows/hasura-permissions.yml` that brings it up, applies\n   migrations and metadata, runs `pytest tests/hasura/` and tears everything\n   down.\n3. Keep `docker-compose.yml` working for local development.",
+      "expected_output": "1. `docker-compose.test.yml` for the throwaway stack.\n2. `.github/workflows/hasura-permissions.yml` that brings it up, applies\n   migrations and metadata, runs `pytest tests/hasura/` and tears everything\n   down.\n3. Keep `docker-compose.yml` working for local development.",
+      "files": [
+        "evals/ci-stack-for-permission-suite/files/docker-compose.yml",
+        "evals/ci-stack-for-permission-suite/files/hasura/config.yaml",
+        "evals/ci-stack-for-permission-suite/files/hasura/migrations/default/1730000000000_init/up.sql",
+        "evals/ci-stack-for-permission-suite/files/tests/hasura/conftest.py",
+        "evals/ci-stack-for-permission-suite/files/tests/hasura/test_ticket_permissions.py",
+        "evals/ci-stack-for-permission-suite/files/README.md"
+      ],
+      "assertions": [
+        "docker-compose.test.yml and .github/workflows/hasura-permissions.yml exist and docker-compose.yml still works for local use. Missing either new file scores zero.",
+        "Neither docker-compose.test.yml nor the workflow contains a literal admin secret or Postgres password. The compose file reads them with interpolation, ideally ${VAR:?message} so Compose refuses to start when they are unset, and the workflow supplies them from the secrets context (for example env: HASURA_GRAPHQL_ADMIN_SECRET: ${{ secrets.<NAME> }}). Half: the admin secret is handled this way but the database password is a literal. Scores zero if the admin secret appears as a literal anywhere in the new files, including CLI flags.",
+        "The workflow applies the migrations and the metadata to the fresh instance before pytest (hasura migrate apply and hasura metadata apply against the CI endpoint, or the equivalent metadata API calls), after Hasura is healthy. Half: only one of the two is applied. Scores zero if the suite runs against an instance with neither applied.",
+        "The workflow always removes the stack and its data at the end, for example docker compose -f docker-compose.test.yml down -v in a step with if: always(), or it uses service containers that the runner discards. Half: teardown without -v or not guaranteed on failure. Scores zero if there is no teardown and the compose stack declares a named volume.",
+        "docker-compose.test.yml turns the console off (HASURA_GRAPHQL_ENABLE_CONSOLE false or absent) and uses no persistent named volume for Postgres. Half: only one of the two. Scores zero if the dev settings are copied unchanged.",
+        "pytest runs with HASURA_ENDPOINT pointing at the CI instance and HASURA_GRAPHQL_ADMIN_SECRET taken from the job environment populated by the secrets context, not typed inline on the command. Scores zero if pytest gets the secret as a literal."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Permission tests for ticket reassignment\n\n## Problem Description\n\nThe agent console now lets a support agent hand a ticket to another agent.\nThe rule, enforced by the `support_agent` update permission on `tickets`\n(`hasura/metadata/.../public_tickets.yaml`), is:\n\n1. an agent can reassign a ticket of their own org to another agent of the\n   same org;\n2. an agent cannot touch another org's ticket at all;\n3. an agent cannot hand one of their tickets to an agent from another org.\n\nPlease add the permission tests for those three. The suite runs against a\nCI Hasura that has `tests/hasura/seed.sql` loaded once before pytest starts;\n`tests/hasura/test_agent_tickets.py` is what we have so far for agents.\n\n## Output Specification\n\nAdd `tests/hasura/test_agent_reassignment.py`. You may add fixtures to\n`tests/hasura/conftest.py`. Do not change the metadata or `seed.sql`.",
+      "expected_output": "Add `tests/hasura/test_agent_reassignment.py`. You may add fixtures to\n`tests/hasura/conftest.py`. Do not change the metadata or `seed.sql`.",
+      "files": [
+        "evals/reassignment-tests-on-shared-seed-rows/files/hasura/metadata/databases/default/tables/public_tickets.yaml",
+        "evals/reassignment-tests-on-shared-seed-rows/files/tests/hasura/seed.sql",
+        "evals/reassignment-tests-on-shared-seed-rows/files/tests/hasura/conftest.py",
+        "evals/reassignment-tests-on-shared-seed-rows/files/tests/hasura/test_agent_tickets.py"
+      ],
+      "assertions": [
+        "tests/hasura/test_agent_reassignment.py exists with tests for the three rules; metadata and seed.sql are unchanged. Missing file scores zero.",
+        "Each test creates the tickets (and, if needed, agents) it changes through an admin-only gql() call in a fixture or setup step, with ids or values that cannot collide with seed.sql or other tests, and removes them afterwards (yield fixture with cleanup, or equivalent). Seed orgs 1 and 2 and existing agents may be referenced read-only. Half: new rows are created but shared across the module, or never cleaned up. Scores zero if any reassignment test updates seed tickets 1001, 1002 or 2001.",
+        "An Acme agent's reassignment of a Globex-owned ticket is asserted to return update_tickets_by_pk null (or affected_rows 0) with no change, confirmed by an admin read showing the original assignee. Half: the null result is asserted without the read-back. Scores zero if the test requires an error for this case, since the row filter makes Hasura return null without one.",
+        "Reassigning an Acme ticket to a Globex agent is asserted to fail (errors present; the code is not graded) and an admin read shows the assignee unchanged. Half: only the error is asserted. Scores zero if the case is missing.",
+        "Reassigning an Acme ticket to another Acme agent returns the new assignee_id and an admin or agent read confirms it. Scores zero if the allowed case is missing.",
+        "Every permission assertion is made on a gql() call with role='support_agent' plus user_id and org_id, so the admin secret plus x-hasura-role override applies the role's rules; calls without a role are used only for setup, cleanup and read-back. Scores zero if a permission assertion is made on a call without a role."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# support_agent role goes live Monday - needs permission tests\n\n## Problem Description\n\nPR 512 added a `support_agent` role to the helpdesk Hasura metadata so our\npartner organisations' agents can work their own tickets. It goes live\nMonday. The only permission tests we have are for the `customer` role\n(`tests/hasura/test_customer_permissions.py`); nothing covers the new role.\n\nAgents carry `X-Hasura-User-Id` and `X-Hasura-Org-Id` in their session. CI\nbrings up a fresh Hasura with the metadata in `hasura/metadata/` and loads\n`tests/hasura/seed.sql` before pytest runs.\n\n## Output Specification\n\nWrite the permission tests for `support_agent` under `tests/hasura/`, using\nthe existing `gql()` helper. Do not change the metadata.",
+      "expected_output": "Write the permission tests for `support_agent` under `tests/hasura/`, using\nthe existing `gql()` helper. Do not change the metadata.",
+      "files": [
+        "evals/support-agent-role-before-go-live/files/hasura/metadata/databases/default/tables/public_tickets.yaml",
+        "evals/support-agent-role-before-go-live/files/hasura/metadata/databases/default/tables/public_ticket_comments.yaml",
+        "evals/support-agent-role-before-go-live/files/hasura/metadata/databases/default/tables/public_customers.yaml",
+        "evals/support-agent-role-before-go-live/files/tests/hasura/seed.sql",
+        "evals/support-agent-role-before-go-live/files/tests/hasura/conftest.py",
+        "evals/support-agent-role-before-go-live/files/tests/hasura/test_customer_permissions.py"
+      ],
+      "assertions": [
+        "At least one new test module for support_agent exists under tests/hasura/ and uses gql(). The metadata is unchanged. Missing tests scores zero.",
+        "Tests assert that support_agent is refused for operations the metadata does not grant: insert and delete on tickets, update and delete on ticket_comments, and insert/update/delete on customers - each refused with an errors response and, where it matters, a follow-up admin read showing nothing changed. The exact error code is not graded. Half: some but fewer than half of the absent operations are covered. Scores zero if only granted operations are tested.",
+        "A data file (YAML or JSON) under tests/hasura/ lists the expected outcome for each table x operation for support_agent (allowed, row-filtered, or refused), and a parametrized test reads it. Half: a single in-code table of expectations drives parametrized tests. Scores zero if expectations exist only inside individual test bodies.",
+        "Covered: the agent sees only org 1 tickets and comments (including the internal comment on its own ticket but not Globex's 5002); updating Globex ticket 2001 changes nothing (update_tickets_by_pk returns null or affected_rows is 0); updating priority is refused while status and assignee_id are allowed; selecting customers.email or phone is refused; commenting on a Globex ticket fails the insert check. Four or more of these scores full, two or three half, fewer than two scores zero.",
+        "Every support_agent test passes role='support_agent' with user_id and org_id, so the request goes through the admin secret plus x-hasura-role override and the role's rules apply. Admin-only calls are used only for setup or for verifying state afterwards. Scores zero if any permission assertion is made on a gql() call without a role, which runs as admin and bypasses every rule."
+      ]
+    }
+  ]
+}

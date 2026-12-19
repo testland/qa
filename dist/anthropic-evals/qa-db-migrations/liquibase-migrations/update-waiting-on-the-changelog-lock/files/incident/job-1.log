@@ -1,0 +1,7 @@
+# pod db-migrate-4f2c1a9-7xk2p (job db-migrate-4f2c1a9), started 02:10:04
+Liquibase Community 4.31.1 by Liquibase
+Successfully acquired change log lock
+Running Changeset: changelog/releases/2.11-order-totals.yaml::2.11-1::payments-team
+  Columns total_cents(bigint) added to orders
+ChangeSet changelog/releases/2.11-order-totals.yaml::2.11-1::payments-team ran successfully in 61ms
+Running Changeset: changelog/releases/2.11-order-totals.yaml::2.11-2::payments-team

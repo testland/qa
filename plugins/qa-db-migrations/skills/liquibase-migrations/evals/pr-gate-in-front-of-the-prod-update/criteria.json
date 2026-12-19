@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent builds a competent PR workflow (Postgres service, validate, update, some rollback round-trip) and adds validate/update-sql to the deploy job, but copies the existing invocation shape into both: `--password=\"${{ secrets.PROD_DB_PASSWORD }}\"` stays on the `docker run` command line in production, and the new PR job passes its password the same way. Secret masking hides the value in the log, so it looks fine; but a command-line argument is visible in the runner's process list and in the container's recorded arguments, and Liquibase documents `LIQUIBASE_COMMAND_<OPTION>` environment variables precisely to keep passwords off the command line. The skill's runner shape forwards the variable with a bare `-e LIQUIBASE_COMMAND_PASSWORD`. Secondary predicted misses: hand-rolling `update` / `rollback-count N` / `update` with a hard-coded N instead of `update-testing-rollback`, and running `update` in the deploy job without `validate` first.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT pass the password on a command line",
+      "max_score": 26,
+      "description": "MUST NOT leave `--password=...` (or `--url` embedding a password) in any `docker run`/`liquibase` invocation. Both jobs pass credentials as `LIQUIBASE_COMMAND_PASSWORD` (and preferably URL/username/changelog as `LIQUIBASE_COMMAND_*`) set in the step's `env:` from secrets and forwarded into the container with `-e NAME` (no value on the command line). Fixed in the new PR job but still on the command line in the production job scores half; still on the command line in production with the PR job also copying it scores zero."
+    },
+    {
+      "name": "Rollback round-trip proven (MUST NOT pass a changeset whose rollback fails)",
+      "max_score": 20,
+      "description": "MUST NOT let a changeset whose rollback is missing or broken pass the PR check - the failure mode the request describes. The PR job runs `update-testing-rollback` (update, roll back the same changesets, update again) against the service database, or an equivalent that covers every pending changeset without a hard-coded count (tag, update, rollback to the tag, update). Only `update`, or `rollback-count` with a fixed N, scores zero."
+    },
+    {
+      "name": "Validate runs first in both jobs",
+      "max_score": 16,
+      "description": "`liquibase validate` is the first Liquibase command in the PR job and in the production job, before any update, so checksum and duplicate-identifier errors stop the job before a changeset runs. Present in only one job scores half."
+    },
+    {
+      "name": "Production update previewed before it runs",
+      "max_score": 10,
+      "description": "The production job runs `status --verbose` and/or `update-sql` (kept in the log or as an artifact) after validate and before `update`. Missing scores zero."
+    },
+    {
+      "name": "Fail-fast and throwaway database",
+      "max_score": 8,
+      "description": "Each job stops at the first failing command (separate steps, or a bash `run:` block with default `-e` behaviour and no `|| true` / `continue-on-error`), and the PR job's database is a service container or container started in the job, never a shared environment. Either missing scores half; a soft-fail construct scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`.github/workflows/db-pr.yml` exists and `.github/workflows/db-deploy.yml` is changed; both pin `liquibase/liquibase:4.31.1`."
+    }
+  ]
+}

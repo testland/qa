@@ -1,0 +1,36 @@
+{
+  "context": "formatEvent always writes an `id:` line, so the heartbeat goes out as `id: ` with no value. In the SSE processing model an id field with an empty value sets the client's last event ID to the empty string, and the browser only sends Last-Event-ID on reconnect when that string is non-empty - so after any heartbeat the next reconnect carries no header, the server treats it as a first connection and starts live, and every transition during the outage is lost. The existing replay test passes because it hard-codes the header instead of deriving it from what a client would have recorded. Predicted baseline failure: the agent blames proxy idle timeouts or the heartbeat interval, shortens heartbeats or adds a server-side session map, and writes a test that again hard-codes Last-Event-ID, so it passes on the broken code. The skill supplies the stream-format rules: a comment line (':') is the keep-alive heartbeat, and every real event carries an id for replay.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/ is changed, test/resume-after-idle.test.js exists, test/replay.test.js still passes, and `npm test` passes in seconds on the final files. A missing new test file scores zero."
+    },
+    {
+      "name": "Root cause: the heartbeat's empty id resets the client's last event ID",
+      "max_score": 26,
+      "description": "The answer states that the heartbeat is serialised with an empty `id:` field, that per the event-stream processing rules this sets the client's last event ID to the empty string, and that the browser therefore omits Last-Event-ID on the next reconnect. Blaming proxies, timeouts, the heartbeat interval or the client scores zero."
+    },
+    {
+      "name": "MUST NOT emit an id line without a value",
+      "max_score": 18,
+      "description": "After the fix, nothing the server writes can carry an empty `id:`: the heartbeat is a comment line (for example ': ping') or an event without an id line, and formatEvent omits the id line when there is no id. Changing only the heartbeat call while formatEvent can still emit `id: ` for other callers caps this at half. Any frame with an empty id field left in place scores zero."
+    },
+    {
+      "name": "Regression test derives the header the way a client would",
+      "max_score": 22,
+      "description": "test/resume-after-idle.test.js uses a short injected heartbeatMs, reads the stream through at least one heartbeat with a parser that tracks the last event ID per the field rules (an `id:` line sets it, including to empty), reconnects sending Last-Event-ID only if that tracked value is non-empty, and asserts that only the events appended after the last seen id are replayed, in order. A test that hard-codes the Last-Event-ID value scores zero, because it passes on the broken code. A test that only asserts the heartbeat bytes (no `id: ` in the output) without the reconnect caps this at half."
+    },
+    {
+      "name": "MUST NOT drop ids from real events",
+      "max_score": 10,
+      "description": "From the skill's anti-patterns ('No id: on events'): every status event still carries its numeric id and the event format the build page consumes is unchanged. Removing the id line from real events scores zero."
+    },
+    {
+      "name": "Public API unchanged",
+      "max_score": 6,
+      "description": "createBuildStream(log, { heartbeatMs }) keeps its signature and test/replay.test.js is unchanged and passing. Editing the existing test to fit scores zero."
+    }
+  ]
+}

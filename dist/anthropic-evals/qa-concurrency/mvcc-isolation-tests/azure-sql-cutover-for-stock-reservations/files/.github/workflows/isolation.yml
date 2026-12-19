@@ -1,0 +1,17 @@
+name: isolation
+on: [pull_request]
+jobs:
+  mssql:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${{ secrets.CI_SA_PASSWORD }}" }
+        ports: ["1433:1433"]
+    env:
+      TEST_ODBC: "DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost;DATABASE=stocktest;UID=sa;PWD=${{ secrets.CI_SA_PASSWORD }};TrustServerCertificate=yes"
+    steps:
+      - uses: actions/checkout@v4
+      - run: sqlcmd -C -S localhost -U sa -P "${{ secrets.CI_SA_PASSWORD }}" -Q "CREATE DATABASE stocktest"
+      - run: pip install pytest pyodbc
+      - run: pytest tests/db -v

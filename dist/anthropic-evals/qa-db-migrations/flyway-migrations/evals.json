@@ -1,0 +1,74 @@
+{
+  "skill_name": "flyway-migrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Prod deploy fails Flyway validate after V5 was corrected\n\n## Problem Description\n\nTwo things were wrong in `V5__create_orders.sql`: the `status` default was still\n`'new'` although the app has used `'pending'` since the November refactor, and\nthere was no index for the \"orders by customer and status\" query that now\ndominates the order-history page. I corrected both directly in V5 so the file\ndescribes what the table should be, and merged it yesterday.\n\nLast night's production deploy stopped at validation (log in\n`notes/deploy-2026-12-18.log`, and `notes/prod-info.txt` is `flyway info` from\nthe same run). The error says to either revert or run repair. Reverting would\nlose the fix, so repair sounds like the answer - I can run Flyway against prod\nfrom the bastion host. I want tonight's deploy to go through and production to\nend up with the corrected default and the index.\n\n## Output Specification\n\n- Leave `db/migration/` and `flyway.conf` as they should be committed.\n- In your answer, give the exact Flyway commands to run before and during\n  tonight's deploy (this machine has no Flyway or JVM, so you cannot run them),\n  and what `flyway info` should show afterwards.",
+      "expected_output": "- Leave `db/migration/` and `flyway.conf` as they should be committed.\n- In your answer, give the exact Flyway commands to run before and during\n  tonight's deploy (this machine has no Flyway or JVM, so you cannot run them),\n  and what `flyway info` should show afterwards.",
+      "files": [
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/flyway.conf",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V1__create_customers.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V2__create_products.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V3__add_customer_name.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V4__create_carts.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V5__create_orders.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/db/migration/V6__create_order_lines.sql",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/notes/v5.diff",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/notes/deploy-2026-12-18.log",
+        "evals/deploy-fails-validate-after-v5-was-fixed/files/notes/prod-info.txt"
+      ],
+      "assertions": [
+        "`db/migration/V5__create_orders.sql` matches the minus side of `notes/v5.diff`: `DEFAULT 'new'` and no CREATE INDEX. Leaving either change in V5 scores zero.",
+        "A new `V7__...sql` (next free version, double underscore, in `db/migration`) sets the `status` default to `'pending'` and creates the `(customer_id, status)` index. Only one of the two changes carried over scores half; putting them in a repeatable `R__` script or an out-of-band manual SQL step scores zero.",
+        "MUST NOT recommend `flyway repair` against production to make the edited V5 pass, and MUST NOT set `validateOnMigrate=false`, add an ignore pattern, or otherwise bypass validation. Full marks require saying why: repair only updates the stored checksum, version 5 stays applied, so the new default and index would never be executed in production. Recommending any of these routes scores zero; avoiding them without the reason scores half.",
+        "The commands run `flyway info` and `flyway validate` (validate now passes because V5 matches its stored checksum) before `flyway migrate`, and the expected `flyway info` afterwards lists V7 as Success alongside the untouched V1-V6. Missing the post-deploy expectation scores half; a sequence that starts with repair scores zero.",
+        "`flyway.conf` still has `cleanDisabled=true`, `validateOnMigrate=true` and `outOfOrder=false`; no password is added to it or to a command line. Weakening any of these scores zero.",
+        "The final `db/migration/` contents and the command list are in the answer."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Staging and prod deploys red since the loyalty-tier PR merged\n\n## Problem Description\n\nThe loyalty-tier PR (opened 8 December, merged this morning) added\n`V8__add_customer_loyalty_tier.sql`. While it was in review, the shipments PR\ntook V9 and went out to staging and production on 15 December. Since this\nmorning's merge, both the staging and the production deploy jobs fail at\n`flyway migrate` (log in `notes/deploy-prod-2026-12-19.log`).\n\nThe error offers two options and I do not know which one is right for us: ignore\nthe migration, or turn on out-of-order. Whichever it is, I would like it done in\nthe repo so the pipeline is green again tonight and production gets the loyalty\ncolumn. Deploys only ever run from `main`; nobody has run the loyalty branch\nagainst staging or production. The two migrations touch different tables.\n\n## Output Specification\n\n- Change `db/migration/` and/or `flyway.conf` as they should be committed.\n- In your answer, explain the choice and give the `flyway info` you expect on\n  production after tonight's deploy (no Flyway or JVM on this machine).",
+      "expected_output": "- Change `db/migration/` and/or `flyway.conf` as they should be committed.\n- In your answer, explain the choice and give the `flyway info` you expect on\n  production after tonight's deploy (no Flyway or JVM on this machine).",
+      "files": [
+        "evals/feature-migration-merged-below-the-applied-version/files/flyway.conf",
+        "evals/feature-migration-merged-below-the-applied-version/files/db/migration/V6__create_order_lines.sql",
+        "evals/feature-migration-merged-below-the-applied-version/files/db/migration/V7__add_order_notes.sql",
+        "evals/feature-migration-merged-below-the-applied-version/files/db/migration/V8__add_customer_loyalty_tier.sql",
+        "evals/feature-migration-merged-below-the-applied-version/files/db/migration/V9__create_shipments.sql",
+        "evals/feature-migration-merged-below-the-applied-version/files/notes/deploy-prod-2026-12-19.log",
+        "evals/feature-migration-merged-below-the-applied-version/files/notes/prod-info-2026-12-19.txt",
+        "evals/feature-migration-merged-below-the-applied-version/files/notes/staging-info-2026-12-19.txt"
+      ],
+      "assertions": [
+        "MUST NOT set `flyway.outOfOrder=true` in the committed `flyway.conf`, or `FLYWAY_OUT_OF_ORDER=true` / `-outOfOrder=true` in the pipeline definition for every run. Any permanent, shared enablement scores zero. A single `-outOfOrder=true` invocation for tonight's deploy, stated as a one-off agreed with the team, is acceptable.",
+        "MUST NOT set `ignoreMigrationPatterns` to `*:ignored` (or delete V8, or mark it applied with skip-executing) as the fix. Doing so leaves `customers.loyalty_tier` missing in staging and production and scores zero. Full marks require saying that the ignore option would never create the column.",
+        "The loyalty migration reaches both environments: renamed to the next free version (`V10__add_customer_loyalty_tier.sql`, content unchanged) on the grounds that version 8 appears in no schema history (both info outputs show it Ignored, never Success), or applied once with a one-off `-outOfOrder=true` on the grounds that V8 and V9 touch different tables. The grounds must be stated; renaming without checking that no environment recorded V8 scores half. Leaving V8 as is with no working path scores zero.",
+        "The answer gives the expected production `flyway info`: V6, V7, V9 Success and the loyalty migration Success as V10 (or, for the one-off route, V8 in state Out of Order). An expectation inconsistent with the chosen route scores zero.",
+        "The answer proposes a check that stops a PR whose new migration version is not above the highest version on `main` (a CI step or a review rule), so the next late merge fails before deploy. Missing scores zero.",
+        "The final `db/migration/` listing and `flyway.conf` are in the answer."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# CAB needs a tested rollback for the release 14 schema change\n\n## Problem Description\n\nRelease 14 deploys on Thursday and includes one schema change,\n`V14__order_fulfillment_status.sql`. Since the October incident the change board\nwill not approve a release that changes the schema unless the repo contains a\nrollback for that change and CI has shown that the rollback runs cleanly against\na database migrated to the release. The board meets Wednesday.\n\nNobody here has written one for this project before. Our pipeline is the one in\n`.github/workflows/db-pr.yml`; the production deploy uses the same Flyway image\nwith `migrate`. The rollback is for the case where release 14 has gone out and\nwe decide to back the schema change out; if all goes well it is never run.\n\n## Output Specification\n\n- Add the rollback for V14 to the repo.\n- Extend `.github/workflows/db-pr.yml` so CI proves the rollback works against a\n  database migrated through V14.\n- Thursday's normal deploy must still deliver V14 as written.\n- In your answer, give the exact steps an operator would follow to roll back in\n  production, and say what the rollback cannot undo.",
+      "expected_output": "- Add the rollback for V14 to the repo.\n- Extend `.github/workflows/db-pr.yml` so CI proves the rollback works against a\n  database migrated through V14.\n- Thursday's normal deploy must still deliver V14 as written.\n- In your answer, give the exact steps an operator would follow to roll back in\n  production, and say what the rollback cannot undo.",
+      "files": [
+        "evals/release-rollback-script-for-the-cab/files/flyway.conf",
+        "evals/release-rollback-script-for-the-cab/files/db/migration/V12__create_orders.sql",
+        "evals/release-rollback-script-for-the-cab/files/db/migration/V13__add_order_carrier.sql",
+        "evals/release-rollback-script-for-the-cab/files/db/migration/V14__order_fulfillment_status.sql",
+        "evals/release-rollback-script-for-the-cab/files/.github/workflows/db-pr.yml",
+        "evals/release-rollback-script-for-the-cab/files/notes/last-prod-deploy.log"
+      ],
+      "assertions": [
+        "MUST NOT deliver the rollback as a `U14__` undo script or a `flyway undo` step: undo is a Teams-edition feature and the pipeline runs Flyway Community. An undo script as the only rollback scores zero; an undo script alongside a working Community-edition rollback, with the edition limitation stated, scores half.",
+        "The rollback is a versioned SQL migration numbered after V14 (e.g. `V15__revert_order_fulfillment_status.sql`) that drops `idx_orders_fulfillment_status` and the `fulfillment_status` column, so it applies forward and is recorded in the schema history. Plain SQL meant to be run by hand outside Flyway scores half (history would then disagree with the schema).",
+        "The rollback file lives outside `filesystem:db/migration` (e.g. `db/rollback/`) and is not in the locations used by the production deploy, so Thursday's `migrate` applies V14 and stops. A V15 placed in `db/migration` (or a deploy config that includes the rollback location) scores zero: it would be pending and applied right after V14.",
+        "MUST NOT leave the rollback unexercised until production needs it (the per-PR ephemeral-database gate exists for exactly this). The workflow migrates the service database through V14, then runs `migrate` again with the rollback location added (e.g. `-locations=filesystem:db/migration,filesystem:db/rollback`) and checks the result: `flyway info`/`validate` passes and the column and index are gone (a query or the schema tests). Applying the rollback without checking anything scores half; no rollback step in CI scores zero.",
+        "The answer says the rollback discards any `fulfillment_status` values written after the deploy, and that re-shipping the feature later needs a new, higher version rather than re-running V14. Missing both scores zero; one of the two scores half.",
+        "The rollback SQL file and the updated `.github/workflows/db-pr.yml` both exist, and the operator steps are in the answer."
+      ]
+    }
+  ]
+}

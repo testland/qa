@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the consumer subscribes with `auto_ack=True`, so the broker treats each message as delivered the moment it is sent (rabbitmq.com/docs/confirms) - the later `basic_nack(requeue=True)` refers to a delivery the broker no longer tracks, the channel is closed with PRECONDITION_FAILED (the reconnect storm) and the message is gone. The passing unit test cannot see any of this because it drives handle_delivery with a MagicMock channel. An agent without the skill tends to look at the nack arguments, add retries or a DLQ around process_invoice, or write another mock-based test; or it writes a broker test that fetches the message with `basic_get(auto_ack=True)` before failing it, which loses the message in the test too. The skill's anti-pattern 'Use auto_ack=True for tests of error paths' and its Step 4 (manual ack, nack with requeue, then check the message is back) are the fix.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix and test delivered",
+      "max_score": 4,
+      "description": "invoices/consumer.py was changed and at least one new test exists under tests/. Scores zero if either is missing."
+    },
+    {
+      "name": "Manual acknowledgement",
+      "max_score": 30,
+      "description": "basic_consume no longer uses `auto_ack=True` (manual ack, the default), handle_delivery calls `basic_ack` after process_invoice succeeds, and the answer explains that with automatic acknowledgement the message is settled when it is sent, so the nack cannot requeue it and closes the channel. Half if auto_ack is turned off but the success path never acks (messages pile up unacked) or the explanation is missing. Scores zero if `auto_ack=True` remains."
+    },
+    {
+      "name": "Broker-backed redelivery test",
+      "max_score": 25,
+      "description": "A test against the RabbitMQ container declares the production topology, publishes an invoice message, consumes it through the consumer's own subscription settings (start() or the same basic_consume call), makes process_invoice raise TransientError, and asserts the message is back on invoices.issue (basic_get returns it, `redelivered` true) rather than gone. Half if the only new test is mock-based (for example asserting basic_consume was called without auto_ack). Scores zero if no new test would fail against the shipped consumer."
+    },
+    {
+      "name": "MUST NOT fetch the failing message with auto_ack=True in the test",
+      "max_score": 12,
+      "description": "From the skill's anti-pattern 'Use auto_ack=True for tests of error paths'. The delivery that the test fails on purpose is received with manual acknowledgement; only a final inspection basic_get may use auto_ack. Scores zero if the error-path delivery is fetched with `auto_ack=True`."
+    },
+    {
+      "name": "Queue state isolated between tests",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Skip queue cleanup between tests'. Queues are purged (`queue_purge`) before or after each test, or each test uses its own queue names. Scores zero if one test's leftover message can be picked up by another."
+    },
+    {
+      "name": "Permanent failure dead-letters",
+      "max_score": 6,
+      "description": "A test (or the same redelivery test module) shows a PermanentError nacked with requeue=False lands in invoices.issue.dead. Scores zero if not covered."
+    }
+  ]
+}

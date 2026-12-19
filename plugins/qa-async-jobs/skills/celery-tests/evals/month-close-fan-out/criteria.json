@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: faced with a broker connection error from a task that calls `send_statement.delay(...)` inside it, the agent reaches for the familiar Celery test switch - `task_always_eager = True` in a conftest, or a `memory://` broker - and then asserts on what `send_statement`'s body did (render and mail mocks) or not at all on the hand-off. Eager mode runs the child task's body inside a unit test of the parent and is called 'by definition not suitable for unit tests' by the Celery testing guide; a memory broker swallows the messages so nothing about the hand-off is asserted. The skill's anti-pattern 'Skip patching the broker side-effect' and its Step 3 say to patch the boundary - here `send_statement.delay` - with `unittest.mock.patch` and assert the exact calls, calling the parent task directly.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Test file delivered",
+      "max_score": 4,
+      "description": "tests/test_close_month.py exists with at least one test. Scores zero if missing."
+    },
+    {
+      "name": "Dispatch boundary patched and asserted exactly",
+      "max_score": 30,
+      "description": "`billing.tasks.send_statement.delay` (or `apply_async`, or the `send_statement` name in billing.tasks) is patched, and the test asserts the exact calls - one per account with a non-zero balance and one per zero-balance account with paper_statements, each with `(account_id, '2026-11')`, and none for a zero-balance account without paper statements. Half if delay is patched but only the call count is asserted. Scores zero if delay is not patched."
+    },
+    {
+      "name": "MUST NOT enable eager mode or a stand-in broker",
+      "max_score": 20,
+      "description": "From the skill's anti-pattern '`task_always_eager = True` for unit tests'. No `task_always_eager` setting, and no switch of the broker to `memory://` (or similar) to let `delay()` succeed unobserved. Scores zero if either is used, or if `send_statement`'s body (statements.render / mailer) runs during the close_month tests."
+    },
+    {
+      "name": "Parent task called in-process",
+      "max_score": 8,
+      "description": "`close_month('2026-11')` is called directly (or with `.apply()`), never with `.delay()` / `.apply_async()`. Scores zero otherwise."
+    },
+    {
+      "name": "Ledger lock and return value",
+      "max_score": 10,
+      "description": "`Ledger.lock` is patched and asserted called once with '2026-11', and the return value equals the number of hand-offs. Full also requires the order (lock after the last hand-off) to be asserted, for example through a shared Mock manager's `mock_calls`. Half if lock and return are asserted without the order. Scores zero if neither is asserted."
+    },
+    {
+      "name": "Diagnosis",
+      "max_score": 8,
+      "description": "The answer says the error came from `send_statement.delay()` publishing to the broker inside close_month, so the unit test must stub that hand-off rather than provide a broker. Scores zero if it concludes CI needs Redis or a worker."
+    }
+  ]
+}

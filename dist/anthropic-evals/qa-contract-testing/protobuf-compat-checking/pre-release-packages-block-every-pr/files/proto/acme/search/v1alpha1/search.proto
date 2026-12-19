@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package acme.search.v1alpha1;
+
+message SearchRequest {
+  string query = 1;
+  int32 limit = 2;
+  string cursor = 3;
+}

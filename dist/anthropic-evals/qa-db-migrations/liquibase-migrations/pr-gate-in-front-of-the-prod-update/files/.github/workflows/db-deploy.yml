@@ -1,0 +1,21 @@
+name: db-deploy
+on:
+  push:
+    branches: [main]
+    paths: ["changelog/**"]
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liquibase update
+        run: |
+          docker run --rm -v "$PWD/changelog:/liquibase/changelog" \
+            liquibase/liquibase:4.31.1 \
+            --url="${{ vars.PROD_DB_URL }}" \
+            --username=deployer \
+            --password="${{ secrets.PROD_DB_PASSWORD }}" \
+            --changelog-file=changelog/db.changelog-master.yaml \
+            update

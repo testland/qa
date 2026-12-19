@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package acme.files.v1;
+
+option go_package = "github.com/acme/files/gen/go/acme/files/v1;filesv1";
+
+service FilesService {
+  rpc Upload(stream UploadRequest) returns (UploadResponse);
+}
+
+message UploadRequest {
+  string name = 1;  // set on the first message only
+  bytes data = 2;
+}
+
+message UploadResponse {
+  string file_id = 1;
+  int64 size_bytes = 2;
+}

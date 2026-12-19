@@ -1,0 +1,12 @@
+{
+  "name": "marketplace-graph",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "dependencies": {
+    "@apollo/server": "^4.11.3",
+    "@escape.tech/graphql-armor-cost-limit": "^2.4.2",
+    "graphql": "^16.9.0",
+    "graphql-depth-limit": "^1.1.0"
+  }
+}

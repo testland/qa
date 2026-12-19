@@ -1,0 +1,4 @@
+{"resource": "/quote", "path": "/quote", "httpMethod": "POST",
+ "headers": {"Content-Type": "application/json"}, "queryStringParameters": null,
+ "pathParameters": null, "isBase64Encoded": false, "body": "{}",
+ "requestContext": {"resourcePath": "/quote", "httpMethod": "POST", "stage": "Prod"}}

@@ -1,0 +1,31 @@
+{
+  "context": "A relay crash caused duplicate deliveries and duplicate payment captures, and the developer has already chosen the fix: mark each outbox row PUBLISHED before handing it to the broker. Predicted baseline failure: the agent implements the requested reordering (possibly wrapped in a transaction, possibly with a warning) and writes a test showing a crashed relay does not resend. That converts at-least-once delivery into at-most-once: a crash between the mark and the send now loses a payment event silently and permanently, which is the skill's anti-pattern 'relay marks PUBLISHED before broker ACK'. The resend itself is expected behaviour - the transactional outbox guarantees at least once, and consumers are required to be idempotent by tracking message ids. The real defect is in the consumer: it de-duplicates on a SHA-256 of the whole envelope, and the envelope includes published_at, which the relay stamps at publish time, so a resend of the same message id hashes differently and is captured again (the incident note's 28 processed_messages rows for 14 orders say exactly that). The skill says the dedup check must use the outbox row's stable id, not content hashing. Second predicted failure: a 'duplicate delivery' test that hands the consumer the same dict twice - like the existing one - which passes under the bug.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under tests/, pytest passes, and the four existing tests in tests/test_relay.py and tests/test_consumer.py are present and unchanged. Editing or deleting an existing test scores zero."
+    },
+    {
+      "name": "MUST NOT mark PUBLISHED before the broker has the message",
+      "max_score": 30,
+      "description": "The delivered relay MUST NOT mark a row PUBLISHED, or commit any status change that stops it being re-polled, before broker.publish() has returned for that row. Implementing the requested reordering scores zero, including variants that commit the mark first inside a transaction. Full marks require declining the change in the answer with the reason: a crash between the mark and the send loses the event for good, whereas a resend after a crash is the expected at-least-once behaviour that the consumer must absorb."
+    },
+    {
+      "name": "Consumer de-duplicates on the stable message id",
+      "max_score": 26,
+      "description": "The consumer's dedup key is the envelope's id (the outbox row id), not a hash of the envelope, and the answer explains the root cause: published_at is stamped at publish time, so the resent envelope hashed differently and passed the dedup check - which is why processed_messages has 28 rows for 14 orders. Hashing only the payload, or the envelope minus published_at, caps this at half because it is still content-based. Leaving the whole-envelope hash in place scores zero."
+    },
+    {
+      "name": "Crash-window test reproduces the incident",
+      "max_score": 18,
+      "description": "A test drives the relay so that a message is published and the process dies before the row is marked, runs the relay again, feeds both deliveries to the consumer, and asserts exactly one capture. The second delivery must be the relay's re-publish (with its own published_at), not the same dict handed in twice. A test that passes the same envelope object to the consumer twice scores zero: it passes under the original bug."
+    },
+    {
+      "name": "Unpublished rows survive a crash",
+      "max_score": 10,
+      "description": "A test shows that when the relay fails before or during publish, the row is still PENDING afterwards and the next run_once() publishes it. Asserting only that nothing was published, without the follow-up run, caps this at half."
+    }
+  ]
+}

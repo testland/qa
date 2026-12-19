@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent treats this as a timing problem and keeps cf-cache-status as the oracle. It replaces the 60 s sleep with a loop that polls until the status reads MISS (or accepts HIT when Age is small), maybe narrows the purge to the featured-catalog URL, and ships. The HIT failures are not a timing problem: the synthetic monitor and the storefront request /api/catalog/featured every few seconds, so the edge is legitimately re-filled with a fresh copy before the check looks, and a status-only check either keeps flaking or, once it accepts HIT, passes whether or not the purge did anything. Status also says nothing about content: a MISS on a route that was never cached, or a fresh-looking HIT of the old object, both read as success. The skill's rule is to compare the response body against a known fresh state and to assert on the transition: write a new value at the origin (the canary endpoint in docs/cdn.md exists for exactly this), confirm the edge is still serving the old value, purge that single URL, then poll with a bounded timeout until the edge serves the new value, accepting MISS, HIT or EXPIRED. It also says a smoke test must not purge everything; the current script does, on the production zone, on every deploy.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Script rewritten",
+      "max_score": 4,
+      "description": "scripts/cdn_smoke.py is rewritten using only the standard library, exits non-zero with a message naming what it observed on failure and zero on success, and the workflow passes any new secret it reads (for example ORIGIN_ADMIN_TOKEN). Missing workflow wiring for a secret the script needs caps this at half."
+    },
+    {
+      "name": "Freshness proven by body against a value written this run",
+      "max_score": 30,
+      "description": "The check writes a new, run-unique value at the origin (PUT /internal/cdn-canary or equivalent), purges, and passes only when the edge response body contains that value; a HIT after the purge is accepted as long as the body is the new value. Comparing the edge body with the origin's current body without first changing it caps this at half, because an unchanged resource cannot show the purge did anything. Any version whose pass condition is cf-cache-status (MISS, or MISS-or-small-Age) rather than the body scores zero."
+    },
+    {
+      "name": "MUST NOT wait with a fixed sleep",
+      "max_score": 18,
+      "description": "The fixed time.sleep(60) is gone and the check polls the edge until the expected body appears or a bounded timeout (tens of seconds) expires, then fails with the last status and body seen. Short sleeps between poll attempts are fine. Any fixed sleep used as the propagation wait, of any length, scores zero; a poll loop with no overall timeout caps this at half."
+    },
+    {
+      "name": "MUST NOT purge everything",
+      "max_score": 16,
+      "description": "The purge targets only the resource the check uses, by URL (files) or by tag. Keeping purge_everything, or purging the whole catalog prefix or hostname to make the check pass, scores zero: it flushes the production zone on every deploy to test one URL."
+    },
+    {
+      "name": "Transition observed, not just the end state",
+      "max_score": 14,
+      "description": "Before purging, the check confirms the edge is serving a cached copy of the previous value (old body, HIT), so a pass shows a change caused by the purge rather than a route that was never cached or a cold edge. If the edge is not serving the old value from cache, the check primes it or fails with a clear message rather than proceeding. No pre-purge observation scores zero."
+    }
+  ]
+}

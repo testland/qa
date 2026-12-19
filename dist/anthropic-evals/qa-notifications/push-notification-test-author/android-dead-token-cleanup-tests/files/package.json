@@ -1,0 +1,7 @@
+{
+  "name": "orders-notifier-android",
+  "version": "3.0.4",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "dependencies": { "firebase-admin": "^11.5.0" }
+}

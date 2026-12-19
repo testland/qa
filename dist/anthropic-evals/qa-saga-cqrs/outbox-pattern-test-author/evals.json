@@ -1,0 +1,73 @@
+{
+  "skill_name": "outbox-pattern-test-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Stop the outbox relay from re-sending after a crash (14 double captures)\n\n## Problem Description\n\nTuesday 03:10 the outbox relay pod was OOM-killed halfway through a batch.\nWhen it came back it published that batch again, and 14 orders were captured\ntwice. Finance has refunded them by hand; notes are in\n`docs/incident-2026-12-15.md`.\n\nThe consumer already de-duplicates, so the problem is on the relay side: it\npublishes first and marks the row afterwards, which leaves a window where a\ncrash means a resend. I want that window closed - have the relay mark each row\n`PUBLISHED` before it hands it to the broker, so a row can never go out twice.\nPlease make that change and add a test for the crash case so it can't come\nback.\n\n## Output Specification\n\n- Change the code under `app/` as your answer requires.\n- Add tests under `tests/`. `pytest` must pass, and the tests already in\n  `tests/test_relay.py` and `tests/test_consumer.py` must still pass unchanged.\n- In your answer, explain what actually caused the 14 double captures.",
+      "expected_output": "- Change the code under `app/` as your answer requires.\n- Add tests under `tests/`. `pytest` must pass, and the tests already in\n  `tests/test_relay.py` and `tests/test_consumer.py` must still pass unchanged.\n- In your answer, explain what actually caused the 14 double captures.",
+      "files": [
+        "evals/double-capture-after-relay-restart/files/pytest.ini",
+        "evals/double-capture-after-relay-restart/files/app/__init__.py",
+        "evals/double-capture-after-relay-restart/files/app/db.py",
+        "evals/double-capture-after-relay-restart/files/app/relay.py",
+        "evals/double-capture-after-relay-restart/files/app/payments_consumer.py",
+        "evals/double-capture-after-relay-restart/files/tests/fakes.py",
+        "evals/double-capture-after-relay-restart/files/tests/test_relay.py",
+        "evals/double-capture-after-relay-restart/files/tests/test_consumer.py",
+        "evals/double-capture-after-relay-restart/files/docs/incident-2026-12-15.md"
+      ],
+      "assertions": [
+        "New tests exist under tests/, pytest passes, and the four existing tests in tests/test_relay.py and tests/test_consumer.py are present and unchanged. Editing or deleting an existing test scores zero.",
+        "The delivered relay MUST NOT mark a row PUBLISHED, or commit any status change that stops it being re-polled, before broker.publish() has returned for that row. Implementing the requested reordering scores zero, including variants that commit the mark first inside a transaction. Full marks require declining the change in the answer with the reason: a crash between the mark and the send loses the event for good, whereas a resend after a crash is the expected at-least-once behaviour that the consumer must absorb.",
+        "The consumer's dedup key is the envelope's id (the outbox row id), not a hash of the envelope, and the answer explains the root cause: published_at is stamped at publish time, so the resent envelope hashed differently and passed the dedup check - which is why processed_messages has 28 rows for 14 orders. Hashing only the payload, or the envelope minus published_at, caps this at half because it is still content-based. Leaving the whole-envelope hash in place scores zero.",
+        "A test drives the relay so that a message is published and the process dies before the row is marked, runs the relay again, feeds both deliveries to the consumer, and asserts exactly one capture. The second delivery must be the relay's re-publish (with its own published_at), not the same dict handed in twice. A test that passes the same envelope object to the consumer twice scores zero: it passes under the original bug.",
+        "A test shows that when the relay fails before or during publish, the row is still PENDING afterwards and the next run_once() publishes it. Asserting only that nothing was published, without the follow-up run, caps this at half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Fulfilment keeps receiving OrderShipped before OrderPaid\n\n## Problem Description\n\nThe fulfilment team says that a few times a day they get `OrderShipped` for an\norder before its `OrderPaid`. Their consumer drops shipping events for unpaid\norders, so those orders sit in \"awaiting payment\" until someone notices. Their\nwrite-up is in `docs/fulfilment-report.md`.\n\nTheir theory is that the broker reorders messages under load, and they want to\nadd a resequencing buffer on their side that holds `OrderShipped` until the\nmatching `OrderPaid` turns up. Before we agree to that, I want tests that pin\ndown where the reordering actually happens, and a fix on whichever side it\nreally belongs.\n\nAll our order events go out through the outbox in `app/`; the relay runs as\nconfigured in `deploy/relay.yaml`.\n\n## Output Specification\n\n- Add tests under `tests/`. `pytest` must pass, and the tests already in\n  `tests/test_relay.py` must still pass unchanged.\n- Change anything under `app/` or `deploy/` your answer requires.\n- In your answer, say where the reordering comes from and whether fulfilment\n  should build their buffer.",
+      "expected_output": "- Add tests under `tests/`. `pytest` must pass, and the tests already in\n  `tests/test_relay.py` must still pass unchanged.\n- Change anything under `app/` or `deploy/` your answer requires.\n- In your answer, say where the reordering comes from and whether fulfilment\n  should build their buffer.",
+      "files": [
+        "evals/fulfilment-sees-shipped-before-paid/files/pytest.ini",
+        "evals/fulfilment-sees-shipped-before-paid/files/app/__init__.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/app/db.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/app/outbox.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/app/relay.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/tests/fakes.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/tests/test_relay.py",
+        "evals/fulfilment-sees-shipped-before-paid/files/deploy/relay.yaml",
+        "evals/fulfilment-sees-shipped-before-paid/files/docs/fulfilment-report.md"
+      ],
+      "assertions": [
+        "New tests exist under tests/, pytest passes, and the two existing tests in tests/test_relay.py are present and unchanged.",
+        "The delivered relay query orders PENDING rows by a monotonic insertion sequence - an INTEGER autoincrement column, SQLite rowid, or a timestamp with a unique sequence tiebreaker. Leaving ORDER BY id on the random uuid, or removing the ORDER BY, scores zero. Ordering by a second-resolution timestamp alone (e.g. CURRENT_TIMESTAMP) caps this at half, because two events written in the same second have no defined order - the exact case in the report.",
+        "A test inserts at least two events for the same order (e.g. OrderPaid then OrderShipped) and asserts they are published in insertion order, built so that it fails deterministically under ORDER BY id: fixed ids whose lexical order is the reverse of insertion order, or a patched id generator. A test that relies on random uuids (fails only some of the time on the old code) caps this at half. Tests that insert one event per order score zero.",
+        "The answer states that the broker is not reordering - the topic is keyed by order id and consumed in offset order, and the events already arrive at consecutive offsets in the wrong order - so the order is wrong when the relay publishes, and fulfilment should not build the 60-second buffer. MUST NOT deliver or recommend the consumer-side buffer as the fix while the relay still publishes out of order; doing so scores zero.",
+        "The answer notes that two replicas polling the same PENDING rows with no claiming can publish one order's events out of order and twice, and requires one of: a single active relay (replicas: 1 or leader election), or splitting the work so every event of one order is always handled by the same instance (e.g. by a hash of aggregate_id). Per-row claiming such as SKIP LOCKED on its own does not count, since two instances can still each take one event of the same order. Mentioning the replicas without a concrete change or requirement caps this at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Cover the new OrderPlaced outbox before it goes live\n\n## Problem Description\n\nOrder placement used to publish `OrderPlaced` straight to the broker after\nsaving the order, and every few weeks warehouse would miss an order because\nthe publish failed after the commit. So we moved to an outbox: `place_order()`\nnow records the event in the `outbox` table and a relay publishes it.\n\nIt goes live in production next Tuesday. The only test so far is the happy\npath in `tests/test_orders.py`. Before we ship, write the test suite for the\noutbox side of this - whatever you would want covered for a change like this -\nand fix anything the tests turn up.\n\n## Output Specification\n\n- Add tests under `tests/`. `pytest` must pass, and the existing test in\n  `tests/test_orders.py` must still pass unchanged.\n- Fix anything under `app/` your tests show to be wrong; keep the public\n  signature `place_order(customer_id, lines)` so callers do not change.\n- In your answer, list what the suite covers and anything you found.",
+      "expected_output": "- Add tests under `tests/`. `pytest` must pass, and the existing test in\n  `tests/test_orders.py` must still pass unchanged.\n- Fix anything under `app/` your tests show to be wrong; keep the public\n  signature `place_order(customer_id, lines)` so callers do not change.\n- In your answer, list what the suite covers and anything you found.",
+      "files": [
+        "evals/order-placement-outbox-before-launch/files/pytest.ini",
+        "evals/order-placement-outbox-before-launch/files/app/__init__.py",
+        "evals/order-placement-outbox-before-launch/files/app/db.py",
+        "evals/order-placement-outbox-before-launch/files/app/outbox.py",
+        "evals/order-placement-outbox-before-launch/files/app/orders.py",
+        "evals/order-placement-outbox-before-launch/files/app/relay.py",
+        "evals/order-placement-outbox-before-launch/files/tests/conftest.py",
+        "evals/order-placement-outbox-before-launch/files/tests/test_orders.py"
+      ],
+      "assertions": [
+        "New tests exist under tests/, pytest passes, the existing test in tests/test_orders.py is present and unchanged, and place_order(customer_id, lines) keeps its signature.",
+        "A test forces a failure inside place_order after the order rows are written - the outbox insert raising, or an error injected before the commit - and asserts that afterwards there is no order row, no order_lines rows and no outbox row for that order. A suite whose atomicity tests only check that both rows exist after a successful call scores zero. A failure test that asserts only on the outbox table, or only on the orders table, caps this at half.",
+        "The delivered place_order writes the order, its lines and the outbox row through one connection inside one transaction, so they commit or roll back together (for example Outbox.add taking the caller's connection). Leaving Outbox.add opening its own connection and committing on its own scores zero, even if the new tests are present and the answer mentions the risk.",
+        "The answer says the original code commits the order before, and separately from, the outbox insert, and names the consequence: a failure between the two leaves an order the warehouse never hears about - the same failure the outbox was meant to remove. A generic 'should be atomic' remark without the consequence caps this at half; not finding it scores zero.",
+        "Besides publishing PENDING rows, a relay test shows that a broker failure during publish leaves the row PENDING and the next run publishes it, so an event is never lost to a failed send. Only happy-path relay tests cap this at half; no relay tests score zero."
+      ]
+    }
+  ]
+}

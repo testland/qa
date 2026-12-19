@@ -1,0 +1,7 @@
+name = "accounts-worker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "2b4d6f8a0c1e3a5c7e9b1d3f5a7c9e21"

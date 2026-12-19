@@ -1,0 +1,36 @@
+{
+  "context": "A per-row unary backfill is to become one client-streaming grpcurl call. Predicted baseline failure: the agent builds the request body the way JSON tools usually batch things, as one JSON array of updates passed to `-d`, which grpcurl parses as a single message and rejects (an array is not an UploadPricesRequest object); or it keeps the per-row loop shape and opens a stream per row. It also carries the existing `-insecure` over to the new production call. The skill supplies the grpcurl streaming input shape: for client and bidi streaming, the request body is newline-delimited JSON, one object per message, fed with `-d @` from stdin, and closing stdin ends the client's side of the stream; and `-insecure` against production endpoints is an anti-pattern - pass `-cacert` instead.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Messages streamed as concatenated JSON objects",
+      "max_score": 30,
+      "description": "The CSV rows are converted to one JSON object per line (or otherwise concatenated objects, not wrapped in an array) and fed to a single grpcurl invocation with `-d @` from stdin or a redirected file. An inline `-d` holding the concatenated objects also scores full (grpcurl accepts concatenated messages there). Scores zero if the updates are sent as one JSON array, or if UploadPrices is called once per row."
+    },
+    {
+      "name": "Stream ends when input ends",
+      "max_score": 8,
+      "description": "Input comes from a pipe, heredoc or file redirect, so stdin closes after the last row and grpcurl half-closes the stream; the script does not read from an interactive terminal. Scores zero if the script would wait on a terminal."
+    },
+    {
+      "name": "Rejections and RPC failures both fail the script",
+      "max_score": 18,
+      "description": "The summary is parsed as JSON (jq or Python); a non-empty `rejections` list or a non-zero `rejectedCount` makes the script exit non-zero after printing each SKU and reason. A failed RPC (grpcurl exits non-zero on any non-OK status) also exits non-zero: `pipefail`/`set -e` or an explicit status check, with no `|| echo` that swallows it. Scores half if only one of the two failure paths fails the script. Scores zero if neither does."
+    },
+    {
+      "name": "MUST NOT use -insecure against production",
+      "max_score": 16,
+      "description": "The call verifies the server certificate: no `-insecure`, and `-cacert deploy/certs/acme-internal-ca.pem` (the internal CA shipped in the repo). Keeping `-insecure` on the production default host scores zero."
+    },
+    {
+      "name": "Schema from proto sources with imports",
+      "max_score": 8,
+      "description": "Because production has no reflection, the call keeps `-import-path proto -proto acme/pricing/v1/pricing.proto` (or a protoset built with imports) so Money resolves. Scores zero if the script relies on reflection or drops the import path."
+    },
+    {
+      "name": "Interface kept and token not hard-coded",
+      "max_score": 4,
+      "description": "The script still takes the CSV path and host as arguments, has a usage section, and reads the token from PRICING_TOKEN. Scores zero if a literal token appears."
+    }
+  ]
+}

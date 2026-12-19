@@ -1,0 +1,6 @@
+{
+  "name": "build-stream",
+  "version": "1.8.2",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

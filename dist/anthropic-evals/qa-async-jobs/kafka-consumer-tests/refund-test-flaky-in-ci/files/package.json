@@ -1,0 +1,15 @@
+{
+  "name": "billing-events",
+  "version": "0.9.0",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4"
+  },
+  "devDependencies": {
+    "@testcontainers/kafka": "^11.5.1",
+    "jest": "^30.0.5"
+  }
+}

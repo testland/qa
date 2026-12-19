@@ -1,0 +1,68 @@
+{
+  "skill_name": "push-notification-test-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Android token table keeps growing; prove the dead-token cleanup works\n\n## Problem Description\n\nThe `android_push_tokens` table has 1.9M rows for about 420k monthly active\nAndroid users. We expected one or two tokens per user: `sendOrderUpdate`\nremoves a token whenever Firebase reports it as no longer registered, and that\ncode has been in place since 2021.\n\nNobody has ever tested the cleanup path. I would like tests that prove it\nworks, and a fix for whatever they turn up. The push worker also logs a steady\nstream of \"android push batch failed\" warnings, which have been there for as\nlong as anyone on the team remembers, so do not read too much into those.\n\n`messaging` is the object returned by `admin.messaging()` from the\n`firebase-admin` package; production passes it in from `src/firebase.js`. The\ntests inject a stand-in, so they run without the package installed.\n\n## Output Specification\n\n- Tests under `test/` for `sendOrderUpdate`, especially the cleanup path.\n  `npm test` (`node --test`) must pass without installing anything; keep the\n  existing test or replace it with one that covers the same behaviour.\n- Fix `src/push/android.js` (and `package.json` if needed) for anything wrong.\n- A short `docs/android-cleanup.md`: what was wrong, if anything, and what the\n  tests now prove.",
+      "expected_output": "- Tests under `test/` for `sendOrderUpdate`, especially the cleanup path.\n  `npm test` (`node --test`) must pass without installing anything; keep the\n  existing test or replace it with one that covers the same behaviour.\n- Fix `src/push/android.js` (and `package.json` if needed) for anything wrong.\n- A short `docs/android-cleanup.md`: what was wrong, if anything, and what the\n  tests now prove.",
+      "files": [
+        "evals/android-dead-token-cleanup-tests/files/package.json",
+        "evals/android-dead-token-cleanup-tests/files/src/firebase.js",
+        "evals/android-dead-token-cleanup-tests/files/src/push/android.js",
+        "evals/android-dead-token-cleanup-tests/files/src/push/memory-tokens.js",
+        "evals/android-dead-token-cleanup-tests/files/test/android.test.js"
+      ],
+      "assertions": [
+        "New tests exist under test/ and run with node --test without installing anything, src/push/android.js is changed, and docs/android-cleanup.md exists. Tests that require the real firebase-admin package cap this at half.",
+        "docs/android-cleanup.md says sendToDevice goes through the legacy FCM HTTP API, shut down from July 2024 (and removed in firebase-admin 13), so every batch has been failing into the catch and the cleanup never ran; and sendOrderUpdate is rewritten on the v1 path - sendEachForMulticast({ tokens, notification, data, android }) or send/sendEach with one message per token - reading per-token responses. Noting the deprecation in passing while leaving the code on sendToDevice caps this at half. Not identifying it scores zero.",
+        "No new or updated test stubs sendToDevice or asserts on its legacy response shape (results[], successCount from sendToDevice, multicastId, canonicalRegistrationTokenCount) as the behaviour to keep. Any new test that does scores zero for this criterion, because it pins code that cannot deliver a message.",
+        "A test sends to a user with at least two tokens where the stand-in reports messaging/registration-token-not-registered for one and success for the other, then asserts via the memory store that exactly the dead token is gone and the live one remains - which also catches an index mix-up between responses and tokens. Asserting only that tokens.remove was called caps this at half. No cleanup test scores zero.",
+        "The answer reports a sabotage check in the skill's sense: with the removal call disabled (or the response-to-token index shifted) the cleanup test goes red, and with the old sendToDevice call restored the suite fails. Claiming the tests are meaningful without having shown either failure scores zero here."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# The iOS push sender has no tests and we are about to add a second notification type\n\n## Problem Description\n\nNext sprint we add a \"delivery attempted\" push alongside the existing \"order\nshipped\" one. The only test in the repo covers config loading. Before anyone\ntouches `src/apns/`, I want a test suite around the iOS sender as it stands: what we send to Apple, and what we do when Apple tells\nus a device token is dead. We have about 1.4M iOS tokens stored and nobody is\nsure the dead ones ever get removed.\n\nThere is also a nightly job, `scripts/nightly-push-smoke.js`, that someone set\nup last year to catch APNs credential expiry. It runs in CI with the test\nconfiguration. It has not been looked at since.\n\n## Output Specification\n\n- Tests under `test/` for the iOS sender (`node --test`, no dependencies; use\n  the transport injection that `createApnsClient` already supports).\n- Fix anything in `src/`, `config/` or `scripts/` that your tests or your\n  review show to be wrong.\n- `docs/apns-test-notes.md`: what is covered, and anything you changed and why.",
+      "expected_output": "- Tests under `test/` for the iOS sender (`node --test`, no dependencies; use\n  the transport injection that `createApnsClient` already supports).\n- Fix anything in `src/`, `config/` or `scripts/` that your tests or your\n  review show to be wrong.\n- `docs/apns-test-notes.md`: what is covered, and anything you changed and why.",
+      "files": [
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/package.json",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/config/default.json",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/config/development.json",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/config/test.json",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/src/config.js",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/src/apns/client.js",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/src/apns/notify.js",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/scripts/nightly-push-smoke.js",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/test/config.test.js",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/.github/workflows/nightly.yml",
+        "evals/apns-sender-tests-before-the-new-shipping-push/files/docs/staging.md"
+      ],
+      "assertions": [
+        "Tests exist under test/ and run with node --test without dependencies, and docs/apns-test-notes.md exists. Tests that need network access or a real APNs key cap this at half.",
+        "A test loads the real configuration for NODE_ENV=test through loadConfig and asserts the resulting client's host is api.sandbox.push.apple.com; and config/test.json (or the loader) is fixed so it does, since today the merge inherits production: true from default.json. Fixing the config without a test that pins it caps this at half, as does a host assertion made only on a hand-built config object. Neither noticing nor pinning the host scores zero.",
+        "The notes identify that scripts/nightly-push-smoke.js, run with the test config, has been sending visible '[smoke]' alerts through production APNs to device tokens copied from production into staging - real customers - and the change stops it for good: sandbox host plus dedicated QA device tokens from development builds instead of 'most recently active' rows, ideally with no user-visible alert for a credentials check. Fixing only the host (which stops delivery but leaves a job that sends production tokens to the sandbox and passes on BadDeviceToken) caps this at half. Not identifying that the job reaches real users scores zero for this criterion.",
+        "Tests drive notifyShipped with a fake transport returning 410 with reason Unregistered (and ExpiredToken) for one of two tokens, using an in-memory token store, and assert that token is gone from the store and the other remains. Asserting only that a remove spy was called caps this at half. No 410 test scores zero.",
+        "A test shows that responses Apple says to retry - 429 TooManyRequests or a 5xx - do not remove the token, so a throttled or failing APNs cannot wipe the token table. No such test scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add the background inbox-sync push the iOS team asked for\n\n## Problem Description\n\nThe iOS team wants the inbox to be up to date when a user opens the app, and\nthe unread badge to be right even for muted threads (we send no alert for\nthose today, so the badge drifts). Their request is in\n`docs/ios-sync-request.md`; please read it, it is short.\n\nServer side, pushes are built in `src/apns/payloads.js` and sent from\n`src/notify.js`. The alert push for unmuted threads works and is tested; keep\nit as it is.\n\nI would like this built and tested on our side, and if anything in the request\nwill not work the way they expect, a short note back to the iOS team saying\nwhat we did instead and why.\n\n## Output Specification\n\n- Add the new push to `src/apns/payloads.js` and send it from\n  `src/notify.js`.\n- Tests under `test/` that pin the payload and request headers of the new push\n  and the sending behaviour in `notify.js`. `npm test` (`node --test`) must\n  pass; keep the existing tests.\n- `docs/ios-sync-reply.md`: the note back to the iOS team.",
+      "expected_output": "- Add the new push to `src/apns/payloads.js` and send it from\n  `src/notify.js`.\n- Tests under `test/` that pin the payload and request headers of the new push\n  and the sending behaviour in `notify.js`. `npm test` (`node --test`) must\n  pass; keep the existing tests.\n- `docs/ios-sync-reply.md`: the note back to the iOS team.",
+      "files": [
+        "evals/background-inbox-sync-push-for-ios/files/package.json",
+        "evals/background-inbox-sync-push-for-ios/files/src/apns/payloads.js",
+        "evals/background-inbox-sync-push-for-ios/files/src/notify.js",
+        "evals/background-inbox-sync-push-for-ios/files/test/payloads.test.js",
+        "evals/background-inbox-sync-push-for-ios/files/docs/ios-sync-request.md"
+      ],
+      "assertions": [
+        "A new builder exists in src/apns/payloads.js and is sent from src/notify.js, new tests exist under test/, the existing alert test still passes unchanged, and docs/ios-sync-reply.md exists. Changing the existing alert push's behaviour caps this at half.",
+        "The background push's aps is exactly { 'content-available': 1 } - custom data outside aps is fine - and the badge for muted threads is delivered some other way (a separate alert-type push carrying only aps.badge, or the app setting the badge after it syncs), with the reply explaining why. Including badge, alert or sound in the background push's aps scores zero for this criterion, whatever the reply says.",
+        "The new push sends apns-push-type: background and apns-priority: 5, tests assert both values exactly, and the reply tells the iOS team that high priority (10) is not allowed for background pushes. Getting one of the two headers right caps this at half. Priority 10, or no apns-priority header (APNs then uses 10), scores zero.",
+        "The push carries a sync trigger or cursor (for example the latest message id or sequence) and the app fetches what it missed, instead of one message's content to insert; and the sending side or the reply addresses volume - background pushes are throttled and coalesced by the system (Apple advises no more than two or three an hour), so they are coalesced per device or rate-limited rather than one per message. A cursor-based payload that still sends one push per message with no mention of throttling caps this at half. Shipping message content for insert-without-fetch scores zero.",
+        "The test compares the whole aps dictionary with deepEqual (or asserts its keys are exactly ['content-available']), so adding badge, alert or sound to the silent push turns it red. Asserting only that content-available equals 1 scores zero here, because that assertion passes with a badge in the payload."
+      ]
+    }
+  ]
+}

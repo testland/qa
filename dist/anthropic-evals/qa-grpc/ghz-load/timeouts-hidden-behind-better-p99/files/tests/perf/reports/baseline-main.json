@@ -1,0 +1,27 @@
+{
+  "name": "catalog GetProduct",
+  "endReason": "normal",
+  "date": "2026-12-12T02:14:09Z",
+  "count": 20000,
+  "total": 41208551203,
+  "average": 9812440,
+  "fastest": 1902118,
+  "slowest": 88431570,
+  "rps": 485.34,
+  "errorDistribution": {
+    "rpc error: code = NotFound desc = product retired": 996
+  },
+  "statusCodeDistribution": {
+    "NotFound": 996,
+    "OK": 19004
+  },
+  "latencyDistribution": [
+    {"percentage": 10, "latency": 3810220},
+    {"percentage": 25, "latency": 5402771},
+    {"percentage": 50, "latency": 7966035},
+    {"percentage": 75, "latency": 11873402},
+    {"percentage": 90, "latency": 17044518},
+    {"percentage": 95, "latency": 21980346},
+    {"percentage": 99, "latency": 34127905}
+  ]
+}

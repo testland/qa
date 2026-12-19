@@ -1,0 +1,10 @@
+table: { name: customers, schema: public }
+select_permissions:
+  - role: customer
+    permission:
+      columns: [id, name, email, phone]
+      filter: { id: { _eq: X-Hasura-User-Id } }
+  - role: support_agent
+    permission:
+      columns: [id, org_id, name]
+      filter: { org_id: { _eq: X-Hasura-Org-Id } }

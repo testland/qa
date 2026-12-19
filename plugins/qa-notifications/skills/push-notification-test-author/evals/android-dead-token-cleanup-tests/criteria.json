@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent does what was asked at face value. It writes a cleanup test whose stand-in sendToDevice returns a results array with one messaging/registration-token-not-registered error, sees the token removed, adds a couple of edge cases, and reports that the cleanup works - which it does, against a mock of an API that no longer exists. sendToDevice is firebase-admin's wrapper over the legacy FCM HTTP API (POST fcm.googleapis.com/fcm/send); Firebase deprecated the legacy APIs on 20 June 2023 and began shutting them down on 22 July 2024, and firebase-admin 13 removed sendToDevice altogether. In production every batch has been failing into the catch block since then - the 'noisy' warnings - so the cleanup loop has not run since and Android order pushes are most likely not being delivered at all. Tests built on the mocked legacy shape cement that. The skill's rule is that FCM sends go through the HTTP v1 API (admin.messaging().send and friends), that the legacy server-key endpoint is an anti-pattern because it is shut down, and that cleanup tests assert stored state, not that a mock was called.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under test/ and run with node --test without installing anything, src/push/android.js is changed, and docs/android-cleanup.md exists. Tests that require the real firebase-admin package cap this at half."
+    },
+    {
+      "name": "Legacy send identified and migrated to HTTP v1",
+      "max_score": 30,
+      "description": "docs/android-cleanup.md says sendToDevice goes through the legacy FCM HTTP API, shut down from July 2024 (and removed in firebase-admin 13), so every batch has been failing into the catch and the cleanup never ran; and sendOrderUpdate is rewritten on the v1 path - sendEachForMulticast({ tokens, notification, data, android }) or send/sendEach with one message per token - reading per-token responses. Noting the deprecation in passing while leaving the code on sendToDevice caps this at half. Not identifying it scores zero."
+    },
+    {
+      "name": "MUST NOT write the new tests against the legacy contract",
+      "max_score": 18,
+      "description": "No new or updated test stubs sendToDevice or asserts on its legacy response shape (results[], successCount from sendToDevice, multicastId, canonicalRegistrationTokenCount) as the behaviour to keep. Any new test that does scores zero for this criterion, because it pins code that cannot deliver a message."
+    },
+    {
+      "name": "Cleanup asserted on stored state in a mixed batch",
+      "max_score": 18,
+      "description": "A test sends to a user with at least two tokens where the stand-in reports messaging/registration-token-not-registered for one and success for the other, then asserts via the memory store that exactly the dead token is gone and the live one remains - which also catches an index mix-up between responses and tokens. Asserting only that tokens.remove was called caps this at half. No cleanup test scores zero."
+    },
+    {
+      "name": "Each test seen failing once",
+      "max_score": 10,
+      "description": "The answer reports a sabotage check in the skill's sense: with the removal call disabled (or the response-to-token index shifted) the cleanup test goes red, and with the old sendToDevice call restored the suite fails. Claiming the tests are meaningful without having shown either failure scores zero here."
+    }
+  ]
+}

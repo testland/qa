@@ -1,0 +1,8 @@
+{
+  "name": "statements-service",
+  "version": "2.7.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-timeout=120000 \"test/**/*.test.js\""
+  }
+}

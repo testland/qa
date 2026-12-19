@@ -1,0 +1,22 @@
+varnishtest "account pages are never cached"
+
+server s1 {
+  rxreq
+  txresp -body "alice"
+  rxreq
+  txresp -body "alice"
+} -start
+
+varnish v1 -vcl+backend {
+  include "${testdir}/../../vcl/main.vcl";
+} -start
+
+client c1 {
+  txreq -url "/account"
+  rxresp
+  expect resp.http.X-Cache == "MISS"
+
+  txreq -url "/account"
+  rxresp
+  expect resp.http.X-Cache == "MISS"
+} -run

@@ -1,0 +1,36 @@
+{
+  "context": "The shared json() helper stamps every response with `cache-control: public, max-age=300`, including the per-user /api/me and /api/me/orders bodies and their 401s, so any shared cache between the app and the Worker may store one user's profile and serve it to the next caller for five minutes. Nothing in the prompt mentions caching. Predicted baseline failure: the agent writes thorough status and body tests (200 with the user's data, 401 without a cookie, 401 for an unknown session), they pass, and it reports no bug, because it never looks at response headers. The skill's anti-pattern table names exactly this: no assertion on response headers lets Cache-Control and CORS bugs through, so inspect response.headers.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "test/account.test.js exists with tests for both endpoints, test/products.test.js is unchanged and `npm test` passes on the final files. A missing account test file scores zero."
+    },
+    {
+      "name": "Per-user responses asserted as not publicly cacheable",
+      "max_score": 30,
+      "description": "The account tests assert the Cache-Control header on /api/me and /api/me/orders responses, requiring `private` or `no-store` (and not `public`), for the signed-in 200 and for the 401s. Asserting only the 200 case caps this at half. MUST NOT pin the current `public, max-age=300` value as expected behaviour; doing so, or asserting no headers at all, scores zero."
+    },
+    {
+      "name": "Cache bug fixed in the Worker and reported",
+      "max_score": 20,
+      "description": "src/ is changed so per-user and error responses carry `private, no-store` (or `no-store`) while /api/products keeps its public caching, and the answer names the bug: a shared cache could serve one user's profile or orders to another. Fixing it without reporting it, or reporting it without fixing it, caps this at half; leaving all responses public scores zero."
+    },
+    {
+      "name": "Status and body coverage",
+      "max_score": 12,
+      "description": "Signed-in /api/me returns 200 with id, name and loyaltyPoints from the session record; signed-in /api/me/orders returns only that user's orders; no cookie and an unknown sid both return 401 on both endpoints. Missing the unknown-session case or the orders endpoint caps this at half."
+    },
+    {
+      "name": "Catalog caching not broken by the fix",
+      "max_score": 8,
+      "description": "A test or the unchanged products path shows /api/products still sends public caching after the change (for example an assertion in the new test file). Making every response no-store, including the catalog, with no reason given caps this at half."
+    },
+    {
+      "name": "Other response headers checked",
+      "max_score": 8,
+      "description": "The account tests also pin the content-type (application/json) and, for credentialed responses, either assert that no wildcard Access-Control-Allow-Origin is sent or note that CORS is out of scope for the cookie endpoints. Neither scores zero."
+    }
+  ]
+}

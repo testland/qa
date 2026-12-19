@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.22)
+project(stockd CXX)
+set(CMAKE_CXX_STANDARD 17)
+
+set(SANITIZER "" CACHE STRING "address | thread | empty")
+if(SANITIZER)
+  add_compile_options(-fsanitize=${SANITIZER} -fno-omit-frame-pointer -g)
+  add_link_options(-fsanitize=${SANITIZER})
+endif()
+
+add_library(stock src/inventory.cpp src/ledger.cpp)
+target_include_directories(stock PUBLIC src)
+
+find_package(GTest REQUIRED)
+enable_testing()
+foreach(t inventory_test ledger_test)
+  add_executable(${t} tests/${t}.cpp)
+  target_link_libraries(${t} stock GTest::gtest_main)
+  add_test(NAME ${t} COMMAND ${t})
+endforeach()

@@ -1,0 +1,11 @@
+{"type":"OrderPlaced","orderId":"o-1007","customerId":"c-3","recordedAt":"2026-08-14T09:12:01Z","streamId":"o-1007","seq":1}
+{"type":"ItemAdded","orderId":"o-1007","sku":"SKU-2","qty":3,"priceCents":499,"recordedAt":"2026-08-14T09:12:40Z","streamId":"o-1007","seq":2}
+{"type":"ItemAdded","orderId":"o-1007","sku":"SKU-7","qty":1,"priceCents":1250,"recordedAt":"2026-08-14T09:13:02Z","streamId":"o-1007","seq":3}
+{"type":"OrderConfirmed","orderId":"o-1007","recordedAt":"2026-08-14T09:15:30Z","streamId":"o-1007","seq":4}
+{"type":"OrderPlaced","orderId":"o-1042","customerId":"c-11","recordedAt":"2026-09-30T21:40:11Z","streamId":"o-1042","seq":1}
+{"type":"ItemAdded","orderId":"o-1042","sku":"SKU-4","qty":2,"priceCents":2000,"recordedAt":"2026-09-30T21:41:05Z","streamId":"o-1042","seq":2}
+{"type":"ItemAdded","schemaVersion":2,"orderId":"o-1042","sku":"SKU-9","quantity":1,"unitPrice":{"amount":900,"currency":"GBP"},"recordedAt":"2026-10-02T08:03:44Z","streamId":"o-1042","seq":3}
+{"type":"OrderConfirmed","orderId":"o-1042","recordedAt":"2026-10-02T08:05:10Z","streamId":"o-1042","seq":4}
+{"type":"OrderPlaced","orderId":"o-2001","customerId":"c-9","recordedAt":"2026-11-03T14:20:00Z","streamId":"o-2001","seq":1}
+{"type":"ItemAdded","schemaVersion":2,"orderId":"o-2001","sku":"SKU-7","quantity":2,"unitPrice":{"amount":1250,"currency":"EUR"},"recordedAt":"2026-11-03T14:20:31Z","streamId":"o-2001","seq":2}
+{"type":"OrderConfirmed","orderId":"o-2001","recordedAt":"2026-11-03T14:22:09Z","streamId":"o-2001","seq":3}

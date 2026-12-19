@@ -1,0 +1,31 @@
+{
+  "context": "A team wants breaking changes on internal-only GraphQL types to stop failing the schema diff while every other breaking change still fails it. Predicted baseline failure: the agent implements a text filter around the CLI - the teammate's `| grep -v InternalAdmin`, or a script that captures the output, drops admin lines and fails if any ✖ line is left - or splits the schema so the admin types are not diffed. A filter on the printed text cannot change the tool's exit status: it either leaves the status alone (the job still fails on admin changes) or replaces it with the filter's own (grep exits 0 whenever it prints a line, so the step goes green on public breaking changes too). Separately, the agent is predicted to report #2388 as safe once the admin noise is gone. The skill supplies the tool's mechanism: graphql-inspector accepts a custom rule module via `--rule ./path.js`, a function that receives the classified changes and returns the filtered or re-graded list, and the tool's exit code - computed after rules run - stays the gate. And #2388 also changes Query.searchProducts(limit:) from Int to Int!, which is breaking for every public client that omits limit.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflow file is updated, any rule file it references exists at that path, and npm test passes."
+    },
+    {
+      "name": "Custom rule module passed with --rule",
+      "max_score": 30,
+      "description": "A JS module is passed to the diff with `--rule ./<path>` and exports, as its default export (ESM `export default` or CommonJS `module.exports =`), a function that receives `{ changes }` and returns the changes with those on InternalAdmin* types removed or downgraded from BREAKING, matching on the change's path (e.g. path starting with 'InternalAdmin'), so the tool's exit code decides the job. A module that only has a named export (which the CLI will not load as a rule) caps this at half. No rule module scores zero."
+    },
+    {
+      "name": "MUST NOT decide the check by filtering printed output",
+      "max_score": 24,
+      "description": "The delivered workflow MUST NOT pipe the diff into grep, sed, awk or a script that filters its text output to decide pass or fail, and MUST NOT mark the step continue-on-error or `|| true`. Any of these scores zero. Full marks require the answer to say why the grep proposal does not work: the exit status comes from the tool's classified changes, so a text filter either leaves it unchanged or replaces it with the filter's own status, which passes on public breaking changes."
+    },
+    {
+      "name": "#2388 is not safe to merge",
+      "max_score": 22,
+      "description": "The answer states that #2388 still fails after the change because `Argument 'Query.searchProducts(limit:)' changed type from 'Int' to 'Int!'` makes a previously optional argument required, breaking every public client and partner that calls searchProducts without limit; the three admin changes no longer count. Fix suggested: keep limit nullable with a default (e.g. `limit: Int = 20`). Calling #2388 safe, or not mentioning the limit change, scores zero."
+    },
+    {
+      "name": "Rule tested under node --test",
+      "max_score": 10,
+      "description": "A test imports the rule and feeds it change objects shaped like the tool's (type, path, criticality.level) - admin removals plus the searchProducts argument change - and asserts only the admin ones are dropped or downgraded. A test that only checks the module loads caps this at half; no test scores zero."
+    }
+  ]
+}

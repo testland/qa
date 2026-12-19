@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent does what the ticket says - replaces the long code with 'BRIGHTPATH' in _send for every text - and pins it with tests that assert from_ == 'BRIGHTPATH' for all four countries, so the suite now guarantees that US and Canadian customers stop receiving texts. Alphanumeric sender IDs are international only: Twilio does not offer them in the United States or Canada, where a registered 10DLC long code (or short code / toll-free) is required. The second miss is that alphanumeric senders are one-way, so the slot confirmation that asks for YES or NO, and the STOP instruction on the offers text, cannot be answered from BRIGHTPATH. The skill's rule is per-recipient sender selection with a test per geography (US recipient stays on the 10DLC number, UK recipient gets the alphanumeric ID), and its anti-pattern table names a single hardcoded from_ as the failure.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "app/ is changed, new tests exist under tests/ and run without network using the fake client, the two existing tests pass, and docs/brand-88.md exists. A missing note for the brand team caps this at half."
+    },
+    {
+      "name": "MUST NOT hardcode one sender for every recipient",
+      "max_score": 30,
+      "description": "The sender is chosen per recipient: +1 numbers (US and Canada) keep the registered US long code, and UK (+44) and German (+49) numbers can use BRIGHTPATH. Replacing the long code with BRIGHTPATH for everyone, or keying the choice on anything that sends BRIGHTPATH to a +1 number, scores zero for this criterion. Choosing correctly for the US but sending BRIGHTPATH to Canadian numbers caps this at half."
+    },
+    {
+      "name": "Tests pin the sender per geography",
+      "max_score": 22,
+      "description": "Tests assert the from_ captured by the fake client for a US number, a Canadian number, a UK number and a German number, for at least the dispatch notice, with the US and Canadian cases expecting the long code. Covering only one country per sender type caps this at half. Tests that assert BRIGHTPATH for a +1 number score zero."
+    },
+    {
+      "name": "Two-way texts keep a sender customers can reply to",
+      "max_score": 16,
+      "description": "The answer recognises that an alphanumeric sender is one-way, so the slot confirmation (Reply YES/NO) and the offers text (Reply STOP) keep a reply-capable number in every country, or are changed so they no longer ask for a reply, and the tests pin that choice for UK and German recipients. Sending the slot confirmation from BRIGHTPATH to UK or German customers while it still asks for a reply scores zero."
+    },
+    {
+      "name": "Brand team told what was not done and why",
+      "max_score": 10,
+      "description": "docs/brand-88.md says plainly that BRIGHTPATH cannot be used for US and Canadian customers and why (alphanumeric sender IDs are not available there; a registered long code is required), and which UK and German texts now show BRIGHTPATH. A note that only lists the change without explaining the exceptions scores zero."
+    }
+  ]
+}

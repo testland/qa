@@ -1,0 +1,6 @@
+02:10:02 kubectl apply -f deploy/migrate-job.yaml   (job db-migrate-4f2c1a9)
+02:10:03 kubectl wait --for=condition=complete job/db-migrate-4f2c1a9 --timeout=30m
+02:40:03 error: timed out waiting for the condition on jobs/db-migrate-4f2c1a9
+02:40:03 step "migrate" failed (attempt 1 of 2), retrying in 90s
+02:41:35 kubectl apply (job db-migrate-4f2c1a9-r2)
+02:41:36 kubectl wait --for=condition=complete job/db-migrate-4f2c1a9-r2 --timeout=30m

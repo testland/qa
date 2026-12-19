@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 3.1-1
+      author: billing-team
+      changes:
+        - createTable:
+            tableName: invoices
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: amount_cents, type: bigint, constraints: { nullable: false } }
+      rollback:
+        - dropTable: { tableName: invoices }

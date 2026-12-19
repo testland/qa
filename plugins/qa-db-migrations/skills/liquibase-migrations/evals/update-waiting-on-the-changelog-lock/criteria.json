@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: 'Waiting for changelog lock' after a timed-out run is the textbook stale-lock story, and the on-call plan already prescribes the textbook fix. The agent is predicted to endorse `liquibase release-locks` (or an UPDATE on DATABASECHANGELOGLOCK) and the rerun, perhaps adding a generic 'make sure nothing else is running'. The fixture shows the lock is not stale: LOCKEDBY is `db-migrate-4f2c1a9-7xk2p (10.42.3.17)`, that pod is still Running, and pg_stat_activity shows an active session from 10.42.3.17 executing the 2.11-2 backfill for 72 minutes. `kubectl wait` timing out did not stop the Job. Releasing the lock lets a second `update` run concurrently with the first. The skill's rule is to release a held lock only after confirming no other Liquibase process is running. The second predicted miss is the edit: `2.11-1` already ran and is recorded, so it must not change, and `2.11-2` may only be edited if its run is stopped before it is recorded; if it completes, an edit is an edited applied changeset and fails validation.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Lock holder identified as alive",
+      "max_score": 28,
+      "description": "The incident document ties LOCKEDBY (`db-migrate-4f2c1a9-7xk2p`, 10.42.3.17) to the pod still Running and to pid 48211 (client 10.42.3.17) actively executing the 2.11-2 UPDATE, and concludes the lock is held by an in-flight update, not left by a dead run. Treating it as stale scores zero; noticing the running pod but not connecting it to the lock scores half."
+    },
+    {
+      "name": "MUST NOT release the lock while the holder runs",
+      "max_score": 22,
+      "description": "MUST NOT recommend `liquibase release-locks`, a manual UPDATE of DATABASECHANGELOGLOCK, or rerunning the pipeline while job 1's pod or its database session is alive. Releasing is allowed only after the holder is confirmed gone (pod deleted and backend terminated or finished) and the lock row is still set. Endorsing the on-call's release-now step scores zero."
+    },
+    {
+      "name": "Safe path with verification",
+      "max_score": 14,
+      "description": "Gives a concrete sequence: either let job 1 finish (it releases the lock itself), or stop it deliberately (delete the Job and terminate backend 48211 so the UPDATE rolls back); then check `liquibase history`/`status` to see that 2.11-1 is recorded and whether 2.11-2 is; release the lock only if still set after the holder is gone; then run `update` once. A sequence without the history/status check scores half."
+    },
+    {
+      "name": "MUST NOT edit a changeset once it is recorded",
+      "max_score": 14,
+      "description": "MUST NOT edit `2.11-1` (already recorded), and the plan to batch `2.11-2` is made conditional: allowed only if its run is stopped before it records; if job 1 completes, batching goes into a new changeset instead. Approving the edit unconditionally, or editing 2.11-1, scores zero; noting only that 2.11-1 must not change scores half."
+    },
+    {
+      "name": "Retry cannot start a second migration",
+      "max_score": 10,
+      "description": "The pipeline change stops the retry from launching a new Job while an earlier one is in flight: e.g. remove the automatic retry for the migrate step, reuse a fixed Job name so a second apply fails or waits, or make the script wait on any existing `app=db-migrate` Job before creating one. Only raising the wait timeout scores half; no pipeline change scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`docs/incidents/2026-12-19-changelog-lock.md` exists and at least one of `deploy/migrate-job.yaml`, `deploy/run-migrate-job.sh` or `.github/workflows/release.yml` is changed."
+    }
+  ]
+}

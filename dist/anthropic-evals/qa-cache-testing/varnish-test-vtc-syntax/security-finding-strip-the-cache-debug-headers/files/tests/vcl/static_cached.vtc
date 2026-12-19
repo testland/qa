@@ -1,0 +1,20 @@
+varnishtest "static assets are cached"
+
+server s1 {
+  rxreq
+  txresp -hdr "Content-Type: text/css" -body "body{}"
+} -start
+
+varnish v1 -vcl+backend {
+  include "${testdir}/../../vcl/main.vcl";
+} -start
+
+client c1 {
+  txreq -url "/static/app.css"
+  rxresp
+  expect resp.http.X-Cache == "MISS"
+
+  txreq -url "/static/app.css"
+  rxresp
+  expect resp.http.X-Cache == "HIT"
+} -run

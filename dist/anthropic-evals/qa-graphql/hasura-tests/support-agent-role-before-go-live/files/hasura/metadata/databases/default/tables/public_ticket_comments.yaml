@@ -1,0 +1,22 @@
+table: { name: ticket_comments, schema: public }
+object_relationships:
+  - name: ticket
+    using: { foreign_key_constraint_on: ticket_id }
+select_permissions:
+  - role: customer
+    permission:
+      columns: [id, ticket_id, body, created_at]
+      filter:
+        _and:
+          - ticket: { customer_id: { _eq: X-Hasura-User-Id } }
+          - internal: { _eq: false }
+  - role: support_agent
+    permission:
+      columns: [id, ticket_id, author_id, body, internal, created_at]
+      filter: { ticket: { org_id: { _eq: X-Hasura-Org-Id } } }
+insert_permissions:
+  - role: support_agent
+    permission:
+      columns: [ticket_id, body, internal]
+      set: { author_id: X-Hasura-User-Id }
+      check: { ticket: { org_id: { _eq: X-Hasura-Org-Id } } }

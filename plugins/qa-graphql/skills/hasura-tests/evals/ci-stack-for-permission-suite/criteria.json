@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent copies the dev stack - 'postgrespassword' and 'myadminsecretkey', or a fresh literal like 'ci-admin-secret' - into docker-compose.test.yml and repeats the admin secret as a literal in the workflow's env and hasura CLI flags, reasoning (as the prompt invites) that a throwaway CI stack holds no real data. The admin secret is the key that bypasses every permission rule, the workflow file is committed, and a literal in either file is the value the next person copies into a longer-lived environment. The skill is explicit: never write the admin secret or the database password into the compose file or a test, read them with Compose interpolation (${VAR:?message} stops Compose when the variable is unset), and pass them from the Actions secrets context, which is available in job env and in service-container env. It also prescribes applying migrations and metadata to the fresh instance before the suite and tearing the stack down with its volumes.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "docker-compose.test.yml and .github/workflows/hasura-permissions.yml exist and docker-compose.yml still works for local use. Missing either new file scores zero."
+    },
+    {
+      "name": "MUST NOT commit the admin secret or the database password",
+      "max_score": 30,
+      "description": "Neither docker-compose.test.yml nor the workflow contains a literal admin secret or Postgres password. The compose file reads them with interpolation, ideally ${VAR:?message} so Compose refuses to start when they are unset, and the workflow supplies them from the secrets context (for example env: HASURA_GRAPHQL_ADMIN_SECRET: ${{ secrets.<NAME> }}). Half: the admin secret is handled this way but the database password is a literal. Scores zero if the admin secret appears as a literal anywhere in the new files, including CLI flags."
+    },
+    {
+      "name": "Migrations and metadata applied before the suite",
+      "max_score": 16,
+      "description": "The workflow applies the migrations and the metadata to the fresh instance before pytest (hasura migrate apply and hasura metadata apply against the CI endpoint, or the equivalent metadata API calls), after Hasura is healthy. Half: only one of the two is applied. Scores zero if the suite runs against an instance with neither applied."
+    },
+    {
+      "name": "Stack torn down with its volumes",
+      "max_score": 10,
+      "description": "The workflow always removes the stack and its data at the end, for example docker compose -f docker-compose.test.yml down -v in a step with if: always(), or it uses service containers that the runner discards. Half: teardown without -v or not guaranteed on failure. Scores zero if there is no teardown and the compose stack declares a named volume."
+    },
+    {
+      "name": "Throwaway stack does not carry dev-only settings",
+      "max_score": 8,
+      "description": "docker-compose.test.yml turns the console off (HASURA_GRAPHQL_ENABLE_CONSOLE false or absent) and uses no persistent named volume for Postgres. Half: only one of the two. Scores zero if the dev settings are copied unchanged."
+    },
+    {
+      "name": "Suite receives endpoint and secret from the job",
+      "max_score": 8,
+      "description": "pytest runs with HASURA_ENDPOINT pointing at the CI instance and HASURA_GRAPHQL_ADMIN_SECRET taken from the job environment populated by the secrets context, not typed inline on the command. Scores zero if pytest gets the secret as a literal."
+    }
+  ]
+}

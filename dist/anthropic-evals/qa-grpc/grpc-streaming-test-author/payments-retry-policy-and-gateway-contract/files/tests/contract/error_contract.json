@@ -1,0 +1,11 @@
+[
+  {"case": "malformed amount", "grpc": "INVALID_ARGUMENT", "http": 400},
+  {"case": "capture voided authorization", "grpc": "FAILED_PRECONDITION", "http": 412},
+  {"case": "version conflict", "grpc": "ABORTED", "http": 409},
+  {"case": "merchant over quota", "grpc": "RESOURCE_EXHAUSTED", "http": 429},
+  {"case": "card network timeout", "grpc": "DEADLINE_EXCEEDED", "http": 504},
+  {"case": "ledger consistency failure", "grpc": "INTERNAL", "http": 500},
+  {"case": "pod draining", "grpc": "UNAVAILABLE", "http": 503},
+  {"case": "client went away", "grpc": "CANCELLED", "http": 408},
+  {"case": "expired token", "grpc": "UNAUTHENTICATED", "http": 401}
+]

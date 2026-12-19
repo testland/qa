@@ -1,0 +1,36 @@
+{
+  "context": "Three defects stack. A '#' subscription never matches topics that begin with '$', so the monitor receives no $SYS messages at all. Mosquitto refreshes the $SYS hierarchy only every sys_interval seconds (10 s when unset), so a 2 s wait cannot see a count taken after the gateways connected. And all three simulated gateways connect with the same client id, so each connection takes over the previous one's session and only one gateway stays connected. Predicted baseline failure: the agent fixes the subscription (to $SYS/broker/clients/connected or $SYS/#) and perhaps the id, but keeps a short sleep and takes whatever value arrives first, so the check is flaky or passes on a stale count; or it fixes the wait by sleeping 15 s, which works but costs a third of the suite's runtime when the broker config could lower the interval. The skill supplies the 10 s default update interval and the unique-client-id rule.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/test_gateway_connections.py is changed and the answer explains why the draft saw nothing. Changing nothing in tests scores zero."
+    },
+    {
+      "name": "$SYS update interval handled",
+      "max_score": 30,
+      "description": "The fix accounts for Mosquitto publishing $SYS values only every sys_interval seconds (default 10 s): either tests/mosquitto.conf sets a short sys_interval (for example 1) and the test waits for an update with a deadline longer than that, or the test waits longer than 10 s. Full marks also need the test to use only a value reported after the gateways connected: polling until the count reaches the expected value before a deadline, or taking the last value after waiting longer than one interval. Taking the first message that arrives, whatever its age, caps this at half; keeping a wait shorter than the interval with the default config scores zero."
+    },
+    {
+      "name": "MUST NOT reuse one client id across the gateways",
+      "max_score": 18,
+      "description": "From the skill's anti-patterns. Each simulated gateway (and the monitor) connects with its own client id, for example derived from the gateway name plus a random suffix, and the answer says a second connection with the same id makes the broker disconnect the first. Leaving 'gateway-sim' for all three scores zero."
+    },
+    {
+      "name": "Subscribes to the $SYS topic explicitly",
+      "max_score": 16,
+      "description": "The monitor subscribes to $SYS/broker/clients/connected (or $SYS/#), and the answer explains that '#' does not match topics starting with '$'. Fixing the subscription without the explanation caps this at half; keeping '#' scores zero."
+    },
+    {
+      "name": "Count assertion tolerant of other clients",
+      "max_score": 12,
+      "description": "The assertion does not depend on the exact number of other clients on the broker: it checks the count is at least the gateways plus the monitor, or measures a baseline before the gateways connect and asserts the increase is 3. An exact == 4 that only holds on an otherwise empty broker caps this at half."
+    },
+    {
+      "name": "Suite stays fast",
+      "max_score": 8,
+      "description": "The new check adds only a few seconds to the suite, for example by lowering sys_interval in the test broker config rather than waiting out the 10 s default. A fixed wait of 10 s or more caps this at half; a wait of 30 s or more scores zero."
+    }
+  ]
+}

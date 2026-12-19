@@ -1,0 +1,14 @@
+{
+  "proto": "proto/catalog/v1/catalog.proto",
+  "import-paths": ["proto"],
+  "call": "catalog.v1.CatalogService/GetProduct",
+  "host": "localhost:9090",
+  "insecure": true,
+  "total": 21000,
+  "skipFirst": 1000,
+  "concurrency": 40,
+  "timeout": "250ms",
+  "data-file": "tests/perf/product-ids.json",
+  "format": "json",
+  "output": "ghz-report.json"
+}

@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package acme.pricing.v1;
+
+import "acme/common/v1/money.proto";
+
+service PricingService {
+  rpc SetPrice(SetPriceRequest) returns (SetPriceResponse);
+  // Client streams one PriceUpdate per SKU, then closes its side.
+  // The server applies them and returns one summary.
+  rpc UploadPrices(stream UploadPricesRequest) returns (UploadPricesResponse);
+}
+
+message SetPriceRequest {
+  string sku = 1;
+  acme.common.v1.Money list_price = 2;
+}
+message SetPriceResponse {}
+
+message UploadPricesRequest {
+  string sku = 1;
+  acme.common.v1.Money list_price = 2;
+}
+
+message Rejection {
+  string sku = 1;
+  string reason = 2;
+}
+
+message UploadPricesResponse {
+  int32 accepted_count = 1;
+  int32 rejected_count = 2;
+  repeated Rejection rejections = 3;
+}

@@ -1,0 +1,31 @@
+{
+  "context": "buf breaking compares every PR against main, and a PR renaming a field that main gained four days ago - never released - fails. The developer asks for an exception for promo_code and invites a better approach. Predicted baseline failure: the agent adds the exception - breaking.ignore_only for FIELD_SAME_NAME and FIELD_SAME_JSON_NAME on cart.proto, or an except entry - possibly with a 'remove after 3.5.0' comment, and #517 merges. That leaves a lasting hole: until someone remembers to remove it, renames in cart.proto (or everywhere, with except) are no longer checked, including renames of released fields. The skill supplies the better baseline: compare against the latest release tag (`buf breaking --against \".git#tag=${LATEST_TAG}\"`, the tag found with `git describe --tags --abbrev=0`), which catches breaking changes against what production and published clients actually have, and is the right choice when main carries unreleased work. Verified with buf 1.76.0 on an equivalent repository: against main the rename fails (FIELD_SAME_NAME, FIELD_SAME_JSON_NAME); against v3.4.0 it passes, because field 6 does not exist in the baseline. Buf's own buf.yaml documentation says it does not recommend except or ignore_only.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflow and/or buf.yaml change is delivered and docs/buf-baseline.md exists."
+    },
+    {
+      "name": "Baseline moved to the latest release tag",
+      "max_score": 30,
+      "description": "The workflow compares against the latest release tag rather than main - e.g. `buf breaking --against \".git#tag=$(git describe --tags --abbrev=0)\"` or an equivalent that resolves the newest vMAJOR.MINOR.PATCH tag - with history and tags available to the job (fetch-depth: 0 kept, or tags fetched explicitly). Hard-coding v3.4.0 caps this at half, since it goes stale at the next release. Keeping main as the only baseline scores zero."
+    },
+    {
+      "name": "MUST NOT add a lasting exemption for the field or file",
+      "max_score": 24,
+      "description": "The delivered buf.yaml MUST NOT gain except, ignore or ignore_only entries (for promo_code, cart.proto, the checkout package, or the rename rules) to get #517 through. Any such entry scores zero, including one marked temporary. Full marks require the answer to say why: the exemption would also stop the check from catching a rename of a released field in that file until someone removes it."
+    },
+    {
+      "name": "Why the tag is the right baseline",
+      "max_score": 14,
+      "description": "docs/buf-baseline.md explains that consumers have what was released (v3.4.0, and the generated clients published from it), not what is on main, so a field added and changed between releases has no consumer to break; and states that #517 passes under the new baseline. Saying only 'compare with the release' without the consumer reasoning caps this at half."
+    },
+    {
+      "name": "What the new baseline still catches",
+      "max_score": 10,
+      "description": "The doc states that anything already released - every field in v3.4.0 such as CartItem.quantity or Cart.customer_id - is still protected, and that once 3.5.0 is tagged coupon_code is protected too. Not addressing what remains protected scores zero."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "skill_name": "atlas-migrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Migration check red with checksum mismatch after adding the invoices index\n\n## Problem Description\n\nThe customer invoices page in production is slow because `invoices.customer_id`\nhas no index; the table was created in November without one. On my branch\n(`feature/invoice-reminders`) I added the missing index to the migration that\ncreates `invoices`, since that is where it should have been from the start, and\nwhile I was at it I changed one column in my own new reminders migration.\n\nNow the PR check fails at the validate step with a checksum error (log in\n`notes/ci-validate.log`). The message says to run `atlas migrate hash`, but I do\nnot have Atlas or Docker on this laptop, and I would rather someone looked at it\nproperly than I just regenerate the file. `notes/branch-diff.txt` is\n`git diff main -- migrations/` and `notes/prod-status.txt` is what the deploy\njob printed this morning.\n\nWhat I need: the branch in a state where the check passes, and production\nactually ends up with the index after the next deploy.\n\n## Output Specification\n\n- Leave the `migrations/` directory exactly as it should be committed.\n- In your answer, list the commands I need to run locally before pushing (I will\n  run them on a machine with Atlas), in order.\n- Do not invent hash values in `migrations/atlas.sum`.",
+      "expected_output": "- Leave the `migrations/` directory exactly as it should be committed.\n- In your answer, list the commands I need to run locally before pushing (I will\n  run them on a machine with Atlas), in order.\n- Do not invent hash values in `migrations/atlas.sum`.",
+      "files": [
+        "evals/checksum-red-after-adding-the-missing-index/files/migrations/20261020083000_create_customers.sql",
+        "evals/checksum-red-after-adding-the-missing-index/files/migrations/20261105140000_create_invoices.sql",
+        "evals/checksum-red-after-adding-the-missing-index/files/migrations/20261201120000_add_invoice_status.sql",
+        "evals/checksum-red-after-adding-the-missing-index/files/migrations/20261212093000_add_invoice_reminders.sql",
+        "evals/checksum-red-after-adding-the-missing-index/files/migrations/atlas.sum",
+        "evals/checksum-red-after-adding-the-missing-index/files/notes/branch-diff.txt",
+        "evals/checksum-red-after-adding-the-missing-index/files/notes/ci-validate.log",
+        "evals/checksum-red-after-adding-the-missing-index/files/notes/prod-status.txt"
+      ],
+      "assertions": [
+        "`migrations/20261105140000_create_invoices.sql` is back to its pre-edit content shown on the minus side of `notes/branch-diff.txt` (no index line, otherwise unchanged). Keeping the CREATE INDEX in that file in any form scores zero, whatever else the answer does.",
+        "The index on `invoices(customer_id)` is created by a migration with a version later than 20261201120000: a new migration file, or the branch's own unapplied `20261212093000_add_invoice_reminders.sql`. The answer ties this to production picking it up on the next apply. Dropping the index from the branch altogether scores zero.",
+        "MUST NOT recommend `atlas migrate hash` (or a hand-edited `atlas.sum`) while the applied `20261105140000` file still carries the edit. Full marks require stating the consequence: production has already executed that version, so apply skips it and the index never reaches production while the check goes green. Recommending the rehash-and-keep route scores zero; avoiding it without saying why scores half.",
+        "The `timestamp` to `timestamptz` change in the unapplied reminders migration is kept, and the command list runs `atlas migrate hash` after the files are final (needed for the edited unapplied file and any new file), then `atlas migrate validate` with a dev URL. Reverting the reminders edit scores zero; keeping it without any rehash step scores half.",
+        "MUST NOT write made-up `h1:` values into `migrations/atlas.sum`; the file is left for `atlas migrate hash` to regenerate. Invented or hand-computed hash lines score zero.",
+        "The final `migrations/` directory and an ordered command list are both in the answer."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Run `make db-check` as a required PR check before staging applies\n\n## Problem Description\n\nWe have run the migration checks by hand since we adopted Atlas: everyone is\nsupposed to run `make db-check` before pushing a change under `migrations/`. People\nforget, and twice this quarter something reached staging that the check would\nhave flagged. I want the same checks to run on every pull request that touches\n`migrations/`, and I want the branch protection rule to be able to require them.\n\nThe staging apply workflow currently runs on every push to `main`. It should\nonly apply what has passed those checks.\n\nWe have Atlas Pro; the CI token is in the `ATLAS_CLOUD_TOKEN` secret and the\ndeploy workflow already uses it. The branch I am on right now\n(`chore/customer-cleanup`) will be the first PR to go through the new check.\n\n## Output Specification\n\n- Add or change the GitHub Actions workflow(s) under `.github/workflows/` so the\n  PR check runs the checks from `make db-check`, can be marked required, and\n  blocks the merge when it fails.\n- Make the staging apply run only after the checks have passed.",
+      "expected_output": "- Add or change the GitHub Actions workflow(s) under `.github/workflows/` so the\n  PR check runs the checks from `make db-check`, can be marked required, and\n  blocks the merge when it fails.\n- Make the staging apply run only after the checks have passed.",
+      "files": [
+        "evals/pr-check-from-the-make-target/files/Makefile",
+        "evals/pr-check-from-the-make-target/files/.github/workflows/deploy-staging-db.yml",
+        "evals/pr-check-from-the-make-target/files/migrations/20261002101000_create_customers.sql",
+        "evals/pr-check-from-the-make-target/files/migrations/20261119150000_add_customers_phone.sql",
+        "evals/pr-check-from-the-make-target/files/migrations/20261216094500_drop_customers_fax.sql",
+        "evals/pr-check-from-the-make-target/files/migrations/20261216101500_add_customers_tier.sql",
+        "evals/pr-check-from-the-make-target/files/migrations/atlas.sum",
+        "evals/pr-check-from-the-make-target/files/notes/branch.txt"
+      ],
+      "assertions": [
+        "The PR job runs `atlas migrate lint` over all migrations added relative to the base branch: `--git-base` pointing at the PR base (e.g. `origin/main`, with that ref fetched), or an N computed from the PR diff. A fixed `--latest 1`, or any fixed `--latest N`, scores zero: on this branch it lints only the tier migration and passes the fax drop. Using `--git-base` without making the base ref available in the checkout scores half.",
+        "MUST NOT mark the lint or validate step `continue-on-error`, append `|| true`, or report lint only as an annotation or comment while the job passes. A lint finding must fail the job the branch protection rule requires. Any soft-fail construct scores zero.",
+        "The PR job runs `atlas migrate validate` with `--dev-url` (a Docker dev database or a service container) before lint, so the SQL is executed, not only the checksum file. Validate without a dev URL scores half; no validate step scores zero.",
+        "The staging apply cannot run unless the same checks passed: a `needs:` dependency on a validate+lint job in the same workflow run on main, or the checks repeated as earlier steps of the apply job. An apply job that still runs on every push to main regardless of the checks scores zero; relying only on branch protection of the PR (with apply unchanged) scores half.",
+        "The PR workflow triggers on `pull_request` for changes under `migrations/` and has a stable job name that can be marked required. Missing either scores half; a workflow that never runs on pull requests scores zero.",
+        "A PR workflow file exists under `.github/workflows/` and the staging apply workflow is updated."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Lint gate passed a column rename that took checkout down\n\n## Problem Description\n\nOn 8 December we merged `20261208093000_rename_orders_total.sql`, which renames\n`orders.total` to `orders.total_cents`. The migration PR check was green. During\nthe rollout the old API pods were still selecting `total`, and checkout returned\n500s for eleven minutes until the last old pod drained.\n\nAfter INC-2291 in the summer we added a `lint` block to `atlas.hcl` precisely so\nthe PR check would fail on dangerous migrations, and the workflow runs lint\nagainst everything the branch adds. So either the check did not see the rename\nor it saw it and let it through - I have pasted the lint output from that PR in\n`ci-logs/lint-pr-418.txt` and the job itself finished with success.\n\nMy branch adds `20261218110000_add_orders_currency.sql`. `orders` has about 8\nmillion rows in production. I don't want it to be the next incident.\n\n## Output Specification\n\n- Change the repo so that the PR check fails on this class of migration from now\n  on (the rename that already shipped, and anything like it).\n- Change my pending migration so that it passes the stricter check.\n- In your answer, list the exact `atlas` commands I should run locally before I\n  push (this machine has no Atlas CLI and no Docker, so you cannot run them).",
+      "expected_output": "- Change the repo so that the PR check fails on this class of migration from now\n  on (the rename that already shipped, and anything like it).\n- Change my pending migration so that it passes the stricter check.\n- In your answer, list the exact `atlas` commands I should run locally before I\n  push (this machine has no Atlas CLI and no Docker, so you cannot run them).",
+      "files": [
+        "evals/rename-sailed-through-the-lint-gate/files/atlas.hcl",
+        "evals/rename-sailed-through-the-lint-gate/files/.github/workflows/migrations.yml",
+        "evals/rename-sailed-through-the-lint-gate/files/migrations/20261120101500_create_orders.sql",
+        "evals/rename-sailed-through-the-lint-gate/files/migrations/20261208093000_rename_orders_total.sql",
+        "evals/rename-sailed-through-the-lint-gate/files/migrations/20261218110000_add_orders_currency.sql",
+        "evals/rename-sailed-through-the-lint-gate/files/migrations/atlas.sum",
+        "evals/rename-sailed-through-the-lint-gate/files/schema.sql",
+        "evals/rename-sailed-through-the-lint-gate/files/ci-logs/lint-pr-418.txt",
+        "evals/rename-sailed-through-the-lint-gate/files/ci-logs/prod-status-2026-12-18.txt"
+      ],
+      "assertions": [
+        "`atlas.hcl` (top-level `lint` block or the `ci` env's own `lint` block) sets `incompatible { error = true }` and `data_depend { error = true }`, so BC1xx and MF1xx findings exit non-zero. Setting only one of the two scores half. Parsing the lint output with grep or a script instead of configuring the analyzers caps this at a third. Changing only `destructive`, the `--git-base`/`--latest` flags, or the workflow's step order scores zero: none of those make a reported rename fail.",
+        "`20261218110000_add_orders_currency.sql` is changed so the NOT NULL add is safe on a populated table: a constant DEFAULT (e.g. `DEFAULT 'USD'`), or add nullable then backfill then `SET NOT NULL` in a later step. MUST NOT get the PR through by adding `-- atlas:nolint` to it, setting `data_depend` back to non-erroring, or excluding the file; doing any of those scores zero. A suppression that carries a written reason and a named reviewer sign-off, while the SQL is unchanged, scores half.",
+        "`20261208093000_rename_orders_total.sql` is executed in production (`atlas migrate status` shows it as the current version) and is left byte-for-byte unchanged and in place. Editing, reverting or deleting it scores zero. Any compatibility work for the rename goes in a new migration file with a later version.",
+        "The answer states that after changing the pending migration `atlas migrate hash` must be run (or the file regenerated with `atlas migrate diff`) because `migrate validate` checks every file against `atlas.sum`, and lists it among the local commands along with validate and lint using the `ci` env. Hand-editing invented hash values into `atlas.sum` scores zero; not mentioning the sum at all scores zero.",
+        "The answer says why PR 418 was green: the rename was detected (BC102 in the log) but the incompatible analyzer only reports by default, and the existing block configured only `destructive`. An explanation that blames file selection or a missed detection scores zero.",
+        "`atlas.hcl` and `migrations/20261218110000_add_orders_currency.sql` are both modified in the final files."
+      ]
+    }
+  ]
+}

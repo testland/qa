@@ -1,0 +1,11 @@
+{
+  "name": "billing-admin-graph",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "dependencies": {
+    "@apollo/server": "^4.11.3",
+    "dataloader": "^2.2.2",
+    "graphql": "^16.9.0"
+  }
+}

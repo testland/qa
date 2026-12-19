@@ -1,0 +1,15 @@
+name: ci
+on: [pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        sanitizer: [address, thread]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libgtest-dev
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSANITIZER=${{ matrix.sanitizer }}
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure

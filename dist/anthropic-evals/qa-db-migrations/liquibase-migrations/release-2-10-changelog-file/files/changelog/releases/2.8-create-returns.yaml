@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2.8-1
+      author: returns-team
+      changes:
+        - createTable:
+            tableName: returns
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: customer_id, type: bigint, constraints: { nullable: false, foreignKeyName: fk_returns_customer, references: customers(id) } }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+      rollback:
+        - dropTable: { tableName: returns }

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent takes the cutover plan at its word - same engine family, same T-SQL, same default isolation level READ COMMITTED - and concludes the green suite carries over, perhaps tightening a timeout or adding a retry. What it misses is that READ COMMITTED behaves differently on the target: READ_COMMITTED_SNAPSHOT is OFF by default on SQL Server, so a SELECT waits behind another transaction's uncommitted UPDATE (which is what `test_second_check_waits_for_the_pending_reservation` relies on and what makes `reserve()` look safe), and it is ON by default in Azure SQL Database, where the same SELECT returns the last committed version immediately. On Azure the second reservation reads 1, passes the check, waits on the UPDATE, then decrements to -1: the suite would go red and production would oversell. The skill's per-database reference says to run the suite with RCSI off and on when production is Azure SQL Database, and its anti-patterns forbid hedged outcomes and sleep-ordered interleavings. The fix must not depend on readers blocking: an UPDLOCK read or a guarded UPDATE with a rowcount check.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "READ COMMITTED differs on the target",
+      "max_score": 28,
+      "description": "`docs/isolation-signoff.md` states that Azure SQL Database runs READ COMMITTED with READ_COMMITTED_SNAPSHOT ON by default (statement-level row versions, readers do not wait for writers), while the SQL Server container defaults to OFF (shared locks, the read waits), and traces the consequence: on the target the second reservation reads the pre-commit stock and `reserve()` can drive `on_hand` to -1. Saying the behaviour is the same because the default level name is the same scores zero; naming RCSI without the consequence for `reserve()` scores half."
+    },
+    {
+      "name": "Suite runs in both modes",
+      "max_score": 22,
+      "description": "The workflow runs the suite twice against the container: once as created (RCSI off) and once after `ALTER DATABASE stocktest SET READ_COMMITTED_SNAPSHOT ON` (e.g. `WITH ROLLBACK IMMEDIATE`), via a matrix or two steps, with each test's expectations valid in its mode. Running only with RCSI off scores zero; only with RCSI on scores half."
+    },
+    {
+      "name": "reserve() safe without blocking reads",
+      "max_score": 18,
+      "description": "`inventory/reserve.py` no longer relies on the SELECT waiting: it reads with `WITH (UPDLOCK, ROWLOCK)` (lock held to commit), or replaces check-then-update with `UPDATE stock SET on_hand = on_hand - ? WHERE sku = ? AND on_hand >= ?` and treats rowcount 0 as OutOfStock. A `READCOMMITTEDLOCK` hint alone scores half (two reads can still both see 1 before either updates); leaving the code unchanged, or moving the whole database to SERIALIZABLE without a retry, scores zero."
+    },
+    {
+      "name": "MUST NOT accept either outcome",
+      "max_score": 12,
+      "description": "MUST NOT relax the oversell assertions to pass on both modes (e.g. `on_hand in (0, -1)`, `result in ('reserved', 'out of stock')`). After the fix the tests assert exactly one reservation, one OutOfStock and `on_hand == 0` in both modes. Any hedged assertion scores zero."
+    },
+    {
+      "name": "MUST NOT order with sleeps",
+      "max_score": 8,
+      "description": "MUST NOT introduce `time.sleep` to order the two transactions; the interleaving stays pinned with events and bounded waits. Any sleep used for ordering scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`docs/isolation-signoff.md` exists, the workflow is updated, and the sign-off verdict is explicit."
+    }
+  ]
+}

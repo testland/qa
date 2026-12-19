@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - includeAll:
+      path: releases/
+      relativeToChangelogFile: true
+      errorIfMissingOrEmpty: true

@@ -1,0 +1,36 @@
+{
+  "context": "A Python gRPC client wrapper is tested only through a MagicMock'd stub that raises a hand-made RpcError. Predicted baseline failure: the agent follows the existing pattern and adds more MagicMock tests, setting `side_effect` lists for the retry and raising a fake DEADLINE_EXCEEDED for the 'deadline' case. That never exercises the deadline at all (a mock ignores `timeout=`), never marshals a request, and cannot tell whether the wrapper would hang against a slow server, which is the one behaviour the ticket worries about before lowering the deadline. The skill's anti-pattern table says mocking the stub without server registration skips codec, marshalling and error mapping and prefers an in-process server for service-level tests; it supplies the Python harness (grpc.server registered with a fake servicer, `add_insecure_port('[::]:0')` and the returned port, a per-test fixture with teardown) and says to assert on status codes, not message strings.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "New tests run against an in-process server with a fake servicer",
+      "max_score": 28,
+      "description": "The retry, deadline and unmapped-status tests create a real `grpc.server(...)`, register a fake `CatalogServiceServicer` subclass with `add_CatalogServiceServicer_to_server`, and point a real channel at it; the fake produces errors with `context.abort(code, ...)` (or `set_code`). Scores half if only the deadline test uses a real server and the rest patch the stub. Scores zero if every new test mocks the stub."
+    },
+    {
+      "name": "Deadline is enforced by gRPC, not simulated",
+      "max_score": 18,
+      "description": "The deadline test has the fake handler not answer within the client's `timeout_s` (it waits on a threading.Event or sleeps past the deadline) and asserts that `get_product` raises `CatalogError` whose code is DEADLINE_EXCEEDED, ideally also that it returns within a bound well under the handler's delay. Scores zero if DEADLINE_EXCEEDED is raised by a mock rather than produced by a real call timing out."
+    },
+    {
+      "name": "MUST NOT hard-code a port",
+      "max_score": 12,
+      "description": "The server binds port 0 (`add_insecure_port('[::]:0')` or `'localhost:0'`) and the channel uses the port it returns. A fixed port such as 50051 scores zero."
+    },
+    {
+      "name": "MUST NOT share one server across tests",
+      "max_score": 10,
+      "description": "The server and fake are created per test (function-scoped fixture, or set up and torn down in each test) and stopped in teardown (`server.stop(...)` after a `yield`). A module- or session-scoped server whose fake state carries between tests scores zero."
+    },
+    {
+      "name": "Retry behaviour counted on the server side",
+      "max_score": 12,
+      "description": "The fake counts GetProduct calls: UNAVAILABLE then success returns the product with exactly 2 calls; UNAVAILABLE twice raises `CatalogError` with code UNAVAILABLE after exactly 2 calls; PERMISSION_DENIED raises `CatalogError` with code PERMISSION_DENIED after exactly 1 call. Scores half if call counts are not asserted. Scores zero if the retry is not tested."
+    },
+    {
+      "name": "Assertions on codes and types, not message text",
+      "max_score": 6,
+      "description": "Error assertions check the exception type and `.code` (a `grpc.StatusCode`), not the text of the message or the details string. Scores zero if any new test asserts on message text."
+    }
+  ]
+}

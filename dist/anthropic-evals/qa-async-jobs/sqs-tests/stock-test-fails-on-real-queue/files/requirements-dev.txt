@@ -1,0 +1,3 @@
+boto3==1.40.10
+psycopg[binary]==3.2.9
+pytest==8.4.1

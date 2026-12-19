@@ -1,0 +1,9 @@
+$ buf breaking --against '.git#branch=main'
+proto/acme/loyalty/v1beta1/loyalty.proto:1:1:Previously present message "PointsBalance" was deleted from file.
+proto/acme/orders/v1/order.proto:8:3:Field "3" with name "total_cents" on message "Order" changed type from "int64" to "int32".
+proto/acme/search/v1alpha1/search.proto:5:1:Previously present field "4" with name "facets" on message "SearchRequest" was deleted.
+proto/acme/search/v1alpha1/search.proto:7:3:Field "2" with name "limit" on message "SearchRequest" changed option "json_name" from "pageSize" to "limit".
+proto/acme/search/v1alpha1/search.proto:7:9:Field "2" on message "SearchRequest" changed name from "page_size" to "limit".
+proto/acme/search/v1alpha1/search.proto:8:3:Field "3" with name "cursor" on message "SearchRequest" changed option "json_name" from "pageToken" to "cursor".
+proto/acme/search/v1alpha1/search.proto:8:10:Field "3" on message "SearchRequest" changed name from "page_token" to "cursor".
+Error: Process completed with exit code 100.

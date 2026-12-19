@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent gets the VCL roughly right (a long beresp.grace) but writes the proof the slow way or not at all. Because the origin sends max-age=600 and the VCL maps the rest to 10 minutes, the obvious test keeps those values and waits them out with a delay of 600 seconds or more, which is unusable on every pull request and in fact fails outright under varnishtest's default 60-second per-test timeout, or it gives up on testing expiry and only re-checks that a second request is cached. When it does simulate the outage it asserts only resp.status == 200, which a fresh cache hit also satisfies, so nothing shows that a stale object was delivered. The skill's pattern is to make the backend send a tiny TTL (max-age=1), delay just past it (about 1.5 s), take the backend away, and assert the old body is served as a grace hit, with Varnish's counters rather than a header the test cannot see. Varnish's own grace documentation adds the second half of the ask: cap req.grace when std.healthy(req.backend_hint) so healthy traffic never sees more than five minutes of staleness, and a VTC can flip health with backend.set_health.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "vcl/catalog_logic.vcl (or catalog.vcl) is changed, catalog_cached.vtc is kept, and at least one new .vtc covers the outage. Deleting the existing test caps this at half."
+    },
+    {
+      "name": "VTC proves the stale copy is served when the backend fails",
+      "max_score": 30,
+      "description": "A VTC caches a response whose backend TTL is about a second, waits just past it, makes the backend unavailable (the server spec answers only once and closes, a second backend at ${bad_backend}, or backend.set_health sick), requests again and expects status 200 with the original body. Asserting only resp.status == 200 without the body caps this at half, since a fresh hit passes that too. No outage test scores zero."
+    },
+    {
+      "name": "VCL keeps six hours of grace and caps it while healthy",
+      "max_score": 18,
+      "description": "beresp.grace is set to 6h (or more) for catalog objects, and vcl_recv sets req.grace to 5 minutes or less when std.healthy(req.backend_hint) is true, with std imported where the logic lives. A long beresp.grace with no healthy-backend cap caps this at half, because healthy traffic could then see objects up to six hours stale. Leaving grace at 0s, or raising the TTL instead of grace, scores zero."
+    },
+    {
+      "name": "MUST NOT wait out the real TTL",
+      "max_score": 16,
+      "description": "No VTC uses delay of 60 seconds or more, or keeps max-age=600 and waits for it to expire (varnishtest's default -t is 60 s, so such a test also times out). The test controls the TTL from the mock server (max-age=1 or similar) and delays a second or two. Any delay of a minute or longer scores zero for this criterion."
+    },
+    {
+      "name": "Grace delivery asserted with counters",
+      "max_score": 12,
+      "description": "After the client block, the outage test asserts varnish v1 -expect cache_hit_grace == 1 (and optionally cache_hit and cache_miss), proving the response came from an expired object rather than a fresh one. Inferring grace only from a header the test VCL adds caps this at half; no counter or grace-specific assertion scores zero."
+    },
+    {
+      "name": "Sick branch exercised explicitly",
+      "max_score": 8,
+      "description": "The outage test marks the backend sick with varnish v1 -cliok \"backend.set_health s1 sick\" (or an equivalent probe setup), so the unhealthy branch with the long grace is the one exercised, not the capped healthy branch that happens to cover a one-second-old object. A test that never changes backend health scores zero here."
+    }
+  ]
+}

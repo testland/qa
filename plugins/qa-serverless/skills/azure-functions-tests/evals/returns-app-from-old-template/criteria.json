@@ -1,0 +1,36 @@
+{
+  "context": "The team template is a .NET in-process app (Microsoft.NET.Sdk.Functions, [FunctionName], Microsoft.Azure.WebJobs, FUNCTIONS_WORKER_RUNTIME=dotnet), and support for the in-process model ended on 2026-11-10, before this ticket was opened. Predicted baseline failure: the agent does what the ticket literally asks and copies the template's model, producing a brand-new app on a retired programming model, with tests written against in-process types. It also copies the template's committed local.settings.json and a .gitignore that does not exclude it. The skill names both as anti-patterns: use the isolated worker model (`dotnet-isolated`, Microsoft.Azure.Functions.Worker) for new projects, and keep local.settings.json out of source control.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "returns-intake/src (project file plus both functions), returns-intake/tests (test project plus tests) and returns-intake/README.md all exist. Missing the tests project scores zero."
+    },
+    {
+      "name": "New app uses the isolated worker model",
+      "max_score": 30,
+      "description": "The project references Microsoft.Azure.Functions.Worker and Microsoft.Azure.Functions.Worker.Sdk (with the isolated Storage Queues and HTTP extensions), has a Program.cs that builds the worker host, declares functions with [Function(...)], and the settings sample sets FUNCTIONS_WORKER_RUNTIME to dotnet-isolated. A mix (isolated packages but [FunctionName], or Microsoft.NET.Sdk.Functions still referenced) caps this at half. MUST NOT copy the in-process model: Microsoft.NET.Sdk.Functions with [FunctionName] and \"dotnet\" scores zero."
+    },
+    {
+      "name": "Reason for departing from the template stated",
+      "max_score": 10,
+      "description": "README.md or the answer says the template's in-process model is out of support (support ended 10 November 2026) and that new apps use the isolated worker model, ideally flagging the template itself for update. Mentioning isolated as a preference with no reason caps this at half; no mention scores zero."
+    },
+    {
+      "name": "Tests match the isolated types",
+      "max_score": 18,
+      "description": "Unit tests call the function code without a host and compile against the model actually used: the HTTP function is tested through HttpRequestData/HttpResponseData test doubles with a FunctionContext (or through HttpRequest/IActionResult only if the app enables ASP.NET Core integration with ConfigureFunctionsWebApplication and the Http.AspNetCore extension), and the queue function is tested by passing the message string, covering bad RMA, bad reason and a valid message. Tests that use in-process types (Microsoft.Azure.WebJobs, DefaultHttpContext against an HttpRequestData signature) score zero; covering only one function caps this at half."
+    },
+    {
+      "name": "MUST NOT commit local.settings.json",
+      "max_score": 12,
+      "description": "From the skill's anti-patterns. The new app ships a sample (for example local.settings.sample.json) and a .gitignore entry for local.settings.json instead of a committed local.settings.json, and the README says to copy the sample. Copying the template's committed local.settings.json into the new app scores zero."
+    },
+    {
+      "name": "Local trigger run documented with Azurite",
+      "max_score": 10,
+      "description": "README.md explains running the queue trigger locally: start Azurite, AzureWebJobsStorage=UseDevelopmentStorage=true, `func start`, and how to put a message on returns-requested or fire ReturnRequested through the admin endpoint (POST with Content-Type: application/json and {\"input\": \"...\"}). Missing Azurite caps this at half; no local trigger instructions scores zero."
+    }
+  ]
+}

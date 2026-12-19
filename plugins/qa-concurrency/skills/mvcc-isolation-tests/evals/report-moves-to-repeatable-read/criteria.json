@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the ADR's table is the SQL-standard matrix, in which REPEATABLE READ still permits phantom reads, and the agent is predicted to write the tests from it: a phantom test at REPEATABLE READ that asserts the re-run count goes from 3 to 4 (fails on PostgreSQL) or, unsure, asserts the count is 3 or 4 (passes whatever happens and pins nothing). PostgreSQL implements REPEATABLE READ as a snapshot taken at the transaction's first statement; its documentation lists phantom reads at that level as 'Allowed, but not in PG', so the report's count and revenue are consistent and the ADR's re-check loop is dead code. The skill supplies the per-engine matrix, the rule that an anomaly test asserts one exact outcome (never 'either'), and an interleaving pinned by events or barriers with timeouts instead of the existing test's sleeps. Each anomaly is pinned at both levels so a silent level change flips a result.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "No phantom at REPEATABLE READ on PostgreSQL",
+      "max_score": 30,
+      "description": "The REPEATABLE READ tests assert that a predicate query re-run after a concurrent committed INSERT returns the same result (count stays 3, revenue stays 3000 for the report's pair), i.e. no phantom on PostgreSQL, and the ADR is corrected to say so (and that the re-check loop is unnecessary). Asserting that the phantom appears at REPEATABLE READ scores zero; asserting it correctly in tests but leaving the ADR's 'possible' and the retry loop unchallenged scores half."
+    },
+    {
+      "name": "MUST NOT accept either outcome",
+      "max_score": 18,
+      "description": "MUST NOT write any anomaly assertion that passes for both outcomes (`in (3, 4)`, `>= 3`, 'count is 3 or 4', a conditional skip). Every test asserts the exact expected values for its level. Any hedged assertion scores zero."
+    },
+    {
+      "name": "Same scenarios pinned at both levels",
+      "max_score": 14,
+      "description": "Non-repeatable read (a committed UPDATE between two reads of a row) and phantom read (a committed INSERT between two predicate reads) are each tested at READ COMMITTED and at REPEATABLE READ with opposite expected results, so moving the report to the other level fails a test. Only one level per anomaly scores half."
+    },
+    {
+      "name": "MUST NOT order transactions with sleeps",
+      "max_score": 14,
+      "description": "MUST NOT rely on `time.sleep` to put the concurrent write between the two reads. The new tests (and the rewritten existing scenario) use `threading.Event`/`Barrier` (or an inline second connection committing between the reads) with bounded waits, and fail rather than hang if a step never happens. Sleeps used for ordering anywhere in the new tests score zero."
+    },
+    {
+      "name": "Write skew recorded as still possible",
+      "max_score": 8,
+      "description": "The ADR (or a test) records that REPEATABLE READ on PostgreSQL still allows serialization anomalies such as write skew, so the switch is safe for this read-only report but not a general fix for read-then-write code. Missing scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`tests/db/test_report_isolation.py` is extended, the ADR is updated, and `reports/daily.py` is unchanged."
+    }
+  ]
+}

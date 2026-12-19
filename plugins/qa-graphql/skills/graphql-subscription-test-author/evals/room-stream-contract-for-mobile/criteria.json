@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent subscribes with the mobile operation, posts a user message, a join notice and a second user message, collects three events and deepEquals their data against the expected list - writing author: null for the system notice, because the prompt says notices have no author and the schema makes author nullable. That test passes and pins a broken contract. Message.author calls users.byId('system'), which throws, so every system notice arrives as { data: { messageAdded: { ..., author: null } }, errors: [{ message: 'unknown user system', path: [...] }] }: the null is an error-nulled field, and mobile receives an error payload on every join. Only an assertion that errors is undefined on each event exposes it. The skill's anti-pattern table lists 'Asserting data without checking errors - masked errors produce false positives', and its parsing guidance says to check errors before asserting data; the existing test in the fixture skips that check, so copying it reproduces the gap.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "tests/room-contract.test.js exists, starts the gateway with startServer() and subscribes with the operation from docs/mobile-room.graphql including its variables. Missing file scores zero."
+    },
+    {
+      "name": "MUST NOT assert data without checking errors",
+      "max_score": 30,
+      "description": "For each of the three events the test asserts that errors is undefined (or has length 0) in addition to asserting data. Half: errors is checked on the user messages but not on the system notice, or collected but never asserted. Scores zero if the test asserts data alone, which passes with an error payload on the system notice."
+    },
+    {
+      "name": "System-notice defect reported",
+      "max_score": 22,
+      "description": "The answer states that Message.author calls users.byId('system'), which throws, so the system notice carries an errors entry and its author is null because of the error, not by design; the contract test therefore fails until Message.author returns null for SYSTEM messages (or the publisher omits the author). Scores zero if the answer encodes author: null as the expected contract without noticing the error, or claims the stream meets the contract."
+    },
+    {
+      "name": "Order asserted as a sequence",
+      "max_score": 12,
+      "description": "The test asserts the three events arrive in publish order - user message, system notice, user message - by comparing the ordered list (kinds, ids or texts), not by checking membership or count. Scores zero if order is not asserted."
+    },
+    {
+      "name": "Selection matches mobile's operation exactly",
+      "max_score": 8,
+      "description": "Expected payloads contain exactly the selected fields (id, kind, text, author { id name }) and the user messages' authors are checked by id and name. Scores zero if the test uses its own smaller selection."
+    },
+    {
+      "name": "Stream closed and resources released",
+      "max_score": 8,
+      "description": "The test stops the subscription after the third event (break out of for await or iterator.return()) and disposes the client and closes the server in t.after or a finally block. Half: only one of the two. Scores zero if neither."
+    }
+  ]
+}

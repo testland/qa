@@ -1,0 +1,17 @@
+name: smoke
+on: [pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci
+      - run: npm i -g azure-functions-core-tools@4 --unsafe-perm true
+      - run: cp local.settings.example.json local.settings.json
+      - run: func start --port 7071 > func.log 2>&1 &
+      - run: npx wait-on -t 60000 http-get://localhost:7071/api/health
+      - run: npm run test:smoke
+      - if: failure()
+        run: cat func.log

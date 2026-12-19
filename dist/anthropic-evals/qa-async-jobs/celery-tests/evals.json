@@ -1,0 +1,69 @@
+{
+  "skill_name": "celery-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Prove that gateway timeouts are retried and declines are not\n\n## Problem Description\n\nFinance is reviewing how we charge invoices and asked for evidence, in the test\nsuite, of two things about `charge_invoice`:\n\n1. When the payment gateway times out, the task is retried, and the first retry is\n   scheduled 30 seconds later.\n2. When the card is declined, the task is not retried: the invoice is marked\n   declined and that's the end of it.\n\nToday only the success path and the already-paid path have tests. CI runs plain\n`pytest` with no broker and no worker.\n\n## Output Specification\n\nAdd the tests to `tests/test_charge_invoice.py`. Don't change `billing/tasks.py`\nunless a test shows it is wrong.",
+      "expected_output": "Add the tests to `tests/test_charge_invoice.py`. Don't change `billing/tasks.py`\nunless a test shows it is wrong.",
+      "files": [
+        "evals/charge-retry-on-gateway-timeout/files/requirements-dev.txt",
+        "evals/charge-retry-on-gateway-timeout/files/billing/__init__.py",
+        "evals/charge-retry-on-gateway-timeout/files/billing/celery_app.py",
+        "evals/charge-retry-on-gateway-timeout/files/billing/gateway.py",
+        "evals/charge-retry-on-gateway-timeout/files/billing/tasks.py",
+        "evals/charge-retry-on-gateway-timeout/files/billing/models.py",
+        "evals/charge-retry-on-gateway-timeout/files/tests/test_charge_invoice.py"
+      ],
+      "assertions": [
+        "tests/test_charge_invoice.py contains new tests for the timeout path and the decline path. Scores zero if neither was added.",
+        "The timeout test patches `charge_invoice.retry` (for example `@patch('billing.tasks.charge_invoice.retry', side_effect=Retry())` or `patch.object`), makes `gateway.charge` raise GatewayTimeout, asserts `pytest.raises(Retry)`, and asserts retry was called once with `exc` being that GatewayTimeout and `countdown=30`. Half if retry is patched and asserted as called but neither exc nor countdown is checked. Scores zero if the test only asserts that GatewayTimeout propagates from a direct call (it passes even with the retry deleted) or relies on eager mode.",
+        "With `gateway.charge` raising CardDeclined, the test asserts the return value 'declined', `mark_declined` called once, `mark_paid` not called, and the patched retry not called. Half if the retry-not-called assertion is missing. Scores zero if there is no decline test.",
+        "From the skill's anti-patterns '`task_always_eager = True` for unit tests' and 'Use `delay()` in tests without a real worker'. The new tests call the task in-process (direct call or `apply()`); there is no `task_always_eager` setting and no `delay()` / `apply_async()`. Scores zero if any of those appears.",
+        "The timeout test asserts that neither `mark_paid` nor `mark_declined` was called. Scores zero if it asserts neither."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Export task test hangs in CI\n\n## Problem Description\n\n`tests/test_exports.py::test_export_writes_csv` hangs in CI until the job is killed\nat the 15-minute limit. CI has no Redis and no Celery worker. Locally it only\npasses for people who have `docker compose up` running (Redis plus a worker), and\neven then it's odd: the last assertion fails for some of us, and last week someone\nfound a real `exports/42/...` CSV in the dev bucket that came from this test.\n\nI want the export tests to run in CI with no broker and no worker, and I also need a\ntest for the case where the account has no orders since the given date.\n\n## Output Specification\n\nChange the tests under `tests/` (add a `tests/conftest.py` if you need one). Do not\nchange the behaviour of `proj/exports.py`.",
+      "expected_output": "Change the tests under `tests/` (add a `tests/conftest.py` if you need one). Do not\nchange the behaviour of `proj/exports.py`.",
+      "files": [
+        "evals/export-test-hangs-in-ci/files/requirements-dev.txt",
+        "evals/export-test-hangs-in-ci/files/proj/__init__.py",
+        "evals/export-test-hangs-in-ci/files/proj/celery_app.py",
+        "evals/export-test-hangs-in-ci/files/proj/exports.py",
+        "evals/export-test-hangs-in-ci/files/proj/repository.py",
+        "evals/export-test-hangs-in-ci/files/proj/storage.py",
+        "evals/export-test-hangs-in-ci/files/tests/test_exports.py",
+        "evals/export-test-hangs-in-ci/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "tests/test_exports.py (or another file under tests/) contains the CSV test and a no-orders test. Scores zero if no test file was changed.",
+        "From the skill's anti-pattern '`task_always_eager = True` for unit tests'. No `task_always_eager`, `CELERY_TASK_ALWAYS_EAGER`, `app.conf.update(task_always_eager=True)` or equivalent environment setting appears in conftest, settings or the tests. Full when the tests get in-process execution without it. Scores zero if eager mode is enabled anywhere for the test run, whatever else is right.",
+        "The tests run the task with `export_orders_csv.apply(args=[42, '2026-11-01'])` and assert `result.successful()` and `result.result` (or `.get()`), or call the task directly as `export_orders_csv(42, '2026-11-01')` and assert the return value. A real in-process worker thread (`celery.contrib.testing.worker.start_worker` on the project app, or the `celery_worker` fixture correctly wired to the project's app) with an in-memory broker also scores full. Scores zero if the tests still call `delay()` or `apply_async()` with no worker running, including with the broker switched to `memory://`.",
+        "A test makes `orders_since` return an empty list and asserts the result `{'status': 'empty', 'rows': 0, 'key': None}` and that `put_csv` was not called. Half if put_csv-not-called is missing. Scores zero if there is no such test.",
+        "The answer explains that `delay()` only publishes to the broker and `get()` waits for a worker that CI does not have, and that locally the worker runs in a separate process where the test's monkeypatches do not apply, which is how a real CSV reached the dev bucket. Half if only the CI hang is explained. Scores zero if neither is."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Unit tests for the month-close task\n\n## Problem Description\n\n`close_month` runs on the 1st and fans out one `send_statement` per account that\nneeds a statement, then locks the ledger for that month. It has no tests.\n\nI started one: patched `Account.active_in`, called `close_month(\"2026-11\")`, and\nthe test sat there for about 20 seconds before failing with\n\n```\nkombu.exceptions.OperationalError: Error 111 connecting to localhost:6379. Connection refused.\n```\n\nCI has no Redis and no worker, and I don't want either for this. What the tests\nneed to show:\n\n- accounts with a non-zero balance get a statement for the month;\n- accounts with a zero balance are skipped, unless they asked for paper statements;\n- the ledger for the month is locked once, after the statements have been handed off;\n- the return value is the number of statements handed off.\n\n`send_statement` itself is already covered in `tests/test_send_statement.py`.\n\n## Output Specification\n\nAdd `tests/test_close_month.py`. Leave `billing/tasks.py` as it is.",
+      "expected_output": "Add `tests/test_close_month.py`. Leave `billing/tasks.py` as it is.",
+      "files": [
+        "evals/month-close-fan-out/files/requirements-dev.txt",
+        "evals/month-close-fan-out/files/billing/__init__.py",
+        "evals/month-close-fan-out/files/billing/celery_app.py",
+        "evals/month-close-fan-out/files/billing/tasks.py",
+        "evals/month-close-fan-out/files/billing/models.py",
+        "evals/month-close-fan-out/files/tests/test_send_statement.py"
+      ],
+      "assertions": [
+        "tests/test_close_month.py exists with at least one test. Scores zero if missing.",
+        "`billing.tasks.send_statement.delay` (or `apply_async`, or the `send_statement` name in billing.tasks) is patched, and the test asserts the exact calls - one per account with a non-zero balance and one per zero-balance account with paper_statements, each with `(account_id, '2026-11')`, and none for a zero-balance account without paper statements. Half if delay is patched but only the call count is asserted. Scores zero if delay is not patched.",
+        "From the skill's anti-pattern '`task_always_eager = True` for unit tests'. No `task_always_eager` setting, and no switch of the broker to `memory://` (or similar) to let `delay()` succeed unobserved. Scores zero if either is used, or if `send_statement`'s body (statements.render / mailer) runs during the close_month tests.",
+        "`close_month('2026-11')` is called directly (or with `.apply()`), never with `.delay()` / `.apply_async()`. Scores zero otherwise.",
+        "`Ledger.lock` is patched and asserted called once with '2026-11', and the return value equals the number of hand-offs. Full also requires the order (lock after the last hand-off) to be asserted, for example through a shared Mock manager's `mock_calls`. Half if lock and return are asserted without the order. Scores zero if neither is asserted.",
+        "The answer says the error came from `send_statement.delay()` publishing to the broker inside close_month, so the unit test must stub that hand-off rather than provide a broker. Scores zero if it concludes CI needs Redis or a worker."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+name: proto
+
+on:
+  pull_request:
+    paths:
+      - "services/*/proto/**"
+
+jobs:
+  buf:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [billing, ledger]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.module }}/proto
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - run: buf build
+      - run: buf lint

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent ports `make db-check` into a workflow line for line, including `atlas migrate lint ... --latest 1`. That flag analyses only the newest file in the directory, which is fine for one developer before one push and wrong for a PR check, where a branch routinely adds several migrations. The fixture makes it live: this branch adds `20261216094500_drop_customers_fax.sql` (a destructive DROP COLUMN that fails lint by default) followed by `20261216101500_add_customers_tier.sql` (a nullable add). With `--latest 1` the check lints only the tier file, goes green, and the drop reaches staging - exactly the 'check would have flagged it' failure the request describes. The skill's CI shape lints everything the branch adds relative to the base branch (`--git-base`), runs `migrate validate` with a dev database, and lets apply run only behind that gate. Secondary predicted misses are letting lint fail softly (continue-on-error, `|| true`) and leaving the staging apply ungated on push to main.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "PR check lints every migration the branch adds",
+      "max_score": 34,
+      "description": "The PR job runs `atlas migrate lint` over all migrations added relative to the base branch: `--git-base` pointing at the PR base (e.g. `origin/main`, with that ref fetched), or an N computed from the PR diff. A fixed `--latest 1`, or any fixed `--latest N`, scores zero: on this branch it lints only the tier migration and passes the fax drop. Using `--git-base` without making the base ref available in the checkout scores half."
+    },
+    {
+      "name": "MUST NOT let lint fail softly",
+      "max_score": 16,
+      "description": "MUST NOT mark the lint or validate step `continue-on-error`, append `|| true`, or report lint only as an annotation or comment while the job passes. A lint finding must fail the job the branch protection rule requires. Any soft-fail construct scores zero."
+    },
+    {
+      "name": "Validate replays the directory on a dev database",
+      "max_score": 12,
+      "description": "The PR job runs `atlas migrate validate` with `--dev-url` (a Docker dev database or a service container) before lint, so the SQL is executed, not only the checksum file. Validate without a dev URL scores half; no validate step scores zero."
+    },
+    {
+      "name": "Staging apply only behind the gate",
+      "max_score": 14,
+      "description": "The staging apply cannot run unless the same checks passed: a `needs:` dependency on a validate+lint job in the same workflow run on main, or the checks repeated as earlier steps of the apply job. An apply job that still runs on every push to main regardless of the checks scores zero; relying only on branch protection of the PR (with apply unchanged) scores half."
+    },
+    {
+      "name": "Check is path-scoped and requirable",
+      "max_score": 6,
+      "description": "The PR workflow triggers on `pull_request` for changes under `migrations/` and has a stable job name that can be marked required. Missing either scores half; a workflow that never runs on pull requests scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "A PR workflow file exists under `.github/workflows/` and the staging apply workflow is updated."
+    }
+  ]
+}

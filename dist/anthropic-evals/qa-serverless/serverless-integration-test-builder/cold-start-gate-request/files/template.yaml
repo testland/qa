@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Stage: { Type: String, Default: dev }
+Resources:
+  CheckoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub checkout-${Stage}
+      CodeUri: src/
+      Handler: checkout.handler
+      Runtime: nodejs22.x
+      MemorySize: 512
+      Timeout: 10
+      AutoPublishAlias: live
+      Events:
+        Api:
+          Type: Api
+          Properties: { Path: /checkout, Method: POST }

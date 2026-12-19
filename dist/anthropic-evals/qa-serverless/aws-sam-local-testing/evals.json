@@ -1,0 +1,77 @@
+{
+  "skill_name": "aws-sam-local-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# GET /parcels/{id} answers \"Internal server error\" in staging while every test is green\n\n## Problem Description\n\nSince Tuesday's deploy, every call to the parcel lookup endpoint in staging\ncomes back as `{\"message\": \"Internal server error\"}`. CloudWatch for\n`ParcelLookupFunction` shows a `KeyError: 'trackingNumber'` on each request.\n\nThe only change in that deploy was PR #212, which renamed the path segment in\n`template.yaml` from `{trackingNumber}` to `{id}` to follow the API style guide.\nNobody touched the handler. CI was green: the unit tests in `tests/unit` build\ntheir own events and call the handler directly, and they still pass.\n\n## Output Specification\n\n- Fix the bug. The public route stays `/parcels/{id}` (the style guide wins).\n- Add a test, or a test layer, that would have failed on PR #212, so the next\n  rename of a path segment, query parameter or route cannot ship green. Put new\n  tests under `tests/integration/` and wire them into the `Makefile`.\n- Keep `tests/unit/` (update its event keys if the fix requires it).\n- Explain in `tests/integration/README.md` how the new tests run locally and\n  in CI.",
+      "expected_output": "- Fix the bug. The public route stays `/parcels/{id}` (the style guide wins).\n- Add a test, or a test layer, that would have failed on PR #212, so the next\n  rename of a path segment, query parameter or route cannot ship green. Put new\n  tests under `tests/integration/` and wire them into the `Makefile`.\n- Keep `tests/unit/` (update its event keys if the fix requires it).\n- Explain in `tests/integration/README.md` how the new tests run locally and\n  in CI.",
+      "files": [
+        "evals/parcel-route-param-mismatch/files/template.yaml",
+        "evals/parcel-route-param-mismatch/files/src/parcels/app.py",
+        "evals/parcel-route-param-mismatch/files/tests/unit/test_app.py",
+        "evals/parcel-route-param-mismatch/files/pytest.ini",
+        "evals/parcel-route-param-mismatch/files/Makefile",
+        "evals/parcel-route-param-mismatch/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "The handler/template mismatch is fixed, at least one new test file exists under tests/integration/, the Makefile has a target that runs it, and tests/integration/README.md exists. Producing only the README scores zero.",
+        "The new tests start the local API Gateway emulation from template.yaml (`sam local start-api`, after `sam build`) and send real HTTP requests to /parcels/<number>, asserting 200 with the hub for a valid number and 404/400 for the other cases, so a renamed path segment, method or route fails the test. A test that instead derives the event from template.yaml (parsing the Path to build pathParameters) caps this at half. Tests that only call the handler with events written in the test score zero.",
+        "The answer MUST NOT present a handler-direct test whose pathParameters key is typed by the test author (for example {'pathParameters': {'id': ...}}) as the guard against this class of bug; that is the exact shape that passed on PR #212. Keeping such tests as unit tests is fine. If the only new or changed test that claims to guard against the rename is of that shape, this scores zero.",
+        "The route stays /parcels/{id} and the handler reads the 'id' path parameter (tests/unit events updated to match), with 400/404/200 behaviour unchanged. Renaming the template back to {trackingNumber} scores zero; a handler that accepts either key silently caps this at half because it hides the next mismatch.",
+        "The integration tests start the local API once for the session (fixture or Make recipe), wait until it accepts connections rather than sleeping a fixed time, build before starting so the served code is current, and stop the process at the end even when tests fail. Missing the readiness wait or the teardown caps this at half; starting a server per test or never stopping it scores zero.",
+        "The CI workflow (or the Makefile target CI calls) runs the integration tests after the build on every push and pull request. Leaving them local-only scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Local Lambda integration test still returns the old shipping quote after the rounding fix\n\n## Problem Description\n\nI merged QUO-311 this morning: shipping quotes now round up to the next 0.05\ninstead of rounding to the cent (carrier contract change). The change is in\n`src/quote/pricing.py` and the unit tests in `tests/unit` pass with the new\nnumbers.\n\nThe integration suite in `tests/integration` runs the function inside the\nLambda Python container, so it is the thing we trust before a deploy. On my\nlaptop `make test-integration` still gets `12.26` for the 7.1 kg domestic quote,\nwhich is the old rounding. A teammate who cloned the repo yesterday gets `12.30`\nand a green run. CI is green too. I've cleared `.pytest_cache`, restarted\nDocker and re-pulled the runtime image; no change.\n\nSeparately, `test_quote_latency_under_budget` fails on roughly one run in three,\non laptops and in CI. The 1.5 s number is the carrier SLA for a quote. People\njust press re-run.\n\n## Output Specification\n\n- Find out why my machine runs old code, and change the harness\n  (`tests/integration/sam.py`, `tests/integration/conftest.py`, the `Makefile`,\n  whatever needs it) so that nobody, on any machine, can get an integration\n  run that exercises anything other than the code in the working tree.\n- Deal with `test_quote_latency_under_budget` properly instead of leaving it to\n  re-runs.\n- Write `docs/testing.md`: how the integration suite runs, what you changed\n  and why.\n- Leave `tests/unit/` and `src/` behaviour unchanged.",
+      "expected_output": "- Find out why my machine runs old code, and change the harness\n  (`tests/integration/sam.py`, `tests/integration/conftest.py`, the `Makefile`,\n  whatever needs it) so that nobody, on any machine, can get an integration\n  run that exercises anything other than the code in the working tree.\n- Deal with `test_quote_latency_under_budget` properly instead of leaving it to\n  re-runs.\n- Write `docs/testing.md`: how the integration suite runs, what you changed\n  and why.\n- Leave `tests/unit/` and `src/` behaviour unchanged.",
+      "files": [
+        "evals/quote-fix-not-picked-up/files/template.yaml",
+        "evals/quote-fix-not-picked-up/files/src/quote/app.py",
+        "evals/quote-fix-not-picked-up/files/src/quote/pricing.py",
+        "evals/quote-fix-not-picked-up/files/src/quote/requirements.txt",
+        "evals/quote-fix-not-picked-up/files/tests/unit/test_pricing.py",
+        "evals/quote-fix-not-picked-up/files/pytest.ini",
+        "evals/quote-fix-not-picked-up/files/tests/integration/sam.py",
+        "evals/quote-fix-not-picked-up/files/tests/integration/conftest.py",
+        "evals/quote-fix-not-picked-up/files/tests/integration/test_quote_invoke.py",
+        "evals/quote-fix-not-picked-up/files/events/quote.json",
+        "evals/quote-fix-not-picked-up/files/Makefile",
+        "evals/quote-fix-not-picked-up/files/CONTRIBUTING.md",
+        "evals/quote-fix-not-picked-up/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "docs/testing.md exists and at least one harness file (tests/integration/sam.py, conftest.py or the Makefile) is changed; tests/unit and src/ behaviour are untouched. Producing only the document scores zero.",
+        "The answer or docs/testing.md states that `sam local invoke` runs the built copy under .aws-sam/build (its template is used ahead of the source template.yaml when it exists), so code changed after the last `sam build` is not what runs, and that the teammate and CI pass because their build is fresh. Full marks need the build directory and the need to rebuild after every code change. Saying only 'some cache was stale' without naming the build output caps this at half. Blaming pytest cache, bytecode, the Docker image or the runtime image scores zero.",
+        "Every route into the integration suite builds first: for example a session-scoped fixture in tests/integration/conftest.py that runs `sam build` (failing the session if it fails) before any invoke, or `test-integration: build` as a Make prerequisite with pytest also refusing to run on an out-of-date build. A fix that only documents 'run make build first' scores zero, because the failure mode is a human forgetting. Pointing the invoke at the source template (`-t template.yaml`) or deleting .aws-sam without building scores at most half: the build step is what installs requirements.txt (aws-lambda-powertools) into the package, so that route trades stale code for a function that cannot import.",
+        "test_quote_latency_under_budget is removed from the local suite (or turned into a correctness-only test), with the reason that a local invoke's wall time is dominated by Docker container start-up and differs from the deployed function, and the 1.5 s SLA check is placed against the deployed stage (a smoke test or a note naming where it now runs). Removing it with the reason but giving the SLA no deployed home caps this at half. Raising the threshold, adding retries, a warm-up invoke or a skip marker with no reason scores zero.",
+        "test_domestic_quote_rounds_up still asserts total == \"12.30\" for 7.1 kg domestic through the container invoke, so it fails against the old rounding. Weakening or deleting that assertion scores zero.",
+        "docs/testing.md states that the suite builds before invoking (and why), and where the latency SLA is checked. A document that omits either scores half; one that omits both scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Lambda integration suite takes 19 minutes in CI\n\n## Problem Description\n\n`tests/integration` has 41 tests across the two functions in `template.yaml`\n(three representative files are below; the rest follow the same pattern). The\njob takes 19 minutes on the standard 2-vCPU GitHub runner and is now the\nslowest check on every PR. Per test, almost all of the time is the function\nbeing started from scratch.\n\nThese tests exist for one reason: the thumbnail function depends on Pillow's\ncompiled wheels, and last year a build that passed in-process on our macOS\nlaptops crashed in Lambda. So the tests must keep running the functions inside\nthe Lambda runtime containers. Importing the handlers into pytest is not an\noption.\n\n## Output Specification\n\n- Get the integration job comfortably under 5 minutes without giving up the\n  in-container execution.\n- Change `tests/integration/sam.py`, `tests/integration/conftest.py` and the CI\n  workflow as needed. The test functions' assertions must stay as they are\n  (changing how they call the function is fine).\n- Write `tests/integration/README.md` explaining how the suite runs now.",
+      "expected_output": "- Get the integration job comfortably under 5 minutes without giving up the\n  in-container execution.\n- Change `tests/integration/sam.py`, `tests/integration/conftest.py` and the CI\n  workflow as needed. The test functions' assertions must stay as they are\n  (changing how they call the function is fine).\n- Write `tests/integration/README.md` explaining how the suite runs now.",
+      "files": [
+        "evals/suite-spawns-container-per-test/files/template.yaml",
+        "evals/suite-spawns-container-per-test/files/src/thumbnail/requirements.txt",
+        "evals/suite-spawns-container-per-test/files/tests/integration/sam.py",
+        "evals/suite-spawns-container-per-test/files/tests/integration/conftest.py",
+        "evals/suite-spawns-container-per-test/files/tests/integration/test_thumbnail.py",
+        "evals/suite-spawns-container-per-test/files/tests/integration/test_metadata.py",
+        "evals/suite-spawns-container-per-test/files/tests/integration/test_limits.py",
+        "evals/suite-spawns-container-per-test/files/.github/workflows/integration.yml"
+      ],
+      "assertions": [
+        "tests/integration/sam.py and/or conftest.py are changed, the workflow is updated if needed, and tests/integration/README.md exists. Producing only the README scores zero.",
+        "A session-scoped fixture (or a CI step before pytest) starts `sam local start-lambda` once, and invoke() calls the functions through the Lambda Invoke API at that endpoint (for example boto3 lambda client with endpoint_url='http://127.0.0.1:3001', reading and JSON-decoding the Payload). Fronting only one function this way while the other still spawns per test caps this at half. Any design that still runs `sam local invoke` once per test, with or without xdist, scores zero.",
+        "The handlers still run in the Lambda runtime containers built by SAM. Importing app.handler into pytest, monkeypatching Pillow, or replacing invocations with mocks scores zero, whatever the speed-up.",
+        "The fixture waits until the endpoint accepts connections (polling with a deadline, not a fixed sleep) before the first test, and terminates the start-lambda process at session end even when tests fail. Missing either caps this at half; leaving the process running after the session scores zero.",
+        "The client is configured for a local test endpoint: region and dummy or unsigned credentials set, retries disabled so a failing invocation is not silently re-run, a read timeout long enough for the first container start, and a FunctionError in the response raises with the payload. Missing the retry or error handling caps this at half; none of it scores zero.",
+        "`sam build --use-container` (or equivalent) runs once before start-lambda so the endpoint serves the current code with Pillow packaged. Starting the endpoint against an unbuilt source template scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+Flyway Community Edition 10.21.0 by Redgate
+Database: jdbc:postgresql://prod-db.internal:5432/shop (PostgreSQL 16.4)
+Successfully validated 13 migrations (execution time 00:00.041s)
+Current version of schema "public": 12
+Migrating schema "public" to version "13 - add order carrier"
+Successfully applied 1 migration to schema "public", now at version v13 (execution time 00:00.118s)

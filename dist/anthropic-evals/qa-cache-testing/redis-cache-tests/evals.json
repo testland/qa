@@ -1,0 +1,69 @@
+{
+  "skill_name": "redis-cache-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Product pages returned 500 for 45 minutes on Black Friday with Redis OOM errors, and eviction was configured\n\n## Problem Description\n\nOn 27 November from 11:40 to 12:25 product pages returned 500. The traceback\nwas `redis.exceptions.ResponseError: OOM command not allowed when used memory >\n'maxmemory'.` from `cache_product`. The write-up is in `ops/incident.md`.\n\nWhat bothers me is that we did configure eviction for this instance - see\n`deploy/redis-cache.conf` - so a full cache should have evicted something\nrather than refused writes. The proposals on the table are \"double maxmemory\"\nand \"catch the error in cache_product\". I would rather understand it first.\n\nI want tests that reproduce this class of failure before the next peak, so we\ncan see them fail now and pass after whatever we change, and then the fix.\n\n## Output Specification\n\n- Add tests under `tests/` that reproduce the failure against the current code\n  and pass after your fix. Tests can use the real Redis 7 service CI provides at\n  `REDIS_URL` (see the existing conftest). Python 3.12, `redis` 5.x, `pytest`.\n- Fix `app/` (and `deploy/redis-cache.conf` if you decide it is wrong).\n- Write `docs/oom-followup.md`: the mechanism, and why the two proposals above\n  are or are not the fix.",
+      "expected_output": "- Add tests under `tests/` that reproduce the failure against the current code\n  and pass after your fix. Tests can use the real Redis 7 service CI provides at\n  `REDIS_URL` (see the existing conftest). Python 3.12, `redis` 5.x, `pytest`.\n- Fix `app/` (and `deploy/redis-cache.conf` if you decide it is wrong).\n- Write `docs/oom-followup.md`: the mechanism, and why the two proposals above\n  are or are not the fix.",
+      "files": [
+        "evals/black-friday-oom-with-eviction-configured/files/deploy/redis-cache.conf",
+        "evals/black-friday-oom-with-eviction-configured/files/app/__init__.py",
+        "evals/black-friday-oom-with-eviction-configured/files/app/catalog_cache.py",
+        "evals/black-friday-oom-with-eviction-configured/files/app/jobs.py",
+        "evals/black-friday-oom-with-eviction-configured/files/tests/conftest.py",
+        "evals/black-friday-oom-with-eviction-configured/files/tests/test_catalog_cache.py",
+        "evals/black-friday-oom-with-eviction-configured/files/ops/incident.md"
+      ],
+      "assertions": [
+        "New tests exist under tests/, app/ is changed, the two existing tests still pass, and docs/oom-followup.md exists. A missing follow-up document caps this at half.",
+        "A test sets a small maxmemory and maxmemory-policy volatile-lru explicitly on the real Redis (CONFIG SET, or a container started with that config), drives the app's own record_view and cache_product paths until memory is exhausted, and against the current code observes the OOM error on cache_product (or asserts that it does not happen after the fix). Setting maxmemory but relying on the server's default policy caps this at half, because the default noeviction reproduces an OOM for a different reason. Writing filler with raw SETs instead of the app's code paths caps this at half. No memory-pressure test scores zero.",
+        "docs/oom-followup.md explains that volatile-lru evicts only keys with an expire and behaves like noeviction when none remain, that views:* and recent:* are written without a TTL on every view, that the evictor therefore removed the product entries first (the falling hit rate, expires=1204) and then refused writes, and that more memory only moves the point of failure while catching the error hides it. The fix gives the per-user and per-view keys a TTL or moves them off the cache instance. Attributing the failure to maxmemory being too small or to traffic alone scores zero; switching to allkeys-lru without addressing what that evicts (unflushed view counts) caps this at half.",
+        "The reproduction MUST NOT be a test that patches or mocks the Redis client to raise an OOM error. A graceful-degradation test with a mock may exist in addition, but if it is the only test offered as the reproduction this criterion scores zero.",
+        "Assertions about eviction are aggregate - writes keep succeeding, evicted_keys increases, used memory stays bounded, most recently used product entries survive - rather than asserting that one specific named key was evicted, since Redis LRU is approximated by sampling. The test also restores maxmemory and maxmemory-policy afterwards (or uses a throwaway instance) so other tests are unaffected. Asserting an exact named key was evicted scores zero; leaving the server reconfigured after the test caps this at half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Redis-backed tests went flaky the week we turned on four pytest-xdist workers\n\n## Problem Description\n\nLast week we added `-n 4` to `pytest.ini` to get the suite under five minutes.\nSince then the Redis-backed tests fail on roughly a third of CI runs, never the\nsame test twice: rate-limit counts come back too high, a session that was just\ncreated is gone, the \"one key per client\" check sees keys it never wrote.\nRe-running usually goes green. With `-n 0` everything passes every time.\n\nI do not want to give up the parallelism, and I do not want a retry plugin\npapering over it. Make the Redis tests reliable under xdist, and make the\nfixtures safe for someone to run on a laptop against the Redis described in\n`docs/local-dev.md`.\n\n## Output Specification\n\nChange `tests/conftest.py`, `tests/helpers.py` and the test files as needed\n(Python 3.12, `redis` 5.x, `pytest`, `pytest-xdist`). Do not change `app/`.\nKeep every existing test's intent. CI runs a single Redis 7 container with\ndefault settings at `REDIS_URL`.",
+      "expected_output": "Change `tests/conftest.py`, `tests/helpers.py` and the test files as needed\n(Python 3.12, `redis` 5.x, `pytest`, `pytest-xdist`). Do not change `app/`.\nKeep every existing test's intent. CI runs a single Redis 7 container with\ndefault settings at `REDIS_URL`.",
+      "files": [
+        "evals/parallel-workers-wiping-each-others-redis/files/pytest.ini",
+        "evals/parallel-workers-wiping-each-others-redis/files/app/__init__.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/app/rate_limit.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/app/sessions.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/tests/conftest.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/tests/helpers.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/tests/test_rate_limit.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/tests/test_sessions.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/tests/__init__.py",
+        "evals/parallel-workers-wiping-each-others-redis/files/docs/local-dev.md"
+      ],
+      "assertions": [
+        "tests/conftest.py and tests/helpers.py are changed, app/ is untouched, and all six existing tests are kept with their intent. Dropping or weakening an existing assertion caps this at half.",
+        "The Redis fixture selects a database or instance per xdist worker (for example a database index derived from worker_id or PYTEST_XDIST_WORKER, or a container per worker), so no two workers ever share a keyspace. Per-test key prefixes on a shared database cap this at half. Serialising the Redis tests (xdist_group, -n 0, a lock) instead of isolating them scores zero, because the requester asked to keep the parallelism.",
+        "Per-test cleanup uses FLUSHDB on the worker's own database (or tears down the worker's own instance). Any remaining FLUSHALL in fixtures or helpers scores zero for this criterion even when each worker has its own database index, because FLUSHALL empties every database on the server and reintroduces exactly the cross-worker wipe being fixed.",
+        "keys_with_prefix and any new cleanup code use SCAN (scan_iter) or rely on the isolated database, not KEYS. Leaving r.keys(...) in place, or adding new KEYS-based cleanup by prefix, scores zero for this criterion.",
+        "When REDIS_URL is unset, the fixtures cannot flush the developer's data: they avoid databases 0 and 1 that docs/local-dev.md says the app and worker use (for example worker databases starting at 2 and staying within the default 16), or start a throwaway container, or refuse to run with a clear message. A default that still points at localhost:6379/0 and flushes it scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Renamed users still show their old name days later, until someone flushes Redis\n\n## Problem Description\n\nSupport has three tickets this month with the same shape: a user changes their\ndisplay name, and their profile card keeps showing the old one for days. Each\ntime, an engineer ran `FLUSHDB` on the cache and it fixed itself.\n\nProfiles are cached in Redis for five minutes. We do not invalidate on edit on\npurpose: product agreed that up to five minutes of staleness on profile cards\nis fine, and the edit path is owned by another team. So \"days\" means something\nis wrong with the cache itself.\n\nThe unit tests are green. They run against the in-memory stand-in in\n`tests/conftest.py`; CI also has a real Redis 7 service (see the workflow), but\nnothing uses it yet.\n\nFind out why entries outlive five minutes, fix it, and give me tests that would\nhave caught it.\n\n## Output Specification\n\n- Fix `app/profile_cache.py`.\n- Add or change tests under `tests/` so that the defect is caught. Tests that\n  need a real Redis may read `REDIS_URL`, which the CI workflow provides; they\n  may be skipped when it is unset. Python 3.12 with `redis` 5.x and `pytest`.\n- Keep the existing tests passing.",
+      "expected_output": "- Fix `app/profile_cache.py`.\n- Add or change tests under `tests/` so that the defect is caught. Tests that\n  need a real Redis may read `REDIS_URL`, which the CI workflow provides; they\n  may be skipped when it is unset. Python 3.12 with `redis` 5.x and `pytest`.\n- Keep the existing tests passing.",
+      "files": [
+        "evals/renamed-users-stuck-on-old-names-for-days/files/app/__init__.py",
+        "evals/renamed-users-stuck-on-old-names-for-days/files/app/profile_cache.py",
+        "evals/renamed-users-stuck-on-old-names-for-days/files/tests/conftest.py",
+        "evals/renamed-users-stuck-on-old-names-for-days/files/tests/test_profile_cache.py",
+        "evals/renamed-users-stuck-on-old-names-for-days/files/.github/workflows/test.yml"
+      ],
+      "assertions": [
+        "app/profile_cache.py is changed, new or changed tests exist under tests/, and the two existing tests still pass. Deleting an existing test caps this at half.",
+        "The answer states that record_login rewrites the key with SET and no expiry option, that Redis discards the existing TTL on such a SET, so every logged-in user's profile key becomes persistent; and the fix preserves the expiry on that write (keepttl=True, or re-applying a positive TTL). Adding invalidation on edit or shortening PROFILE_TTL without fixing the rewrite scores zero, even if it makes the reported rename show up.",
+        "A test caches a profile, calls record_login, then asserts r.ttl on the profile key is positive and no greater than PROFILE_TTL (not -1). It must run against a real Redis to earn full marks. Asserting only that the cached value changed, which is what the existing login test does, scores zero. A TTL assertion that only ever runs against an in-memory stand-in caps this at half.",
+        "The tests that verify expiry MUST NOT rely on FakeRedis or any other mocked client, including one extended to model TTLs: they use a real Redis client against REDIS_URL (or a container) with the database flushed between tests. Making FakeRedis track expiry and testing the fix only there scores zero for this criterion, because the double then encodes the author's assumption about SET - the assumption that hid this bug.",
+        "TTL is checked with a range (for example 0 < ttl <= 300) rather than ttl == 300, and no test sleeps for the real 300-second expiry. If actual expiry is exercised it uses a millisecond-scale TTL (pexpire or px). An exact-equality TTL assertion or a sleep of a minute or more scores zero."
+      ]
+    }
+  ]
+}

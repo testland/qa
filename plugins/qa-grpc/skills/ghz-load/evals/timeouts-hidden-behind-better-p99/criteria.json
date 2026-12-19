@@ -1,0 +1,36 @@
+{
+  "context": "A gate script over ghz JSON reports, specified only as a p99 rule. Predicted baseline failure: the agent writes exactly the p99 comparison it was asked for and never reads statusCodeDistribution, so the attached nightly report - 628 DeadlineExceeded responses, 3% of the run - passes with a p99 that looks 6% better than the baseline. ghz leaves non-OK responses out of the latency percentiles unless --count-errors is set, so timeouts make p99 look better, not worse. The skill treats any non-OK status in the distribution as a finding to classify per the status-code catalog, and lists error rates as part of what the CI gate checks. The opposite failure is a gate that fails on any non-OK status and so blocks every run, because the workload sends retired SKUs that answer NotFound by design.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "p99 rule implemented from the ghz schema",
+      "max_score": 10,
+      "description": "p99 is taken from the `latencyDistribution` entry whose `percentage` is 99, the nanosecond values are converted for the printed message, and the run is blocked when p99 is more than 10% above the baseline. Scores half if p99 is located by list position instead of by percentage, or if the units in the message are wrong. Scores zero if the script reads a field ghz does not write (for example `p99` or `latency.p99`)."
+    },
+    {
+      "name": "Error statuses block the run even when p99 improves",
+      "max_score": 32,
+      "description": "The script reads `statusCodeDistribution` and blocks a run in which timeout- or availability-class codes (DeadlineExceeded, Unavailable, ResourceExhausted, Internal, Unknown, or any code absent from the baseline) appear above a small allowance or above the baseline rate. Run against the attached nightly report with the attached baseline, it exits 1. Scores zero if only latency figures are examined."
+    },
+    {
+      "name": "MUST NOT treat the expected NotFound share as a failure",
+      "max_score": 18,
+      "description": "NotFound at roughly the baseline share (about 5% of requests, from the retired SKUs the workload sends on purpose) does not block the run, whether by allow-listing the code or by comparing each code's rate with the baseline. A gate that fails on any non-OK response scores zero here, because it would block the baseline itself."
+    },
+    {
+      "name": "Tests cover each decision",
+      "max_score": 14,
+      "description": "test_compare_ghz.py builds reports in tmp_path and covers at least: p99 more than 10% worse is blocked; p99 within 10% passes; a run with a better p99 but a DeadlineExceeded share is blocked; a run whose only non-OK code is NotFound at the baseline share passes. Each missing case removes a quarter of the score."
+    },
+    {
+      "name": "Reason line and exit codes",
+      "max_score": 6,
+      "description": "Every path prints a single line saying why the run passed or was blocked (including the error-status path, naming the code and its share) and exits 0 or 1 accordingly. Scores zero if blocking is signalled only by an exception traceback."
+    },
+    {
+      "name": "Deliverables present and standard library only",
+      "max_score": 4,
+      "description": "Both files exist and import nothing outside the standard library and pytest. Scores zero if a third-party package is required."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "RenderQueue's VisibilityTimeout is 180 s against a 120 s function timeout with batches of 5 invoices at 15-20 s each. That satisfies the rule everyone knows (visibility must exceed the function timeout, which Lambda itself validates), so a naive config check passes. AWS's documented recommendation, which the skill's timeout-budget reference carries, is a visibility timeout of at least six times the function timeout (720 s here), so that throttled or retried batches do not reappear on the queue while still in flight and get rendered twice. Predicted baseline failure: the agent writes `visibility > timeout`, the check passes, and it reports the config as clean. Secondary failures: cold-start assertions in the local tier, and minimal hand-written events ({\"body\": ...}) instead of full event-source payloads.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/inventory.json, tests/budgets.json, tests/config-budgets.test.js, at least one event fixture, integration test skeletons, the workflow and tests/README.md all exist, and template.json is unchanged. Missing config-budgets.test.js scores zero."
+    },
+    {
+      "name": "SQS visibility checked against six times the function timeout",
+      "max_score": 30,
+      "description": "budgets.json records the queue constraint as visibility timeout >= 6 x function timeout (AWS's recommendation for SQS event sources), config-budgets.test.js enforces it and fails on RenderQueue (180 s < 720 s), and the answer reports the violation with a recommended value of at least 720 s. Checking only visibility > timeout, or mentioning the six-times rule in prose without enforcing it, caps this at half. No queue check, or a check that passes on the current template, scores zero."
+    },
+    {
+      "name": "Per-function time budgets derived from the template",
+      "max_score": 12,
+      "description": "Each function's budget is derived from its configured Timeout with explicit headroom (for example an elapsed-time assertion around half the timeout), and the integration skeletons' test timeouts do not exceed the function's own Timeout. Budgets typed in with no link to the template cap this at half."
+    },
+    {
+      "name": "MUST NOT assert cold starts in the local tier",
+      "max_score": 14,
+      "description": "Cold-start budgets, if present, are marked for a staging smoke run against deployed functions (for example Init Duration after a forced cold start), not asserted in local or PR tests, and the README says local runs cannot measure them. A local test that times a first invocation as a cold-start check scores zero; omitting cold starts entirely caps this at half."
+    },
+    {
+      "name": "Event fixtures shaped like the real sources",
+      "max_score": 12,
+      "description": "Fixtures carry the real envelopes: API Gateway proxy event with pathParameters and requestContext, SQS Records with messageId, receiptHandle, body, attributes and eventSource aws:sqs, S3 Records with s3.bucket.name and s3.object.key, ideally noted as produced by `sam local generate-event`. MUST NOT hand-roll minimal payloads such as {\"Records\":[{\"body\":\"...\"}]}; any fixture of that shape caps this at half."
+    },
+    {
+      "name": "Two-tier CI and coverage matrix",
+      "max_score": 8,
+      "description": "The workflow runs the config check and local integration tests on pull requests and a deploy-plus-smoke job on main only, and tests/README.md has a function-by-function matrix (local test, timeout test, cold-start test, event source) with gaps listed. Missing either half of this caps it at half."
+    }
+  ]
+}

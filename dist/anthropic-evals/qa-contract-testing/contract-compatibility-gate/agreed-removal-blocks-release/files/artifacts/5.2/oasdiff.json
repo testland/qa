@@ -1,0 +1,9 @@
+[
+  {
+    "id": "response-required-property-removed",
+    "level": 3,
+    "operation": "GET",
+    "path": "/v1/orders/{orderId}",
+    "text": "removed the required property 'legacyRef' from the response with the '200' status"
+  }
+]

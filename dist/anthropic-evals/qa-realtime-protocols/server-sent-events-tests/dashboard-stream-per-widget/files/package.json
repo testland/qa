@@ -1,0 +1,7 @@
+{
+  "name": "ops-dashboard",
+  "version": "5.0.3",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

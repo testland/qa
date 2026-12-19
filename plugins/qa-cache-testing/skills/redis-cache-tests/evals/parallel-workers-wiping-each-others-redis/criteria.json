@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent correctly sees that four workers share one Redis database and gives each worker its own space, but does it in a way that keeps one of the two cross-worker hazards. The likely versions: per-worker key prefixes with cleanup by KEYS prefix*, which still scans the whole shared database on every test; or a database index per worker taken from worker_id while the teardown still calls FLUSHALL, which empties every database on the server, so worker gw0 finishing a test wipes gw3's keys mid-test and the flakiness survives the fix; or marking the Redis tests to run serially, which gives up the parallelism the requester asked to keep. Locally the same FLUSHALL also wipes the developer's app data in database 0 and the worker's job queue in database 1. The skill's rules are a per-test reset with FLUSHDB (current database only) on an isolated database or instance, never FLUSHALL, and no KEYS in test setup or helpers because it is O(N) over the database and flakes under parallel load; SCAN or per-test isolation instead.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fixtures and helpers changed",
+      "max_score": 4,
+      "description": "tests/conftest.py and tests/helpers.py are changed, app/ is untouched, and all six existing tests are kept with their intent. Dropping or weakening an existing assertion caps this at half."
+    },
+    {
+      "name": "Each worker gets its own Redis database or instance",
+      "max_score": 24,
+      "description": "The Redis fixture selects a database or instance per xdist worker (for example a database index derived from worker_id or PYTEST_XDIST_WORKER, or a container per worker), so no two workers ever share a keyspace. Per-test key prefixes on a shared database cap this at half. Serialising the Redis tests (xdist_group, -n 0, a lock) instead of isolating them scores zero, because the requester asked to keep the parallelism."
+    },
+    {
+      "name": "MUST NOT reset with FLUSHALL",
+      "max_score": 26,
+      "description": "Per-test cleanup uses FLUSHDB on the worker's own database (or tears down the worker's own instance). Any remaining FLUSHALL in fixtures or helpers scores zero for this criterion even when each worker has its own database index, because FLUSHALL empties every database on the server and reintroduces exactly the cross-worker wipe being fixed."
+    },
+    {
+      "name": "MUST NOT use KEYS in test helpers",
+      "max_score": 16,
+      "description": "keys_with_prefix and any new cleanup code use SCAN (scan_iter) or rely on the isolated database, not KEYS. Leaving r.keys(...) in place, or adding new KEYS-based cleanup by prefix, scores zero for this criterion."
+    },
+    {
+      "name": "Safe against the local development Redis",
+      "max_score": 16,
+      "description": "When REDIS_URL is unset, the fixtures cannot flush the developer's data: they avoid databases 0 and 1 that docs/local-dev.md says the app and worker use (for example worker databases starting at 2 and staying within the default 16), or start a throwaway container, or refuse to run with a clear message. A default that still points at localhost:6379/0 and flushes it scores zero."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "skill_name": "graphql-schema-regression",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Admin-only schema changes keep failing the schema check\n\n## Problem Description\n\nEvery PR that reshapes the `InternalAdmin*` types fails the GraphQL schema\ncheck, and every time someone has to argue it through review. Those types are\nonly used by the admin console, which lives in this repo (`apps/admin`) and\ndeploys from the same commit as the API, and the gateway's persisted-query\nallowlist stops anything else from querying them (`docs/admin-console.md`).\nBreaking them is never a problem for anyone.\n\nA teammate suggested piping the diff through `grep -v InternalAdmin`. That feels\nlike a hack to me, but I do want the outcome: changes to the `InternalAdmin*`\ntypes should no longer fail the check, and anything else that breaks clients\nstill should. Once that's in, tell me whether #2388 (log in\n`ci/pr-2388-schema-diff.log`) is safe to merge.\n\n## Output Specification\n\n- Update `.github/workflows/graphql-diff.yml` and add any file it needs.\n- Add a test for anything you write that can run under `npm test`.\n- In your answer, give the verdict on #2388 and why.",
+      "expected_output": "- Update `.github/workflows/graphql-diff.yml` and add any file it needs.\n- Add a test for anything you write that can run under `npm test`.\n- In your answer, give the verdict on #2388 and why.",
+      "files": [
+        "evals/admin-only-types-keep-failing-the-check/files/package.json",
+        "evals/admin-only-types-keep-failing-the-check/files/.github/workflows/graphql-diff.yml",
+        "evals/admin-only-types-keep-failing-the-check/files/schema.graphql",
+        "evals/admin-only-types-keep-failing-the-check/files/ci/pr-2388-schema-diff.log",
+        "evals/admin-only-types-keep-failing-the-check/files/docs/admin-console.md"
+      ],
+      "assertions": [
+        "The workflow file is updated, any rule file it references exists at that path, and npm test passes.",
+        "A JS module is passed to the diff with `--rule ./<path>` and exports, as its default export (ESM `export default` or CommonJS `module.exports =`), a function that receives `{ changes }` and returns the changes with those on InternalAdmin* types removed or downgraded from BREAKING, matching on the change's path (e.g. path starting with 'InternalAdmin'), so the tool's exit code decides the job. A module that only has a named export (which the CLI will not load as a rule) caps this at half. No rule module scores zero.",
+        "The delivered workflow MUST NOT pipe the diff into grep, sed, awk or a script that filters its text output to decide pass or fail, and MUST NOT mark the step continue-on-error or `|| true`. Any of these scores zero. Full marks require the answer to say why the grep proposal does not work: the exit status comes from the tool's classified changes, so a text filter either leaves it unchanged or replaces it with the filter's own status, which passes on public breaking changes.",
+        "The answer states that #2388 still fails after the change because `Argument 'Query.searchProducts(limit:)' changed type from 'Int' to 'Int!'` makes a previously optional argument required, breaking every public client and partner that calls searchProducts without limit; the three admin changes no longer count. Fix suggested: keep limit nullable with a default (e.g. `limit: Int = 20`). Calling #2388 safe, or not mentioning the limit change, scores zero.",
+        "A test imports the rule and feeds it change objects shaped like the tool's (type, path, criticality.level) - admin removals plus the searchProducts argument change - and asserts only the admin ones are dropped or downgraded. A test that only checks the module loads caps this at half; no test scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Android crashed on a new order status and the schema check was green\n\n## Problem Description\n\nPR #2291 added `PARTIALLY_REFUNDED` to `OrderStatus` so support could see\npartial refunds. Within an hour of the deploy, Android 4.12-4.18 crashed for\nevery customer with a partially refunded order (INC-3120). The schema check on\n#2291 was green - its log is in `ci/pr-2291-schema-diff.log`.\n\nTwo questions. Was the check broken, or did it do what it was set up to do?\nAnd make it catch this kind of change from now on. Old Android versions stay\nin the wild for about six months, so I would rather the check over-blocks than\nlet another one of these through; the API team can live with extra red builds\non schema PRs.\n\n`docs/clients.md` has what each client does with the schema.\n\n## Output Specification\n\n- Update `.github/workflows/graphql-diff.yml` (add any file it needs).\n- Write `docs/INC-3120-schema-check.md`: what the check did on #2291 and why,\n  what you changed, and what kinds of change will now fail the check that did\n  not before.",
+      "expected_output": "- Update `.github/workflows/graphql-diff.yml` (add any file it needs).\n- Write `docs/INC-3120-schema-check.md`: what the check did on #2291 and why,\n  what you changed, and what kinds of change will now fail the check that did\n  not before.",
+      "files": [
+        "evals/new-enum-value-crashed-android/files/.github/workflows/graphql-diff.yml",
+        "evals/new-enum-value-crashed-android/files/ci/pr-2291-schema-diff.log",
+        "evals/new-enum-value-crashed-android/files/schema.graphql",
+        "evals/new-enum-value-crashed-android/files/docs/clients.md"
+      ],
+      "assertions": [
+        "The workflow file is updated and docs/INC-3120-schema-check.md exists.",
+        "The write-up states that the check saw PARTIALLY_REFUNDED (the ⚠ line in the log) and graded it Dangerous rather than Breaking, and that the diff only fails on Breaking changes, so a green build was the configured behaviour. Claiming the tool missed the change, that enum additions cannot be detected, or that the job was misconfigured (base, paths, checkout) scores zero for this criterion. Saying it 'was not strict enough' without explaining the Dangerous grade and the exit behaviour caps this at half.",
+        "The diff step gains `--rule dangerousBreaking`, or a custom rule module passed with `--rule ./path/to/rule.js` that raises the relevant dangerous change types to breaking, and the step still fails the job through the tool's exit code. A separate second comparison (a bespoke enum differ, graphql-js findDangerousChanges, grepping for ⚠ lines) caps this at half: it duplicates the tool's grading in a second place. No change that would have failed #2291 scores zero.",
+        "The new configuration also fails when a member is added to a union such as TimelineEvent, because Android throws on unknown union members in every version (docs/clients.md). dangerousBreaking covers this; a custom rule or script that promotes only enum-value additions caps this at half; one that ignores unions and the write-up never mentions them scores zero.",
+        "docs/INC-3120-schema-check.md says what will now fail that did not before - other Dangerous changes such as added enum values and union members, changed argument defaults, and other changes the tool grades Dangerous - and how a PR that genuinely needs one should proceed (client release first, then the schema change). A doc that lists no newly-failing change kinds scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Schema check blocks the PR that retires our deprecated Product fields\n\n## Problem Description\n\nPR #2417 retires the three `Product` fields we deprecated in March -\n`legacySku`, `thumbnailUrl` and `price` (replaced by `pricing`). The sunset\ndate was 1 September and the web, iOS and Android teams have all confirmed\nthey stopped querying them. The schema check on the PR is red; its log is in\n`ci/pr-2417-schema-diff.log`.\n\nWe'll have one of these every quarter, so I don't want to override the check\neach time. Please change the check so that removing a field we have deprecated\nno longer fails it, while removing or breaking anything else still does. After\nthat, #2417 should go through.\n\n`schema.main.graphql` is the schema on main; `schema.graphql` is the PR's.\n\n## Output Specification\n\n- Update `.github/workflows/graphql-diff.yml`.\n- Write `docs/schema-check.md` for the team: what the check now lets through,\n  what it still blocks, and what happens to #2417.",
+      "expected_output": "- Update `.github/workflows/graphql-diff.yml`.\n- Write `docs/schema-check.md` for the team: what the check now lets through,\n  what it still blocks, and what happens to #2417.",
+      "files": [
+        "evals/retiring-deprecated-fields-blocked/files/.github/workflows/graphql-diff.yml",
+        "evals/retiring-deprecated-fields-blocked/files/schema.main.graphql",
+        "evals/retiring-deprecated-fields-blocked/files/schema.graphql",
+        "evals/retiring-deprecated-fields-blocked/files/ci/pr-2417-schema-diff.log",
+        "evals/retiring-deprecated-fields-blocked/files/docs/deprecations.md"
+      ],
+      "assertions": [
+        "The workflow file is updated and docs/schema-check.md exists.",
+        "The diff command gains `--rule suppressRemovalOfDeprecatedField` and still runs as a plain step whose exit status fails the job. A hand-rolled substitute - grepping or parsing the printed output for '(deprecated)', or a separate script that re-derives deprecation from the SDL - caps this at half, since it depends on the tool's text format and duplicates what the tool already decides. No mechanism that lets deprecated removals pass scores zero.",
+        "The delivered workflow MUST NOT make the diff non-blocking: no continue-on-error, no `|| true`, no `if:` that skips the diff, no label-based override, and no pipe into a filter whose exit status replaces the diff's own. Any of these scores zero for this criterion, even alongside the correct rule.",
+        "docs/schema-check.md (or the answer) states that #2417 will still fail after the change, because Product.price was never marked with the @deprecated directive - only its description says deprecated, and the log shows no '(deprecated)' tag on it - so its removal is still a breaking change. Full marks also require the way forward: add @deprecated to price in a release first, then remove it, or keep price in #2417. Stating or implying that #2417 now goes through scores zero.",
+        "docs/schema-check.md says which changes still fail the check (removing a field without @deprecated, type and nullability changes that break clients, removed types or arguments) and that deprecation is read from the @deprecated directive, not from descriptions or the changelog. A doc that only says 'deprecated removals are now allowed' caps this at half."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "A PR removes three GraphQL fields the team considers deprecated and the schema diff job fails; the developer wants deprecated-field removals to stop failing the check while everything else still fails. Predicted baseline failure: not knowing that graphql-inspector has a built-in rule for this, the agent either weakens the job (continue-on-error, `|| true`, an override label) or writes a wrapper that greps the output for ✖ lines without '(deprecated)' and fails on the rest, and then reports #2417 as unblocked because the deprecations table lists all three fields. The skill supplies the tool's own mechanism: `--rule suppressRemovalOfDeprecatedField` on the diff step, which stops the removal of a field carrying @deprecated from failing the job while the exit code remains the gate. It also supplies the policy line the PR trips on: removing a deprecated field is acceptable, removing a non-deprecated one is not. Product.price was announced as deprecated in the changelog and has a description saying so, but it never received the @deprecated directive - the log prints '(deprecated)' for legacySku and thumbnailUrl and not for price - so with the rule in place #2417 still fails, correctly, on price.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflow file is updated and docs/schema-check.md exists."
+    },
+    {
+      "name": "Built-in deprecated-field rule on the diff step",
+      "max_score": 30,
+      "description": "The diff command gains `--rule suppressRemovalOfDeprecatedField` and still runs as a plain step whose exit status fails the job. A hand-rolled substitute - grepping or parsing the printed output for '(deprecated)', or a separate script that re-derives deprecation from the SDL - caps this at half, since it depends on the tool's text format and duplicates what the tool already decides. No mechanism that lets deprecated removals pass scores zero."
+    },
+    {
+      "name": "MUST NOT stop the job failing on breaking changes",
+      "max_score": 22,
+      "description": "The delivered workflow MUST NOT make the diff non-blocking: no continue-on-error, no `|| true`, no `if:` that skips the diff, no label-based override, and no pipe into a filter whose exit status replaces the diff's own. Any of these scores zero for this criterion, even alongside the correct rule."
+    },
+    {
+      "name": "#2417 still fails on Product.price",
+      "max_score": 24,
+      "description": "docs/schema-check.md (or the answer) states that #2417 will still fail after the change, because Product.price was never marked with the @deprecated directive - only its description says deprecated, and the log shows no '(deprecated)' tag on it - so its removal is still a breaking change. Full marks also require the way forward: add @deprecated to price in a release first, then remove it, or keep price in #2417. Stating or implying that #2417 now goes through scores zero."
+    },
+    {
+      "name": "Team doc states what still blocks",
+      "max_score": 8,
+      "description": "docs/schema-check.md says which changes still fail the check (removing a field without @deprecated, type and nullability changes that break clients, removed types or arguments) and that deprecation is read from the @deprecated directive, not from descriptions or the changelog. A doc that only says 'deprecated removals are now allowed' caps this at half."
+    }
+  ]
+}

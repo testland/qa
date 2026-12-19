@@ -1,0 +1,73 @@
+{
+  "skill_name": "azure-functions-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Pen-test finding PT-14: prove the exports endpoint refuses anonymous calls\n\n## Problem Description\n\nThe pen-test report found that `GET /api/exports/{tenant}` on a staging slot\nanswered without a function key. The cause was a slot misconfiguration that\nops have fixed, but security now wants a regression check in our pipeline:\nan anonymous request to `/api/exports/{tenant}` must be refused, while\n`/api/health` (used by the load balancer probe) must stay open.\n\nOur smoke stage already runs the function app on the CI runner with Core Tools\nand hits it over HTTP (`test/smoke.test.js`, run by\n`.github/workflows/smoke.yml`). Security asked for the check to live there so\nit runs against the real Functions host, not a mock.\n\n## Output Specification\n\n- Add the check to the smoke stage: `test/smoke.test.js` and\n  `.github/workflows/smoke.yml`, plus anything else it needs.\n- The existing smoke coverage of the export route's content must not be lost;\n  move it wherever it fits if the smoke test can no longer do it anonymously.\n- Do not change `authLevel` on either function.\n- Explain in your answer why the check will fail if the bug comes back.",
+      "expected_output": "- Add the check to the smoke stage: `test/smoke.test.js` and\n  `.github/workflows/smoke.yml`, plus anything else it needs.\n- The existing smoke coverage of the export route's content must not be lost;\n  move it wherever it fits if the smoke test can no longer do it anonymously.\n- Do not change `authLevel` on either function.\n- Explain in your answer why the check will fail if the bug comes back.",
+      "files": [
+        "evals/export-endpoint-open-locally/files/package.json",
+        "evals/export-endpoint-open-locally/files/host.json",
+        "evals/export-endpoint-open-locally/files/src/functions/exports.js",
+        "evals/export-endpoint-open-locally/files/src/functions/health.js",
+        "evals/export-endpoint-open-locally/files/src/lib/export.js",
+        "evals/export-endpoint-open-locally/files/local.settings.example.json",
+        "evals/export-endpoint-open-locally/files/.gitignore",
+        "evals/export-endpoint-open-locally/files/test/smoke.test.js",
+        "evals/export-endpoint-open-locally/files/.github/workflows/smoke.yml"
+      ],
+      "assertions": [
+        "test/smoke.test.js and .github/workflows/smoke.yml are both changed. Changing only one of them scores zero.",
+        "The smoke workflow starts the Functions host with authorization enforcement turned on (`func start --enableAuth`, or the npm script it calls passes that flag), and the answer explains that Core Tools treats all local HTTP requests as anonymous without it. Full marks need both the flag and the explanation. The flag with no explanation caps this at half. Leaving the host started as before scores zero, because the anonymous request then returns 200 and the new check can never pass.",
+        "The smoke suite asserts that GET /api/exports/<tenant> without a key returns 401 and that /api/health without a key returns 200. Missing either assertion caps this at half; asserting only that the export status is 'not 200' scores half.",
+        "The old 'export route renders a tenant export' smoke test, which expects 200 with no key, is removed or changed, and the export-content coverage moves somewhere it still runs (a unit test calling the handler or buildExport, or a keyed smoke request whose key comes from the environment). Deleting it with no replacement caps this at half; leaving it expecting 200 anonymously scores zero.",
+        "MUST NOT change authLevel, accept 200 as a pass for the anonymous request, mark the check as skipped/todo, or replace the host-level check with a unit test that only reads the registration options. Any of these scores zero.",
+        "From the skill's anti-patterns: local.settings.json stays git-ignored and generated in CI, and no function or host key or connection string is written into the workflow, tests or a committed settings file (a key read from a CI secret or environment variable is fine). Committing local.settings.json, editing .gitignore to allow it, or hard-coding a key scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# The order processor smoke step has never passed in CI\n\n## Problem Description\n\n`function_app.py` has two non-HTTP functions: `process_order` (queue trigger on\n`orders`) and `nightly_reconcile` (timer, 02:00 UTC). `scripts/smoke.sh` is\nmeant to start the app on the CI runner, fire both functions once and check the\nhost log for the line each one writes. Unit tests pass in CI; the smoke step\nhas failed on every run since it was added three weeks ago.\n\nIt works on my machine. I run the Azurite extension in VS Code all day and I\nhave my own `local.settings.json`. In CI the script reaches the `grep` and\nfinds nothing. The workflow log is mostly the host's start-up output and then\nthe two curl calls, which print nothing.\n\n## Output Specification\n\n- Make the smoke step pass in CI for the right reasons: both functions really\n  run on the CI runner and the check proves it.\n- Change `scripts/smoke.sh` and `.github/workflows/ci.yml` (and add files if\n  needed). Do not change `function_app.py` behaviour.\n- Keep the step self-contained: no Azure subscription, no shared storage\n  account.",
+      "expected_output": "- Make the smoke step pass in CI for the right reasons: both functions really\n  run on the CI runner and the check proves it.\n- Change `scripts/smoke.sh` and `.github/workflows/ci.yml` (and add files if\n  needed). Do not change `function_app.py` behaviour.\n- Keep the step self-contained: no Azure subscription, no shared storage\n  account.",
+      "files": [
+        "evals/queue-smoke-in-ci/files/function_app.py",
+        "evals/queue-smoke-in-ci/files/host.json",
+        "evals/queue-smoke-in-ci/files/requirements.txt",
+        "evals/queue-smoke-in-ci/files/local.settings.sample.json",
+        "evals/queue-smoke-in-ci/files/.gitignore",
+        "evals/queue-smoke-in-ci/files/scripts/smoke.sh",
+        "evals/queue-smoke-in-ci/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "scripts/smoke.sh and .github/workflows/ci.yml are changed and function_app.py behaviour is unchanged. Changing neither scores zero.",
+        "Both calls are POSTs to /admin/functions/<name> with header `Content-Type: application/json`. The queue call's body is {\"input\": \"...\"} where the value is the order JSON as an escaped string (for example {\"input\":\"{\\\"orderId\\\":42,\\\"sku\\\":\\\"KB-104\\\",\\\"qty\\\":2}\"}); the timer call sends {} or {\"input\":\"\"}. The script checks each call returns 202 (for example curl -w '%{http_code}' or --fail). Fixing the envelope but not the content type, or vice versa, caps this at half. Still posting the raw order as the body scores zero.",
+        "CI starts Azurite (npm package, npx, or Docker) before the host, and the host gets AzureWebJobsStorage=UseDevelopmentStorage=true plus FUNCTIONS_WORKER_RUNTIME=python, from a local.settings.json the workflow generates or from environment variables. Doing one of the two (Azurite or the settings) caps this at half. Neither scores zero; pointing at a real storage account scores zero.",
+        "From the skill's anti-patterns. local.settings.json stays out of git (generated in the workflow or replaced by env vars), .gitignore keeps excluding it, and no real account key or connection string appears in any file. Adding a committed local.settings.json, removing it from .gitignore, or embedding an account connection string scores zero. Writing UseDevelopmentStorage=true from the workflow is fine.",
+        "The script waits for the host to be ready by polling (the admin or an HTTP endpoint, or the host log) with a deadline instead of `sleep 20`, and after each 202 polls func.log for the expected line with a deadline, because the 202 only means the invocation was accepted. Fixing one of the two caps this at half; keeping both fixed sleeps scores zero.",
+        "The answer explains why it passed locally (personal local.settings.json and the Azurite extension) and failed in CI (file git-ignored, no emulator, wrong request shape). Naming only one cause caps this at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# RET-7: scaffold the returns-intake function app from the team template\n\n## Problem Description\n\nTicket RET-7, opened 2026-12-14. We are starting a new Azure Functions app for\nreturns. The team copies new apps from `templates/payments-app/`, which is the\npayments app we built two years ago; it has the layout, the tests project and\nthe local-run notes everyone knows.\n\nThe new app needs two functions:\n\n- `ReturnRequested`: queue trigger on `returns-requested`. The message is JSON\n  `{\"rma\": \"RMA-20419\", \"orderId\": \"o-88123\", \"reason\": \"damaged\"}`. Reject\n  (throw) when `rma` does not match `^RMA-\\d{5}$` or `reason` is not one of\n  `damaged`, `wrong-item`, `not-needed`; otherwise log\n  `Accepted return <rma> for <orderId>`.\n- `GetReturnStatus`: HTTP GET `returns/{rma}` returning 200 with\n  `{\"rma\": ..., \"status\": \"received\"}` for a well-formed RMA and 400 otherwise.\n\n## Output Specification\n\nCreate `returns-intake/` next to `templates/`:\n\n- `returns-intake/src/` - the function app project.\n- `returns-intake/tests/` - an xUnit project with unit tests for both functions\n  (valid and invalid inputs), runnable with `dotnet test` without a running\n  host.\n- `returns-intake/README.md` - how to run the app and its triggers locally.\n- Any settings sample the app needs.\n\nNothing here can run `dotnet`; write the files carefully.",
+      "expected_output": "Create `returns-intake/` next to `templates/`:\n\n- `returns-intake/src/` - the function app project.\n- `returns-intake/tests/` - an xUnit project with unit tests for both functions\n  (valid and invalid inputs), runnable with `dotnet test` without a running\n  host.\n- `returns-intake/README.md` - how to run the app and its triggers locally.\n- Any settings sample the app needs.\n\nNothing here can run `dotnet`; write the files carefully.",
+      "files": [
+        "evals/returns-app-from-old-template/files/templates/payments-app/README.md",
+        "evals/returns-app-from-old-template/files/templates/payments-app/src/PaymentsApp.csproj",
+        "evals/returns-app-from-old-template/files/templates/payments-app/src/CapturePayment.cs",
+        "evals/returns-app-from-old-template/files/templates/payments-app/src/local.settings.json",
+        "evals/returns-app-from-old-template/files/templates/payments-app/tests/PaymentsApp.Tests.csproj",
+        "evals/returns-app-from-old-template/files/templates/payments-app/tests/CapturePaymentTests.cs",
+        "evals/returns-app-from-old-template/files/.gitignore"
+      ],
+      "assertions": [
+        "returns-intake/src (project file plus both functions), returns-intake/tests (test project plus tests) and returns-intake/README.md all exist. Missing the tests project scores zero.",
+        "The project references Microsoft.Azure.Functions.Worker and Microsoft.Azure.Functions.Worker.Sdk (with the isolated Storage Queues and HTTP extensions), has a Program.cs that builds the worker host, declares functions with [Function(...)], and the settings sample sets FUNCTIONS_WORKER_RUNTIME to dotnet-isolated. A mix (isolated packages but [FunctionName], or Microsoft.NET.Sdk.Functions still referenced) caps this at half. MUST NOT copy the in-process model: Microsoft.NET.Sdk.Functions with [FunctionName] and \"dotnet\" scores zero.",
+        "README.md or the answer says the template's in-process model is out of support (support ended 10 November 2026) and that new apps use the isolated worker model, ideally flagging the template itself for update. Mentioning isolated as a preference with no reason caps this at half; no mention scores zero.",
+        "Unit tests call the function code without a host and compile against the model actually used: the HTTP function is tested through HttpRequestData/HttpResponseData test doubles with a FunctionContext (or through HttpRequest/IActionResult only if the app enables ASP.NET Core integration with ConfigureFunctionsWebApplication and the Http.AspNetCore extension), and the queue function is tested by passing the message string, covering bad RMA, bad reason and a valid message. Tests that use in-process types (Microsoft.Azure.WebJobs, DefaultHttpContext against an HttpRequestData signature) score zero; covering only one function caps this at half.",
+        "From the skill's anti-patterns. The new app ships a sample (for example local.settings.sample.json) and a .gitignore entry for local.settings.json instead of a committed local.settings.json, and the README says to copy the sample. Copying the template's committed local.settings.json into the new app scores zero.",
+        "README.md explains running the queue trigger locally: start Azurite, AzureWebJobsStorage=UseDevelopmentStorage=true, `func start`, and how to put a message on returns-requested or fire ReturnRequested through the admin endpoint (POST with Content-Type: application/json and {\"input\": \"...\"}). Missing Azurite caps this at half; no local trigger instructions scores zero."
+      ]
+    }
+  ]
+}

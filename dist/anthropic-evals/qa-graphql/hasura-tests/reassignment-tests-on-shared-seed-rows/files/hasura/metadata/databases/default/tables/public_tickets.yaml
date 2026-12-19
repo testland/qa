@@ -1,0 +1,18 @@
+table: { name: tickets, schema: public }
+object_relationships:
+  - name: assignee
+    using: { foreign_key_constraint_on: assignee_id }
+select_permissions:
+  - role: support_agent
+    permission:
+      columns: [id, org_id, subject, status, assignee_id]
+      filter: { org_id: { _eq: X-Hasura-Org-Id } }
+update_permissions:
+  - role: support_agent
+    permission:
+      columns: [status, assignee_id]
+      filter: { org_id: { _eq: X-Hasura-Org-Id } }
+      check:
+        _and:
+          - org_id: { _eq: X-Hasura-Org-Id }
+          - assignee: { org_id: { _eq: X-Hasura-Org-Id } }

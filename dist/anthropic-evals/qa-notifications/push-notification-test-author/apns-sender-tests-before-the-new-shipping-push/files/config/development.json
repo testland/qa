@@ -1,0 +1,4 @@
+{
+  "apns": { "production": false },
+  "db": { "url": "postgres://orders@localhost/orders" }
+}

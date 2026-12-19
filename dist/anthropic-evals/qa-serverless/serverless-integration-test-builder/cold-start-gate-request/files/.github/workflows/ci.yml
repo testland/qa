@@ -1,0 +1,31 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: aws-actions/setup-sam@v2
+      - run: sam build
+      - run: sam local start-api --port 3000 &
+      - run: npx wait-on -t 120000 tcp:127.0.0.1:3000
+      - run: node --test tests/integration
+  deploy-staging:
+    if: github.ref == 'refs/heads/main'
+    needs: local
+    runs-on: ubuntu-latest
+    permissions: { id-token: write, contents: read }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/setup-sam@v2
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.STAGING_DEPLOY_ROLE }}
+          aws-region: eu-west-1
+      - run: sam build
+      - run: sam deploy --config-env staging --no-confirm-changeset

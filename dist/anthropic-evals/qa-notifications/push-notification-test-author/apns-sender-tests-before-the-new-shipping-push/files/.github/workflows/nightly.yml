@@ -1,0 +1,12 @@
+name: nightly
+on:
+  schedule: [{ cron: "0 3 * * *" }]
+jobs:
+  apns-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/nightly-push-smoke.js
+        env:
+          NODE_ENV: test
+          APNS_KEY: ${{ secrets.APNS_KEY }}

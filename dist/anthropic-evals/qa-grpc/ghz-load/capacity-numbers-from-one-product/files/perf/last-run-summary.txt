@@ -1,0 +1,19 @@
+Summary:
+  Count:        200000
+  Total:        17.62 s
+  Slowest:      61.03 ms
+  Fastest:      0.41 ms
+  Average:      1.87 ms
+  Requests/sec: 11350.74
+
+Latency distribution:
+  10 % in 0.92 ms
+  25 % in 1.21 ms
+  50 % in 1.63 ms
+  75 % in 2.18 ms
+  90 % in 2.94 ms
+  95 % in 3.41 ms
+  99 % in 4.02 ms
+
+Status code distribution:
+  [OK]   200000 responses

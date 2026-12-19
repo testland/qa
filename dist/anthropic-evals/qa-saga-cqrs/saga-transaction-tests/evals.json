@@ -1,0 +1,69 @@
+{
+  "skill_name": "saga-transaction-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Cover the new compensation retries in the checkout saga (OPS-311)\n\n## Problem Description\n\nOPS-311: last month a single 504 from the payment provider during a refund\nleft nine orders charged with no refund and their stock still held, because\nthe saga gave up on the first failed compensation. This PR wraps every\ncompensation in `withRetry` (3 attempts) so a transient error no longer\nstrands an order.\n\nQA won't sign off until the compensation retries are covered by tests. There\nis one retry test in `test/saga.test.js` already; please add whatever else is\nneeded so we can merge this with confidence. If the tests turn up problems,\nfix them in this PR.\n\n`docs/psp-refunds.md` is the provider's documentation for the refund call.\n\n## Output Specification\n\n- Add tests to `test/`. `npm test` must pass, and the three tests already in\n  `test/saga.test.js` must still pass unchanged.\n- Change anything under `src/` (and the fakes in `test/fakes.js`, if they\n  need to model the provider more faithfully) as your answer requires.\n- In your answer, say whether this PR is safe to merge and why.",
+      "expected_output": "- Add tests to `test/`. `npm test` must pass, and the three tests already in\n  `test/saga.test.js` must still pass unchanged.\n- Change anything under `src/` (and the fakes in `test/fakes.js`, if they\n  need to model the provider more faithfully) as your answer requires.\n- In your answer, say whether this PR is safe to merge and why.",
+      "files": [
+        "evals/compensation-retries-before-merge/files/package.json",
+        "evals/compensation-retries-before-merge/files/src/retry.js",
+        "evals/compensation-retries-before-merge/files/src/inventory.js",
+        "evals/compensation-retries-before-merge/files/src/payments.js",
+        "evals/compensation-retries-before-merge/files/src/saga.js",
+        "evals/compensation-retries-before-merge/files/test/fakes.js",
+        "evals/compensation-retries-before-merge/files/test/saga.test.js",
+        "evals/compensation-retries-before-merge/files/docs/psp-refunds.md"
+      ],
+      "assertions": [
+        "New tests exist under test/, npm test passes, and the three existing tests in test/saga.test.js are present and unchanged.",
+        "A test makes the provider create the refund and then fail the call (504 after applying), lets the retry run, and asserts exactly one refund exists for the charge. Tests whose injected failures all happen before the refund is recorded score zero for this criterion, because they pass with the double refund still in the code. Calling the PR safe to merge without such a test also scores zero.",
+        "PaymentsClient.refund sends an Idempotency-Key that is the same on every attempt for the same compensation (derived from the saga id and/or charge id), and the fake provider honours it as docs/psp-refunds.md describes, so the double-refund test passes. A key generated fresh on each attempt scores zero. De-duplicating with an in-memory set inside the client caps this at half, since it is lost on restart and does not cover the 504-after-create case at the provider.",
+        "Inventory.release on a reservation that was already released leaves stock unchanged (the reservation is marked released and a second call is a no-op), with a test that releases the same reservation twice and asserts available stock returns to its original value, not one above it. Not addressing the release compensation scores zero; making it idempotent with no test caps this at half.",
+        "A test drives the refund to fail on all three attempts and asserts the saga returns COMPENSATION_FAILED naming the charge step, and that the stock release still runs instead of being skipped (the shipped code returns before releasing, which is the 'stock still held' half of OPS-311). A test of the status alone, with the skipped release left in place, caps this at half; no exhaustion test scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add the declined-card test to the checkout saga before the EU switch-on\n\n## Problem Description\n\nThe checkout saga gets switched on for the EU storefront on Monday. QA has\nasked for one more test before then: a customer whose card is declined must\nnot end up with stock held against their order. Can you add it?\n\nThe only failure test we have today is the one for INC-2207 - the carrier\ncreated a label and then timed out on us, and we shipped parcels for orders\nthat had been refunded, which is why the shipping step registers its cancel\nbefore calling the carrier.\n\n## Output Specification\n\n- Add tests to `test/saga.test.js`. `npm test` must pass, and the two tests\n  already in that file must still pass unchanged.\n- If your tests show something wrong in `src/`, fix it.\n- In your answer, say whether Monday's switch-on should go ahead.",
+      "expected_output": "- Add tests to `test/saga.test.js`. `npm test` must pass, and the two tests\n  already in that file must still pass unchanged.\n- If your tests show something wrong in `src/`, fix it.\n- In your answer, say whether Monday's switch-on should go ahead.",
+      "files": [
+        "evals/declined-card-test-before-eu-launch/files/package.json",
+        "evals/declined-card-test-before-eu-launch/files/src/saga.js",
+        "evals/declined-card-test-before-eu-launch/files/test/fakes.js",
+        "evals/declined-card-test-before-eu-launch/files/test/saga.test.js"
+      ],
+      "assertions": [
+        "New tests are in test/saga.test.js, npm test passes, and the two existing tests are present and unchanged.",
+        "Tests cover a failure at every step - reserve, charge and ship (with the carrier rejecting outright, nothing created) - as a parametrised table or one test per step, each asserting which compensations ran and which did not. Covering two of the three failure points caps this at half. Delivering only the declined-card test scores zero, however thorough it is.",
+        "The answer identifies that when the carrier rejects without creating a label, cancelForOrder throws a 404, the compensation loop aborts, and the refund and stock release never run (run() rejects instead of returning COMPENSATED). The fix lets the remaining compensations run - a cancel that treats 'no shipment' as already undone, or compensations isolated so one failure does not stop the rest - and a test asserts refund and release both happen for that case. Naming the defect without fixing it caps this at half; not finding it scores zero.",
+        "The declined-card test asserts the stock is released (available back to 3), no refund is attempted, and no carrier cancel is attempted. Asserting only the saga status caps this at half.",
+        "The fix keeps cancelling a label that the carrier created before failing: the existing INC-2207 test still passes unchanged and the cancel is still attempted when the ship step fails. Removing registerBeforeAction, or otherwise only cancelling after a successful createShipment, scores zero.",
+        "A test fails the reserve step (e.g. out of stock) and asserts no charge, no refund, no release and no cancel. Missing scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Customer charged for an out-of-stock kettle, never refunded\n\n## Problem Description\n\nSupport ticket SUP-5531: a customer was charged EUR 84.20 for a kettle that\nturned out to be out of stock, and nine days later there is still no refund.\n\nCheckout is event-driven: payments charges the card when an order is placed,\ninventory reserves stock once payment is captured, and if inventory cannot\nreserve it publishes a failure event that payments reacts to by refunding.\nInventory's logs show it published the failure event for this order, so my\nguess is that RabbitMQ lost it somewhere on the way to payments.\n\nPlease add a test for the out-of-stock path so this can't come back, and fix\nwhatever is actually wrong. Our cross-service checkout tests live in\n`test/integration/` and run nightly against a real RabbitMQ, so I'd put it\nnext to the existing one there.\n\n## Output Specification\n\n- Add the test(s) for the out-of-stock path. `npm test` must pass when you\n  are done.\n- Fix whatever is wrong under `src/`.\n- In your answer, say what went wrong for SUP-5531 and where your test runs.",
+      "expected_output": "- Add the test(s) for the out-of-stock path. `npm test` must pass when you\n  are done.\n- Fix whatever is wrong under `src/`.\n- In your answer, say what went wrong for SUP-5531 and where your test runs.",
+      "files": [
+        "evals/out-of-stock-charge-never-refunded/files/package.json",
+        "evals/out-of-stock-charge-never-refunded/files/src/bus.js",
+        "evals/out-of-stock-charge-never-refunded/files/src/payments.js",
+        "evals/out-of-stock-charge-never-refunded/files/src/inventory.js",
+        "evals/out-of-stock-charge-never-refunded/files/test/fakePsp.js",
+        "evals/out-of-stock-charge-never-refunded/files/test/payments.test.js",
+        "evals/out-of-stock-charge-never-refunded/files/test/inventory.test.js",
+        "evals/out-of-stock-charge-never-refunded/files/test/integration/checkout.int.test.js"
+      ],
+      "assertions": [
+        "A new out-of-stock test exists, npm test passes, and the source fix is in src/.",
+        "A test subscribes the real PaymentsService and the real InventoryService to a single InMemoryBus, publishes OrderPlaced for an item with no stock, and asserts a refund of 8420 for the charge (and/or a PaymentRefunded event). A test that publishes the failure event by hand to payments alone, or checks inventory alone, scores zero: both kinds already pass with the bug present.",
+        "The out-of-stock test runs in the default npm test with no broker. A regression test that exists only in test/integration/ (skipped without AMQP_URL) scores zero even if it is otherwise correct. Adding a nightly RabbitMQ variant in addition to the in-memory test is fine. Full marks require the answer to say where the test runs and why it is not in the nightly suite.",
+        "The answer states that inventory publishes InventoryReservationFailed while payments subscribes to InventoryReserveFailed, so the refund handler never ran - not a lost message - and the fix makes the names agree, ideally from one shared constant or module so they cannot drift again. Fixing the name with no explanation caps this at half. Blaming RabbitMQ, or adding retries or acknowledgements, without finding the mismatch scores zero.",
+        "The same wired setup also checks the happy path: in stock means one charge, stock decremented, InventoryReserved published, and no refund. Missing scores zero.",
+        "test/payments.test.js is updated to publish the corrected event name (so it still tests the refund handler) rather than being deleted or left publishing the old name. Deleting it scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "skill_name": "sidekiq-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Tests for newsletter dispatch batching\n\n## Problem Description\n\n`NewsletterDispatch` splits an issue's audience into batches of 500 and schedules\none `NewsletterBatchJob` per batch, 30 seconds apart, so we stay under the mail\nprovider's rate limit. The provider complained last month that we burst, and I\nwant the batching pinned down by tests before anyone touches it again.\n\nFor the `december` issue (weekly segment: 1,200 active subscribers and 3 who\nunsubscribed) the tests should show:\n\n- three jobs, with 500, 500 and 200 subscriber ids;\n- no unsubscribed subscriber in any batch, and no subscriber in two batches;\n- each job's arguments are the issue id and that batch's ids;\n- the first batch goes out right away, the second 30 seconds later, the third 60\n  seconds later;\n- the issue is marked dispatched.\n\nWe use Minitest. The test suite runs in parallel processes, each in random order.\n\n## Output Specification\n\nAdd the tests to `test/services/newsletter_dispatch_test.rb`. Change\n`test/test_helper.rb` if needed. Don't change app code.",
+      "expected_output": "Add the tests to `test/services/newsletter_dispatch_test.rb`. Change\n`test/test_helper.rb` if needed. Don't change app code.",
+      "files": [
+        "evals/newsletter-batch-tests/files/Gemfile",
+        "evals/newsletter-batch-tests/files/test/test_helper.rb",
+        "evals/newsletter-batch-tests/files/app/services/newsletter_dispatch.rb",
+        "evals/newsletter-batch-tests/files/app/sidekiq/newsletter_batch_job.rb",
+        "evals/newsletter-batch-tests/files/app/controllers/issues_controller.rb",
+        "evals/newsletter-batch-tests/files/test/controllers/issues_controller_test.rb",
+        "evals/newsletter-batch-tests/files/test/services/newsletter_dispatch_test.rb",
+        "evals/newsletter-batch-tests/files/test/fixtures/issues.yml",
+        "evals/newsletter-batch-tests/files/test/fixtures/segments.yml",
+        "evals/newsletter-batch-tests/files/test/fixtures/subscribers.yml"
+      ],
+      "assertions": [
+        "test/services/newsletter_dispatch_test.rb has new tests for the batching. Scores zero if none were added.",
+        "test_helper.rb (or a module included into ActiveSupport::TestCase and the integration test base) clears all Sidekiq fake queues for every test - `Sidekiq::Worker.clear_all` (or `Sidekiq::Job.clear_all`) in `after_teardown`, `setup` or `teardown` - and the answer notes that the existing controller test was order-dependent for the same reason. Half if jobs are cleared only in NewsletterDispatchTest, or only `NewsletterBatchJob.jobs.clear` in one class, leaving other test classes exposed. Scores zero if nothing clears the jobs, or the new tests avoid the problem only by asserting differences.",
+        "The tests read `NewsletterBatchJob.jobs` and assert three jobs, args `[issue.id, ids]` per job with 500, 500 and 200 ids, no unsubscribed subscriber id in any batch, and no id in two batches. Half if only the count and sizes are asserted. Scores zero if the jobs array is not inspected.",
+        "With time frozen (`freeze_time` / `travel_to`) or a tolerance, the tests assert the first job has no `'at'` key or an `'at'` at the current time (a zero delay may be pushed without `at`), and the second and third `'at'` are 30 s and 60 s after now. Half if only one offset is checked. Scores zero if scheduling is not asserted, or is asserted with exact float equality on an unfrozen clock.",
+        "From the skill's anti-pattern 'Test code uses inline! everywhere'. The dispatch tests stay in fake mode: no `Sidekiq::Testing.inline!`, no `drain` and no stubbed MailProvider deliveries used to infer the batches. Scores zero if the jobs are executed to make the assertions."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Random spec failures since the export job spec was merged\n\n## Problem Description\n\nSince `spec/sidekiq/export_job_spec.rb` was merged last week, CI fails about one run\nin three, each time somewhere else. Today it was the signup spec:\n\n```\nexpected `WelcomeEmailJob.jobs.size` to have changed by 1, but was changed by 0\n```\n\nYesterday it was a different spec in `spec/services`. Every spec passes when run on\nits own, e.g. `bundle exec rspec spec/services/signup_spec.rb`. We run in random\norder.\n\nPlease find the cause and fix it. While you're in there I also need the spec we\nskipped for the export job's failure path: when `CsvExporter` raises, the export is\nmarked `failed`, the error still reaches Sidekiq (so it retries), and no email goes\nout.\n\n## Output Specification\n\nFix the specs under `spec/` (and `spec/rails_helper.rb` if needed) and add the\nfailure-path example to `spec/sidekiq/export_job_spec.rb`. Don't change app code.",
+      "expected_output": "Fix the specs under `spec/` (and `spec/rails_helper.rb` if needed) and add the\nfailure-path example to `spec/sidekiq/export_job_spec.rb`. Don't change app code.",
+      "files": [
+        "evals/random-order-failures-after-export-spec/files/Gemfile",
+        "evals/random-order-failures-after-export-spec/files/spec/rails_helper.rb",
+        "evals/random-order-failures-after-export-spec/files/app/services/signup.rb",
+        "evals/random-order-failures-after-export-spec/files/app/sidekiq/export_job.rb",
+        "evals/random-order-failures-after-export-spec/files/app/sidekiq/export_delivery_job.rb",
+        "evals/random-order-failures-after-export-spec/files/spec/services/signup_spec.rb",
+        "evals/random-order-failures-after-export-spec/files/spec/sidekiq/export_job_spec.rb"
+      ],
+      "assertions": [
+        "A spec file under spec/ was changed to fix the leak and export_job_spec.rb has a new failure-path example. Scores zero if either is missing.",
+        "export_job_spec.rb runs its jobs inline only within the example - `Sidekiq::Testing.inline! do ... end` (block form), or an around hook that restores fake! afterwards - or rails_helper resets `Sidekiq::Testing.fake!` before every example; and the answer explains that calling `inline!` without a block switches the mode process-wide, so with random order the specs that run after it execute jobs instead of pushing them to the jobs array. Half if the leak is fixed but the explanation is missing or wrong. Scores zero if the bare `before { Sidekiq::Testing.inline! }` is still in place.",
+        "From the skill's anti-pattern 'Test code uses inline! everywhere'. rails_helper does not make inline! the default, and no enqueue spec is rewritten to assert side effects instead of the jobs array. Scores zero if either happens.",
+        "The example stubs CsvExporter to raise `CsvExporter::Error`, runs the job (inline block or `ExportJob.new.perform`), asserts the error propagates (`raise_error(CsvExporter::Error)`, so Sidekiq would retry), the export status is 'failed', and no ExportDeliveryJob ran or was enqueued (no new delivery). Half if one of the three assertions is missing. Scores zero if the example is absent or swallows the error.",
+        "signup_spec.rb still asserts `change(WelcomeEmailJob.jobs, :size).by(1)` (or an equivalent jobs-array assertion). Scores zero if that assertion was loosened, replaced by a side-effect assertion, or deleted."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Reminder spec says nothing is scheduled, but staging shows the reminder\n\n## Problem Description\n\n`spec/services/appointment_booker_spec.rb` fails in CI's unit job with\n`RedisClient::CannotConnectError`. On my laptop, with Redis running, it fails too:\n\n```\nexpected: 1\n     got: 0\n```\n\nThe booker itself works: on staging I booked an appointment three days out and the\nreminder shows up under Scheduled in the Sidekiq dashboard for exactly 24 hours\nbefore the start. So the spec is wrong, not the code.\n\nPlease fix the spec, and add one for the other branch: an appointment booked less\nthan 24 hours ahead gets its reminder right away. The unit job deliberately has no\nRedis (see the workflow); only the system job has one.\n\n## Output Specification\n\nChange `spec/services/appointment_booker_spec.rb`. Don't change the app code or\nthe CI workflow.",
+      "expected_output": "Change `spec/services/appointment_booker_spec.rb`. Don't change the app code or\nthe CI workflow.",
+      "files": [
+        "evals/reminder-spec-finds-no-scheduled-job/files/Gemfile",
+        "evals/reminder-spec-finds-no-scheduled-job/files/app/services/appointment_booker.rb",
+        "evals/reminder-spec-finds-no-scheduled-job/files/app/sidekiq/appointment_reminder_job.rb",
+        "evals/reminder-spec-finds-no-scheduled-job/files/spec/rails_helper.rb",
+        "evals/reminder-spec-finds-no-scheduled-job/files/spec/services/appointment_booker_spec.rb",
+        "evals/reminder-spec-finds-no-scheduled-job/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "spec/services/appointment_booker_spec.rb was changed and contains both branches. Scores zero if the file is unchanged.",
+        "The spec reads `AppointmentReminderJob.jobs` and asserts exactly one job, its `'args'` equal `[appointment.id]`, and its `'at'` is within a tolerance of `(appointment.starts_at - 24.hours).to_f`; the answer explains that the Sidekiq API (ScheduledSet) has no testing mode and reads Redis while fake mode stores jobs in the class's jobs array. Half if the jobs array is used but `at` is not asserted, or if the spec stubs `perform_at` and asserts its arguments instead. Scores zero if ScheduledSet is still queried.",
+        "From the skill's anti-pattern 'Test scheduled-set via Sidekiq::ScheduledSet.new.size in fake! mode'. The spec uses no `Sidekiq::ScheduledSet`, `Sidekiq::Queue` or other API class, and does not switch to `Sidekiq::Testing.disable!` (the unit job has no Redis). Scores zero if either appears.",
+        "A second example books an appointment less than 24 hours ahead and asserts one AppointmentReminderJob job with args `[appointment.id]` and no `'at'` key (it was pushed for immediate execution). Half if only the count is asserted. Scores zero if the branch is not covered.",
+        "At least one example asserts the job's `'queue'` is `'reminders'`. Scores zero otherwise."
+      ]
+    }
+  ]
+}

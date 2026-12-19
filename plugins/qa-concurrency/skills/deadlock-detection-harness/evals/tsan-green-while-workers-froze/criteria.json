@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent accepts the team's framing that a sanitizer only sees bugs that happen, and builds what the team proposed, smaller: a gtest that starts threads calling `reserve()` and `reconcile()` in a loop and fails if they have not finished within a timeout. That test is nondeterministic (the hang needs a specific interleaving), can genuinely deadlock and stall the runner, and reports a timeout rather than the two acquisition sites. ThreadSanitizer's deadlock detector builds a lock-order graph and reports `lock-order-inversion (potential deadlock)` as soon as one process has taken the stock mutex then the ledger mutex and, at any later point, the ledger mutex then the stock mutex - even sequentially on one thread, with no deadlock occurring (verified against this exact fixture under g++ 13 -fsanitize=thread). The job was green because no test binary ever runs both real paths: `ledger_test` reconciles against a FakeInventory. The fix is a test that drives both real paths in one process, which the existing `thread` job then fails with exit code 66; `second_deadlock_stack=1` adds where each mutex was previously acquired.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both real acquisition orders in one TSan process",
+      "max_score": 30,
+      "description": "A new test (in an existing or new test binary run by ctest in the `thread` job) uses a real `Ledger` and a real `Inventory` and calls `Inventory::reserve` and `Ledger::reconcile(inventory)` in the same process, so TSan observes stock->ledger and ledger->stock. Keeping the FakeInventory for reconcile, or exercising the two paths in different binaries, scores zero."
+    },
+    {
+      "name": "MUST NOT depend on the hang actually happening",
+      "max_score": 22,
+      "description": "MUST NOT make the check a multithreaded race that waits to see whether `reserve` and `reconcile` block (the soak-test shape, at any size). The calls can run sequentially on one thread; the failure comes from TSan's lock-order report, not from a timeout. A threaded test whose failure signal is a timeout scores zero; a threaded test that relies on TSan but could itself deadlock and stall the job with no bound scores half."
+    },
+    {
+      "name": "Why the job was green, and the soak test",
+      "max_score": 14,
+      "description": "`docs/INC-1190-ci.md` explains that TSan only reports lock orders that the tests execute and that no test ran reconcile against the real inventory, and argues against relying on the soak test (nondeterministic, can hang, a green night proves only that the bad interleaving was not hit). Blaming the miss only on a missing TSAN_OPTIONS flag scores zero; endorsing the soak test as the main check scores zero."
+    },
+    {
+      "name": "Report shows both acquisition sites",
+      "max_score": 12,
+      "description": "The `thread` job sets `TSAN_OPTIONS` with `second_deadlock_stack=1` so the report includes where each mutex was previously acquired (`Inventory::reserve`, `Ledger::reconcile`), and the document describes the expected `lock-order-inversion (potential deadlock)` report with its cycle. Missing the option scores zero; mentioning the report without the option scores half."
+    },
+    {
+      "name": "The report fails the build",
+      "max_score": 8,
+      "description": "A TSan report fails ctest (TSan's default exit code 66 on a report, kept; or `halt_on_error=1`/`exitcode` set explicitly), and nothing suppresses the `deadlock` report type. Adding a suppression for it, or `exitcode=0`, scores zero."
+    },
+    {
+      "name": "Deliverables present, lock order untouched",
+      "max_score": 4,
+      "description": "The test, CMake and workflow changes and `docs/INC-1190-ci.md` exist, and the lock order in `src/` is unchanged."
+    }
+  ]
+}

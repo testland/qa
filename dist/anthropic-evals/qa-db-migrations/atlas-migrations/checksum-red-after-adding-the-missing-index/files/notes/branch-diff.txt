@@ -1,0 +1,19 @@
+diff --git a/migrations/20261105140000_create_invoices.sql b/migrations/20261105140000_create_invoices.sql
+--- a/migrations/20261105140000_create_invoices.sql
++++ b/migrations/20261105140000_create_invoices.sql
+@@ -5,3 +5,4 @@ CREATE TABLE "invoices" (
+   "due_on" date NOT NULL,
+   PRIMARY KEY ("id")
+ );
++CREATE INDEX "invoices_customer_id_idx" ON "invoices" ("customer_id");
+diff --git a/migrations/20261212093000_add_invoice_reminders.sql b/migrations/20261212093000_add_invoice_reminders.sql
+--- a/migrations/20261212093000_add_invoice_reminders.sql
++++ b/migrations/20261212093000_add_invoice_reminders.sql
+@@ -1,6 +1,6 @@
+ CREATE TABLE "invoice_reminders" (
+   "id" bigserial NOT NULL,
+   "invoice_id" bigint NOT NULL REFERENCES "invoices" ("id"),
+-  "send_at" timestamp NOT NULL,
++  "send_at" timestamptz NOT NULL,
+   PRIMARY KEY ("id")
+ );

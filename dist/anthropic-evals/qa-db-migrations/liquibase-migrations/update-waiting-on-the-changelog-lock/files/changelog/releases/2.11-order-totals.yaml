@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2.11-1
+      author: payments-team
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column: { name: total_cents, type: bigint }
+      rollback:
+        - dropColumn: { tableName: orders, columnName: total_cents }
+  - changeSet:
+      id: 2.11-2
+      author: payments-team
+      changes:
+        - sql:
+            sql: UPDATE orders o SET total_cents = (SELECT sum(l.price_cents * l.quantity) FROM order_lines l WHERE l.order_id = o.id)
+      rollback:
+        - sql:
+            sql: UPDATE orders SET total_cents = NULL

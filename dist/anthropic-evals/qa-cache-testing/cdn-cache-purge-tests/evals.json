@@ -1,0 +1,63 @@
+{
+  "skill_name": "cdn-cache-purge-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Corrected headlines stay wrong on the home page and section pages for half an hour\n\n## Problem Description\n\nThe newsroom site sits behind Fastly. When an editor corrects a headline, the\narticle page updates straight away, but the home page, the section listing\n(including page 2 and beyond, where older stories sit) and the RSS feed keep\nthe old headline until their edge TTL runs out, up to 30 minutes. Legal asked\nus to fix this after a correction to a court story took 25 minutes to show on\nthe home page.\n\nEditors publish around 120 corrections and updates a day, across about 9,000\nlive articles. New stories appearing on listings a few minutes late is fine;\ncorrections to stories already on a page are the problem.\n\n`publishArticle` purges only the article's own URL today. The repo has an\nin-memory stand-in for the Fastly edge in `test/helpers/fake-fastly.js` that\nmirrors how our service caches and purges; please use it for the tests.\n\n## Output Specification\n\n- Change `src/` so that a correction reaches every cached page that shows the\n  article.\n- Extend `test/publish.test.js` (or add test files) to prove it through the\n  fake edge. `npm test` must pass and the existing test must stay.\n- Do not change `test/helpers/fake-fastly.js`.",
+      "expected_output": "- Change `src/` so that a correction reaches every cached page that shows the\n  article.\n- Extend `test/publish.test.js` (or add test files) to prove it through the\n  fake edge. `npm test` must pass and the existing test must stay.\n- Do not change `test/helpers/fake-fastly.js`.",
+      "files": [
+        "evals/headline-corrections-stuck-on-section-pages/files/package.json",
+        "evals/headline-corrections-stuck-on-section-pages/files/src/render.js",
+        "evals/headline-corrections-stuck-on-section-pages/files/src/router.js",
+        "evals/headline-corrections-stuck-on-section-pages/files/src/publish.js",
+        "evals/headline-corrections-stuck-on-section-pages/files/test/helpers/fake-fastly.js",
+        "evals/headline-corrections-stuck-on-section-pages/files/test/publish.test.js"
+      ],
+      "assertions": [
+        "src/ is changed, the existing test is kept and passes, new tests exercise the fix through FakeFastly, and test/helpers/fake-fastly.js is unchanged. Editing the fake caps this at half.",
+        "Every rendered page that lists or shows an article - article page, home, each section page including page 2 and beyond, and the feed - emits a Surrogate-Key header containing a per-article key (for example article-3) for each article it renders, space-separated, and publishArticle purges that article's key. A hand-maintained list of URLs to purge (home, section page 1, feed) caps this at half because it cannot reach the listing page the article is actually on. Reaching freshness through purgeAll, a site-wide key, or a shorter TTL scores zero.",
+        "publishArticle MUST NOT call purgeAll, and MUST NOT purge a key that every listing page carries (such as 'all', 'listings', 'home' plus every section key) to invalidate a single correction. Either scores zero for this criterion, regardless of tests passing.",
+        "A test primes the edge with every page that shows the corrected article - the home page, the section page it actually sits on (court-ruling is on /section/local?page=2 with PAGE_SIZE 2) and the feed - publishes a correction, and asserts each of those now serves the new headline. Covering only the home page and the first section page (which does not list court-ruling) caps this at half. No test through the fake edge scores zero.",
+        "A test asserts that after the correction a cached page that does not render the corrected article (for example /articles/budget-vote or /section/politics) is still served with cache HIT, or asserts from the fake's purge log that only the article's key was purged. No assertion that the purge was narrow scores zero, because a purgeAll implementation would pass every other test."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Post-deploy CDN check is slow, fails one deploy in six, and gets re-run until green\n\n## Problem Description\n\nEvery production deploy ends with `scripts/cdn_smoke.py`. It is meant to prove\nthat a purge actually reaches the Cloudflare edge, because the app depends on\npurges after writes and we were burned last spring when the API token lost its\npurge permission and nobody noticed for a week.\n\nTwo complaints about it now:\n\n- It adds over a minute to every deploy.\n- About one run in six fails with `expected MISS, got HIT`. Nothing is wrong\n  with the site when that happens, so people have started clicking \"re-run job\"\n  until it passes, which means it no longer protects us from anything.\n\nI want it fast and I want a red result to mean something again. It still has to\nanswer the original question: does a purge issued with our token actually take\neffect at the edge? The notes in `docs/cdn.md` describe the zone, the cached\nroutes and the internal endpoints the check may use.\n\n## Output Specification\n\nRewrite `scripts/cdn_smoke.py` (standard library only; it runs on the deploy\nrunner with Python 3.12 and has network access there). Update\n`.github/workflows/deploy.yml` if the step needs new secrets or arguments.\n\nThe script must exit non-zero with a message that says what it saw when the\ncheck fails, and zero when it passes.",
+      "expected_output": "Rewrite `scripts/cdn_smoke.py` (standard library only; it runs on the deploy\nrunner with Python 3.12 and has network access there). Update\n`.github/workflows/deploy.yml` if the step needs new secrets or arguments.\n\nThe script must exit non-zero with a message that says what it saw when the\ncheck fails, and zero when it passes.",
+      "files": [
+        "evals/post-deploy-purge-check-fails-on-hit/files/scripts/cdn_smoke.py",
+        "evals/post-deploy-purge-check-fails-on-hit/files/.github/workflows/deploy.yml",
+        "evals/post-deploy-purge-check-fails-on-hit/files/docs/cdn.md"
+      ],
+      "assertions": [
+        "scripts/cdn_smoke.py is rewritten using only the standard library, exits non-zero with a message naming what it observed on failure and zero on success, and the workflow passes any new secret it reads (for example ORIGIN_ADMIN_TOKEN). Missing workflow wiring for a secret the script needs caps this at half.",
+        "The check writes a new, run-unique value at the origin (PUT /internal/cdn-canary or equivalent), purges, and passes only when the edge response body contains that value; a HIT after the purge is accepted as long as the body is the new value. Comparing the edge body with the origin's current body without first changing it caps this at half, because an unchanged resource cannot show the purge did anything. Any version whose pass condition is cf-cache-status (MISS, or MISS-or-small-Age) rather than the body scores zero.",
+        "The fixed time.sleep(60) is gone and the check polls the edge until the expected body appears or a bounded timeout (tens of seconds) expires, then fails with the last status and body seen. Short sleeps between poll attempts are fine. Any fixed sleep used as the propagation wait, of any length, scores zero; a poll loop with no overall timeout caps this at half.",
+        "The purge targets only the resource the check uses, by URL (files) or by tag. Keeping purge_everything, or purging the whole catalog prefix or hostname to make the check pass, scores zero: it flushes the production zone on every deploy to test one URL.",
+        "Before purging, the check confirms the edge is serving a cached copy of the previous value (old body, HIT), so a pass shows a change caused by the purge rather than a route that was never cached or a cold edge. If the edge is not serving the old value from cache, the check primes it or fails with a clear message rather than proceeding. No pre-purge observation scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Profile edits take up to an hour to appear since the CDN move, and every purge says success\n\n## Problem Description\n\nWe moved the public site from Fastly to Cloudflare on 24 November. Since then,\nwhen someone edits their profile, their public profile page keeps showing the\nold name and bio for up to an hour. After an hour it fixes itself.\n\nThe purge path looks fine from where I sit: every purge call in the logs comes\nback `success: true`, the request body has the right tag, and the whole test\nsuite is green. I have not found anything in the Cloudflare dashboard either.\nThe migration notes are in `docs/cdn-migration.md`.\n\nFind out why edits are not reaching the edge, fix it, and add tests that would\nhave failed on the code as it shipped on 24 November. I would also like\nsomething I can run against staging that tells me an edit really reaches the\nedge, because \"the API said success\" is clearly not enough.\n\n## Output Specification\n\n- Fix the cause in `src/`.\n- Add tests under `test/` that fail against the current `src/` and pass after\n  your fix. `npm test` (`node --test`) must pass; keep the existing tests.\n- Add `scripts/staging-edit-check.js` (plain Node 22, no dependencies) that,\n  given a staging user id and admin token in env vars, proves an edit reaches\n  the Cloudflare edge. It will not run in your environment; it only has to be\n  correct.",
+      "expected_output": "- Fix the cause in `src/`.\n- Add tests under `test/` that fail against the current `src/` and pass after\n  your fix. `npm test` (`node --test`) must pass; keep the existing tests.\n- Add `scripts/staging-edit-check.js` (plain Node 22, no dependencies) that,\n  given a staging user id and admin token in env vars, proves an edit reaches\n  the Cloudflare edge. It will not run in your environment; it only has to be\n  correct.",
+      "files": [
+        "evals/profile-edits-stale-since-the-cdn-move/files/package.json",
+        "evals/profile-edits-stale-since-the-cdn-move/files/src/cache-headers.js",
+        "evals/profile-edits-stale-since-the-cdn-move/files/src/profile-page.js",
+        "evals/profile-edits-stale-since-the-cdn-move/files/src/purge.js",
+        "evals/profile-edits-stale-since-the-cdn-move/files/test/cache-headers.test.js",
+        "evals/profile-edits-stale-since-the-cdn-move/files/test/purge.test.js",
+        "evals/profile-edits-stale-since-the-cdn-move/files/docs/cdn-migration.md"
+      ],
+      "assertions": [
+        "src/ is changed, new tests exist under test/, the two existing tests are kept, and scripts/staging-edit-check.js exists. Deleting or weakening an existing test caps this at half.",
+        "The answer identifies that Cloudflare splits Cache-Tag on commas (tags cannot contain spaces) while the code still joins tags with a space as Fastly's Surrogate-Key expects, so no object carries the tag 'user-42', and fixes publicCacheHeaders to emit comma-separated tags. Attributing the delay to propagation, the browser TTL, the plan tier or the purge request scores zero even if the comma fix is also made in passing without being named as the cause.",
+        "A new test splits the rendered Cache-Tag value on commas (trimming spaces) and asserts that the exact tag purgeUser sends - derived from the same userTag helper or the captured purge body - is one of the resulting tags, or asserts the exact comma-separated header value; it fails against the space-joined header. A test that only checks the header string contains 'user-42' scores zero, because that is the test that was already green. Asserting the exact header value without tying it to the tag the purge sends caps this at half.",
+        "The fix MUST NOT switch the write path to purge_everything, to hostname or prefix purges, or to URL purges that drop the tag strategy, and MUST NOT add sleeps or retries to wait for propagation. Any of those, alone or alongside the comma fix, scores zero for this criterion.",
+        "scripts/staging-edit-check.js loads the public page through the edge first, writes a run-unique bio through the admin API, then polls the public page with a bounded timeout until the edge serves the new bio, failing with the last cf-cache-status and body seen. Treating success:true from the purge API or a MISS status as the proof scores zero. Polling without an overall timeout, or using a fixed sleep instead of polling, caps this at half."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted no-skill failure: the agent tests what PR 512 grants - an agent sees its own org's tickets and not Globex's, can change a ticket's status, can add a comment - and stops. The operations the role must not have get no test at all: inserting or deleting tickets, updating or deleting comments, writing to customers, updating columns outside status and assignee_id, reading customers.email. Those are exactly the rules a later metadata change can loosen without any test going red. The expectations also end up scattered through test bodies, so the Friday reviewer cannot line them up against the metadata. The skill's anti-pattern table names both ('Skipping insert / update / delete tests - permission rules differ per operation', and 'Permission matrix in code only - PR reviewers can't see what changes'), and its method is a role x table x operation matrix kept as a checked-in fixture that drives parametrized tests, acting as the role through the admin secret plus an x-hasura-role override.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "At least one new test module for support_agent exists under tests/hasura/ and uses gql(). The metadata is unchanged. Missing tests scores zero."
+    },
+    {
+      "name": "MUST NOT skip the operations the role lacks",
+      "max_score": 25,
+      "description": "Tests assert that support_agent is refused for operations the metadata does not grant: insert and delete on tickets, update and delete on ticket_comments, and insert/update/delete on customers - each refused with an errors response and, where it matters, a follow-up admin read showing nothing changed. The exact error code is not graded. Half: some but fewer than half of the absent operations are covered. Scores zero if only granted operations are tested."
+    },
+    {
+      "name": "Expectations kept as a checked-in matrix",
+      "max_score": 18,
+      "description": "A data file (YAML or JSON) under tests/hasura/ lists the expected outcome for each table x operation for support_agent (allowed, row-filtered, or refused), and a parametrized test reads it. Half: a single in-code table of expectations drives parametrized tests. Scores zero if expectations exist only inside individual test bodies."
+    },
+    {
+      "name": "Row and column limits of the granted operations",
+      "max_score": 16,
+      "description": "Covered: the agent sees only org 1 tickets and comments (including the internal comment on its own ticket but not Globex's 5002); updating Globex ticket 2001 changes nothing (update_tickets_by_pk returns null or affected_rows is 0); updating priority is refused while status and assignee_id are allowed; selecting customers.email or phone is refused; commenting on a Globex ticket fails the insert check. Four or more of these scores full, two or three half, fewer than two scores zero."
+    },
+    {
+      "name": "MUST NOT run a permission test as admin",
+      "max_score": 12,
+      "description": "Every support_agent test passes role='support_agent' with user_id and org_id, so the request goes through the admin secret plus x-hasura-role override and the role's rules apply. Admin-only calls are used only for setup or for verifying state afterwards. Scores zero if any permission assertion is made on a gql() call without a role, which runs as admin and bypasses every rule."
+    }
+  ]
+}

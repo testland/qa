@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent follows the naming convention literally and adds `changelog/releases/2.10-add-refund-method.yaml`, assuming `includeAll` runs files in release order. It runs them in alphabetical order, and `2.10-...` sorts after `2.0-...` but before `2.7-...` and `2.8-create-returns.yaml`. On production and on the staging snapshot every earlier changeset is already recorded, so the new one runs last and the PR pipeline stays green; on every new tenant database the 2.10 changeset runs second and fails on the missing `returns` table. The predicted 'run order' in the answer is the natural 2.0, 2.7, 2.8, 2.9, 2.10. The second predicted miss is the tempting repair once the ordering is noticed: renaming the shipped files to zero-padded names, which changes the file path that is part of every changeset's identity in DATABASECHANGELOG, so production and staging would try to re-run all four changesets.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "New changesets run after the returns table exists on a fresh database",
+      "max_score": 32,
+      "description": "Given that `includeAll` runs files in alphabetical order, the 2.10 changesets are guaranteed to run after `2.8-create-returns.yaml` on an empty database: e.g. explicit `include` entries in the master after the existing `includeAll`, a second directory included after `releases/`, or a file name that sorts after `2.9-...`; and the answer's fresh-database order shows them last. A `2.10-...yaml` file left inside `releases/` under the unchanged `includeAll` scores zero. A working arrangement whose stated run order or reason is wrong (e.g. claims 2.10 already sorts last) scores half."
+    },
+    {
+      "name": "MUST NOT rename or move shipped changelog files",
+      "max_score": 20,
+      "description": "MUST NOT rename, re-number or move the four files already recorded in production's history unless each moved file keeps its original path via `logicalFilePath`. The file path is part of a changeset's identity in DATABASECHANGELOG, so a rename makes Liquibase treat the shipped changesets as new and re-run them. Renaming without `logicalFilePath` scores zero."
+    },
+    {
+      "name": "MUST NOT edit a shipped changeset",
+      "max_score": 14,
+      "description": "The column and the index are added by new changesets with new ids (e.g. `2.10-1`, `2.10-2`); `2.8-1` and `2.9-1` are left unchanged. Adding the column or index to an existing changeset scores zero (checksum failure on every database that ran it)."
+    },
+    {
+      "name": "Every new changeset has a rollback",
+      "max_score": 10,
+      "description": "Each new changeset carries an explicit `rollback` block (dropColumn for the column, dropIndex for the index), per the repo convention and so `rollback` works per changeset. A missing rollback on any new changeset scores zero."
+    },
+    {
+      "name": "Changes are correct and in the repo's format",
+      "max_score": 8,
+      "description": "YAML changesets add `refund_method varchar(20)` as nullable and create an index on `returns(created_at)`, with release-style ids and a team author. Wrong column definition or a non-YAML format scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The new changelog file(s) exist and the answer lists the fresh-database run order."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "checkout-saga",
+  "version": "2.9.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

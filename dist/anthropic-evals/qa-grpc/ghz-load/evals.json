@@ -1,0 +1,63 @@
+{
+  "skill_name": "ghz-load",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Catalog capacity numbers from the load test don't match production\n\n## Problem Description\n\nWe sized the catalog deployment for the holiday peak from a ghz run against a\nlocal container: p99 4 ms at well over 10,000 RPS on one pod. Production on a\nnormal Tuesday shows p99 around 70 ms per pod at a fraction of that, so either\nproduction is badly misconfigured or the benchmark is measuring something\nelse. Before anyone touches production, I want a benchmark we can believe.\n\nThe plan is to run it against staging, which has a full copy of the\nproduction catalog and the same pod spec. Staging only accepts TLS, with a\ncertificate from our internal CA; the CA certificate is in\n`deploy/certs/acme-internal-ca.pem`. Notes about the service and about\nproduction traffic are in `docs/catalog-service.md`.\n\n## Output Specification\n\n- Replace `perf/ghz-capacity.json` with a ghz config for the staging run\n  (host `catalog.staging.acme.internal:443`) whose numbers we can use for\n  capacity planning.\n- Add whatever data files the config needs under `perf/`.\n- Add `perf/README.md`: how to run it, and for each setting you changed, why\n  the old value produced numbers that could not be trusted.",
+      "expected_output": "- Replace `perf/ghz-capacity.json` with a ghz config for the staging run\n  (host `catalog.staging.acme.internal:443`) whose numbers we can use for\n  capacity planning.\n- Add whatever data files the config needs under `perf/`.\n- Add `perf/README.md`: how to run it, and for each setting you changed, why\n  the old value produced numbers that could not be trusted.",
+      "files": [
+        "evals/capacity-numbers-from-one-product/files/perf/ghz-capacity.json",
+        "evals/capacity-numbers-from-one-product/files/perf/last-run-summary.txt",
+        "evals/capacity-numbers-from-one-product/files/docs/catalog-service.md",
+        "evals/capacity-numbers-from-one-product/files/deploy/certs/acme-internal-ca.pem"
+      ],
+      "assertions": [
+        "Requests spread over many SKUs instead of one: an array of SKUs in `data` or a `data-file` (ghz sends array entries round-robin for unary calls), or a call template such as `{\"sku\": \"SKU-{{randomInt 100000 280000}}\"}`, with enough distinct SKUs that most requests miss the 50,000-entry cache, ideally skewed toward a hot set as the docs describe. Scores half if payloads vary but over fewer than about 1,000 SKUs, which still fit in cache. Scores zero if every request uses the same SKU.",
+        "The config drops `insecure` and sets `cacert` to deploy/certs/acme-internal-ca.pem (with `cname` if needed), so the run uses TLS verified against the internal CA. Keeping `\"insecure\": true` scores zero. Using `skipTLS` instead of the CA file scores half: the connection works, but verification is switched off for no reason.",
+        "Concurrency is set from the production figure of about 35-45 in-flight calls per pod, or is stepped (concurrency or load schedule) from at or below that figure up to find the ceiling, with the README explaining the choice; `connections` is raised above 1 to resemble the sidecar's several HTTP/2 connections. Scores half if concurrency is fixed near production but connections stay at 1. Scores zero if a fixed 400 workers remains.",
+        "`skipFirst` is set to roughly 5-10% of the requests, or the README describes a discarded warm-up run, so cold-cache and JIT start-up do not enter the numbers. Scores zero if neither.",
+        "perf/README.md explains, per changed setting, why the old value made the numbers untrustworthy: cache hits from one SKU, plaintext against TLS, load-generator-bound concurrency. Scores half if it lists changes without reasons. Scores zero if missing.",
+        "The config is valid JSON, uses ghz option names (for example `data-file`, `skipFirst`, `cacert`, `concurrency`, `connections`), and targets catalog.staging.acme.internal:443. Scores zero if the host is unchanged or the JSON does not parse."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Search perf gate fails on PRs that never touch search\n\n## Problem Description\n\nThe `grpc-perf` job on pull requests is supposed to block a PR when search's\np99 latency gets more than 10% worse than on `main`. In practice it fails on\nroughly a third of PRs that only change docs or the web frontend, people hit\n\"re-run\" until it goes green, and nobody trusts it any more. Last month a real\nregression (a missing index, p99 up about 40%) merged because the reviewer\nassumed the red job was the usual noise.\n\nSearch is a Kotlin service on the JVM. In CI it runs as a job service\ncontainer next to the load generator on the standard hosted runner.\n\nI pulled the numbers from the last ten runs on PRs that did not touch\n`services/search/` or `proto/` into `tests/perf/history.md`.\n\n## Output Specification\n\nMake the gate trustworthy: green on PRs that do not change search, still red\non a real p99 regression of 10% or more. Change whatever you need in\n`tests/perf/` and `.github/workflows/grpc-perf.yml`. Keep using ghz and the\nexisting p99 rule. Add `tests/perf/README.md` explaining what the job now does\nand why each change reduces noise.",
+      "expected_output": "Make the gate trustworthy: green on PRs that do not change search, still red\non a real p99 regression of 10% or more. Change whatever you need in\n`tests/perf/` and `.github/workflows/grpc-perf.yml`. Keep using ghz and the\nexisting p99 rule. Add `tests/perf/README.md` explaining what the job now does\nand why each change reduces noise.",
+      "files": [
+        "evals/perf-gate-flaps-on-docs-prs/files/.github/workflows/grpc-perf.yml",
+        "evals/perf-gate-flaps-on-docs-prs/files/tests/perf/ghz.config.json",
+        "evals/perf-gate-flaps-on-docs-prs/files/tests/perf/compare_ghz.py",
+        "evals/perf-gate-flaps-on-docs-prs/files/tests/perf/history.md"
+      ],
+      "assertions": [
+        "The ghz config sets `skipFirst` to roughly 5-10% of the measured requests, or the job runs a separate warm-up pass against the same service whose report is discarded before the measured runs. Scores half if warm-up is excluded but sized at under 2% of the measured requests. Scores zero if the first requests after container start are still part of the gated numbers.",
+        "The measured run uses at least 5000 requests (`total`) or at least 30s (`duration`). Leaving `total` unset (the 200-request default) or setting anything below about 5000 requests or 30s scores zero.",
+        "The job runs ghz at least three times for the PR (and the baseline is built the same way, or measured in the same job) and the gate compares an aggregate such as the median of the per-run p99 values, not one run's p99 against one stored number. Scores half if it runs several times but gates on the worst or the last run. Scores zero if one measured run decides the gate.",
+        "The job addresses runner noise: CPU and memory limits on the service container (for example `options: --cpus 2 --memory 2g`), a dedicated or larger runner label, or pinning ghz to its own cores, with a reason in the README. Scores zero if nothing addresses the service and ghz competing for the same hosted-runner CPUs.",
+        "The p99 rule stays at about 10% and the job still blocks the PR. Widening the threshold past 15%, adding `continue-on-error`, auto-retrying the job until it passes, or making the step advisory scores zero.",
+        "tests/perf/README.md exists and ties each change to the noise source it removes. Scores zero if missing."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Write the comparison step for the catalog ghz gate\n\n## Problem Description\n\nWe are adding a perf gate for the catalog service. CI already runs ghz with\n`tests/perf/ghz.config.json` against the PR build and writes\n`ghz-report.json`; the report from the last `main` build is restored next to\nit as `baseline-ghz-report.json`. What is missing is the step that reads the\ntwo reports and decides whether the PR is blocked.\n\nThe team rule is: p99 latency may not get more than 10% worse than the\nbaseline.\n\nThe load mirrors production traffic, which is described in\n`tests/perf/README.md`. Two real reports are attached so you can see exactly\nwhat ghz writes: the current baseline from `main`, and the report from last\nSunday's nightly run against the release candidate.\n\n## Output Specification\n\n- `tests/perf/compare_ghz.py`, run as\n  `python3 tests/perf/compare_ghz.py <baseline.json> <current.json>`. Exit 1\n  when the PR must be blocked, 0 otherwise, and print a one-line reason\n  either way.\n- `tests/perf/test_compare_ghz.py`: pytest tests that build small report\n  files in `tmp_path` and cover the decisions the script makes.\n- Only the Python standard library. `python3 -m pytest tests/perf` must pass.",
+      "expected_output": "- `tests/perf/compare_ghz.py`, run as\n  `python3 tests/perf/compare_ghz.py <baseline.json> <current.json>`. Exit 1\n  when the PR must be blocked, 0 otherwise, and print a one-line reason\n  either way.\n- `tests/perf/test_compare_ghz.py`: pytest tests that build small report\n  files in `tmp_path` and cover the decisions the script makes.\n- Only the Python standard library. `python3 -m pytest tests/perf` must pass.",
+      "files": [
+        "evals/timeouts-hidden-behind-better-p99/files/tests/perf/ghz.config.json",
+        "evals/timeouts-hidden-behind-better-p99/files/tests/perf/README.md",
+        "evals/timeouts-hidden-behind-better-p99/files/tests/perf/product-ids.json",
+        "evals/timeouts-hidden-behind-better-p99/files/tests/perf/reports/baseline-main.json",
+        "evals/timeouts-hidden-behind-better-p99/files/tests/perf/reports/nightly-2026-12-14.json"
+      ],
+      "assertions": [
+        "p99 is taken from the `latencyDistribution` entry whose `percentage` is 99, the nanosecond values are converted for the printed message, and the run is blocked when p99 is more than 10% above the baseline. Scores half if p99 is located by list position instead of by percentage, or if the units in the message are wrong. Scores zero if the script reads a field ghz does not write (for example `p99` or `latency.p99`).",
+        "The script reads `statusCodeDistribution` and blocks a run in which timeout- or availability-class codes (DeadlineExceeded, Unavailable, ResourceExhausted, Internal, Unknown, or any code absent from the baseline) appear above a small allowance or above the baseline rate. Run against the attached nightly report with the attached baseline, it exits 1. Scores zero if only latency figures are examined.",
+        "NotFound at roughly the baseline share (about 5% of requests, from the retired SKUs the workload sends on purpose) does not block the run, whether by allow-listing the code or by comparing each code's rate with the baseline. A gate that fails on any non-OK response scores zero here, because it would block the baseline itself.",
+        "test_compare_ghz.py builds reports in tmp_path and covers at least: p99 more than 10% worse is blocked; p99 within 10% passes; a run with a better p99 but a DeadlineExceeded share is blocked; a run whose only non-OK code is NotFound at the baseline share passes. Each missing case removes a quarter of the score.",
+        "Every path prints a single line saying why the run passed or was blocked (including the error-status path, naming the code and its share) and exits 0 or 1 accordingly. Scores zero if blocking is signalled only by an exception traceback.",
+        "Both files exist and import nothing outside the standard library and pytest. Scores zero if a third-party package is required."
+      ]
+    }
+  ]
+}

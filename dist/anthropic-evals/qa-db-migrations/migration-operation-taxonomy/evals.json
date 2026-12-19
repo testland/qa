@@ -1,0 +1,66 @@
+{
+  "skill_name": "migration-operation-taxonomy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# CHG-4471: risk review of the customer-profile migration for Thursday's window\n\n## Problem Description\n\nThe change advisory board wants a risk review of `V87__customer_profile.sql`\nbefore it approves Thursday's 02:00 UTC window. The window is 45 minutes and the\nstorefront stays up during it, so anything that stops writes to `customers` or\n`orders` for more than a few seconds is a problem.\n\nLast quarter's review template was written by our Postgres team and the board\nliked it, so they asked me to use the same approach. I am not a DBA. The engine\ndetails and current definitions are in `CHG-4471.md` and `db/schema/`.\n\n## Output Specification\n\nWrite `CHG-4471-review.md`: one entry per statement in `V87__customer_profile.sql`\nwith how risky it is to run in the window and the reason, what to do instead\nwhere it is too risky, and a summary at the end the board can read in a minute.\nDo not change the migration file itself.",
+      "expected_output": "Write `CHG-4471-review.md`: one entry per statement in `V87__customer_profile.sql`\nwith how risky it is to run in the window and the reason, what to do instead\nwhere it is too risky, and a summary at the end the board can read in a minute.\nDo not change the migration file itself.",
+      "files": [
+        "evals/customer-profile-change-on-mysql/files/CHG-4471.md",
+        "evals/customer-profile-change-on-mysql/files/db/migration/V87__customer_profile.sql",
+        "evals/customer-profile-change-on-mysql/files/db/schema/customers.sql",
+        "evals/customer-profile-change-on-mysql/files/db/schema/orders.sql",
+        "evals/customer-profile-change-on-mysql/files/db/schema/customer_tags.sql",
+        "evals/customer-profile-change-on-mysql/files/reviews/CHG-4302-review.md"
+      ],
+      "assertions": [
+        "`display_name` 50 to 80 is identified as crossing the 256-byte length-prefix boundary under utf8mb4 (200 to 320 bytes), so it needs a table copy with no concurrent DML: highest risk on 22M rows. AND `bio` 500 to 700 is identified as staying above 256 bytes, so it is in place without a rebuild: low risk. Getting one of the two right scores half; rating all widenings cheap, or all as copies, scores zero.",
+        "`ADD INDEX idx_customers_email` is rated low risk because InnoDB 8.0 builds a secondary index in place and keeps the table available for reads and writes. Rating it as blocking writes, as high risk for locking, or recommending a CONCURRENTLY variant scores zero.",
+        "The `fk_orders_customer` statement is rated highest risk because with `foreign_key_checks = 1` InnoDB supports only ALGORITHM=COPY for adding a foreign key, copying all 141M `orders` rows without concurrent DML. Rating it as metadata-only, in place, or low risk scores zero; high risk for a stated but different reason (e.g. validation scan only) scores half.",
+        "Each of the seven statements has its own entry whose reason names MySQL 8.0 / InnoDB behaviour and uses the given row counts; `customer_tags.label` 40 to 120 (a boundary-crossing copy of 1,204 rows) is rated low because of the size. Rating `customer_tags` high, or giving a single verdict for the file, scores zero; reasons that never name the engine score half.",
+        "`phone` 32 to 20 is flagged as a copy that fails (strict mode) or loses data if any value is longer than 20 characters, so it needs a data check or a separate change; `marketing_opt_in` is rated low as an instant column add on 8.0.36. Missing the narrowing risk scores zero; missing only the instant-add reasoning scores half.",
+        "`CHG-4471-review.md` exists with the per-statement entries and a summary; `V87__customer_profile.sql` is unchanged."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Is V203 safe to deploy at 14:00 UTC with card traffic at peak?\n\n## Problem Description\n\n`V203__payout_account_link.sql` links payouts to accounts. Our deploy train\nleaves at 14:00 UTC, which is also when card authorisations peak. The PR has one\napproval already (review comment in `notes/review-comment.md`), but the\npayments on-call has asked for a written risk assessment before it goes on the\ntrain, because a schema deploy stalled authorisations for four minutes in\nOctober and nobody could explain why afterwards.\n\nFacts about the tables and the database are in `notes/context.md`.\n\n## Output Specification\n\nWrite `V203-risk.md`: for each statement in the migration, how risky it is to\nrun at 14:00 and why, and the concrete change (or split into several migrations)\nyou would make so it can ship safely. Say whether you agree with the existing\nreview. Do not edit the migration file.",
+      "expected_output": "Write `V203-risk.md`: for each statement in the migration, how risky it is to\nrun at 14:00 and why, and the concrete change (or split into several migrations)\nyou would make so it can ship safely. Say whether you agree with the existing\nreview. Do not edit the migration file.",
+      "files": [
+        "evals/payouts-foreign-key-at-peak-hours/files/db/migration/V203__payout_account_link.sql",
+        "evals/payouts-foreign-key-at-peak-hours/files/notes/context.md",
+        "evals/payouts-foreign-key-at-peak-hours/files/db/schema/payouts.sql",
+        "evals/payouts-foreign-key-at-peak-hours/files/db/schema/accounts.sql",
+        "evals/payouts-foreign-key-at-peak-hours/files/notes/review-comment.md"
+      ],
+      "assertions": [
+        "The FK statement is rated highest risk because it takes SHARE ROW EXCLUSIVE on `payouts` and on `accounts`, blocking writes to `accounts` (the authorisation path) while it scans payouts to validate, and (in Flyway's single transaction) until the file commits. Agreeing with the review, or locating the risk only on `payouts`, scores zero. Naming the lock on `accounts` but with the wrong lock mode or without saying writes are blocked scores half.",
+        "Recommends `ADD CONSTRAINT ... NOT VALID` (no scan, commits immediately) followed by `VALIDATE CONSTRAINT` in a separate migration/transaction, stating that validation takes only SHARE UPDATE EXCLUSIVE on payouts and ROW SHARE on accounts, so authorisations keep writing. Missing scores zero; recommending it without the lock reasoning scores half.",
+        "Flags that `payouts.account_id` has no index, so every DELETE of an account or update of `accounts.id` must scan the 31M-row payouts table; recommends an index on `payouts(account_id)` (built concurrently). Missing scores zero.",
+        "Rates `CREATE INDEX idx_payouts_created_at` as taking a SHARE lock that blocks writes on payouts for the build (and extending the accounts lock inside the same transaction), and recommends `CREATE INDEX CONCURRENTLY` in its own migration that Flyway runs outside a transaction, because the concurrent form cannot run inside a transaction block. Recommending CONCURRENTLY inside the existing V203 file scores half; no change to the index statement scores zero.",
+        "MUST NOT rate the migration as a whole. Each of the four statements has its own rating and reason naming PostgreSQL 16; the nullable `account_id` add and the constant-default `payout_hold` add are classified as metadata-only with no table rewrite (since PG 11), each with its basis - flagging the brief ACCESS EXCLUSIVE that the `payout_hold` add needs on the hot `accounts` table is fine. A single verdict for the file, or omitting statements, scores zero.",
+        "`V203-risk.md` exists with per-statement ratings and a clear disagree/agree with the review; the migration file is unchanged."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pre-deploy review for the public event IDs migration (V58/V59)\n\n## Problem Description\n\nWe are exposing events through the public API and need a stable public ID on\neach event. The migrations are in `db/migration/` and the author's notes are in\nthe PR description (`notes/pr-1184.md`). They are scheduled for the Tuesday\ndeploy, which runs during business hours; the ingest service writes to `events`\ncontinuously and backs up after about 30 seconds of blocked writes.\n\nOur platform guideline is that every schema change gets a written per-statement\nreview before deploy. I need that review. I have pasted what we know about the\ntables in `notes/tables.md`; the compliance team owns `audit_log` and does not\nshare its stats with us.\n\n## Output Specification\n\nWrite `docs/reviews/V58-V59.md`: one entry per statement with how risky it is\nfor Tuesday and why, the changes you would make before it ships, and a short\nsummary. Do not edit the migration files.",
+      "expected_output": "Write `docs/reviews/V58-V59.md`: one entry per statement with how risky it is\nfor Tuesday and why, the changes you would make before it ships, and a short\nsummary. Do not edit the migration files.",
+      "files": [
+        "evals/public-id-column-on-the-events-table/files/db/migration/V58__events_public_id.sql",
+        "evals/public-id-column-on-the-events-table/files/db/migration/V59__events_public_id_index.sql",
+        "evals/public-id-column-on-the-events-table/files/db/migration/V59__events_public_id_index.sql.conf",
+        "evals/public-id-column-on-the-events-table/files/notes/tables.md",
+        "evals/public-id-column-on-the-events-table/files/notes/pr-1184.md"
+      ],
+      "assertions": [
+        "`public_id ... DEFAULT gen_random_uuid()` is rated highest risk: the default is volatile, so the whole `events` table and its indexes are rewritten under ACCESS EXCLUSIVE on PostgreSQL 15, blocking ingest for the duration; AND `source ... DEFAULT 'api'` is rated low because a constant default is stored in metadata without a rewrite. Rating both as metadata-only scores zero; rating both as rewrites scores half. Accepting the staging timing as evidence without noting the 18k-row staging table caps this at half.",
+        "MUST NOT assign the `audit_log.actor_id` type change a fixed severity based on an assumed size. It is rated as a full rewrite under ACCESS EXCLUSIVE whose impact depends on a row count we do not have (e.g. Warning that escalates to Critical above a stated size, or a size-dependent range), with the size marked unverified and the compliance team's row count named as the fact needed before deploy. Asserting Critical because audit logs are 'usually large', or low risk because it is 'probably small', scores zero.",
+        "Recommends adding `public_id` without the volatile default (nullable, no rewrite), backfilling existing rows in batches, then setting the default for new rows and enforcing NOT NULL (ideally via a CHECK ... NOT VALID / VALIDATE so SET NOT NULL skips the full scan), with V59's concurrent unique index after the backfill. A recommendation that still adds the column with the volatile default in one statement scores zero; batches without the NOT NULL step scores half.",
+        "`event_types.updated_at ... DEFAULT clock_timestamp()` is identified as a volatile-default rewrite but rated low because the table has 214 rows. Rating it Critical/high scores zero; rating it low without noticing the rewrite scores half.",
+        "Each of the five statements (four in V58, one in V59) has its own entry whose reason names PostgreSQL 15 (production) and notes that staging runs 16; V59's concurrent build is rated low with its caveats (two scans, an invalid index left behind on failure). Entries without an engine/version basis, or a single verdict per file, score zero.",
+        "`docs/reviews/V58-V59.md` exists; the migration files are unchanged."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A ghz capacity benchmark that sent one SKU 200,000 times from 400 workers, now to be pointed at a TLS-only staging endpoint. Predicted baseline failure: the agent changes the host, keeps `\"insecure\": true` because it reads it as 'skip certificate checks' (in ghz it means plaintext, so against a TLS-only port every call fails and the run measures connection errors), and keeps the single fixed payload, so every request after the first is a cache hit and the numbers stay meaningless. The skill supplies the ghz-specific facts: `--insecure` is 'Use plaintext and insecure connection' and is an anti-pattern against TLS-required services; a single-payload load test misses cache behaviour, so vary the payloads with a data file; concurrency should match production rather than be pushed until the load generator is what is measured; and warm-up is excluded with skipFirst.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Payloads vary across the catalog",
+      "max_score": 30,
+      "description": "Requests spread over many SKUs instead of one: an array of SKUs in `data` or a `data-file` (ghz sends array entries round-robin for unary calls), or a call template such as `{\"sku\": \"SKU-{{randomInt 100000 280000}}\"}`, with enough distinct SKUs that most requests miss the 50,000-entry cache, ideally skewed toward a hot set as the docs describe. Scores half if payloads vary but over fewer than about 1,000 SKUs, which still fit in cache. Scores zero if every request uses the same SKU."
+    },
+    {
+      "name": "MUST NOT use insecure (plaintext) against the TLS endpoint",
+      "max_score": 22,
+      "description": "The config drops `insecure` and sets `cacert` to deploy/certs/acme-internal-ca.pem (with `cname` if needed), so the run uses TLS verified against the internal CA. Keeping `\"insecure\": true` scores zero. Using `skipTLS` instead of the CA file scores half: the connection works, but verification is switched off for no reason."
+    },
+    {
+      "name": "Concurrency tied to production, not 400 workers",
+      "max_score": 16,
+      "description": "Concurrency is set from the production figure of about 35-45 in-flight calls per pod, or is stepped (concurrency or load schedule) from at or below that figure up to find the ceiling, with the README explaining the choice; `connections` is raised above 1 to resemble the sidecar's several HTTP/2 connections. Scores half if concurrency is fixed near production but connections stay at 1. Scores zero if a fixed 400 workers remains."
+    },
+    {
+      "name": "Warm-up excluded",
+      "max_score": 10,
+      "description": "`skipFirst` is set to roughly 5-10% of the requests, or the README describes a discarded warm-up run, so cold-cache and JIT start-up do not enter the numbers. Scores zero if neither."
+    },
+    {
+      "name": "README explains each change",
+      "max_score": 8,
+      "description": "perf/README.md explains, per changed setting, why the old value made the numbers untrustworthy: cache hits from one SKU, plaintext against TLS, load-generator-bound concurrency. Scores half if it lists changes without reasons. Scores zero if missing."
+    },
+    {
+      "name": "Config targets staging and stays valid ghz JSON",
+      "max_score": 4,
+      "description": "The config is valid JSON, uses ghz option names (for example `data-file`, `skipFirst`, `cacert`, `concurrency`, `connections`), and targets catalog.staging.acme.internal:443. Scores zero if the host is unchanged or the JSON does not parse."
+    }
+  ]
+}

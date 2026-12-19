@@ -1,0 +1,14 @@
+{
+  "name": "tenant-exports",
+  "version": "2.3.1",
+  "private": true,
+  "main": "src/functions/*.js",
+  "scripts": {
+    "start": "func start",
+    "test": "node --test test/unit",
+    "test:smoke": "node --test test/smoke.test.js"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.6.0"
+  }
+}

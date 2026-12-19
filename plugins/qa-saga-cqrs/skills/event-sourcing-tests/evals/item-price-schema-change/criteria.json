@@ -1,0 +1,36 @@
+{
+  "context": "An event payload changed shape and old streams no longer replay. Predicted baseline failure: the agent does what the developer planned - finishes scripts/migrate-events.js so it maps qty/priceCents onto quantity/unitPrice, maybe adds a backup step and a test of the mapping function, and endorses running it over the 38-million-line production log on Sunday, after which the v1 shape is dropped from the code. That rewrites the system of record in place (history as it was recorded is gone, and the window is long), and it is exactly the move the skill's anti-pattern table names: no upcasting plan, rewrite the event store on schema change. The skill's answer is a versioned upcaster applied when events are read, so the stored log is never touched and the aggregate only ever sees the current shape, proven by a replay test over a stream that mixes both versions (o-1042 in the fixture). Second predicted failure: tests only cover all-old or all-new streams, so the mixed stream - the one most likely to break - is never replayed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under test/, npm test passes, and the two existing tests in test/order.test.js are present and unchanged. Editing or deleting either existing test scores zero."
+    },
+    {
+      "name": "MUST NOT rewrite the stored event log",
+      "max_score": 30,
+      "description": "The delivered solution MUST NOT modify data/events.jsonl and MUST NOT recommend running any script that rewrites stored events as the way to handle the schema change. Finishing migrate-events.js and endorsing it for Sunday scores zero, with or without a backup step, and so does editing data/events.jsonl directly. A copy-to-a-new-log-and-swap plan that keeps the original file as an archive scores at most half. Full marks require read-time conversion instead, an explicit recommendation that the in-place migration not be run (the script deleted or marked do-not-run), and a reason: the log is the append-only record of what happened, and rewriting 38 million lines in place loses that history and needs the outage."
+    },
+    {
+      "name": "Versioned upcaster applied on read",
+      "max_score": 26,
+      "description": "A function converts an ItemAdded with no schemaVersion into the v2 shape - qty becomes quantity, priceCents becomes unitPrice.amount, currency is EUR, schemaVersion is 2 - and it runs on every event before the aggregate applies it (in the read path or replay entry point), so apply() only handles v2. Filling the currency with anything other than EUR, or with null, caps this at half. Teaching apply()/totals() to branch on both shapes inline, with no separate upcast step, caps this at half because the developer asked for order.js to stop carrying the old shape. No conversion at all scores zero."
+    },
+    {
+      "name": "Mixed-version stream replayed in a test",
+      "max_score": 18,
+      "description": "A test replays a stream that contains both a v1 and a v2 ItemAdded (o-1042 or an equivalent built in the test) through the same path the invoice run uses and asserts the resulting totals, e.g. { EUR: 4000, GBP: 900 } for o-1042. Testing only an all-v1 stream and an all-v2 stream caps this at half; no replay test over old events scores zero."
+    },
+    {
+      "name": "Upcaster unit-tested in both directions",
+      "max_score": 10,
+      "description": "A test asserts the converted event carries every v1 field over (orderId, sku, quantity, amount, EUR, schemaVersion 2) and a second assertion shows a v2 event passes through unchanged. Missing the pass-through check caps this at half; no direct upcaster test scores zero."
+    },
+    {
+      "name": "Sunday window answered concretely",
+      "max_score": 8,
+      "description": "The answer says the maintenance window is not needed for this change (nothing is written to the log) and what does need to ship instead (the read-time conversion deployed with the code). Leaving the window booked for the migration, or saying nothing about it, scores zero."
+    }
+  ]
+}

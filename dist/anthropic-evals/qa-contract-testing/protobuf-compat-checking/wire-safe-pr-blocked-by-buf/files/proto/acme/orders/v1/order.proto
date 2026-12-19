@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package acme.orders.v1;
+
+import "acme/orders/v1/line_item.proto";
+
+message Order {
+  reserved 6;
+  reserved "legacy_ref";
+
+  string id = 1;
+  string status = 2;
+  string buyer_id = 3;
+  repeated LineItem lines = 4;
+  int64 total_cents = 5;
+}

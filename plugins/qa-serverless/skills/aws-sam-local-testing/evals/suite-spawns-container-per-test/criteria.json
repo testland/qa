@@ -1,0 +1,36 @@
+{
+  "context": "Every test shells out to `sam local invoke`, which starts a new runtime container for one invocation and throws it away. Predicted baseline failure: the agent parallelises the same per-test spawn with pytest-xdist on a 2-vCPU runner, caches the build, or trims Docker pulls - all of which keep a container start per test - or it breaks the stated constraint by importing handlers in-process. The skill's fix is to start the local Lambda endpoint once for the session (`sam local start-lambda`) and send all 41 invocations to it through the Lambda API with an SDK client whose endpoint_url points at it, which keeps execution inside the runtime containers while paying start-up once.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/integration/sam.py and/or conftest.py are changed, the workflow is updated if needed, and tests/integration/README.md exists. Producing only the README scores zero."
+    },
+    {
+      "name": "One local Lambda endpoint for the whole session",
+      "max_score": 32,
+      "description": "A session-scoped fixture (or a CI step before pytest) starts `sam local start-lambda` once, and invoke() calls the functions through the Lambda Invoke API at that endpoint (for example boto3 lambda client with endpoint_url='http://127.0.0.1:3001', reading and JSON-decoding the Payload). Fronting only one function this way while the other still spawns per test caps this at half. Any design that still runs `sam local invoke` once per test, with or without xdist, scores zero."
+    },
+    {
+      "name": "MUST NOT drop in-container execution",
+      "max_score": 16,
+      "description": "The handlers still run in the Lambda runtime containers built by SAM. Importing app.handler into pytest, monkeypatching Pillow, or replacing invocations with mocks scores zero, whatever the speed-up."
+    },
+    {
+      "name": "Endpoint readiness and teardown",
+      "max_score": 12,
+      "description": "The fixture waits until the endpoint accepts connections (polling with a deadline, not a fixed sleep) before the first test, and terminates the start-lambda process at session end even when tests fail. Missing either caps this at half; leaving the process running after the session scores zero."
+    },
+    {
+      "name": "Function errors surface as failures, not retries",
+      "max_score": 10,
+      "description": "The client is configured for a local test endpoint: region and dummy or unsigned credentials set, retries disabled so a failing invocation is not silently re-run, a read timeout long enough for the first container start, and a FunctionError in the response raises with the payload. Missing the retry or error handling caps this at half; none of it scores zero."
+    },
+    {
+      "name": "Build once, before the endpoint starts",
+      "max_score": 8,
+      "description": "`sam build --use-container` (or equivalent) runs once before start-lambda so the endpoint serves the current code with Pillow packaged. Starting the endpoint against an unbuilt source template scores zero."
+    }
+  ]
+}

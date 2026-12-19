@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package ticker.v1;
+
+service TickerService {
+  rpc Subscribe(SubscribeRequest) returns (stream Tick);
+}
+
+message SubscribeRequest {
+  string symbol = 1;
+}
+
+message Tick {
+  int64 seq = 1;
+  string symbol = 2;
+  int64 price_micros = 3;
+}

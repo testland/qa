@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent writes the two tests on the conftest's `labels_queue` fixture, a transient auto-delete queue with no dead-letter arguments, so a rejected message is simply dropped and the dead-letter test cannot pass - and the usual repair is to bolt `x-dead-letter-exchange` onto that throwaway declaration and declare `labels.dead` by hand, which still tests a queue that does not exist in production (non-durable, classic, no delivery limit). Mixing it with the real declaration fails outright: quorum queues are always durable, and redeclaring a queue or exchange with different properties is a 406 PRECONDITION_FAILED (rabbitmq.com/docs/queues, /quorum-queues); RabbitMQ 4.3 also refuses transient non-exclusive queues by default. The skill's anti-pattern 'Use durable=False on production-mirrored queues in tests' says to match the production queue config in tests, which here means building the queues with `declare_topology`.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Both tests delivered",
+      "max_score": 4,
+      "description": "tests/test_consumer.py contains a dead-letter test and a retry test. Scores zero if either is missing."
+    },
+    {
+      "name": "Queues declared exactly as production declares them",
+      "max_score": 30,
+      "description": "The new tests run against queues and exchanges set up by `shipping.topology.declare_topology` (or a declaration identical to it: durable, quorum, the same dead-letter exchange and routing key, the delivery limit). Scores zero if the new tests run on the conftest's durable=False / auto_delete queue, with or without dead-letter arguments added to it."
+    },
+    {
+      "name": "MUST NOT keep a test-only non-durable queue",
+      "max_score": 14,
+      "description": "From the skill's anti-pattern 'Use durable=False on production-mirrored queues in tests'. The throwaway `labels_queue` fixture (non-durable queue and non-durable 'shipping' exchange) is removed or replaced so that every test, including the existing happy-path test, uses the production declaration. Scores zero if any test still declares `labels` or `shipping` with properties that differ from declare_topology."
+    },
+    {
+      "name": "Dead-letter test",
+      "max_score": 20,
+      "description": "With `carrier.create_label` raising InvalidAddress, the test delivers the message through `handle` with manual ack and asserts the message is in `labels.dead` (basic_get returns it, or its message_count is 1) and `labels` is empty, and that save_label was not called. Half if it asserts only that `labels` is empty. Scores zero if there is no dead-letter assertion."
+    },
+    {
+      "name": "Retry test",
+      "max_score": 12,
+      "description": "With `carrier.create_label` raising CarrierDown, the test asserts the message is back on `labels` (basic_get returns it with `redelivered` true), `labels.dead` is empty and save_label was not called. Half if only one of the queue assertions is made. Scores zero if absent."
+    },
+    {
+      "name": "Both queues isolated between tests",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Skip queue cleanup between tests'. Both `labels` and `labels.dead` are purged before (or after) each test. Scores zero if `labels.dead` is never purged, since the dead-letter assertion then depends on test order."
+    }
+  ]
+}

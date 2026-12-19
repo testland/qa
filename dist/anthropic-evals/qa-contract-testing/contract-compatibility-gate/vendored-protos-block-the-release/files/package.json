@@ -1,0 +1,10 @@
+{
+  "name": "billing-api-contracts",
+  "version": "4.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "gate": "node scripts/contract-gate.mjs artifacts"
+  }
+}

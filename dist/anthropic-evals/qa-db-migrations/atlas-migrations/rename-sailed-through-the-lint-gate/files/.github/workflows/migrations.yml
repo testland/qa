@@ -1,0 +1,36 @@
+name: migrations
+on:
+  pull_request:
+    paths: ["migrations/**", "schema.sql", "atlas.hcl"]
+  push:
+    branches: [main]
+    paths: ["migrations/**"]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ariga/setup-atlas@v0
+        with:
+          cloud-token: ${{ secrets.ATLAS_CLOUD_TOKEN }}
+      - name: Validate
+        run: atlas migrate validate --env ci
+      - name: Lint
+        run: atlas migrate lint --env ci --git-base origin/main
+
+  deploy:
+    needs: gate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ariga/setup-atlas@v0
+        with:
+          cloud-token: ${{ secrets.ATLAS_CLOUD_TOKEN }}
+      - name: Apply
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: atlas migrate apply --env prod

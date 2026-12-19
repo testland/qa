@@ -1,0 +1,8 @@
++-----------+---------+---------------------------+------+---------------------+---------+
+| Category  | Version | Description               | Type | Installed On        | State   |
++-----------+---------+---------------------------+------+---------------------+---------+
+| Versioned | 6       | create order lines        | SQL  | 2026-11-04 21:02:41 | Success |
+| Versioned | 7       | add order notes           | SQL  | 2026-12-01 21:05:10 | Success |
+| Versioned | 8       | add customer loyalty tier | SQL  |                     | Ignored |
+| Versioned | 9       | create shipments          | SQL  | 2026-12-15 21:04:33 | Success |
++-----------+---------+---------------------------+------+---------------------+---------+

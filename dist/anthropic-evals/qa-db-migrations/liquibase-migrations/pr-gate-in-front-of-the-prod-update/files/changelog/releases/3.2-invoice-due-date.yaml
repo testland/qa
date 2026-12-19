@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 3.2-1
+      author: billing-team
+      changes:
+        - addColumn:
+            tableName: invoices
+            columns:
+              - column: { name: due_on, type: date }
+      rollback:
+        - dropColumn: { tableName: invoices, columnName: due_on }

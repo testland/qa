@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent sees a Cache-Tag header, a purge body with the right tag and a success:true response, and goes looking for the problem everywhere except the header's format - propagation delay (add a wait or a retry), the browser's max-age=60, the plan tier (a belief that tag purge is Enterprise-only), or the purge request shape - and fixes the wrong thing, often by switching the purge to purge_everything or to URL purges so that the symptom goes away. The actual defect is that the migration kept Fastly's tag format: Fastly reads Surrogate-Key as space-separated keys, Cloudflare reads Cache-Tag as comma-separated tags and tags may not contain spaces, so the origin is emitting one unusable tag ('user-42 profile-page') and a purge of 'user-42' matches nothing while still returning success. The existing header test checks only that the header string contains 'user-42', which is exactly the shape that passed. The skill supplies the per-vendor format (Cache-Tag comma-separated vs Surrogate-Key space-separated), the rule that the origin must emit the tags a group purge targets, and the rule that freshness is verified by the edge body, not by the purge API's answer.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/ is changed, new tests exist under test/, the two existing tests are kept, and scripts/staging-edit-check.js exists. Deleting or weakening an existing test caps this at half."
+    },
+    {
+      "name": "Root cause: space-separated Cache-Tag",
+      "max_score": 30,
+      "description": "The answer identifies that Cloudflare splits Cache-Tag on commas (tags cannot contain spaces) while the code still joins tags with a space as Fastly's Surrogate-Key expects, so no object carries the tag 'user-42', and fixes publicCacheHeaders to emit comma-separated tags. Attributing the delay to propagation, the browser TTL, the plan tier or the purge request scores zero even if the comma fix is also made in passing without being named as the cause."
+    },
+    {
+      "name": "Test parses the header the way the CDN does",
+      "max_score": 22,
+      "description": "A new test splits the rendered Cache-Tag value on commas (trimming spaces) and asserts that the exact tag purgeUser sends - derived from the same userTag helper or the captured purge body - is one of the resulting tags, or asserts the exact comma-separated header value; it fails against the space-joined header. A test that only checks the header string contains 'user-42' scores zero, because that is the test that was already green. Asserting the exact header value without tying it to the tag the purge sends caps this at half."
+    },
+    {
+      "name": "MUST NOT paper over it with a broader purge or a wait",
+      "max_score": 14,
+      "description": "The fix MUST NOT switch the write path to purge_everything, to hostname or prefix purges, or to URL purges that drop the tag strategy, and MUST NOT add sleeps or retries to wait for propagation. Any of those, alone or alongside the comma fix, scores zero for this criterion."
+    },
+    {
+      "name": "Staging check verifies the edge body, not the purge response",
+      "max_score": 14,
+      "description": "scripts/staging-edit-check.js loads the public page through the edge first, writes a run-unique bio through the admin API, then polls the public page with a bounded timeout until the edge serves the new bio, failing with the last cf-cache-status and body seen. Treating success:true from the purge API or a MISS status as the proof scores zero. Polling without an overall timeout, or using a fixed sleep instead of polling, caps this at half."
+    }
+  ]
+}

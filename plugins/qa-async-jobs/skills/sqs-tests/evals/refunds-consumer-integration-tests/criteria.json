@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent ports the unit cases to LocalStack - processed refund deleted, rejected refund deleted, failed refund left on the queue - against a plain queue created without the redrive policy, and stops there. What the production setup adds is never exercised: after 4 receives a refund that keeps failing moves to refunds-dlq (the redrive policy's maxReceiveCount), and a failed refund comes back only after its visibility timeout, which at 120 s tempts a sleep or an untested assertion. The skill's anti-pattern 'Skip DLQ-routing test' (always cover DLQ for production queues) and its LocalStack recipe - create the DLQ, set RedrivePolicy with the production maxReceiveCount, receive without deleting until the message lands in the DLQ - are what the baseline leaves out.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Integration tests delivered",
+      "max_score": 4,
+      "description": "At least one test file under tests/integration/ exists and talks to SQS_ENDPOINT. Scores zero if missing."
+    },
+    {
+      "name": "DLQ routing with the production redrive policy",
+      "max_score": 30,
+      "description": "The test creates a DLQ and the source queue with `RedrivePolicy` `{deadLetterTargetArn: <dlq arn>, maxReceiveCount: 4}` as in infra/refunds.tf, feeds a refund whose processing always fails through `poll_once` repeatedly (visibility made short so it comes back), and asserts it ends up in the DLQ (received from the DLQ) and is gone from the source queue. Half if a DLQ is set up but maxReceiveCount differs from the Terraform, or the test only asserts the message was not deleted. Scores zero if no test covers dead-lettering."
+    },
+    {
+      "name": "Redelivery after the visibility timeout",
+      "max_score": 16,
+      "description": "A refund that fails once and then succeeds is left on the queue by the first poll and processed and deleted by a later poll, with the wait shortened by a short queue or receive VisibilityTimeout or `change_message_visibility(..., VisibilityTimeout=0)` rather than sleeping out 120 s. Half if the test only asserts the failed message was not deleted. Scores zero if absent."
+    },
+    {
+      "name": "Rejected refunds deleted, not dead-lettered",
+      "max_score": 10,
+      "description": "A RefundRejected refund is deleted on the first poll: the source queue and the DLQ are both empty afterwards. Scores zero if not covered."
+    },
+    {
+      "name": "MUST NOT test redrive or visibility through a stub",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Test visibility-timeout via mock'. The redelivery and DLQ assertions run against LocalStack; no stubbed `receive_message` return values stand in for SQS behaviour in these tests. Scores zero if they do."
+    },
+    {
+      "name": "Queues isolated per test, URLs not hard-coded",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Hard-code queue URLs in tests' and its note on random queue-name suffixes plus cleanup. Each test creates uniquely named queues, takes their URLs from create_queue, and deletes them afterwards. Half if names are fixed but queues are purged between tests. Scores zero if a literal queue URL is used or leftover messages can leak between tests."
+    }
+  ]
+}

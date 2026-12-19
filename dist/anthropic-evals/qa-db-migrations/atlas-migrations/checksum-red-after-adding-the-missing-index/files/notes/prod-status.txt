@@ -1,0 +1,7 @@
+# deploy / Apply  -  main @ 4be17c2, 2026-12-18 07:02 UTC
+$ atlas migrate status --dir file://migrations --url "$DATABASE_URL"
+Migration Status: OK
+  -- Current Version: 20261201120000
+  -- Next Version:    Already at latest version
+  -- Executed Files:  3
+  -- Pending Files:   0

@@ -1,0 +1,36 @@
+{
+  "context": "A Go unary client retry interceptor that sleeps with time.Sleep and retries every error. Predicted baseline failure: the agent speeds the suite up by shrinking the backoff in tests (1 ms base) instead of making the sleep injectable, and writes success-path and max-attempts tests only, so the interceptor keeps retrying PERMISSION_DENIED and INVALID_ARGUMENT, a retry storm the moment payments' auth rejects calls. The skill's interceptor playbook supplies both corrections: never use time.Sleep inside retry-interceptor tests, inject a fake sleep function so the test is fast and can assert the delays; and always add the 'does not retry' case for non-transient codes such as PermissionDenied and InvalidArgument, asserting one invocation, with UNAVAILABLE as the transient code. It also says to call the interceptor directly with a spy invoker and assert on status codes, never on error strings.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Non-transient codes are not retried, and a test proves it",
+      "max_score": 28,
+      "description": "retry.go retries only transient codes (UNAVAILABLE; other codes only with a stated reason) and returns other errors after the first attempt. Tests assert that PermissionDenied and InvalidArgument produce exactly 1 invoker call and that the returned error carries that code. Scores half if the tests exist but the interceptor still retries every error (or vice versa). Scores zero if neither."
+    },
+    {
+      "name": "MUST NOT sleep for real in tests: sleep is injected",
+      "max_score": 24,
+      "description": "The interceptor takes its sleep (or clock/timer) as an injectable dependency, for example an option or an unexported constructor parameter defaulting to time.Sleep or a context-aware timer, and tests pass a fake that records the requested durations without waiting. Scores half if tests only shrink the base delay (real but short sleeps). Scores zero if tests still wait through real backoff."
+    },
+    {
+      "name": "Backoff schedule asserted",
+      "max_score": 12,
+      "description": "A test asserts the delays the fake sleeper received, for example 200ms, 400ms, 800ms for four attempts with a 200ms base, and that no sleep follows the final attempt. Scores zero if delays are not asserted."
+    },
+    {
+      "name": "Interceptor called directly with a spy invoker",
+      "max_score": 8,
+      "description": "Tests invoke the returned UnaryClientInterceptor function with a spy `grpc.UnaryInvoker` that counts calls and scripts the status sequence (no server, no network). Scores zero if tests need a running server to exercise retry logic."
+    },
+    {
+      "name": "MUST NOT assert on error strings",
+      "max_score": 8,
+      "description": "Assertions use `status.Code(err)` (or `status.FromError`) against `codes.*`, never `err.Error()` text or the status message. Any string comparison on the error scores zero for this criterion."
+    },
+    {
+      "name": "Call site still compiles and deliverables present",
+      "max_score": 4,
+      "description": "cmd/checkout/main.go still builds against the new constructor (unchanged, or updated in the same change) and retry_test.go is replaced. Scores zero if the exported signature changed and the call site was not updated."
+    }
+  ]
+}

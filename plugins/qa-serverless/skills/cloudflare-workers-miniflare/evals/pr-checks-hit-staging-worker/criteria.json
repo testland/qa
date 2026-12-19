@@ -1,0 +1,36 @@
+{
+  "context": "PR checks deploy to a shared staging Worker and test it over the network, which needs credentials, races between PRs and inherits whatever state staging holds. Predicted baseline failure: knowing it cannot install anything here, the agent rewrites the tests as plain node:test calls to worker.fetch() with a hand-built env - a Map pretending to be KV and an object or class instance standing in for the Durable Object namespace - which runs, but tests none of the Workers runtime: not the DO stub/RPC path, not idFromName routing, not storage persistence. The skill's rule is to run the Worker in the local workerd runtime (the Workers Vitest integration, or Miniflare) with KV and DO bindings taken from the wrangler config, test the Durable Object through its real namespace, and keep deployed-Worker checks out of the PR path. Which version of the Vitest integration's config API is used is not scored, as long as it matches the versions the answer states.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflow and package.json are changed and at least one new test file plus its runner config exist. Producing only prose scores zero."
+    },
+    {
+      "name": "PR tests run the Worker in the local Workers runtime",
+      "max_score": 30,
+      "description": "The PR tests execute src/index.js inside workerd with bindings from wrangler.jsonc: the Workers Vitest integration (@cloudflare/vitest-pool-workers or its successor @cloudflare/vitest-plugin, any config API that matches the stated version) or Miniflare's programmatic API, dispatching requests to the Worker. Using workerd for the Worker but swapping CATALOG or CART for hand-written fakes caps this at half. Calling worker.fetch() from plain Node with a fake env, or mocking fetch, scores zero."
+    },
+    {
+      "name": "MUST NOT need credentials or a deployed Worker on PRs",
+      "max_score": 16,
+      "description": "The pull_request job has no CLOUDFLARE_API_TOKEN, no `wrangler deploy` and no WORKER_URL. Any of them left in the PR path scores zero, because forks and concurrent PRs still fail."
+    },
+    {
+      "name": "Durable Object cart tested through its namespace",
+      "max_score": 16,
+      "description": "Tests reach Cart through env.CART (idFromName + get, calling add/list/remove on the stub, or through the Worker's /cart routes) and assert that items survive between separate requests to the same cart id and that two different cart ids do not share items. Replacing the DO with a stub or calling `new Cart()` directly with a fake ctx scores zero; covering add/remove but not persistence or isolation caps this at half."
+    },
+    {
+      "name": "Test data owned by the test",
+      "max_score": 12,
+      "description": "Each test seeds the KV entries it reads (env.CATALOG.put of sku:KB-104 in setup) and uses unique or isolated cart ids, so no assertion depends on staging data or on another test's leftovers. Relying on pre-existing catalog data or a fixed shared cart id caps this at half."
+    },
+    {
+      "name": "Staging check only after merge",
+      "max_score": 10,
+      "description": "A separate job runs on push to main: deploys to staging with the token, then runs a short smoke against the staging URL using unique cart ids and cleaning up after itself. No post-merge staging check at all caps this at half."
+    }
+  ]
+}

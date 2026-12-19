@@ -1,0 +1,36 @@
+{
+  "context": "A new read model needs a historical backfill, and the developer wants to reuse the dev replay script that pushes the whole log through the production bus. Predicted baseline failure: the agent writes the requested equivalence test (backfilled balances equal incremental application), perhaps adds a progress counter or batching to replay.js, and signs off. What it is predicted to miss is everything else on that bus. The shipping notifier is a subscriber, so Thursday's run re-sends an 'order is on its way' email for every order shipped since 2023 - the skill's anti-pattern 'real email/HTTP calls during replay' and Fowler's point that gateways must know they are in replay mode. The order-summary projection is a subscriber too and is not idempotent, so its persisted counts and lifetime spend double. The loyalty projection has been consuming live events since seq 4,218,551, so replaying the full log counts this week's orders twice unless apply is idempotent or the replay stops where live processing began. And the weekend multiplier reads the processing clock instead of the event's own timestamp, so a backfill run on a Thursday awards single points for three years of weekend orders - the skill's first anti-pattern, replay reading the current time. An equivalence test run on the same day as its own incremental baseline cannot see that last defect.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under test/, npm test passes, the two existing tests in test/loyalty.test.js are present and unchanged, and docs/backfill-runbook.md exists. A missing runbook scores zero for this item."
+    },
+    {
+      "name": "MUST NOT send customer email during the backfill",
+      "max_score": 28,
+      "description": "The delivered replay path MUST NOT reach the shipping notifier or the mailer. Acceptable designs: replay feeds only the projection being rebuilt, or a replay-mode flag that the notifier or mailer honours. Full marks also need a test that runs a replay containing OrderShipped events and asserts zero mails are sent, plus (for a mode flag) one asserting live processing still sends one. Leaving replay.js publishing through the full bus with the notifier subscribed scores zero regardless of anything else. Avoiding the notifier without any test that would catch a regression caps this at half."
+    },
+    {
+      "name": "Orders already counted live are not counted twice",
+      "max_score": 20,
+      "description": "The backfill does not add points again for events the loyalty projection already handled live since seq 4,218,551: either the replay stops before the position live processing started, or the projection's apply is idempotent by event id or seq. A test feeds an overlapping event and asserts the balance counts it once. Mentioning the overlap only in the runbook with no code or test caps this at half; not addressing it scores zero."
+    },
+    {
+      "name": "Weekend multiplier comes from the event, not the clock",
+      "max_score": 20,
+      "description": "The loyalty projection derives the weekend multiplier from the event's occurredAt (UTC day), not from new Date() at processing time, and a test asserts double points for an OrderShipped dated on a Saturday or Sunday and single points for a weekday one, with the result independent of the day the test runs. Fixing the code with no such test caps this at half. Leaving the processing clock in apply scores zero."
+    },
+    {
+      "name": "Existing order-summary read model left alone",
+      "max_score": 12,
+      "description": "The backfill does not re-apply history to the persisted order-summary projection (whose counts and lifetime spend would double), either because replay targets only the loyalty projection or because the summary projection is made idempotent with a test. Not addressing it scores zero; naming the risk in the runbook without preventing it caps this at half."
+    },
+    {
+      "name": "Backfill equals incremental processing",
+      "max_score": 10,
+      "description": "A test builds a small history across several customers and asserts the balances produced by the backfill path equal those from handling the same events one at a time. A test that compares two runs of the same function on the same input caps this at half."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the queue is FIFO with content-based deduplication, and the two top-ups produce byte-identical bodies (walletId, amount, currency) 3.5 minutes apart; SQS derives the deduplication id from a SHA-256 of the body only - 'but not the attributes of the message' - and drops a duplicate sent within the 5-minute deduplication interval (AWS SQS Developer Guide, FIFO exactly-once processing). The topupId that would tell them apart travels as a message attribute, which is exactly the part the hash ignores. An agent without the skill tends to chase the consumer pause, visibility or the ledger, or notices dedup but 'fixes' it with a random UUID per send (which also defeats dedup of genuine publish retries), and proves the fix with aws-sdk-client-mock, which emulates no SQS behaviour. The skill's FIFO recipe states the identical-body 5-minute drop and tests it against LocalStack.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix and tests delivered",
+      "max_score": 4,
+      "description": "src/publish-topup.ts was changed and at least one new test exists under test/. Scores zero if either is missing."
+    },
+    {
+      "name": "Root cause: content-based dedup hashes the body only",
+      "max_score": 22,
+      "description": "The answer says the second top-up was accepted by SendMessage but not delivered because content-based deduplication hashes only the body, the two bodies were identical, and they were sent within the 5-minute deduplication interval; the topupId attribute does not count. Half if it blames deduplication without the body-only or time-window part. Scores zero if it blames the consumer, the deploy pause, visibility or the ledger."
+    },
+    {
+      "name": "Deduplication keyed on the top-up",
+      "max_score": 26,
+      "description": "SendMessage sets `MessageDeduplicationId: topup.topupId` (or the body carries topupId so the content hash differs per top-up). Half if a random UUID per send is used (two top-ups arrive, but a retried publish of the same top-up is no longer deduplicated). Scores zero if content-based dedup is turned off with no explicit deduplication id (a FIFO SendMessage then fails), or if the queue is changed to Standard."
+    },
+    {
+      "name": "Test against FIFO semantics",
+      "max_score": 22,
+      "description": "An integration test against LocalStack creates a `.fifo` queue with `ContentBasedDeduplication: 'true'` (as in the Terraform), publishes two different top-ups with the same wallet, amount and currency and receives both, and publishes the same top-up twice and receives it once. Half if the only new test uses aws-sdk-client-mock to assert MessageDeduplicationId is set, which proves the field but not the queue's behaviour. Scores zero if neither exists."
+    },
+    {
+      "name": "MUST NOT hard-code queue URLs",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Hard-code queue URLs in tests'. The integration test takes the queue URL from CreateQueue/GetQueueUrl and the endpoint from SQS_ENDPOINT, not a literal account URL. Scores zero if a literal `https://sqs.<region>.amazonaws.com/<account>/...` or `http://localhost:4566/000000000000/...` URL is used."
+    }
+  ]
+}

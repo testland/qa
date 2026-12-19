@@ -1,0 +1,59 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Globals": { "Function": { "Runtime": "nodejs22.x", "MemorySize": 512 } },
+  "Resources": {
+    "GetInvoiceFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "CodeUri": "src/",
+        "Handler": "get-invoice.handler",
+        "Timeout": 10,
+        "Events": {
+          "Api": { "Type": "Api", "Properties": { "Path": "/invoices/{id}", "Method": "GET" } }
+        }
+      }
+    },
+    "RenderInvoicePdfFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "CodeUri": "src/",
+        "Handler": "render-pdf.handler",
+        "Timeout": 120,
+        "MemorySize": 1536,
+        "Events": {
+          "Queue": {
+            "Type": "SQS",
+            "Properties": { "Queue": { "Fn::GetAtt": ["RenderQueue", "Arn"] }, "BatchSize": 5 }
+          }
+        }
+      }
+    },
+    "ArchiveInvoiceFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "CodeUri": "src/",
+        "Handler": "archive.handler",
+        "Timeout": 60,
+        "Events": {
+          "Upload": {
+            "Type": "S3",
+            "Properties": { "Bucket": { "Ref": "InvoiceBucket" }, "Events": "s3:ObjectCreated:*" }
+          }
+        }
+      }
+    },
+    "RenderQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "VisibilityTimeout": 180,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": { "Fn::GetAtt": ["RenderDLQ", "Arn"] },
+          "maxReceiveCount": 3
+        }
+      }
+    },
+    "RenderDLQ": { "Type": "AWS::SQS::Queue" },
+    "InvoiceBucket": { "Type": "AWS::S3::Bucket" }
+  }
+}

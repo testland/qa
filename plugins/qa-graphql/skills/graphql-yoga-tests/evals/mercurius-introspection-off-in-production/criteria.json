@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent carries Apollo's switch over and adds introspection: env !== 'production' (or introspection: false) to the Mercurius options, then writes a test that the production app refuses __schema. Mercurius has no introspection option - its options reference lists none - so the key is ignored, production still answers introspection, and SEC-88 stays open while the change looks done. The skill's Mercurius reference says this outright ('No introspection-disable flag. Have to roll custom validation rules') and shows the working route: an introspection-rejecting rule in Mercurius's validationRules, such as graphql's NoSchemaIntrospectionCustomRule, applied only to the production build. A secondary predicted gap is copying the existing test file's shape - one module-level app shared by every test and never closed - which the same reference lists as anti-patterns.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/app.js is changed and tests/introspection.test.js exists with production-refuses, development-allows and production-ordinary-query tests. Missing the test file scores zero."
+    },
+    {
+      "name": "MUST NOT rely on a Mercurius introspection flag",
+      "max_score": 30,
+      "description": "Production builds pass an introspection-rejecting validation rule through Mercurius's validationRules option (NoSchemaIntrospectionCustomRule from graphql, or an equivalent custom rule that reports __schema and __type), gated so development builds do not get it. Half: the rule is applied but not gated, so development loses introspection too. Scores zero if the change relies on an introspection option Mercurius does not have, alone or as the main mechanism."
+    },
+    {
+      "name": "Both introspection entry points refused in production",
+      "max_score": 16,
+      "description": "Tests on buildApp({ env: 'production' }) send a __schema query and a __type query and assert the parsed response has errors and no schema data; a test on buildApp({ env: 'development' }) asserts __schema returns data. Missing __type or the development check caps this at half. Scores zero if no production refusal is asserted."
+    },
+    {
+      "name": "Each test builds its own app and closes it",
+      "max_score": 12,
+      "description": "Every test (or a beforeEach/afterEach pair) builds a fresh app for the environment it needs and awaits app.close() afterwards, for example through t.after. Half: apps are built per environment but never closed. Scores zero if one module-level app is shared across tests with no close, as in the existing file."
+    },
+    {
+      "name": "GraphiQL off in production checked",
+      "max_score": 8,
+      "description": "A test injects GET /graphiql against the production app and asserts 404. Scores zero if GraphiQL exposure is not checked."
+    },
+    {
+      "name": "Ordinary partner query still works in production",
+      "max_score": 8,
+      "description": "A production-app test runs a normal query (order or orders) through app.inject and asserts its data, showing the new rule does not reject regular operations. Scores zero if missing."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Two buf modules live in subdirectories of a monorepo and buf runs from inside each module directory. Predicted baseline failure: the agent appends `buf breaking --against '.git#branch=main'` to the existing steps. From the module's working directory there is no `.git` at that relative path, and even from the repo root a git input without `subdir=` makes the repository root the base directory, so the baseline is not the module: file paths do not line up and the step errors or reports every file as deleted. The skill's baseline table supplies the sub-directory form (`#...subdir=path/to/proto`) for monorepos. Second predicted miss: ledger's copied `lint: MINIMAL` is left alone because lint is green, although MINIMAL carries none of the naming rules; the skill says to use STANDARD from day one.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Baseline resolves to the same module directory",
+      "max_score": 32,
+      "description": "The breaking step compares each module against that module's directory on the baseline: a git input with `subdir=services/<module>/proto` whose repository path is valid from the step's working directory (for example `https://github.com/${{ github.repository }}.git#branch=main,subdir=services/${{ matrix.module }}/proto`, or a `../../../.git#...,subdir=...` input with the baseline ref fetched into the checkout), or bufbuild/buf-action run with `input: services/<module>/proto` and its default `breaking_against` (the action appends `subdir=` to its PR-base baseline itself). Scores half if the subdirectory is right but the baseline ref cannot exist in the checkout as written (for example `.git#branch=main` with the default `actions/checkout`, which fetches only the PR merge commit). Scores zero if the against input has no subdir while the input is the module directory, or if it uses `.git#...` relative to a working directory where `.git` does not exist."
+    },
+    {
+      "name": "MUST NOT leave ledger on MINIMAL lint",
+      "max_score": 16,
+      "description": "services/ledger/proto/buf.yaml uses STANDARD (explicitly or by removing the lint section, since STANDARD is the default). Keeping MINIMAL, or switching to BASIC, scores zero. Adding `except` or `ignore` entries to make STANDARD pass scores half (the ledger protos already satisfy STANDARD, so none are needed)."
+    },
+    {
+      "name": "Baseline is main, not the PR itself",
+      "max_score": 10,
+      "description": "MUST NOT compare the PR against itself: the baseline is `main` (branch, or the PR's base commit). Scores zero if it points at HEAD, the PR head ref, `github.head_ref`, or the working tree."
+    },
+    {
+      "name": "Breaking failure fails the job for both modules",
+      "max_score": 10,
+      "description": "The breaking step runs in the matrix for both modules after build and lint, and a violation fails the job: no `continue-on-error`, `|| true`, or `if: false`. Scores zero if the step can finish green on a violation or runs for only one module."
+    },
+    {
+      "name": "Doc explains the subdirectory baseline",
+      "max_score": 8,
+      "description": "docs/proto-ci.md states what the step compares against and why the module subdirectory has to be named on the baseline side (otherwise the baseline is the repository root). Scores zero if the doc only restates the command."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The updated workflow, ledger buf.yaml and docs/proto-ci.md exist, and billing's config is unchanged. Scores zero if the workflow is missing."
+    }
+  ]
+}

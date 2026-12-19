@@ -1,0 +1,22 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: media-pipeline
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 1024
+
+Resources:
+  ThumbnailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/thumbnail/
+      Handler: app.handler
+
+  MetadataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/metadata/
+      Handler: app.handler

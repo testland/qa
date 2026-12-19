@@ -1,0 +1,36 @@
+{
+  "context": "Three things stop the smoke step in CI, and the developer's machine hides all of them. local.settings.json is git-ignored, so CI has no FUNCTIONS_WORKER_RUNTIME and no AzureWebJobsStorage; queue and timer triggers need AzureWebJobsStorage, which locally comes from Azurite (`UseDevelopmentStorage=true`), and nothing starts Azurite in CI. And the admin endpoint for non-HTTP functions expects a POST with `Content-Type: application/json` and a body of the form {\"input\": \"<trigger input as a string>\"} (an empty {} for no input); the script posts the raw order as form data and the timer call has no body at all, and neither checks for the 202. Predicted baseline failure: the agent spots the missing settings and starts Azurite, but keeps posting the raw order JSON (or wraps it as an object rather than a string) without the JSON content type, or 'fixes' settings by committing a local.settings.json - the skill's anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/smoke.sh and .github/workflows/ci.yml are changed and function_app.py behaviour is unchanged. Changing neither scores zero."
+    },
+    {
+      "name": "Admin endpoint called with the documented shape",
+      "max_score": 28,
+      "description": "Both calls are POSTs to /admin/functions/<name> with header `Content-Type: application/json`. The queue call's body is {\"input\": \"...\"} where the value is the order JSON as an escaped string (for example {\"input\":\"{\\\"orderId\\\":42,\\\"sku\\\":\\\"KB-104\\\",\\\"qty\\\":2}\"}); the timer call sends {} or {\"input\":\"\"}. The script checks each call returns 202 (for example curl -w '%{http_code}' or --fail). Fixing the envelope but not the content type, or vice versa, caps this at half. Still posting the raw order as the body scores zero."
+    },
+    {
+      "name": "Storage for the triggers provided by Azurite",
+      "max_score": 22,
+      "description": "CI starts Azurite (npm package, npx, or Docker) before the host, and the host gets AzureWebJobsStorage=UseDevelopmentStorage=true plus FUNCTIONS_WORKER_RUNTIME=python, from a local.settings.json the workflow generates or from environment variables. Doing one of the two (Azurite or the settings) caps this at half. Neither scores zero; pointing at a real storage account scores zero."
+    },
+    {
+      "name": "MUST NOT commit local.settings.json or a connection string",
+      "max_score": 16,
+      "description": "From the skill's anti-patterns. local.settings.json stays out of git (generated in the workflow or replaced by env vars), .gitignore keeps excluding it, and no real account key or connection string appears in any file. Adding a committed local.settings.json, removing it from .gitignore, or embedding an account connection string scores zero. Writing UseDevelopmentStorage=true from the workflow is fine."
+    },
+    {
+      "name": "Waits on outcomes, not fixed sleeps",
+      "max_score": 12,
+      "description": "The script waits for the host to be ready by polling (the admin or an HTTP endpoint, or the host log) with a deadline instead of `sleep 20`, and after each 202 polls func.log for the expected line with a deadline, because the 202 only means the invocation was accepted. Fixing one of the two caps this at half; keeping both fixed sleeps scores zero."
+    },
+    {
+      "name": "Cause explained",
+      "max_score": 8,
+      "description": "The answer explains why it passed locally (personal local.settings.json and the Azurite extension) and failed in CI (file git-ignored, no emulator, wrong request shape). Naming only one cause caps this at half."
+    }
+  ]
+}

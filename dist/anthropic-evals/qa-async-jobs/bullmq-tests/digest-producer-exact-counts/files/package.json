@@ -1,0 +1,15 @@
+{
+  "name": "notifications",
+  "version": "2.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "bullmq": "^5.56.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

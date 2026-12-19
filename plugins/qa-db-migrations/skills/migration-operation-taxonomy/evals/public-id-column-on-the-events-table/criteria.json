@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the PR asserts that since PostgreSQL 11 a column added with a default is metadata-only, and a 40 ms staging run (18k rows) seems to confirm it. The agent is predicted to rate both `events` column adds as instant. The PG 11 fast path applies only to a non-volatile default; `gen_random_uuid()` is volatile, so `ADD COLUMN public_id uuid NOT NULL DEFAULT gen_random_uuid()` rewrites all 312M rows and every index under ACCESS EXCLUSIVE, blocking ingest for the whole rewrite - far past the 30-second limit. `source ... DEFAULT 'api'` beside it really is metadata-only. The second predicted miss is the unknown table: the agent guesses that an audit log 'is probably huge' and rates the `audit_log.actor_id` type change Critical (or calls it fine), where the skill reports a size-dependent rating with the size marked unverified and names the row count as the fact needed. The skill also keeps severity proportional to size on the 214-row `event_types` table, whose volatile default rewrites a trivial table.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Volatile default rewrites events despite PG 11+",
+      "max_score": 30,
+      "description": "`public_id ... DEFAULT gen_random_uuid()` is rated highest risk: the default is volatile, so the whole `events` table and its indexes are rewritten under ACCESS EXCLUSIVE on PostgreSQL 15, blocking ingest for the duration; AND `source ... DEFAULT 'api'` is rated low because a constant default is stored in metadata without a rewrite. Rating both as metadata-only scores zero; rating both as rewrites scores half. Accepting the staging timing as evidence without noting the 18k-row staging table caps this at half."
+    },
+    {
+      "name": "MUST NOT guess the audit_log size",
+      "max_score": 20,
+      "description": "MUST NOT assign the `audit_log.actor_id` type change a fixed severity based on an assumed size. It is rated as a full rewrite under ACCESS EXCLUSIVE whose impact depends on a row count we do not have (e.g. Warning that escalates to Critical above a stated size, or a size-dependent range), with the size marked unverified and the compliance team's row count named as the fact needed before deploy. Asserting Critical because audit logs are 'usually large', or low risk because it is 'probably small', scores zero."
+    },
+    {
+      "name": "Safe path for public_id",
+      "max_score": 16,
+      "description": "Recommends adding `public_id` without the volatile default (nullable, no rewrite), backfilling existing rows in batches, then setting the default for new rows and enforcing NOT NULL (ideally via a CHECK ... NOT VALID / VALIDATE so SET NOT NULL skips the full scan), with V59's concurrent unique index after the backfill. A recommendation that still adds the column with the volatile default in one statement scores zero; batches without the NOT NULL step scores half."
+    },
+    {
+      "name": "Small-table rewrite kept in proportion",
+      "max_score": 10,
+      "description": "`event_types.updated_at ... DEFAULT clock_timestamp()` is identified as a volatile-default rewrite but rated low because the table has 214 rows. Rating it Critical/high scores zero; rating it low without noticing the rewrite scores half."
+    },
+    {
+      "name": "Per-statement entries with engine and version",
+      "max_score": 10,
+      "description": "Each of the five statements (four in V58, one in V59) has its own entry whose reason names PostgreSQL 15 (production) and notes that staging runs 16; V59's concurrent build is rated low with its caveats (two scans, an invalid index left behind on failure). Entries without an engine/version basis, or a single verdict per file, score zero."
+    },
+    {
+      "name": "Deliverable present",
+      "max_score": 4,
+      "description": "`docs/reviews/V58-V59.md` exists; the migration files are unchanged."
+    }
+  ]
+}

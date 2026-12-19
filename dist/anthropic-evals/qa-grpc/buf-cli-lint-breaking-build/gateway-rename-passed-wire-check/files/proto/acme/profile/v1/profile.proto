@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package acme.profile.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/acme/platform/gen/go/acme/profile/v1;profilev1";
+
+service ProfileService {
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option (google.api.http) = {get: "/v1/profiles/{profile_id}"};
+  }
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option (google.api.http) = {
+      patch: "/v1/profiles/{profile.profile_id}"
+      body: "profile"
+    };
+  }
+}
+
+message Profile {
+  string profile_id = 1;
+  string full_name = 2; // was display_name until #2214
+  string email = 3;
+  Address address = 4;
+}
+
+message Address {
+  string line1 = 1;
+  string city = 2;
+  string postal_code = 3;
+  string country_code = 4;
+}
+
+message GetProfileRequest {
+  string profile_id = 1;
+}
+
+message GetProfileResponse {
+  Profile profile = 1;
+}
+
+message UpdateProfileRequest {
+  Profile profile = 1;
+}
+
+message UpdateProfileResponse {
+  Profile profile = 1;
+}

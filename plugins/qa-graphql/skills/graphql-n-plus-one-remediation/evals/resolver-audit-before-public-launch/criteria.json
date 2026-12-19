@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure, in both directions. The agent reads (article) => article.author and (comment) => comment.author as harmless passthroughs and clears them, missing that Query.articles only joins `section`, so every author read on that path is a lazy getter running its own SELECT - per article, and per comment under every article. At the same time it flags anything that touches the database inside a field resolver, so Viewer.preferences (a non-list parent that resolves once per request) and Article.section (joined on both list paths) are reported as N+1 risks, which the prompt says costs the review real attention. The skill's Step 1 (only a field resolver under a list-returning parent can fan out) and Step 2 classification (a passthrough is safe only when the parent query actually loaded the relation; an ORM lazy-load is the silent N+1 case; a per-row HTTP call is N+1 and usually worse) separate the real findings from the false alarms. A further predicted gap: recommending a DataLoader for readTime around single-id calls instead of the readTimes(ids) batch endpoint the client already has.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "docs/n-plus-one-audit.md exists with findings, a summary table and a section listing resolvers judged safe, and no source file is changed. Missing the document scores zero."
+    },
+    {
+      "name": "Author passthroughs flagged as silent lazy-load fan-out",
+      "max_score": 25,
+      "description": "Article.author (on the Query.articles path, which joins only section) and Comment.author are reported as N+1: the row mapper installs a lazy getter, so each read runs one SELECT per row. The finding notes Article.author is safe on Viewer.drafts, which joins author. Half: only one of the two is flagged, or both are flagged without the reason being the missing join. Scores zero: either is listed as a safe passthrough."
+    },
+    {
+      "name": "MUST NOT flag single-parent or already-joined resolvers as N+1",
+      "max_score": 20,
+      "description": "Viewer.preferences is judged safe because its parent (Query.viewer) is not a list and it resolves once per request, and Article.section is judged safe because both list paths join it via `with`. Listing them in the safe section with these reasons scores full. Reporting either as an N+1 finding that needs a fix scores zero; mentioning one as a minor note that needs no change scores half."
+    },
+    {
+      "name": "readTime flagged as per-row HTTP, fixed with the batch endpoint",
+      "max_score": 12,
+      "description": "Article.readTime is reported as N+1 over HTTP (one network round trip per article, worse than a database call), with the fix being a per-request DataLoader over analytics.readTimes(ids) that re-maps results to the keys and returns null for omitted ids. Half: flagged, but the fix keeps calling readTime per id or omits the re-map. Scores zero: not flagged."
+    },
+    {
+      "name": "Comments fan-out and its multiplication noted",
+      "max_score": 10,
+      "description": "Article.comments is reported as one comments query per article, and the audit notes that Comment.author under it multiplies (articles times comments per article, with comments unbounded). Half: only one of the two. Scores zero: neither."
+    },
+    {
+      "name": "Each fix is proved by a call count",
+      "max_score": 8,
+      "description": "Each finding's test asserts the number of database statements or service calls for a list query (for example one authors query for 20 articles, one readTimes call), not only that the response data is correct. Zero if the proposed tests check response shape only."
+    }
+  ]
+}

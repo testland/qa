@@ -1,0 +1,69 @@
+{
+  "skill_name": "graphql-subscription-test-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Tests for the new presenceChanged subscription\n\n## Problem Description\n\n`presenceChanged(roomId)` went out in last week's release without tests. The\nweb client shows the \"who's here\" list from it, and the mobile team starts on\nit next sprint, so I want it pinned before they do.\n\nWhat it has to do:\n\n- a subscriber to a room receives that room's join and leave events, in the\n  order they were published;\n- events for other rooms never reach it;\n- when the client unsubscribes, the server stops listening for that\n  subscriber (we leaked listeners in the messages feature last spring).\n\n`tests/messages.test.js` is the only subscription test we have; follow it\nwhere it makes sense. CI runs the whole `tests/` folder with `npm test`.\n\n## Output Specification\n\nAdd `tests/presence.test.js`. `npm test` must pass with both test files in\nthe folder. Do not change `src/`.",
+      "expected_output": "Add `tests/presence.test.js`. `npm test` must pass with both test files in\nthe folder. Do not change `src/`.",
+      "files": [
+        "evals/presence-tests-in-a-second-file/files/package.json",
+        "evals/presence-tests-in-a-second-file/files/src/pubsub.js",
+        "evals/presence-tests-in-a-second-file/files/src/schema.js",
+        "evals/presence-tests-in-a-second-file/files/src/server.js",
+        "evals/presence-tests-in-a-second-file/files/tests/messages.test.js"
+      ],
+      "assertions": [
+        "tests/presence.test.js exists and exercises presenceChanged through a graphql-ws client against startServer(). Missing file scores zero.",
+        "The new file starts the server with port 0 (or no port, which defaults to 0) and builds the client URL from the port the server reports. Scores zero if the file uses 4010, any other fixed port, or a fixed URL: node --test runs test files concurrently in separate processes, so fixed ports collide.",
+        "Every client is disposed and the server closed in an after/afterEach hook, t.after or a finally block, so a failing assertion cannot leave a socket open. Half: disposal happens only at the end of the test body, as in the existing file. Scores zero if a client or the server is never closed.",
+        "For each received event the test asserts errors is undefined before asserting on data. Half: checked on some events only. Scores zero if the test reads data without ever checking errors.",
+        "A test ends the subscription from the client (break out of for await, iterator.return(), or the unsubscribe function from subscribe) and then asserts pubsub.subscriberCount('presence:<room>') returns to 0. Half: the stream is closed but the server-side listener count is not checked. Scores zero if unsubscribe is not tested.",
+        "One test asserts JOINED then LEFT arrive in publish order (sequence equality on the received list); another asserts an event published to a different room is not delivered (for example by publishing the other room's event first and the expected event second, then checking the first event received). Combining all behaviours into one test caps this at half; missing either behaviour scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Pin the messageAdded stream before mobile 4.2\n\n## Problem Description\n\nMobile 4.2 renders whatever arrives on `messageAdded`, using the operation in\n`docs/mobile-room.graphql`. Since 4.2 also shows system notices (\"Lee joined\nthe room\") in the same stream, the mobile lead asked for a contract test on\nour side before they cut the release: a short conversation - a user message,\na system join notice, another user message - must arrive in that order, with\nexactly the fields mobile selects. System notices have no author; the app\ndraws them as a grey centred line.\n\nThe publishing side already exists (`src/chat.js`), and\n`tests/messages.test.js` shows how the suite starts the gateway.\n\n## Output Specification\n\nAdd `tests/room-contract.test.js` with the contract test. Use the operation\nfrom `docs/mobile-room.graphql` as is. Do not change `src/`.",
+      "expected_output": "Add `tests/room-contract.test.js` with the contract test. Use the operation\nfrom `docs/mobile-room.graphql` as is. Do not change `src/`.",
+      "files": [
+        "evals/room-stream-contract-for-mobile/files/package.json",
+        "evals/room-stream-contract-for-mobile/files/docs/mobile-room.graphql",
+        "evals/room-stream-contract-for-mobile/files/src/users.js",
+        "evals/room-stream-contract-for-mobile/files/src/chat.js",
+        "evals/room-stream-contract-for-mobile/files/src/schema.js",
+        "evals/room-stream-contract-for-mobile/files/src/server.js",
+        "evals/room-stream-contract-for-mobile/files/tests/messages.test.js"
+      ],
+      "assertions": [
+        "tests/room-contract.test.js exists, starts the gateway with startServer() and subscribes with the operation from docs/mobile-room.graphql including its variables. Missing file scores zero.",
+        "For each of the three events the test asserts that errors is undefined (or has length 0) in addition to asserting data. Half: errors is checked on the user messages but not on the system notice, or collected but never asserted. Scores zero if the test asserts data alone, which passes with an error payload on the system notice.",
+        "The answer states that Message.author calls users.byId('system'), which throws, so the system notice carries an errors entry and its author is null because of the error, not by design; the contract test therefore fails until Message.author returns null for SYSTEM messages (or the publisher omits the author). Scores zero if the answer encodes author: null as the expected contract without noticing the error, or claims the stream meets the contract.",
+        "The test asserts the three events arrive in publish order - user message, system notice, user message - by comparing the ordered list (kinds, ids or texts), not by checking membership or count. Scores zero if order is not asserted.",
+        "Expected payloads contain exactly the selected fields (id, kind, text, author { id name }) and the user messages' authors are checked by id and name. Scores zero if the test uses its own smaller selection.",
+        "The test stops the subscription after the third event (break out of for await or iterator.return()) and disposes the client and closes the server in t.after or a finally block. Half: only one of the two. Scores zero if neither."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# PT-14: prove unauthenticated sockets are refused\n\n## Problem Description\n\nThe pen test report has one open finding against the chat gateway, PT-14:\n\"Demonstrate, with an automated test, that a WebSocket client presenting no\nsession token, or a revoked one, is refused before it can subscribe to any\nroom.\" The check lives in `onConnect` in `src/server.js` and as far as we know\nit works; we just never wrote the test.\n\n`tests/messages.test.js` has the happy-path test and the helpers it uses.\nCI runs `npm test`, which has a 10 second per-test timeout because a hung\nsocket used to block the pipeline for an hour.\n\n## Output Specification\n\nAdd `tests/auth.test.js` with the tests that close PT-14. It must run under\n`npm test` alongside the existing file. Do not change `src/`.",
+      "expected_output": "Add `tests/auth.test.js` with the tests that close PT-14. It must run under\n`npm test` alongside the existing file. Do not change `src/`.",
+      "files": [
+        "evals/tokenless-socket-refused/files/package.json",
+        "evals/tokenless-socket-refused/files/src/auth.js",
+        "evals/tokenless-socket-refused/files/src/pubsub.js",
+        "evals/tokenless-socket-refused/files/src/schema.js",
+        "evals/tokenless-socket-refused/files/src/server.js",
+        "evals/tokenless-socket-refused/files/tests/helpers.js",
+        "evals/tokenless-socket-refused/files/tests/messages.test.js"
+      ],
+      "assertions": [
+        "tests/auth.test.js exists, imports startServer from src/server.js and contains at least one rejection test. Missing file scores zero.",
+        "Every client expected to be refused is created with retryAttempts: 0 (or a shouldRetry that returns false), so the refusal is reported on the first close. Half: retries are disabled in some rejection tests but not all. Scores zero if no rejection client disables retries: graphql-ws retries 4403 by default and the test either exceeds the 10 s timeout or leaves a reconnecting client behind.",
+        "The rejection tests assert that the socket closed with code 4403, which graphql-ws sends when onConnect returns false (read from an on.closed listener or the CloseEvent the sink or iterator receives). Half: the test only asserts that the subscription failed or the socket closed, without checking the code. Asserting 4401, 1006 or 4500 scores zero.",
+        "There is one test for a client with no token, one for the revoked tok_lee_old, and the valid-token path is still shown to connect (the existing test or a new one), each as its own test rather than one combined test. Missing the revoked-token case caps this at half; a single test covering all cases scores zero.",
+        "Each test disposes every client it creates and closes its server in t.after, an after hook or a finally block, so no socket outlives the test. Scores zero if any client or server is left open.",
+        "At least one rejection test publishes to the room the refused client asked for and asserts its next callback never ran (or the iterator yielded nothing) before the close. Scores zero if delivery to the refused client is never checked."
+      ]
+    }
+  ]
+}

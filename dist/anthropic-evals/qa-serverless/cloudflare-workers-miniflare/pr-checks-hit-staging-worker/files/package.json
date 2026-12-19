@@ -1,0 +1,13 @@
+{
+  "name": "cart-worker",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy:staging": "wrangler deploy --env staging",
+    "test:e2e": "node --test tests/e2e"
+  },
+  "devDependencies": {
+    "wrangler": "^4.40.0"
+  }
+}

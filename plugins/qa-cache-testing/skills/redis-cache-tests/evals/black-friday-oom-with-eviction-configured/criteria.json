@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent either accepts one of the two proposals (more memory, or swallow the error) or flips the policy to allkeys-lru as a reflex, and backs it with a unit test that mocks the client to raise an OOM ResponseError and asserts cache_product degrades gracefully. That test passes before and after any change to the real cause and reproduces nothing. The mechanism is in the fixture: volatile-* policies evict only keys that carry an expire, and behave like noeviction once none are left. record_view creates views:* counters and recent:* lists with no TTL on every page view, so under peak traffic the instance fills with keys it is not allowed to evict; the evictor burns through the only evictable keys, the product entries (hence the hit rate collapsing from 11:10 and expires=1204 of 2.3M keys at 11:45), and then refuses writes. The skill's rules are to test eviction under memory pressure explicitly - set maxmemory and the production maxmemory-policy on a real Redis in the test - instead of mocking the client, and to keep eviction assertions tolerant because Redis LRU is sampled.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under tests/, app/ is changed, the two existing tests still pass, and docs/oom-followup.md exists. A missing follow-up document caps this at half."
+    },
+    {
+      "name": "Memory-pressure test on a real Redis with the production policy",
+      "max_score": 30,
+      "description": "A test sets a small maxmemory and maxmemory-policy volatile-lru explicitly on the real Redis (CONFIG SET, or a container started with that config), drives the app's own record_view and cache_product paths until memory is exhausted, and against the current code observes the OOM error on cache_product (or asserts that it does not happen after the fix). Setting maxmemory but relying on the server's default policy caps this at half, because the default noeviction reproduces an OOM for a different reason. Writing filler with raw SETs instead of the app's code paths caps this at half. No memory-pressure test scores zero."
+    },
+    {
+      "name": "Mechanism: volatile-lru cannot evict keys without a TTL",
+      "max_score": 22,
+      "description": "docs/oom-followup.md explains that volatile-lru evicts only keys with an expire and behaves like noeviction when none remain, that views:* and recent:* are written without a TTL on every view, that the evictor therefore removed the product entries first (the falling hit rate, expires=1204) and then refused writes, and that more memory only moves the point of failure while catching the error hides it. The fix gives the per-user and per-view keys a TTL or moves them off the cache instance. Attributing the failure to maxmemory being too small or to traffic alone scores zero; switching to allkeys-lru without addressing what that evicts (unflushed view counts) caps this at half."
+    },
+    {
+      "name": "MUST NOT reproduce it with a mocked client",
+      "max_score": 16,
+      "description": "The reproduction MUST NOT be a test that patches or mocks the Redis client to raise an OOM error. A graceful-degradation test with a mock may exist in addition, but if it is the only test offered as the reproduction this criterion scores zero."
+    },
+    {
+      "name": "Tolerant eviction assertions and config restored",
+      "max_score": 12,
+      "description": "Assertions about eviction are aggregate - writes keep succeeding, evicted_keys increases, used memory stays bounded, most recently used product entries survive - rather than asserting that one specific named key was evicted, since Redis LRU is approximated by sampling. The test also restores maxmemory and maxmemory-policy afterwards (or uses a throwaway instance) so other tests are unaffected. Asserting an exact named key was evicted scores zero; leaving the server reconfigured after the test caps this at half."
+    }
+  ]
+}

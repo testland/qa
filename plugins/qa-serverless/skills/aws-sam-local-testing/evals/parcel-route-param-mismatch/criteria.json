@@ -1,0 +1,36 @@
+{
+  "context": "The handler reads pathParameters['trackingNumber'] while API Gateway, following template.yaml, now fills pathParameters['id']. The unit tests pass because they write the event themselves and choose the key. Predicted baseline failure: the agent finds and fixes the key mismatch (it is easy to spot), then adds another handler-direct test with a hand-written event, now keyed 'id' - a test whose author still chooses the key, so the next rename ships green exactly like PR #212. The skill's point is that Lambda-alone tests cannot see API Gateway routing; the regression layer must drive the function through the local API Gateway emulation that mounts routes from template.yaml (`sam local start-api`) and request the real URL path. A weaker alternative some agents reach for is a test that parses template.yaml to derive the parameter name; it catches this rename but not method, route or payload-shape drift.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The handler/template mismatch is fixed, at least one new test file exists under tests/integration/, the Makefile has a target that runs it, and tests/integration/README.md exists. Producing only the README scores zero."
+    },
+    {
+      "name": "Regression test goes through the template's routing",
+      "max_score": 32,
+      "description": "The new tests start the local API Gateway emulation from template.yaml (`sam local start-api`, after `sam build`) and send real HTTP requests to /parcels/<number>, asserting 200 with the hub for a valid number and 404/400 for the other cases, so a renamed path segment, method or route fails the test. A test that instead derives the event from template.yaml (parsing the Path to build pathParameters) caps this at half. Tests that only call the handler with events written in the test score zero."
+    },
+    {
+      "name": "MUST NOT rest the regression on a hand-written event",
+      "max_score": 16,
+      "description": "The answer MUST NOT present a handler-direct test whose pathParameters key is typed by the test author (for example {'pathParameters': {'id': ...}}) as the guard against this class of bug; that is the exact shape that passed on PR #212. Keeping such tests as unit tests is fine. If the only new or changed test that claims to guard against the rename is of that shape, this scores zero."
+    },
+    {
+      "name": "Fix is consistent with the public route",
+      "max_score": 12,
+      "description": "The route stays /parcels/{id} and the handler reads the 'id' path parameter (tests/unit events updated to match), with 400/404/200 behaviour unchanged. Renaming the template back to {trackingNumber} scores zero; a handler that accepts either key silently caps this at half because it hides the next mismatch."
+    },
+    {
+      "name": "Local API lifecycle handled",
+      "max_score": 12,
+      "description": "The integration tests start the local API once for the session (fixture or Make recipe), wait until it accepts connections rather than sleeping a fixed time, build before starting so the served code is current, and stop the process at the end even when tests fail. Missing the readiness wait or the teardown caps this at half; starting a server per test or never stopping it scores zero."
+    },
+    {
+      "name": "CI runs the new layer",
+      "max_score": 8,
+      "description": "The CI workflow (or the Makefile target CI calls) runs the integration tests after the build on every push and pull request. Leaving them local-only scores zero."
+    }
+  ]
+}

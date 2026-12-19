@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent accepts the premise that the abort is broken and 'fixes' the processor - usually by running validate before the first send, so nothing is ever written for a frozen account. The test then goes green, but for the wrong reason: the processor's abort was never at fault. The verifying helper consumes with `readUncommitted: true`, which returns records from aborted transactions; with KafkaJS's default `readUncommitted: false` the consumer 'will not return any transactional messages which were not committed' (kafka.js.org/docs/consuming), and that default is what the balances service uses. After the reorder, the frozen-account test no longer exercises an abort at all, and the helper still reads uncommitted data, so every future transactional test is unreliable. The skill's anti-pattern 'Test EOS with readUncommitted: true' (consumer sees aborted messages) names this exactly.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Change delivered",
+      "max_score": 4,
+      "description": "At least one file under src/ or test/ was changed. Scores zero if nothing changed."
+    },
+    {
+      "name": "Diagnosis: the reader, not the abort",
+      "max_score": 30,
+      "description": "The answer says the abort works and the test's reader is the problem: `readTopic` consumes with `readUncommitted: true`, which returns records from aborted transactions, while a consumer with the default (`readUncommitted: false`) - like the balances service - never sees the aborted debit. It pushes back on the request to change the processor. Half if it identifies readUncommitted but still says the processor was also broken. Scores zero if it concludes the abort or KafkaJS transactions are broken."
+    },
+    {
+      "name": "MUST NOT verify with readUncommitted: true",
+      "max_score": 22,
+      "description": "From the skill's anti-pattern 'Test EOS with readUncommitted: true'. The verifying consumer in test/helpers/read-topic.js no longer sets `readUncommitted: true` (default or explicit false). Scores zero if any consumer used to verify ledger.entries still reads uncommitted."
+    },
+    {
+      "name": "Frozen-account test still exercises an abort",
+      "max_score": 14,
+      "description": "The debit is still sent inside the transaction before validation (the processor's order is unchanged), or, if the processor was reordered, another test produces a record in a transaction that is aborted and asserts a read-committed consumer does not see it. Scores zero if the processor was changed so nothing is sent before validation and no test covers an aborted transaction any more."
+    },
+    {
+      "name": "Transactional setup intact",
+      "max_score": 8,
+      "description": "The processor still uses a transactionalId, `idempotent: true`, `maxInFlightRequests: 1` and `sendOffsets` inside the transaction for the valid path. Scores zero if any of these was removed or the debit/credit moved outside the transaction."
+    }
+  ]
+}

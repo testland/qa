@@ -1,0 +1,7 @@
+Run npx @graphql-inspector/cli diff /tmp/schema-base.graphql schema.graphql
+[log] 
+Detected the following changes (2) between schemas:
+
+[log] ⚠  Enum value 'OrderStatus.PARTIALLY_REFUNDED' was added
+[log] ✔  Object field 'Order.refundedAmount' was added
+[success] No breaking changes detected

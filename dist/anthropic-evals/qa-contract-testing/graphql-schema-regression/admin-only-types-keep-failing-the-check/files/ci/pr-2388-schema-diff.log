@@ -1,0 +1,10 @@
+Run npx @graphql-inspector/cli diff /tmp/schema-base.graphql schema.graphql
+[log] 
+Detected the following changes (4) between schemas:
+
+[log] ✖  Type 'InternalAdminAuditEntry' was removed
+[log] ✖  Object field 'InternalAdminQuery.auditLog' was removed
+[log] ✖  Object field 'InternalAdminUser.lastLoginIp' was removed
+[log] ✖  Argument 'Query.searchProducts(limit:)' changed type from 'Int' to 'Int!'
+[error] Detected 4 breaking changes
+Error: Process completed with exit code 1.

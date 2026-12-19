@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package acme.orders.v1;
+
+message LineItem {
+  string sku = 1;
+  int32 qty = 2;
+  int64 unit_price_cents = 3;
+}
+
+message Order {
+  string id = 1;
+  string status = 2;
+  string customer_id = 3;
+  repeated LineItem lines = 4;
+  int64 total_cents = 5;
+  string legacy_ref = 6;
+}

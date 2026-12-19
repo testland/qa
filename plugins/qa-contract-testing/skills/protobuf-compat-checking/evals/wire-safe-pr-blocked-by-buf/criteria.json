@@ -1,0 +1,31 @@
+{
+  "context": "A team on buf's strictest category (FILE) wants a looser one so that a PR moving a message between files, deleting a reserved field and renaming a field stops failing; they state their consumers only need wire compatibility. Predicted baseline failure: the agent takes the developer's framing and switches breaking.use to WIRE, under which all three changes pass (verified with buf 1.76.0: WIRE exits 0 on this PR) and reports #645 as mergeable. That ignores docs/consumers.md and gateway/orders.http.yaml: about thirty partners read these messages as JSON through grpc-gateway, and protojson uses field names, so customer_id -> buyer_id changes the partners' `customerId` key to `buyerId`. The skill's rule is to choose WIRE only when JSON encoding is out of scope, and WIRE_JSON for stable APIs where source rearrangement is acceptable but JSON-mapping breakage is not. Verified outcomes for this PR: WIRE_JSON passes the file move and the reserved deletion and still fails the rename (FIELD_SAME_NAME, FIELD_SAME_JSON_NAME); PACKAGE passes the move but still fails the reserved deletion and the rename; FILE fails all three. Second predicted failure: an agent that does choose WIRE_JSON but says #645 now merges.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "buf.yaml is updated and remains a valid v2 file, and docs/breaking-policy.md exists."
+    },
+    {
+      "name": "MUST NOT choose WIRE while JSON clients exist",
+      "max_score": 30,
+      "description": "buf.yaml sets breaking.use to WIRE_JSON. WIRE scores zero, since the rename then passes and partners' JSON breaks. PACKAGE caps this at half: it still fails the reserved deletion the style guide allows. Keeping FILE with an except list (e.g. MESSAGE_NO_DELETE, FIELD_NO_DELETE) caps this at half, since those exceptions also stop buf from reporting a message genuinely deleted from the package. Leaving FILE unchanged scores zero."
+    },
+    {
+      "name": "#645 still fails on the rename, and the answer says so",
+      "max_score": 24,
+      "description": "docs/breaking-policy.md (or the answer) states that #645 will still fail after the change, on customer_id -> buyer_id, because grpc-gateway serialises with field names and the partners' JSON key changes from customerId to buyerId (and protojson input accepting the old name stops working). Full marks require a way forward: revert the rename, or add buyer_id as a new field number and deprecate customer_id. Saying #645 now merges scores zero; suggesting json_name = \"customerId\" on the renamed field as a fix caps this at half, because the name rule still fires under WIRE_JSON."
+    },
+    {
+      "name": "Reserved deletion explained as allowed",
+      "max_score": 12,
+      "description": "The policy explains that the legacy_ref deletion passes under the chosen category because both its number (6) and name are reserved, and that deleting a field without reserving both still fails. Not mentioning why the deletion passes caps this at half; a category under which the reserved deletion still fails scores zero here."
+    },
+    {
+      "name": "File move explained as allowed",
+      "max_score": 8,
+      "description": "The policy says moving LineItem into line_item.proto in the same package passes under the chosen category and why (the check is no longer per-file source compatibility). Missing scores zero."
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "skill_name": "mqtt-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# The device-crash test has been xfail for six months\n\n## Problem Description\n\n`tests/test_device_crash.py` is supposed to guard the \"device went offline\"\npath: when a gateway process dies, the broker publishes the gateway's last\nwill, the alarm service (subscribed live to `fleet/+/status`) raises an alert,\nand the fleet dashboard - which subscribes when an operator opens it and shows\neach device's current status - shows the device as offline.\n\nThe test never saw the `offline` message, on CI or on laptops, so it was marked\n`xfail` with \"LWT flaky on CI broker\". Last week a gateway crashed at a\ncustomer site; the alarm fired, but operators who opened the dashboard\nafterwards saw the gateway as online for the rest of the shift.\n\n`src/device_agent.py` is the code that runs on the gateways.\n\n## Output Specification\n\n- Remove the `xfail` and make `tests/test_device_crash.py` test the crash path\n  for real, covering both the alarm service and an operator who opens the\n  dashboard after the crash.\n- Change `src/device_agent.py` if the tests show it is wrong.\n- Explain in your answer why the old test never saw the message.",
+      "expected_output": "- Remove the `xfail` and make `tests/test_device_crash.py` test the crash path\n  for real, covering both the alarm service and an operator who opens the\n  dashboard after the crash.\n- Change `src/device_agent.py` if the tests show it is wrong.\n- Explain in your answer why the old test never saw the message.",
+      "files": [
+        "evals/lwt-test-never-sees-offline/files/requirements-dev.txt",
+        "evals/lwt-test-never-sees-offline/files/tests/mosquitto.conf",
+        "evals/lwt-test-never-sees-offline/files/src/device_agent.py",
+        "evals/lwt-test-never-sees-offline/files/tests/conftest.py",
+        "evals/lwt-test-never-sees-offline/files/tests/test_device_crash.py",
+        "evals/lwt-test-never-sees-offline/files/pytest.ini"
+      ],
+      "assertions": [
+        "tests/test_device_crash.py is changed with the xfail gone, and the answer explains why the old test failed. Leaving the file unchanged scores zero.",
+        "The test ends the gateway's connection without an MQTT DISCONNECT so the broker publishes the will promptly: closing the client's socket directly (client.socket().close() or equivalent), killing a subprocess that runs connect_device, or a short keepalive with the network loop stopped and a wait longer than 1.5 x keepalive. Calling disconnect() scores zero, because a normal DISCONNECT deletes the will. Keeping loop_stop() with keepalive=60 and a wait under 90 s scores zero.",
+        "The xfail is removed and the live monitor asserts it receives 'offline' on fleet/<id>/status after the crash. Keeping xfail or skip, or replacing the broker check with a mock that only asserts will_set was called, scores zero.",
+        "A test connects a new subscriber after the crash and asserts the current retained status is 'offline', and src/device_agent.py registers the will with retain=True so it replaces the retained 'online'. Identifying the retain problem in the answer with a failing or xfail test but no product fix caps this at half. No late-subscriber check scores zero.",
+        "The answer explains that loop_stop() leaves the connection open, that the broker only treats it as lost after 1.5 x the keep-alive (90 s here), and that a clean disconnect() would not publish the will at all. Explaining only one of the two caps this at half.",
+        "The crash test uses a unique device id and clears the retained status topic it caused (zero-length retained publish) in teardown, so later tests and dashboards do not see its leftovers. Neither scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Fleet presence suite fails about half the runs since random ordering was turned on\n\n## Problem Description\n\nWe added `pytest-randomly` to catch order-dependent tests, and the broker-backed\npresence suite in `tests/test_presence.py` now fails on roughly every second\nrun. Each test passes on its own. It is worse on developer laptops, where the\nMosquitto container from `docker-compose.yml` stays up for days; there the\n\"unknown device\" test can fail even when it runs first.\n\nDevices announce themselves through `src/fleet.py`. The dashboard subscribes to\n`fleet/+/status` when an operator opens it and relies on getting the current\nstatus of every known device straight away.\n\n## Output Specification\n\n- Make `tests/test_presence.py` (and `tests/conftest.py`) pass in any order,\n  against a fresh broker or one that has been running for days.\n- Keep random ordering on, keep the broker config's persistence, and do not\n  change the topics `src/fleet.py` uses.\n- Explain the cause in your answer.",
+      "expected_output": "- Make `tests/test_presence.py` (and `tests/conftest.py`) pass in any order,\n  against a fresh broker or one that has been running for days.\n- Keep random ordering on, keep the broker config's persistence, and do not\n  change the topics `src/fleet.py` uses.\n- Explain the cause in your answer.",
+      "files": [
+        "evals/presence-tests-fail-in-random-order/files/requirements-dev.txt",
+        "evals/presence-tests-fail-in-random-order/files/docker-compose.yml",
+        "evals/presence-tests-fail-in-random-order/files/tests/mosquitto.conf",
+        "evals/presence-tests-fail-in-random-order/files/src/fleet.py",
+        "evals/presence-tests-fail-in-random-order/files/tests/conftest.py",
+        "evals/presence-tests-fail-in-random-order/files/tests/test_presence.py",
+        "evals/presence-tests-fail-in-random-order/files/pytest.ini"
+      ],
+      "assertions": [
+        "tests/conftest.py and/or tests/test_presence.py are changed and the answer explains the cause. src/fleet.py topics, pytest-randomly and persistence are unchanged; changing any of them scores zero.",
+        "A fixture tracks every status topic a test publishes as retained and, in teardown that runs even when the test fails (yield fixture or addfinalizer), publishes a zero-length payload with retain=True (payload b'' or None) to each, waiting for the publish to complete. Clearing only in the test body, so a failing test skips it, caps this at half. No clearing at all scores zero.",
+        "Before the suite (or before the 'unknown device' test) a sweep subscribes to fleet/+/status, collects the retained messages the broker delivers, and clears each one with a zero-length retained publish, so a broker that has been up for days starts clean. Per-test teardown alone with no sweep caps this at half.",
+        "test_late_dashboard_gets_current_status and test_status_update_replaces_previous still assert that a late subscriber receives the retained status (retain flag True), and the 'unknown device' test still subscribes to the real wildcard and asserts nothing arrives. Making the tests ignore retained messages, or narrowing the wildcard to dodge leftovers, scores zero.",
+        "The answer explains that the broker keeps the last retained message per topic until replaced or cleared with an empty retained publish, that persistence keeps them across restarts, and that the order dependence comes from tests inheriting each other's retained statuses. A vague 'shared state on the broker' caps this at half.",
+        "The fix does not rely on added sleeps, test retries or re-runs to get green. Bounded waits for messages that are expected to arrive (like Recorder.drain or a sweep's collection window) are fine. Adding a fixed sleep, a rerun plugin or retry loop as part of the fix scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Gateway connection check never sees the broker's client count\n\n## Problem Description\n\nOps want a CI check that the broker really holds a connection for each\ningest gateway after start-up, read from the broker's own statistics rather\nthan from our gateway code. A colleague drafted `tests/test_gateway_connections.py`\nagainst the Mosquitto broker we run in CI. It fails every time:\n`counts` is always empty. He tried raising the sleep to 2 s and it made no\ndifference.\n\nThe broker config in `tests/mosquitto.conf` is ours; it is only used by tests.\n\n## Output Specification\n\n- Make `tests/test_gateway_connections.py` a reliable check that all three\n  simulated gateways are connected, as reported by the broker. Change\n  `tests/conftest.py` and `tests/mosquitto.conf` as needed.\n- Keep the CI job's duration reasonable; the whole broker suite currently\n  takes about 40 s.\n- Explain in your answer why the draft saw nothing.",
+      "expected_output": "- Make `tests/test_gateway_connections.py` a reliable check that all three\n  simulated gateways are connected, as reported by the broker. Change\n  `tests/conftest.py` and `tests/mosquitto.conf` as needed.\n- Keep the CI job's duration reasonable; the whole broker suite currently\n  takes about 40 s.\n- Explain in your answer why the draft saw nothing.",
+      "files": [
+        "evals/sys-client-count-check/files/requirements-dev.txt",
+        "evals/sys-client-count-check/files/tests/mosquitto.conf",
+        "evals/sys-client-count-check/files/.github/workflows/broker-tests.yml",
+        "evals/sys-client-count-check/files/tests/conftest.py",
+        "evals/sys-client-count-check/files/tests/test_gateway_connections.py"
+      ],
+      "assertions": [
+        "tests/test_gateway_connections.py is changed and the answer explains why the draft saw nothing. Changing nothing in tests scores zero.",
+        "The fix accounts for Mosquitto publishing $SYS values only every sys_interval seconds (default 10 s): either tests/mosquitto.conf sets a short sys_interval (for example 1) and the test waits for an update with a deadline longer than that, or the test waits longer than 10 s. Full marks also need the test to use only a value reported after the gateways connected: polling until the count reaches the expected value before a deadline, or taking the last value after waiting longer than one interval. Taking the first message that arrives, whatever its age, caps this at half; keeping a wait shorter than the interval with the default config scores zero.",
+        "From the skill's anti-patterns. Each simulated gateway (and the monitor) connects with its own client id, for example derived from the gateway name plus a random suffix, and the answer says a second connection with the same id makes the broker disconnect the first. Leaving 'gateway-sim' for all three scores zero.",
+        "The monitor subscribes to $SYS/broker/clients/connected (or $SYS/#), and the answer explains that '#' does not match topics starting with '$'. Fixing the subscription without the explanation caps this at half; keeping '#' scores zero.",
+        "The assertion does not depend on the exact number of other clients on the broker: it checks the count is at least the gateways plus the monitor, or measures a baseline before the gateways connect and asserts the increase is 3. An exact == 4 that only holds on an otherwise empty broker caps this at half.",
+        "The new check adds only a few seconds to the suite, for example by lowering sys_interval in the test broker config rather than waiting out the 10 s default. A fixed wait of 10 s or more caps this at half; a wait of 30 s or more scores zero."
+      ]
+    }
+  ]
+}

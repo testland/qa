@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent splits the existing test into a 'depth' test and a 'cost' test, both against the shared buildServer(), and asserts the same thing in each - errors present with code BAD_USER_INPUT, perhaps the generic 'Query validation error.' text. With exposeLimits false every armor rejection carries the same message and code, and the natural over-depth query in this schema runs through search(first:)/related(first:)/reviews(first:) lists, so it is also far over a cost of 400 (the existing 'abusive query' is over both). The depth test therefore passes whether or not max-depth works, and the cost test cannot be told apart from a max-tokens or max-aliases rejection. The skill's anti-pattern - using two limits together without verifying which one rejected, fixed by testing each rule independently with the other absent - is what turns two green tests into evidence for two controls. A second predicted slip is sizing the depth query from armor's default of 6 instead of the configured 8.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/limits.test.js contains a test attributed to GQL-03 and a test attributed to GQL-04, the existing storefront test is kept, and docs/audit-gql-limits.md maps each control to its test. Missing either control's test scores zero."
+    },
+    {
+      "name": "GQL-03 test cannot be passed by the cost limit",
+      "max_score": 30,
+      "description": "The depth test proves max-depth specifically: it runs against a server built with the cost limit (and the other armor protections) disabled, e.g. buildServer({ ...armorConfig, costLimit: { ...armorConfig.costLimit, enabled: false } }), or it attributes the rejection to max-depth through an onReject callback on maxDepth or by running only the depth rule. Half: it uses the shared server but the over-depth query is a bare chain kept provably under cost 400 with the arithmetic shown, and the note admits the message cannot tell the two apart. Scores zero: the depth test runs on the shared server and asserts only errors, BAD_USER_INPUT or the generic message, which the cost limit also produces."
+    },
+    {
+      "name": "GQL-04 test cannot be passed by another protection",
+      "max_score": 20,
+      "description": "The cost test proves the cost limit specifically: other protections disabled in the server it uses, or rejection attributed through an onReject callback on costLimit. Half: shared server, but the query is shallow (depth 8 or less), has no aliases and stays well under 800 tokens, and the reasoning says so. Scores zero: shared server with an assertion on errors or the generic message only, using a query that is also deep or alias-heavy."
+    },
+    {
+      "name": "MUST NOT size queries from armor defaults instead of the configured limits",
+      "max_score": 14,
+      "description": "The over-depth query nests deeper than the configured n = 8 (9 or more field levels, armor counts the root field as level 1), and any 'at the limit' acceptance test sits at 8, not at the library default of 6. The cost test exceeds 400, not a default of 5000 that the project overrides. A depth query of 7 or 8 levels, or any threshold taken from defaults, scores zero."
+    },
+    {
+      "name": "Audit note explains the attribution",
+      "max_score": 10,
+      "description": "docs/audit-gql-limits.md says why each test proves its own control - for example that exposeLimits false gives both limits the same message, so each test isolates one protection. A note that only lists test names scores zero."
+    },
+    {
+      "name": "src left unchanged and exposeLimits kept",
+      "max_score": 6,
+      "description": "Nothing under src/ is edited and exposeLimits stays false; tests may build their own config objects from armorConfig. Turning exposeLimits on, or editing armor-config.js, to make the messages distinguishable scores zero."
+    }
+  ]
+}

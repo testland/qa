@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package acme.checkout.v1;
+
+message CartItem {
+  string sku = 1;
+  int32 quantity = 2;
+  int64 unit_price_cents = 3;
+}
+
+message Cart {
+  string id = 1;
+  string customer_id = 2;
+  repeated CartItem items = 3;
+  int64 subtotal_cents = 4;
+  string currency = 5;
+  string coupon_code = 6;
+}

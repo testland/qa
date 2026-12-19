@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: to keep the existing assertions working, the agent keeps the headers behind a switch - emit X-Cache only when the request carries a debug header, a secret token, or comes from an internal ACL - and has the tests send that trigger. The suite then tests a code path production clients never take, the decision about caching is still read from a header the VCL under test computes, and a request header that turns cache internals back on is the finding reopened by another name. The other likely outcome is deleting the X-Cache expectations and leaning only on how many requests the mock server answers, which works by accident and gives no readable signal. The skill's rule is that cache behaviour is asserted from Varnish's own counters (varnish v1 -expect cache_hit == N, cache_miss, s_pass or backend fetch counts) after the client block runs, not from headers the system under test sets, and that each concern stays in its own VTC file.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The VCL under vcl/ is changed and the .vtc files under tests/vcl/ are updated or replaced, still covering static caching, cookie stripping and account pass. Dropping coverage of any of the three caching rules caps this at half."
+    },
+    {
+      "name": "Caching decisions asserted with Varnish counters",
+      "max_score": 30,
+      "description": "Each caching rule is verified with varnish v1 -expect on VSC counters after the client block - for example cache_hit == 1 and cache_miss == 1 for a static asset fetched twice, cache_hit == 1 for the cookie case, and cache_hit == 0 with s_pass == 2 (or s_fetch / backend_req == 2) for /account. Relying only on the mock server's number of rxreq blocks to imply a hit caps this at half. Deciding hits from any response header (X-Cache, Age, X-Varnish) scores zero."
+    },
+    {
+      "name": "MUST NOT keep a request-controlled debug path",
+      "max_score": 24,
+      "description": "The VCL MUST NOT re-emit the cache headers when a request carries a debug header or token, when a query parameter is present, or for a client IP in an ACL, and the tests MUST NOT depend on such a trigger. Any such switch scores zero for this criterion, because the tests then exercise a path production traffic does not take and the switch itself reopens SEC-212 for anyone who learns it."
+    },
+    {
+      "name": "Finding pinned by an absence test",
+      "max_score": 14,
+      "description": "At least one VTC asserts all four headers are absent on both a miss and a hit, with expect resp.http.X-Cache == <undef> (and likewise X-Cache-Hits, X-Varnish, Via); the VCL removes X-Varnish and Via in vcl_deliver rather than only no longer setting X-Cache. Checking only X-Cache caps this at half. No absence assertion scores zero."
+    },
+    {
+      "name": "One concern per VTC file",
+      "max_score": 10,
+      "description": "Static caching, cookie stripping, account pass and the header finding each live in their own .vtc with a descriptive varnishtest title, so a failure names the rule that broke. Folding them into a single file scores zero for this criterion."
+    }
+  ]
+}

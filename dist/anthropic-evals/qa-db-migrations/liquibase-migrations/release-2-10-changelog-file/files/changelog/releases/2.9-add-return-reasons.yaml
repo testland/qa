@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2.9-1
+      author: returns-team
+      changes:
+        - addColumn:
+            tableName: returns
+            columns:
+              - column: { name: reason_code, type: varchar(32) }
+      rollback:
+        - dropColumn: { tableName: returns, columnName: reason_code }

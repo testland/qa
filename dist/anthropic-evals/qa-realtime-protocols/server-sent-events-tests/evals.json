@@ -1,0 +1,68 @@
+{
+  "skill_name": "server-sent-events-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Ops dashboard freezes in the office since the two new widgets went in\n\n## Problem Description\n\nSince the Payments and Refunds widgets shipped, the ops dashboard misbehaves\nfor people in the office: \"Acknowledge alert\" sometimes does nothing, and the\npage's own 30-second data refresh sometimes never completes (the request sits\nas pending in dev tools). Nobody can reproduce it on staging, which is served\nthrough the CDN. The office reaches the app through the on-prem reverse proxy,\nwhich speaks HTTP/1.1 to browsers; replacing it is not on this quarter's plan.\nOps already raised the proxy's upstream connection limit to 512; no change.\n\nEach widget follows its own live feed (`public/dashboard.js`,\n`src/stream-server.js`). Four more widgets are planned for Q1.\n\n## Output Specification\n\n- Fix the dashboard for the office setup without changing the proxy, keeping\n  every widget's live updates correct, with room for the planned widgets.\n- Change `public/dashboard.js` and `src/stream-server.js`, and update\n  `test/dashboard.test.js` and `test/stream-server.test.js` so they would have\n  caught this and will catch the obvious ways the fix could break.\n- `npm test` must pass.",
+      "expected_output": "- Fix the dashboard for the office setup without changing the proxy, keeping\n  every widget's live updates correct, with room for the planned widgets.\n- Change `public/dashboard.js` and `src/stream-server.js`, and update\n  `test/dashboard.test.js` and `test/stream-server.test.js` so they would have\n  caught this and will catch the obvious ways the fix could break.\n- `npm test` must pass.",
+      "files": [
+        "evals/dashboard-stream-per-widget/files/package.json",
+        "evals/dashboard-stream-per-widget/files/public/widgets.js",
+        "evals/dashboard-stream-per-widget/files/public/dashboard.js",
+        "evals/dashboard-stream-per-widget/files/src/stream-server.js",
+        "evals/dashboard-stream-per-widget/files/test/fake-event-source.js",
+        "evals/dashboard-stream-per-widget/files/test/dashboard.test.js",
+        "evals/dashboard-stream-per-widget/files/test/stream-server.test.js"
+      ],
+      "assertions": [
+        "public/dashboard.js and src/stream-server.js are changed, both test files are updated, and `npm test` passes on the final files. Changing only the tests scores zero.",
+        "mountWidgets opens exactly one EventSource for the page whatever the number of widgets (for example /api/stream?topics=a,b,...), and a test mounts all eight (or twelve) widgets and asserts a single EventSource was created. Grouping into a few streams that still grows with the widget count caps this at half. One EventSource per widget, or an answer that only recommends HTTP/2 or a proxy change, scores zero.",
+        "If the server tags messages with `event: <topic>`, the client registers addEventListener(topic, ...) for each widget; if it sends default 'message' events, the topic travels inside the data and the client dispatches on it. Either is full marks. Emitting `event:` names while the client still relies on onmessage scores zero, because named events never reach onmessage.",
+        "The fake (or real parsing in the test) dispatches by event type the way EventSource does - named events only to listeners for that name, 'message' only to onmessage and 'message' listeners - so the onmessage mistake above would fail the dashboard test. A fake that delivers every event to onmessage regardless of type scores zero.",
+        "test/stream-server.test.js asserts the multiplexed wire format (each message's event or topic field, data line and terminating blank line) and that only the requested topics are sent. Asserting delivery without the format, or the format without the topic filter, caps this at half.",
+        "The answer explains the per-origin HTTP/1.1 connection limit (about six per origin in browsers), that each EventSource holds one connection permanently, and why HTTP/2 staging does not show it. Missing the connection limit scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Finished exports keep getting re-requested every few seconds, for hours\n\n## Problem Description\n\nThe \"Your export is being prepared\" page follows progress over an event stream\nfrom `GET /exports/<id>/events` (`src/server.js`). Two complaints this week:\n\n- Ops: the access log is full of the same request repeating about every\n  3 seconds from tabs whose export finished long ago (excerpt in\n  `ops/access-log.txt`). One tab made about 9,000 requests in a day.\n- Support: the progress bar reaches 100% and the download button never\n  appears; users refresh the page, and the server-rendered page shows the link.\n\nThe page script that is live today is `public/export-progress.js`. It is served\nwith a one-year cache lifetime and people leave this page open for days, so\nwhatever we change, tabs already running today's script must stop\nre-requesting too.\n\n## Output Specification\n\n- Fix `src/server.js` (and `public/export-progress.js` for future page loads)\n  so finished exports stop being re-requested, by old and new tabs alike, and\n  the download button appears.\n- Add `test/finished-export.test.js` pinning the behaviour; update\n  `test/server.test.js` only where it encoded the bug.\n- `npm test` must pass.",
+      "expected_output": "- Fix `src/server.js` (and `public/export-progress.js` for future page loads)\n  so finished exports stop being re-requested, by old and new tabs alike, and\n  the download button appears.\n- Add `test/finished-export.test.js` pinning the behaviour; update\n  `test/server.test.js` only where it encoded the bug.\n- `npm test` must pass.",
+      "files": [
+        "evals/finished-export-reconnect-storm/files/package.json",
+        "evals/finished-export-reconnect-storm/files/src/jobs.js",
+        "evals/finished-export-reconnect-storm/files/src/server.js",
+        "evals/finished-export-reconnect-storm/files/public/export-progress.js",
+        "evals/finished-export-reconnect-storm/files/test/server.test.js",
+        "evals/finished-export-reconnect-storm/files/ops/access-log.txt"
+      ],
+      "assertions": [
+        "src/server.js is changed, test/finished-export.test.js exists, and `npm test` passes on the final files. A missing new test file scores zero.",
+        "A request for an export that has already finished is answered with 204 No Content (or another non-200 status, with the answer explaining that a non-200 response makes EventSource stop reconnecting), so tabs running today's script stop. Sending a huge `retry:` value or holding the finished stream open forever caps this at half. Still answering finished exports with a 200 event stream scores zero, whatever the client change.",
+        "From the skill's anti-patterns: every event the server writes, including 'done', ends with a blank line (\"\\n\\n\"), and a test parses the stream into events only on that blank line (or asserts the exact terminated text), so the old unterminated write would fail it. Fixing the write while the tests would still pass on the old string caps this at half. Leaving the done event unterminated scores zero.",
+        "test/finished-export.test.js finishes a job, then makes the request a reconnecting browser would make (ideally carrying a Last-Event-ID header) and asserts the 204 (or chosen non-200) status and no event-stream body; it also checks a live export still streams progress then a complete done event with 200. Missing the finished-export request scores zero; missing the live-export case caps this at half.",
+        "public/export-progress.js calls es.close() when 'done' arrives (and still shows the download), so future page loads do not rely on the server to stop them. Missing scores zero.",
+        "The answer explains that EventSource reconnects whenever a 200 stream ends, that the trailing event without a blank line is dropped, and that a 204 (or other non-200) response is what stops reconnection. Explaining only one of the three caps this at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Build status badge misses transitions after a network blip, but only on quiet builds\n\n## Problem Description\n\nThe build page follows `GET /builds/<id>/stream` (`src/build-stream.js`). When\na phone or laptop drops the connection, the browser reconnects on its own and\nour server replays whatever the client missed, starting after the\n`Last-Event-ID` the browser sends. `test/replay.test.js` covers that and is\ngreen.\n\nUsers still report badges stuck on \"running\" after a blip when the build had\nactually failed. It only happens when the build sat in a long step before the\nblip (stream quiet for a minute or more); during busy phases replay works. The\nproxy logs show that the reconnect requests in those cases arrive without a\n`Last-Event-ID` header.\n\n## Output Specification\n\n- Find the cause and fix it in `src/`.\n- Add `test/resume-after-idle.test.js` that fails on the current code and\n  passes on the fix. Keep `test/replay.test.js` passing.\n- Keep `createBuildStream(log, options)` and the event format the build page\n  consumes (`event: status`, JSON data, numeric ids) unchanged.\n- `npm test` must pass, and the suite must not take minutes.",
+      "expected_output": "- Find the cause and fix it in `src/`.\n- Add `test/resume-after-idle.test.js` that fails on the current code and\n  passes on the fix. Keep `test/replay.test.js` passing.\n- Keep `createBuildStream(log, options)` and the event format the build page\n  consumes (`event: status`, JSON data, numeric ids) unchanged.\n- `npm test` must pass, and the suite must not take minutes.",
+      "files": [
+        "evals/resume-lost-after-idle/files/package.json",
+        "evals/resume-lost-after-idle/files/src/sse.js",
+        "evals/resume-lost-after-idle/files/src/event-log.js",
+        "evals/resume-lost-after-idle/files/src/build-stream.js",
+        "evals/resume-lost-after-idle/files/test/replay.test.js"
+      ],
+      "assertions": [
+        "src/ is changed, test/resume-after-idle.test.js exists, test/replay.test.js still passes, and `npm test` passes in seconds on the final files. A missing new test file scores zero.",
+        "The answer states that the heartbeat is serialised with an empty `id:` field, that per the event-stream processing rules this sets the client's last event ID to the empty string, and that the browser therefore omits Last-Event-ID on the next reconnect. Blaming proxies, timeouts, the heartbeat interval or the client scores zero.",
+        "After the fix, nothing the server writes can carry an empty `id:`: the heartbeat is a comment line (for example ': ping') or an event without an id line, and formatEvent omits the id line when there is no id. Changing only the heartbeat call while formatEvent can still emit `id: ` for other callers caps this at half. Any frame with an empty id field left in place scores zero.",
+        "test/resume-after-idle.test.js uses a short injected heartbeatMs, reads the stream through at least one heartbeat with a parser that tracks the last event ID per the field rules (an `id:` line sets it, including to empty), reconnects sending Last-Event-ID only if that tracked value is non-empty, and asserts that only the events appended after the last seen id are replayed, in order. A test that hard-codes the Last-Event-ID value scores zero, because it passes on the broken code. A test that only asserts the heartbeat bytes (no `id: ` in the output) without the reconnect caps this at half.",
+        "From the skill's anti-patterns ('No id: on events'): every status event still carries its numeric id and the event format the build page consumes is unchanged. Removing the id line from real events scores zero.",
+        "createBuildStream(log, { heartbeatMs }) keeps its signature and test/replay.test.js is unchanged and passing. Editing the existing test to fit scores zero."
+      ]
+    }
+  ]
+}

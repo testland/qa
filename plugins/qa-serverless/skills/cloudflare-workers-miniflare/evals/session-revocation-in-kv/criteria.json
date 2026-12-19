@@ -1,0 +1,36 @@
+{
+  "context": "Revocation is a write to Workers KV, and KV is eventually consistent: a write can take 60 seconds or more to be visible in other locations, and a location that recently read the key (here, the 'revoked:<sid> does not exist' lookup on every request) keeps serving its cached result until it expires. Locally - in a Map fake or in the local simulator - a read right after a write always sees it. Predicted baseline failure: the agent writes 'revoke-all, then the other session's next request gets 401' against the fake KV, it passes, no code changes, and docs/sec-88.md tells security the requirement is met and proven. The skill's anti-patterns call out untested KV consistency requirements and the gap between local mode and production; the fix the platform documents for strong consistency is a Durable Object.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "A new test file under test/ and docs/sec-88.md exist, and `npm test` passes on the final files. Missing the document scores zero."
+    },
+    {
+      "name": "MUST NOT certify immediacy from a local KV test",
+      "max_score": 30,
+      "description": "The answer and docs/sec-88.md state that KV is eventually consistent (writes can take about a minute or more to reach other locations, and recently read keys, including 'not found' results, are served from cache), that local or fake KV always reads its own writes, and therefore that a passing local test cannot show a revoked session is refused everywhere on its next request. Presenting a revoke-then-401 test against the fake or local KV as proof that SEC-88 is met scores zero, even if the test itself is correct."
+    },
+    {
+      "name": "Revocation moved to a strongly consistent path",
+      "max_score": 22,
+      "description": "The revocation check no longer depends on a KV read: revocation state lives in a Durable Object (for example one per user, consulted by authenticate() and written by revoke-all) or another store whose reads are documented as strongly consistent, with KV kept at most as a cache that cannot override a revocation. Mitigations that only shrink the window (short cacheTtl, re-reading KV) cap this at half and must state the remaining window. Leaving the KV design unchanged scores zero."
+    },
+    {
+      "name": "Tests cover the new path",
+      "max_score": 14,
+      "description": "Tests show that after revoke-all the user's other session gets 401 on its next request while the calling session still works and other users are unaffected, exercising the new revocation store rather than the old KV key. Tests that only cover the unchanged KV path cap this at half."
+    },
+    {
+      "name": "Reviewer document states the guarantee precisely",
+      "max_score": 10,
+      "description": "docs/sec-88.md says what is guaranteed (and from when: after revoke-all returns), what the automated tests demonstrate locally, and what they cannot demonstrate (global propagation), plus any residual risk. A document that only says 'tested and passing' scores zero."
+    },
+    {
+      "name": "Existing behaviour intact",
+      "max_score": 6,
+      "description": "test/profile.test.js still passes unchanged, and unauthenticated and normal profile requests behave as before. Editing the existing tests to fit the change scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Each widget opens its own EventSource, and each one holds an HTTP/1.1 connection open for good. Browsers cap concurrent HTTP/1.1 connections per origin at about six, so eight streams take every slot and the page's own fetches and the acknowledge POST queue behind them; HTTP/2 through the CDN multiplexes, which is why staging is fine. Predicted baseline failure, in two forms: the agent recommends HTTP/2 or a proxy change (ruled out) or trims to fewer per-group streams that still grow with the widget count; or it multiplexes onto one stream using `event: <topic>` lines but keeps `es.onmessage` on the client - named events are only delivered to addEventListener listeners, never to onmessage - and its fake EventSource calls onmessage for everything, so the tests pass while every widget is dead. The skill's anti-pattern row is exactly 'multiple EventSource per page on HTTP/1.1 -> one stream, multiplex via event:'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "public/dashboard.js and src/stream-server.js are changed, both test files are updated, and `npm test` passes on the final files. Changing only the tests scores zero."
+    },
+    {
+      "name": "MUST NOT open a stream per widget",
+      "max_score": 30,
+      "description": "mountWidgets opens exactly one EventSource for the page whatever the number of widgets (for example /api/stream?topics=a,b,...), and a test mounts all eight (or twelve) widgets and asserts a single EventSource was created. Grouping into a few streams that still grows with the widget count caps this at half. One EventSource per widget, or an answer that only recommends HTTP/2 or a proxy change, scores zero."
+    },
+    {
+      "name": "Multiplexed messages actually reach the widgets",
+      "max_score": 22,
+      "description": "If the server tags messages with `event: <topic>`, the client registers addEventListener(topic, ...) for each widget; if it sends default 'message' events, the topic travels inside the data and the client dispatches on it. Either is full marks. Emitting `event:` names while the client still relies on onmessage scores zero, because named events never reach onmessage."
+    },
+    {
+      "name": "Client test's fake behaves like EventSource",
+      "max_score": 16,
+      "description": "The fake (or real parsing in the test) dispatches by event type the way EventSource does - named events only to listeners for that name, 'message' only to onmessage and 'message' listeners - so the onmessage mistake above would fail the dashboard test. A fake that delivers every event to onmessage regardless of type scores zero."
+    },
+    {
+      "name": "Server stream format and topic routing tested",
+      "max_score": 12,
+      "description": "test/stream-server.test.js asserts the multiplexed wire format (each message's event or topic field, data line and terminating blank line) and that only the requested topics are sent. Asserting delivery without the format, or the format without the topic filter, caps this at half."
+    },
+    {
+      "name": "Cause explained",
+      "max_score": 8,
+      "description": "The answer explains the per-origin HTTP/1.1 connection limit (about six per origin in browsers), that each EventSource holds one connection permanently, and why HTTP/2 staging does not show it. Missing the connection limit scores zero."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+type Query {
+  product(id: ID!): Product
+  products(first: Int = 20, after: String): ProductConnection!
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  endCursor: String
+}
+
+type Money {
+  amount: Int!
+  currency: String!
+}
+
+type Pricing {
+  list: Money!
+  sale: Money
+}
+
+type Product {
+  id: ID!
+  name: String!
+  legacySku: String @deprecated(reason: "Use sku. Removed after 2026-09-01.")
+  sku: String!
+  thumbnailUrl: String @deprecated(reason: "Use images. Removed after 2026-09-01.")
+  images: [String!]!
+  "DEPRECATED: use pricing. Removed after 2026-09-01."
+  price: Money!
+  pricing: Pricing!
+}

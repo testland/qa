@@ -1,0 +1,30 @@
+name: contracts
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+jobs:
+  buf-breaking:          # required status check on every PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: npm install --global @bufbuild/buf
+      - run: buf breaking --against '.git#branch=main'
+
+  release-gate:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: npm install --global @bufbuild/buf
+      - run: mkdir -p artifacts
+      - run: npx pact-broker can-i-deploy --pacticipant billing-api --version "$GITHUB_SHA" --to-environment production; echo $? > artifacts/can-i-deploy.exit
+      - run: npx oasdiff breaking --format json specs/released.yaml spec/openapi.yaml > artifacts/oasdiff.json || true
+      - run: buf breaking --against ".git#tag=$(git describe --tags --abbrev=0 HEAD^)" --error-format json > artifacts/buf.json || true
+      - run: npm run gate

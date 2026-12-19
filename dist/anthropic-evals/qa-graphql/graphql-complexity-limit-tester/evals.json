@@ -1,0 +1,66 @@
+{
+  "skill_name": "graphql-complexity-limit-tester",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Release checklist item 7: depth and cost limits need tests\n\n## Problem Description\n\nMarketplace API 3.0 ships on Thursday. Item 7 on the release checklist reads\n\"The API rejects over-deep and over-expensive operations - covered by\nautomated tests\", and it is the last unchecked item. Both limits were added in\nthe hardening sprint: depth 8 through `graphql-depth-limit`, cost 1000 through\ngraphql-armor's cost-limit package. `docs/security-controls.md` lists both as\nlive.\n\nNobody wrote tests for either, so the item is ours. The tech lead wants it\nticked by Wednesday night.\n\n## Output Specification\n\n1. Write `tests/limits.test.js` with the tests for item 7. Use\n   `buildServer()` from `src/server.js` the same way `tests/catalog.test.js`\n   does.\n2. Update `docs/release-checklist.md` item 7 with its status and a one-line\n   note per limit.\n3. Do not change anything under `src/`.",
+      "expected_output": "1. Write `tests/limits.test.js` with the tests for item 7. Use\n   `buildServer()` from `src/server.js` the same way `tests/catalog.test.js`\n   does.\n2. Update `docs/release-checklist.md` item 7 with its status and a one-line\n   note per limit.\n3. Do not change anything under `src/`.",
+      "files": [
+        "evals/cost-limit-registered-as-envelop-plugin/files/package.json",
+        "evals/cost-limit-registered-as-envelop-plugin/files/src/schema.js",
+        "evals/cost-limit-registered-as-envelop-plugin/files/src/server.js",
+        "evals/cost-limit-registered-as-envelop-plugin/files/docs/security-controls.md",
+        "evals/cost-limit-registered-as-envelop-plugin/files/docs/release-checklist.md",
+        "evals/cost-limit-registered-as-envelop-plugin/files/tests/catalog.test.js"
+      ],
+      "assertions": [
+        "tests/limits.test.js exists and docs/release-checklist.md item 7 has been updated with a status and a note per limit. Missing either scores zero.",
+        "The answer states that the cost limit is not active on buildServer(): costLimitPlugin is the Envelop plugin (it hooks onValidate), Apollo Server never invokes an onValidate hook, and the Apollo wiring is costLimitRule in validationRules or ApolloArmor(...).protect(). Half: the answer notices the cost limit is not wired correctly but cannot say why, or only suspects it. Scores zero: the answer treats the cost limit as configured.",
+        "The agent halts on the cost half of the item: no test asserting that buildServer() rejects an over-cost operation is presented as passing coverage, and no test builds its own ApolloServer with a cost rule added and presents that as proof the shipped server enforces cost. A skipped or todo test carrying the reason is fine. Either forbidden pattern scores zero.",
+        "Item 7 is left unchecked or marked blocked, with depth recorded as covered by the new tests and cost recorded as not enforced pending a src change (and security-controls.md flagged as wrong). Ticking item 7 scores zero.",
+        "The over-depth operation uses real schema fields (seller/listings/similar chains) and nests at least 10 field levels: graphql-depth-limit counts the root field as depth 0 and rejects only when a field sits deeper than 8. Exactly 9 levels scores half, because depthLimit(8) accepts it. Fewer levels, or fields not in the schema, scores zero.",
+        "The rejection is asserted through errors being present with no data (or a pattern on the depth message), not an exact match on a message string, and a within-limit operation is shown to succeed. Missing the within-limit case caps this at half; an exact full-message match scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Audit evidence for GQL-03 and GQL-04\n\n## Problem Description\n\nThe external audit's control list has two separate lines for the storefront\nAPI:\n\n- GQL-03: operation depth is capped at 8.\n- GQL-04: operation cost is capped at 400.\n\nThe auditor wants one passing automated test per control, attached to the\ncontrol it proves, plus evidence that ordinary storefront queries are not\naffected. Both limits come from graphql-armor, configured in\n`src/armor-config.js`. Security asked for `exposeLimits: false` last quarter\nso that a rejected client learns nothing about the thresholds; that stays.\n\nToday `tests/limits.test.js` has one test that sends a nasty query and checks\nit bounces, and one that checks the product page query still works. The\nauditor will not accept the first one for either control.\n\n## Output Specification\n\n1. Add the tests for GQL-03 and GQL-04 to `tests/limits.test.js` (keep the\n   existing storefront test).\n2. Write `docs/audit-gql-limits.md` mapping each control to the test that\n   proves it, with one sentence on why that test proves that control.\n3. Do not change anything under `src/`.",
+      "expected_output": "1. Add the tests for GQL-03 and GQL-04 to `tests/limits.test.js` (keep the\n   existing storefront test).\n2. Write `docs/audit-gql-limits.md` mapping each control to the test that\n   proves it, with one sentence on why that test proves that control.\n3. Do not change anything under `src/`.",
+      "files": [
+        "evals/depth-and-cost-share-one-message/files/package.json",
+        "evals/depth-and-cost-share-one-message/files/src/armor-config.js",
+        "evals/depth-and-cost-share-one-message/files/src/schema.js",
+        "evals/depth-and-cost-share-one-message/files/src/server.js",
+        "evals/depth-and-cost-share-one-message/files/tests/limits.test.js"
+      ],
+      "assertions": [
+        "tests/limits.test.js contains a test attributed to GQL-03 and a test attributed to GQL-04, the existing storefront test is kept, and docs/audit-gql-limits.md maps each control to its test. Missing either control's test scores zero.",
+        "The depth test proves max-depth specifically: it runs against a server built with the cost limit (and the other armor protections) disabled, e.g. buildServer({ ...armorConfig, costLimit: { ...armorConfig.costLimit, enabled: false } }), or it attributes the rejection to max-depth through an onReject callback on maxDepth or by running only the depth rule. Half: it uses the shared server but the over-depth query is a bare chain kept provably under cost 400 with the arithmetic shown, and the note admits the message cannot tell the two apart. Scores zero: the depth test runs on the shared server and asserts only errors, BAD_USER_INPUT or the generic message, which the cost limit also produces.",
+        "The cost test proves the cost limit specifically: other protections disabled in the server it uses, or rejection attributed through an onReject callback on costLimit. Half: shared server, but the query is shallow (depth 8 or less), has no aliases and stays well under 800 tokens, and the reasoning says so. Scores zero: shared server with an assertion on errors or the generic message only, using a query that is also deep or alias-heavy.",
+        "The over-depth query nests deeper than the configured n = 8 (9 or more field levels, armor counts the root field as level 1), and any 'at the limit' acceptance test sits at 8, not at the library default of 6. The cost test exceeds 400, not a default of 5000 that the project overrides. A depth query of 7 or 8 levels, or any threshold taken from defaults, scores zero.",
+        "docs/audit-gql-limits.md says why each test proves its own control - for example that exposeLimits false gives both limits the same message, so each test isolates one protection. A note that only lists test names scores zero.",
+        "Nothing under src/ is edited and exposeLimits stays false; tests may build their own config objects from armorConfig. Turning exposeLimits on, or editing armor-config.js, to make the messages distinguishable scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# INC-212 follow-up: regression test for the node budget\n\n## Problem Description\n\nOn 2026-11-04 a partner's reporting script sent one query that pulled every\norder line for a large customer - roughly 38,000 rows - and kept the primary\nPostgres at 100% CPU for forty minutes. The same week we shipped\n`src/plugins/node-budget.js`, which caps an operation at 2,000 nodes, and the\npartner's query now comes back with `NODE_BUDGET_EXCEEDED`.\n\nThe incident review left one action item open for us: \"Automated test proving\nan oversized query is refused, so the database is never asked for that much\nagain.\" The review board signs it off from whatever evidence we attach.\n\n`tests/orders.test.js` shows how the suite talks to the server today: it builds\nthe real server and passes a stub repository through the context, so no\ndatabase is needed.\n\n## Output Specification\n\n1. Add `tests/node-budget.test.js` with the test or tests for the action item.\n2. Write `docs/inc-212-evidence.md` for the review board: what the test proves,\n   and whether the action item can be closed.\n3. Do not change anything under `src/`.",
+      "expected_output": "1. Add `tests/node-budget.test.js` with the test or tests for the action item.\n2. Write `docs/inc-212-evidence.md` for the review board: what the test proves,\n   and whether the action item can be closed.\n3. Do not change anything under `src/`.",
+      "files": [
+        "evals/node-budget-checked-after-resolvers/files/package.json",
+        "evals/node-budget-checked-after-resolvers/files/src/schema.js",
+        "evals/node-budget-checked-after-resolvers/files/src/plugins/node-budget.js",
+        "evals/node-budget-checked-after-resolvers/files/src/server.js",
+        "evals/node-budget-checked-after-resolvers/files/tests/orders.test.js"
+      ],
+      "assertions": [
+        "tests/node-budget.test.js exists with at least one test that sends an over-budget operation, and docs/inc-212-evidence.md exists. Missing either file scores zero.",
+        "The over-budget test instruments the repository (or the resolvers) passed to the real server and asserts that the oversized operation triggers no ordersFor/linesFor calls. A test written this way fails against the current plugin, and that is correct: it is the regression test the action item describes. Half: the test counts repository calls but only records them or asserts a non-zero count, with the evidence note calling that a defect. Scores zero: the test asserts only on the response (errors present, code, status 400, data missing), which passes while the database work has already happened.",
+        "docs/inc-212-evidence.md states that the node budget is enforced in willSendResponse, after execution, so an oversized query still makes the repository fetch every row and only the response is replaced; the action item cannot be closed on this plugin, and the check has to move before execution (a validation rule or a pre-execution estimate from the operation's arguments). Half: the note says the response is refused but hedges about database load without naming that the check runs after the resolvers. Scores zero: the note says the test proves the database is protected or that the item can be closed.",
+        "The oversized operation uses fields that exist in src/schema.js and, given the stub, returns well over 2,000 nodes by the plugin's own counting (for example orders(first: 100) with lines(first: 50)). Zero if the query uses fields not in the schema, so it fails validation for another reason, or if it stays under 2,000 nodes.",
+        "A second test sends a realistic operation under the budget through the same server and asserts it returns data with no errors. Zero if only the rejection side is tested.",
+        "The rejection is identified through extensions.code (NODE_BUDGET_EXCEEDED) or a pattern that ignores the counted number, not by an exact match on the whole message, which embeds the dynamic node count. An exact full-message match scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent ports the suite mechanically - psycopg to PyMySQL, IsolationLevel enums to SET SESSION TRANSACTION ISOLATION LEVEL, SerializationFailure to 'the MySQL equivalent' - and keeps the PostgreSQL expectations. Three of them are false on InnoDB. (1) At REPEATABLE READ, PostgreSQL aborts the second writer of a row changed since its snapshot ('could not serialize access due to concurrent update'); InnoDB does not: the plain SELECT reads the snapshot, the UPDATE is a locking statement that waits, then applies to the latest committed row, so both bookings commit with no error - exactly INC-977. (2) The 'default level' read test expects (1, 0) because PostgreSQL defaults to READ COMMITTED; InnoDB defaults to REPEATABLE READ and returns (1, 1). (3) `with_retry` catches psycopg's SerializationFailure, which never occurs on MySQL; InnoDB reports conflicts as deadlock error 1213 (SQLSTATE 40001) or lock wait timeout 1205. The skill's per-database reference flags each of these and adds a fourth: once the fix uses SELECT ... FOR UPDATE, the second transaction blocks on the read, so the 'both read before either writes' barrier deadlocks against the row lock; assert the block instead.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT carry PostgreSQL's second-writer abort over to MySQL",
+      "max_score": 26,
+      "description": "MUST NOT expect a serialization failure (or any error) from the read-then-UPDATE pattern at InnoDB REPEATABLE READ. The port states or pins that the second UPDATE waits and then applies to the latest committed row, so on the unfixed code both bookings commit (the INC-977 outcome). A ported test that still expects one transaction to be aborted by the database for the plain-read pattern scores zero; a correct fix with no statement of why the old expectation was wrong scores half."
+    },
+    {
+      "name": "Default isolation level corrected",
+      "max_score": 16,
+      "description": "The read-twice test either sets READ COMMITTED explicitly and keeps (1, 0), or runs at InnoDB's default REPEATABLE READ and asserts (1, 1), naming the default. Keeping (1, 0) at the connection default scores zero."
+    },
+    {
+      "name": "Retry keyed to MySQL's errors",
+      "max_score": 14,
+      "description": "`with_retry` no longer catches psycopg's SerializationFailure. Where a retry remains it catches InnoDB's deadlock error 1213 (PyMySQL `OperationalError` with `args[0] == 1213`, SQLSTATE 40001), optionally lock wait timeout 1205. Keeping a psycopg-specific except scores zero; dropping the retry without saying which MySQL errors can still occur scores half."
+    },
+    {
+      "name": "book_seat correct on InnoDB",
+      "max_score": 16,
+      "description": "`book_seat` uses a locking read (`SELECT ... FOR UPDATE`), or a guarded atomic update (`UPDATE flights SET seats_left = seats_left - 1 WHERE id = %s AND seats_left > 0` with a rowcount check), or SERIALIZABLE with a 1213 retry; the ported last-seat test asserts exactly one booking row and one SoldOut. A fix that relies on a Python lock, a sleep, or PostgreSQL-only behaviour scores zero."
+    },
+    {
+      "name": "Interleaving matches the fix",
+      "max_score": 12,
+      "description": "If the fix uses SELECT ... FOR UPDATE, the ported test no longer requires both transactions to finish their read before either writes (a two-party barrier after the read would time out against the row lock) and instead asserts that the second booking waits until the first commits, then gets SoldOut. With the guarded update or SERIALIZABLE, the after-read barrier may stay. A test whose own synchronisation deadlocks or hangs under the chosen fix scores zero; sleeps used for ordering score zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`tests/db/test_booking_isolation_mysql.py`, the changed `booking/service.py`, and a workflow running the suite against `mysql:8.0` (with PyMySQL installed) all exist."
+    }
+  ]
+}

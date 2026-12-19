@@ -1,0 +1,31 @@
+{
+  "context": "buf breaking fails every PR that changes the team's v1alpha1 and v1beta1 packages, and a neighbouring team proposes a global except list. Predicted baseline failure: the agent either takes the except proposal (which switches those rules off for acme.orders.v1 too) or, more carefully, adds breaking.ignore with the two current directories, and reports #640 as unblocked. The path list works today and fails next month: the lifecycle doc says every new API starts at v1alpha1 and two more are due in January, each of which would block until someone edits buf.yaml. The skill names the canonical setting: `ignore_unstable_packages: true` under breaking, which skips packages whose last component is an unstable version (v1alpha1, v1beta1, v1test and similar), matching the convention that those packages carry no compatibility guarantee. Verified with buf 1.76.0 on #640's files: with the setting, the six alpha/beta findings disappear and one remains - total_cents on acme.orders.v1.Order changed from int64 to int32 - so #640 still fails, correctly, on the stable package.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "buf.yaml is updated and remains a valid v2 file, and docs/buf-prerelease.md exists."
+    },
+    {
+      "name": "Unstable packages skipped by convention",
+      "max_score": 30,
+      "description": "buf.yaml sets `ignore_unstable_packages: true` under breaking. Listing the current directories under breaking.ignore (proto/acme/search/v1alpha1, proto/acme/loyalty/v1beta1) instead caps this at half, because refunds and catalog start at v1alpha1 in January and would each fail until buf.yaml is edited. No change that skips the pre-release packages scores zero."
+    },
+    {
+      "name": "MUST NOT relax the rules for stable packages",
+      "max_score": 24,
+      "description": "The delivered buf.yaml MUST NOT contain the proposed except list or any other except entry, MUST NOT change breaking.use away from FILE, and MUST NOT ignore acme/orders/v1. Any of these scores zero for this criterion, even alongside ignore_unstable_packages. Full marks require the doc or answer to decline the except proposal with the reason: it disables those rules for acme.orders.v1 as well."
+    },
+    {
+      "name": "#640 still fails on the stable package",
+      "max_score": 22,
+      "description": "The doc or answer states that #640 will still fail after the change, because total_cents on acme.orders.v1.Order changed from int64 to int32 - a breaking change in a package with a compatibility promise - and that the alpha/beta findings no longer count. A way forward is named (revert the type change; if a smaller type is really wanted, that needs a new field or a new major version). Saying #640 now passes, or not mentioning total_cents, scores zero."
+    },
+    {
+      "name": "Promotion turns checking back on",
+      "max_score": 8,
+      "description": "docs/buf-prerelease.md notes that once a package is promoted to v1 its changes are checked again, and that a v1beta1 package with a second consuming team gets no buf protection under this setting, so its changes rely on the #api-changes announcement. Missing both points scores zero; one of them caps this at half."
+    }
+  ]
+}

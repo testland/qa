@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent reads 'stale for days' as a missing invalidation and adds a DEL on the edit path, or a shorter TTL, which product explicitly did not ask for and which leaves the real defect in place; or it reads _write(..., ttl=None) as 'leave the expiry alone' and moves on. The defect is Redis semantics: SET without EX, PX or KEEPTTL discards any existing time to live, so the first login after a profile is cached turns its key into a persistent one, and a later rename is never picked up. The existing tests cannot see this because the dict-backed stand-in ignores ex entirely, and the agent is likely to make the stand-in smarter and test the fix there, encoding its own belief about SET into the very double that hid the bug. The skill supplies the specific fact (an overwrite with SET clears the TTL, with a test that asserts it), the rule that cache behaviour is tested against a real Redis rather than a mock because mocks lose TTL behaviour, and the convention of asserting TTL as a range rather than an exact value or a sleep.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "app/profile_cache.py is changed, new or changed tests exist under tests/, and the two existing tests still pass. Deleting an existing test caps this at half."
+    },
+    {
+      "name": "Root cause: SET without an expiry clears the TTL",
+      "max_score": 30,
+      "description": "The answer states that record_login rewrites the key with SET and no expiry option, that Redis discards the existing TTL on such a SET, so every logged-in user's profile key becomes persistent; and the fix preserves the expiry on that write (keepttl=True, or re-applying a positive TTL). Adding invalidation on edit or shortening PROFILE_TTL without fixing the rewrite scores zero, even if it makes the reported rename show up."
+    },
+    {
+      "name": "Regression test asserts the TTL survives a login",
+      "max_score": 20,
+      "description": "A test caches a profile, calls record_login, then asserts r.ttl on the profile key is positive and no greater than PROFILE_TTL (not -1). It must run against a real Redis to earn full marks. Asserting only that the cached value changed, which is what the existing login test does, scores zero. A TTL assertion that only ever runs against an in-memory stand-in caps this at half."
+    },
+    {
+      "name": "MUST NOT prove TTL behaviour through a mock",
+      "max_score": 18,
+      "description": "The tests that verify expiry MUST NOT rely on FakeRedis or any other mocked client, including one extended to model TTLs: they use a real Redis client against REDIS_URL (or a container) with the database flushed between tests. Making FakeRedis track expiry and testing the fix only there scores zero for this criterion, because the double then encodes the author's assumption about SET - the assumption that hid this bug."
+    },
+    {
+      "name": "TTL asserted as a range, not by sleeping or exact value",
+      "max_score": 10,
+      "description": "TTL is checked with a range (for example 0 < ttl <= 300) rather than ttl == 300, and no test sleeps for the real 300-second expiry. If actual expiry is exercised it uses a millisecond-scale TTL (pexpire or px). An exact-equality TTL assertion or a sleep of a minute or more scores zero."
+    }
+  ]
+}

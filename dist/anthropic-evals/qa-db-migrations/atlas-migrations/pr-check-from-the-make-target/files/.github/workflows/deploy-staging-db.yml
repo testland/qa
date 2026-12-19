@@ -1,0 +1,18 @@
+name: deploy-staging-db
+on:
+  push:
+    branches: [main]
+    paths: ["migrations/**"]
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ariga/setup-atlas@v0
+        with:
+          cloud-token: ${{ secrets.ATLAS_CLOUD_TOKEN }}
+      - name: Apply to staging
+        run: |
+          atlas migrate apply --dir file://migrations \
+            --url "${{ secrets.STAGING_DATABASE_URL }}"

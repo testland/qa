@@ -1,0 +1,27 @@
+type Query {
+  product(id: ID!): Product
+  products(first: Int = 20, after: String): ProductConnection!
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  endCursor: String
+}
+
+type Money {
+  amount: Int!
+  currency: String!
+}
+
+type Pricing {
+  list: Money!
+  sale: Money
+}
+
+type Product {
+  id: ID!
+  name: String!
+  sku: String!
+  images: [String!]!
+  pricing: Pricing!
+}

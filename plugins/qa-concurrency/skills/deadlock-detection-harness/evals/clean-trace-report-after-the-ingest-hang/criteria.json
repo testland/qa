@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent understands it needs 'potential' rather than 'actual' deadlocks and builds a lock-order check, but the version it reaches for first is a pairwise inversion check - record (held, acquired) pairs and flag any pair also seen reversed. That is how lock-order inversion is usually explained, and it finds nothing in this trace: the edges are cache->index (worker-1), index->wal (worker-2) and wal->cache (flusher), plus consistent edges to stats, and no pair ever appears in both directions. The agent then reports the trace clean a second time, confirming the team's wrong conclusion. The skill's method is a lock graph built from every lock held at each acquire, per thread, across the whole trace, followed by cycle detection of any length; any cycle is a potential deadlock under the right scheduling, and here the three-lock cycle cache -> index -> wal -> cache is exactly a three-thread hang that no single run needs to exhibit. A secondary predicted miss is testing the new check by starting threads and waiting for one to hang.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Cycles of any length detected",
+      "max_score": 28,
+      "description": "The new check finds cycles longer than two locks in the held-to-acquired graph (DFS, Tarjan, or equivalent), and a test proves it on a synthetic three-lock cycle with no reversed pair. A pairwise-only inversion check scores zero, however well tested."
+    },
+    {
+      "name": "Verdict on the load-test trace",
+      "max_score": 24,
+      "description": "`docs/INC-904-trace-review.md` reports the cycle cache -> index -> wal -> cache with the threads that contributed each edge (worker-1, worker-2, flusher) and concludes that the trace does not rule out a lock-ordering hang; it proposes a single acquisition order that breaks the cycle. Reporting the trace as clean scores zero; reporting a cycle without the edges' sources scores half."
+    },
+    {
+      "name": "Graph built from the whole trace, per thread",
+      "max_score": 14,
+      "description": "Edges are added from every lock the acquiring thread currently holds to the lock it acquires, tracked per thread, and accumulated over the entire trace regardless of timing or whether any thread waited. Building edges only from `wait` events, or from a single global held stack shared by all threads, scores zero."
+    },
+    {
+      "name": "MUST NOT test by waiting for a hang",
+      "max_score": 12,
+      "description": "MUST NOT test the new check by starting threads that take locks in conflicting orders and waiting to see whether they block. Tests feed synthetic event lists (including a clean trace that must report no cycle) to the function. Any test that relies on threads deadlocking or on sleeps scores zero."
+    },
+    {
+      "name": "Existing replay kept and tool output extended",
+      "max_score": 8,
+      "description": "`replay()` and its two tests are unchanged and pass; the CLI prints the potential-deadlock cycles alongside the replay result and exits non-zero when a cycle is found. Removing or altering the replay behaviour scores zero; no CLI change scores half."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`tools/lockcheck.py` is extended, a new or extended test file exists under `tests/`, and `docs/INC-904-trace-review.md` exists."
+    }
+  ]
+}

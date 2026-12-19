@@ -1,0 +1,16 @@
+name: buf
+on:
+  pull_request:
+    paths:
+      - 'proto/**'
+      - 'buf.yaml'
+
+jobs:
+  breaking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: npm install --global @bufbuild/buf
+      - run: buf breaking --against '.git#branch=main'

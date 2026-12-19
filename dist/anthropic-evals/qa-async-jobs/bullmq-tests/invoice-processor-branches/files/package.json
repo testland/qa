@@ -1,0 +1,16 @@
+{
+  "name": "billing-workers",
+  "version": "3.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "bullmq": "^5.56.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}

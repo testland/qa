@@ -1,0 +1,9 @@
+{
+  "name": "checkout-services",
+  "version": "6.0.3",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "test:nightly": "AMQP_URL=amqp://rabbit.ci:5672 node --test test/integration/checkout.int.test.js"
+  }
+}

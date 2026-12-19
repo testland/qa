@@ -1,0 +1,6 @@
+{
+  "name": "invoicing",
+  "version": "4.0.2",
+  "private": true,
+  "scripts": { "test": "node --test \"test/unit/**/*.test.js\"" }
+}

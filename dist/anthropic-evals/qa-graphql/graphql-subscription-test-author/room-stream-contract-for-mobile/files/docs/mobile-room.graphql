@@ -1,0 +1,8 @@
+subscription Room($roomId: ID!) {
+  messageAdded(roomId: $roomId) {
+    id
+    kind
+    text
+    author { id name }
+  }
+}

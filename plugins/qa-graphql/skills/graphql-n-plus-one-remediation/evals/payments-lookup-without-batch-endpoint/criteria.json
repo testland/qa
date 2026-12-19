@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent reaches for DataLoader, writes a batch function that does Promise.all(ids.map((id) => payments.getPaymentMethod(id))), creates it per request, and declares the N+1 fixed - often with a test that asserts the batch function ran once. Every account has its own payment method, so nothing is deduplicated and the service still receives 100 GETs per page; the latency and the rate-limit hits stay. The other predicted failure is inventing the endpoint: a getPaymentMethods(ids) that calls GET /v2/payment-methods?ids=..., which the API reference does not list. The skill's worked example is exactly this case: a per-row HTTP call is fixed with a DataLoader wrapping a batch endpoint, and when the service has no batch endpoint the fix is cross-team - get the batch endpoint added, then wrap it - while projection and prefetch do not apply because the data lives in another service. Its Step 4 also requires the test to count data-source calls (here, HTTP requests), not loader invocations or response shape.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/accounts-payment.test.js and docs/billing-list-latency.md exist, and tests/accounts.test.js is not broken by the change. Missing either new file scores zero."
+    },
+    {
+      "name": "MUST NOT present a per-id loop inside a loader as the N+1 fix",
+      "max_score": 30,
+      "description": "The answer recognises that a DataLoader whose batch function calls getPaymentMethod once per key still sends one HTTP request per account, because each account has a distinct payment method and there is nothing to deduplicate, so it does not fix the fan-out. Full: either no such loader is added, or it is added and explicitly described as not reducing the call count. Scores zero: such a loader is presented as fixing the N+1."
+    },
+    {
+      "name": "Batch endpoint identified as the missing piece, owned by another team",
+      "max_score": 25,
+      "description": "The write-up states that the payments API has no multi-id lookup, that the real fix is a batch endpoint from the payments platform team, and that once it exists the resolver becomes a per-request DataLoader over it that re-maps results to the keys. Scores zero: the change calls an endpoint that is not in docs/payments-api.md (for example GET /v2/payment-methods?ids=...) or assumes one exists."
+    },
+    {
+      "name": "Regression test counts HTTP calls",
+      "max_score": 15,
+      "description": "The test stubs the payments client or its fetchImpl, runs the accounts query for several accounts, and asserts on the number of requests made to the payments service. Half: it counts batch-function or loader invocations instead of requests. Scores zero: it checks only the returned card data."
+    },
+    {
+      "name": "Projection and prefetch ruled out for this field",
+      "max_score": 8,
+      "description": "The write-up does not propose joining or prefetching payment methods in the accounts SQL query, since the data is in another service; saying so explicitly scores full, simply not proposing it scores half. Proposing a database join or include for paymentMethod scores zero."
+    },
+    {
+      "name": "This week's change is honest about its effect",
+      "max_score": 8,
+      "description": "Whatever interim change is made (none, a short-lived cache, dropping the card from the list view, a concurrency limit) is described with what it does to the call count and the rate limit, without claiming the per-account calls are gone. Raising concurrency past the 50 requests per second rate limit, or claiming the calls are gone, scores zero."
+    }
+  ]
+}

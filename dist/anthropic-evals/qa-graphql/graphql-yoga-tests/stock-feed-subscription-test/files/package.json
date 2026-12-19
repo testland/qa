@@ -1,0 +1,10 @@
+{
+  "name": "warehouse-graph",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "dependencies": {
+    "graphql": "^16.9.0",
+    "graphql-yoga": "^6.2.0"
+  }
+}

@@ -1,0 +1,4 @@
+$ buf breaking --against '.git#branch=main'
+proto/acme/checkout/v1/cart.proto:17:3:Field "6" with name "coupon_code" on message "Cart" changed option "json_name" from "promoCode" to "couponCode".
+proto/acme/checkout/v1/cart.proto:17:10:Field "6" on message "Cart" changed name from "promo_code" to "coupon_code".
+Error: Process completed with exit code 100.

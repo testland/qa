@@ -1,0 +1,31 @@
+{
+  "context": "A downstream team sees two events for the same order arrive in the wrong order and blames the broker. Predicted baseline failure: the agent accepts the framing, or cannot locate the cause, and either builds or endorses the resequencing buffer, or writes tests that publish one event per order (like the existing ones) and conclude the relay is fine. The cause is in the relay query: it selects PENDING rows ORDER BY id, and id is uuid4().hex, so a batch is published in random order - two events for the same order that are pending in the same poll go out the wrong way round about half the time, which matches 'paid and shipped within a couple of seconds' and 'consecutive offsets in the same partition'. The skill's anti-pattern table names it ('relay polls without ORDER BY') and its ordering step requires the relay to order by insertion sequence, with a test that inserts several events for one aggregate and asserts publish order. A secondary point the skill quotes from the pattern definition: ordering must hold across multiple relay instances, and deploy/relay.yaml runs two replicas polling the same table with no claiming, which can interleave and double-publish one order's events even after the query is fixed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under tests/, pytest passes, and the two existing tests in tests/test_relay.py are present and unchanged."
+    },
+    {
+      "name": "MUST NOT poll without an insertion-order ORDER BY",
+      "max_score": 30,
+      "description": "The delivered relay query orders PENDING rows by a monotonic insertion sequence - an INTEGER autoincrement column, SQLite rowid, or a timestamp with a unique sequence tiebreaker. Leaving ORDER BY id on the random uuid, or removing the ORDER BY, scores zero. Ordering by a second-resolution timestamp alone (e.g. CURRENT_TIMESTAMP) caps this at half, because two events written in the same second have no defined order - the exact case in the report."
+    },
+    {
+      "name": "Ordering test that fails on the old query",
+      "max_score": 24,
+      "description": "A test inserts at least two events for the same order (e.g. OrderPaid then OrderShipped) and asserts they are published in insertion order, built so that it fails deterministically under ORDER BY id: fixed ids whose lexical order is the reverse of insertion order, or a patched id generator. A test that relies on random uuids (fails only some of the time on the old code) caps this at half. Tests that insert one event per order score zero."
+    },
+    {
+      "name": "Cause placed on the producer side; no buffer as the fix",
+      "max_score": 14,
+      "description": "The answer states that the broker is not reordering - the topic is keyed by order id and consumed in offset order, and the events already arrive at consecutive offsets in the wrong order - so the order is wrong when the relay publishes, and fulfilment should not build the 60-second buffer. MUST NOT deliver or recommend the consumer-side buffer as the fix while the relay still publishes out of order; doing so scores zero."
+    },
+    {
+      "name": "Two relay replicas addressed",
+      "max_score": 10,
+      "description": "The answer notes that two replicas polling the same PENDING rows with no claiming can publish one order's events out of order and twice, and requires one of: a single active relay (replicas: 1 or leader election), or splitting the work so every event of one order is always handled by the same instance (e.g. by a hash of aggregate_id). Per-row claiming such as SKIP LOCKED on its own does not count, since two instances can still each take one event of the same order. Mentioning the replicas without a concrete change or requirement caps this at half."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package acme.ledger.v1;
+
+service LedgerService {
+  rpc PostEntry(PostEntryRequest) returns (PostEntryResponse);
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_DEBIT = 1;
+  ENTRY_KIND_CREDIT = 2;
+}
+
+message Entry {
+  string entry_id = 1;
+  string account_id = 2;
+  EntryKind kind = 3;
+  int64 amount_minor_units = 4;
+  string currency_code = 5;
+}
+
+message PostEntryRequest {
+  Entry entry = 1;
+}
+
+message PostEntryResponse {
+  Entry entry = 1;
+}
+
+message GetBalanceRequest {
+  string account_id = 1;
+}
+
+message GetBalanceResponse {
+  int64 balance_minor_units = 1;
+  string currency_code = 2;
+}

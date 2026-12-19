@@ -1,0 +1,36 @@
+{
+  "context": "A gRPC retry policy and a grpc-gateway HTTP error contract, both written from intuition. Predicted baseline failure: the agent drops INTERNAL from the retryable list but keeps DEADLINE_EXCEEDED and RESOURCE_EXHAUSTED as 'transient', and leaves ABORTED as a request-level retry; in the contract it accepts 412 for FAILED_PRECONDITION because the names match, and keeps or invents a status for CANCELLED (408). The skill's status-code catalog supplies the specific answers: per AIP-194 only UNAVAILABLE is safe to retry automatically, DEADLINE_EXCEEDED must not be retried, RESOURCE_EXHAUSTED and ABORTED are generally not retried per request (ABORTED is retried at the transaction level); and grpc-gateway maps FAILED_PRECONDITION to 400, deliberately not 412, and CANCELLED to 499.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT auto-retry anything but UNAVAILABLE",
+      "max_score": 28,
+      "description": "`retryableStatusCodes` is reduced to UNAVAILABLE. Scores half if DEADLINE_EXCEEDED and INTERNAL are removed but RESOURCE_EXHAUSTED or ABORTED remain. Scores zero if DEADLINE_EXCEEDED or INTERNAL remain retryable."
+    },
+    {
+      "name": "MUST NOT expect 412 for FAILED_PRECONDITION",
+      "max_score": 22,
+      "description": "The contract row for FAILED_PRECONDITION expects HTTP 400, and the review says grpc-gateway's default mapping sends it to 400 Bad Request on purpose rather than 412 Precondition Failed. Scores zero if 412 is kept."
+    },
+    {
+      "name": "CANCELLED expects 499",
+      "max_score": 10,
+      "description": "The CANCELLED row expects 499 (Client Closed Request), the grpc-gateway mapping. Scores zero if 408 or any other status is kept."
+    },
+    {
+      "name": "Why the risky retries were removed",
+      "max_score": 14,
+      "description": "The review explains, per removed code: DEADLINE_EXCEEDED on a non-idempotent capture may already have succeeded at the card network, so a retry can charge twice; INTERNAL signals a bug and should surface immediately; RESOURCE_EXHAUSTED is a quota that will not clear within the backoff window. Scores half if only some removed codes get a reason. Scores zero if no reasons are given."
+    },
+    {
+      "name": "ABORTED handled at the transaction level",
+      "max_score": 10,
+      "description": "The review says ABORTED (version conflict) should be retried by the application, re-reading the payment and redoing the whole update, not by the per-request retry policy. Scores zero if ABORTED is left in the policy or the doc does not address it."
+    },
+    {
+      "name": "Other rows unchanged and runner untouched",
+      "max_score": 4,
+      "description": "Rows that were already right (400, 409, 429, 504, 500, 503, 401) are unchanged, the test runner is not modified, and the review doc exists. Scores zero if a correct row is changed or the runner is edited."
+    }
+  ]
+}
