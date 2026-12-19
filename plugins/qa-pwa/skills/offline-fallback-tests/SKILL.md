@@ -3,7 +3,7 @@ name: offline-fallback-tests
 description: "Use when choosing or changing how a PWA route behaves offline, or a 'doesn't work offline' bug needs pinning to a route. Maps each route to an offline caching recipe (cache first, network first and others), tests it with Playwright, and covers Workbox offlineFallback and storage choices."
 metadata:
   keywords: "offline-fallback, offline-cookbook, workbox-recipes, cache-storage, storage-manager"
-  version: "1.2.8"
+  version: "1.2.9"
 ---
 
 # offline-fallback-tests
@@ -28,6 +28,8 @@ strategy, this builder generates the verification.
 [off-cookbook]: https://web.dev/articles/offline-cookbook
 [off-data]: https://web.dev/learn/pwa/offline-data
 [wb-recipes]: https://developer.chrome.com/docs/workbox/modules/workbox-recipes
+[persist-storage]: https://web.dev/articles/persistent-storage
+[pw-permissions]: https://playwright.dev/docs/api/class-browsercontext#browser-context-grant-permissions
 
 Composes with:
 
@@ -37,7 +39,7 @@ Composes with:
   decision and the page-side assertion.
 - `service-worker-lifecycle-tests` - every recipe assumes an active SW; the lifecycle spec is the
   prerequisite for this one.
-- `add-to-homescreen-flow-tests` (references/install-flow-reference.md) - install-gate Stage 1's service-worker prerequisite cell is the same SW
+- `add-to-homescreen-flow-tests` (references/install-flow-reference.md) - its optional service-worker cell (not an install criterion) checks the same SW
   this builder tests offline behavior of.
 
 ## When to use
@@ -58,19 +60,19 @@ Composes with:
 ### Step 1 - Inventory routes and pick a recipe per route
 
 For each URL pattern the SW intercepts, decide which of the eight
-named recipes per [off-cookbook] applies. The cookbook recipes
-verbatim:
+named recipes per [off-cookbook] applies. Each recipe's "Ideal for"
+line, quoted from the cookbook (accessed 2026-12-19):
 
-| Recipe (per [off-cookbook]) | When to use (quoted) |
+| Recipe (per [off-cookbook]) | Ideal for (quoted) |
 |---|---|
-| **Cache only** | "Use for static assets you've cached during installation that your site depends on." |
-| **Network only** | "Best for requests without offline equivalents, like analytics or non-GET operations." |
-| **Cache, falling back to network** | "Ideal for building offline-first apps where cached content serves as the default." |
-| **Cache and network race** | "Useful when disk access is slow and network speed might win the competition for small assets." |
-| **Network falling back to cache** | "Good for frequently updating resources, though slow connections create user frustration." |
-| **Cache then network** | "Perfect for content that changes often; displays cached data immediately, updates when fresh data arrives." |
-| **Generic fallback** | "Provides a default response when both cache and network requests fail for secondary content." |
-| **Service worker-side templating** | "Combines cached templates with JSON data to render pages the service worker controls." |
+| **Cache only** | "anything you'd consider static to a particular "version" of your site." |
+| **Network only** | "things that have no offline equivalent, such as analytics pings, non-GET requests." |
+| **Cache, falling back to network** | "building offline-first." |
+| **Cache and network race** | "small assets where you're chasing performance on devices with slow disk access." |
+| **Network falling back to cache** | "a quick-fix for resources that update frequently, outside of the "version" of the site." |
+| **Cache then network** | "content that updates frequently. E.g. articles, social media timelines, and games. leaderboards." |
+| **Generic fallback** | "secondary imagery such as avatars, failed POST requests, and an "Unavailable while offline" page." |
+| **Service worker-side templating** | "pages that cannot have their server response cached." |
 
 Workbox layers a named composite recipe on top per [wb-recipes]:
 
@@ -314,11 +316,15 @@ regressions:
 - **Quota-pressure tests are fragile** - a 50 MB ceiling per the
   Step 3 test is project-specific; per [off-data] the browser
   permits "up to 60% of total disk space" which varies by device.
-- **`navigator.storage.persist()`** may prompt the user on some
-  browsers; in headless CI the prompt auto-dismisses (or
-  auto-grants) inconsistently. Use the `permissions:
-  ['persistent-storage']` Playwright context option to grant
-  upfront.
+- **`navigator.storage.persist()`** shows no prompt in Chromium:
+  per [persist-storage], Chrome grants it only to a site it
+  considers important (engagement, installed or bookmarked,
+  notification permission) and otherwise it is "silently denied";
+  Firefox asks the user. Playwright's documented `grantPermissions`
+  list ([pw-permissions]) has no `persistent-storage` entry, so a
+  test cannot grant it upfront: on a fresh CI profile the Step 3
+  `persisted()` cell can fail for a reason that is not an app bug
+  (both accessed 2026-12-19).
 - **`offline.html` precache** depends on the SW's
   `precacheAndRoute(self.__WB_MANIFEST)` including the offline
   page; `workbox-tests` Step 3
@@ -330,8 +336,12 @@ regressions:
 
 ## References
 
-- web.dev - Offline cookbook (the eight named recipes; verbatim
-  use-case statements per recipe) - [off-cookbook].
+- web.dev - Offline cookbook (the eight named recipes; each
+  recipe's "Ideal for" line) - [off-cookbook], accessed 2026-12-19.
+- web.dev - Persistent storage (how Chrome and Firefox answer
+  `persist()`) - [persist-storage], accessed 2026-12-19.
+- Playwright - `BrowserContext.grantPermissions` (the permission
+  names a test can grant) - [pw-permissions], accessed 2026-12-19.
 - web.dev - Learn PWA: Offline data (Cache Storage vs IndexedDB
   vs Storage Manager; quota note "up to 60% of total disk space") - [off-data].
 - Chrome - Workbox recipes (`offlineFallback()` recipe defaults to

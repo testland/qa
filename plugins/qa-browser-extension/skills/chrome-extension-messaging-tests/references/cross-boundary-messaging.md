@@ -1,5 +1,11 @@
 # Cross-boundary messaging: web pages, other extensions, and native hosts
 
+Contents:
+
+- Web-page and cross-extension messages
+- Native messaging
+- Sources
+
 Deep reference for `chrome-extension-messaging-tests` SKILL.md. Consult when a
 companion web site or another extension must talk to the extension under test,
 or when a native helper application is part of the product.

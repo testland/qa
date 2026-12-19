@@ -1,5 +1,11 @@
 # Reqnroll step bindings and hooks
 
+Contents:
+
+- Step bindings (regex and cucumber-expression variants)
+- Hooks (test run, scenario and tag-scoped)
+- Source
+
 Full step-binding and hook examples for [reqnroll-testing](../SKILL.md)
 (Steps 3 and 5).
 

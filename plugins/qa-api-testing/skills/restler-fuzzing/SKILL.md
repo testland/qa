@@ -14,6 +14,11 @@ the OpenAPI spec - if `POST /resources` returns an `id` and `GET /resources/{id}
 accepts that `id`, RESTler sequences them in that order to reach deeper state.
 
 [readme]: https://github.com/microsoft/restler-fuzzer
+[program]: https://github.com/microsoft/restler-fuzzer/blob/main/src/driver/Program.fs
+[fuzzing]: https://github.com/microsoft/restler-fuzzer/blob/main/docs/user-guide/Fuzzing.md
+[buckets]: https://github.com/microsoft/restler-fuzzer/blob/main/docs/user-guide/BugBuckets.md
+[replay]: https://github.com/microsoft/restler-fuzzer/blob/main/docs/user-guide/Replay.md
+[tutorial]: https://github.com/microsoft/restler-fuzzer/blob/main/docs/user-guide/TutorialDemoServer.md
 
 ## When to use
 
@@ -53,10 +58,14 @@ python ./build-restler.py --dest_dir "$(pwd)/restler_bin"
 docker build -t restler .
 ```
 
-For one-off CI runs:
+The image has no entrypoint: the binary is `/RESTler/restler/Restler`,
+and RESTler writes its results into the working directory, so mount
+the project and set `-w` (README "Docker", repo `Dockerfile`, accessed
+2026-12-19). For one-off CI runs:
 
 ```bash
-docker run --rm -v "$PWD/output:/output" restler ...
+docker run --rm -v "$PWD:/work" -w /work restler \
+  /RESTler/restler/Restler compile --api_spec /work/openapi.json
 ```
 
 ## The four-stage workflow
@@ -87,9 +96,12 @@ dictionary.
 restler test --grammar_file Compile/grammar.py \
              --dictionary_file Compile/dict.json \
              --target_ip <api-host> \
-             --target_port 443 \
-             --use_ssl
+             --target_port 443
 ```
+
+RESTler connects with SSL by default; there is no `--use_ssl` flag (an
+unknown flag stops the run with "Invalid argument"). Add `--no_ssl` only
+for a plain-HTTP target ([Program.fs][program], accessed 2026-12-19).
 
 If endpoint coverage is below the team's threshold (often 80%+),
 stop and amend the dictionary or grammar before continuing.
@@ -103,8 +115,7 @@ fast bug discovery focused on the obvious failure modes.
 restler fuzz-lean --grammar_file Compile/grammar.py \
                   --dictionary_file Compile/dict.json \
                   --target_ip <api-host> \
-                  --target_port 443 \
-                  --use_ssl
+                  --target_port 443
 ```
 
 ### Stage 4 - Fuzz (deep)
@@ -117,9 +128,11 @@ restler fuzz --grammar_file Compile/grammar.py \
              --dictionary_file Compile/dict.json \
              --target_ip <api-host> \
              --target_port 443 \
-             --use_ssl \
              --time_budget 8.0   # hours
 ```
+
+`--time_budget` is in hours, default 1 ([fuzzing][fuzzing], [Program.fs][program],
+accessed 2026-12-19).
 
 ## Bug detection
 
@@ -127,12 +140,15 @@ Per [restler-readme][readme], RESTler reports two bug categories:
 
 | Category | Trigger |
 |----------|---------|
-| **5xx errors** | Any 5xx response is a bug; RESTler triages by URL pattern. |
-| **Checker violations** | Targeted sequences look for resource leaks, hierarchy violations (e.g. accessing a resource after deletion), and use-after-free patterns. |
+| **5xx errors** | Any 5xx response is a bug (bucket `main_driver_<code>`, e.g. `main_driver_500`, per [`bug_bucketing.py`](https://github.com/microsoft/restler-fuzzer/blob/main/restler/engine/bug_bucketing.py)); RESTler buckets bugs by request sequence and status code. |
+| **Checker violations** | Targeted sequences look for resource leaks, hierarchy violations (a child resource reached through a non-parent), and use-after-free (a deleted resource still readable). |
 
-Each bug appears in `RestlerResults/.../bug_buckets/` with a **replay
-log** - the exact sequence of requests that triggered it. Replay
-logs are deterministic - the bug reproduces on demand.
+Each bug appears in the run's `bug_buckets/` folder with a **replay
+log** (`.replay.txt`) - the exact sequence of requests that triggered
+it, which `restler replay` resends on demand. RESTler also tries to
+reproduce each bug and records whether it did; an environmental bug
+may not reproduce ([fuzzing][fuzzing], [bug buckets][buckets],
+[tutorial][tutorial], accessed 2026-12-19).
 
 ## Authentication
 
@@ -156,15 +172,22 @@ for the `--token_refresh_command` flag and cadence settings.
 
 ## Output and triage
 
-Results land under `RestlerResults/` with `Compile/`, `Test/`, `FuzzLean/`, and
-`Fuzz/` subtrees; each unique bug gets a `bug_buckets/Bug_N/` folder holding a
-`bug_replay_log.txt` and `bug_request.txt`. The full directory layout is in
+Each stage writes a sub-directory of the working directory (`Compile/`,
+`Test/`, `FuzzLean/`, `Fuzz/`), and each run lands in
+`<Stage>/RestlerResults/experiment<id>/`. Its `bug_buckets/` folder holds
+a `bug_buckets.txt` summary and, per bug, `<Checker>_<code>_<n>.txt`
+(for example `PayloadBodyChecker_500_1.txt`) plus the matching
+`<Checker>_<code>_<n>.replay.txt` ([fuzzing][fuzzing], [replay][replay],
+accessed 2026-12-19). The full directory layout is in
 [references/triage-and-ci.md](references/triage-and-ci.md).
 
 Per-bug triage:
 
-1. Read `bug_replay_log.txt` - the deterministic sequence.
-2. Confirm the bug locally with `restler replay --replay_log <path>`.
+1. Read the bug's `.txt` log and its entry in `bug_buckets.txt` - the
+   request sequence and whether RESTler reproduced it.
+2. Confirm the bug locally with
+   `restler replay --replay_log <bucket>.replay.txt`, passing the same
+   auth options as the run.
 3. File a ticket with the replay log attached; the replay log can be
    converted into a project-specific failing regression test.
 
@@ -182,8 +205,9 @@ minutes typically; deep fuzz is hours. The canonical cadence:
 
 The nightly cadence runs on a `schedule: cron` trigger: build the RESTler
 Docker image, `compile` the grammar from `openapi.json`, run `fuzz-lean` against
-staging, upload `RestlerResults/` as an artifact (`if: always()`), then fail the
-job when any `bug_replay_log.txt` exists (`find ... | wc -l`). The complete
+staging, upload `FuzzLean/` as an artifact (`if: always()`), then fail the
+job when any `*.replay.txt` exists under `FuzzLean/RestlerResults/*/bug_buckets/`
+(`find ... | wc -l`). The complete
 GitHub Actions workflow is in
 [references/triage-and-ci.md](references/triage-and-ci.md).
 
@@ -210,12 +234,19 @@ GitHub Actions workflow is in
   with different grammar subsets.
 - **State across runs.** Each fuzz run is independent - there's no
   built-in mechanism to remember "we've explored these states
-  already." Use the `progress/` directory for manual checkpointing.
+  already." To compare runs, keep each Test run's `speccov.json` and
+  diff them with `utilities/speccovparsing/diff_speccov.py`
+  ([Testing.md](https://github.com/microsoft/restler-fuzzer/blob/main/docs/user-guide/Testing.md),
+  accessed 2026-12-19).
 
 ## References
 
 - [restler-readme][readme] - main repo: install, 4-stage workflow,
   bug categories, authentication patterns.
+- [Program.fs][program], [Fuzzing.md][fuzzing], [BugBuckets.md][buckets],
+  [Replay.md][replay], [TutorialDemoServer.md][tutorial] (accessed
+  2026-12-19) - command-line flags (`--no_ssl`, `--time_budget` in
+  hours), results layout, bug-bucket file names, replay.
 - `schemathesis-fuzzing` - 
   stateless complement; lower setup cost; cover happy / boundary on
   PRs.

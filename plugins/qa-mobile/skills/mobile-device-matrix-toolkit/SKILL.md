@@ -58,13 +58,13 @@ tier_regression:
 tier_release:
   description: "Pre-release. Full matrix; runs on device farm."
   ios:
-    - device: "iPhone 15", os: "17.4"
-    - device: "iPhone 15 Pro Max", os: "17.4"
-    - device: "iPhone 14", os: "17.0"
-    - device: "iPhone 13", os: "16.0"
-    - device: "iPhone SE 3rd", os: "15.0"
-    - device: "iPad Pro 12.9", os: "17.4"
-    - device: "iPad Mini", os: "16.0"
+    - { device: "iPhone 15", os: "17.4" }
+    - { device: "iPhone 15 Pro Max", os: "17.4" }
+    - { device: "iPhone 14", os: "17.0" }
+    - { device: "iPhone 13", os: "16.0" }
+    - { device: "iPhone SE 3rd", os: "15.0" }
+    - { device: "iPad Pro 12.9", os: "17.4" }
+    - { device: "iPad Mini", os: "16.0" }
   android:
     - { device: "Pixel 8 Pro", api: 34 }
     - { device: "Pixel 7", api: 34 }
@@ -92,6 +92,9 @@ import yaml, json, sys
 cfg = yaml.safe_load(open(sys.argv[1]))
 tier = sys.argv[2]   # smoke | regression | release
 
+# UiAutomator2 matches platformVersion to the Android release, not the API level
+ANDROID_RELEASE = {30: '11', 31: '12', 33: '13', 34: '14'}
+
 targets = []
 for ios in cfg[f'tier_{tier}']['ios']:
     targets.append({
@@ -105,19 +108,30 @@ for ios in cfg[f'tier_{tier}']['ios']:
         },
     })
 for and_ in cfg[f'tier_{tier}']['android']:
+    caps = {
+        'platformName': 'Android',
+        'appium:deviceName': and_['device'],   # a label only on Android
+        'appium:platformVersion': ANDROID_RELEASE[and_['api']],
+        'appium:automationName': 'UiAutomator2',
+    }
+    for key in ('avd', 'udid'):   # what UiAutomator2 selects a device by
+        if key in and_:
+            caps[f'appium:{key}'] = and_[key]
     targets.append({
         'name': f"android-{and_['device'].replace(' ', '-')}-api{and_['api']}",
         'platform': 'Android',
-        'capabilities': {
-            'platformName': 'Android',
-            'appium:deviceName': and_['device'],
-            'appium:platformVersion': str(and_['api']),
-            'appium:automationName': 'UiAutomator2',
-        },
+        'capabilities': caps,
     })
 
 print(json.dumps(targets))
 ```
+
+On Android, UiAutomator2 does not pick a device by `appium:deviceName`: it
+uses `appium:avd` (emulator name) or `appium:udid` (real device), and without
+either it takes the first device whose Android release (`14`, not API `34`)
+matches `appium:platformVersion`. Give each Android row an `avd:` or `udid:`
+when several devices share a release. On iOS, XCUITest uses `deviceName`
+with `platformVersion` to pick the Simulator.
 
 CI uses this output as a matrix:
 
@@ -211,7 +225,7 @@ Output:
 | Target                          | Tests | Pass | Fail | Time   |
 |---------------------------------|------:|-----:|-----:|-------:|
 | ios-iPhone-15-17.4               |   42  |   42 |    0 | 320.4s |
-| ios-iPhone-SE-3rd-16.0           |   42  |   41 |    1 | 295.1s |   ← Pixel 5 only
+| ios-iPhone-SE-3rd-16.0           |   42  |   41 |    1 | 295.1s |   ← SE only
 | android-Pixel-7-api34            |   42  |   42 |    0 | 280.5s |
 | android-Galaxy-Tab-S8-api34      |   42  |   40 |    2 | 290.0s |   ← tablet layout issues
 ```
@@ -280,3 +294,12 @@ Per-farm wiring:
   `test-pyramid-balancer`),
   mobile UI tests are the most expensive layer; matrix dispatch
   is the cost-management discipline.
+- Device selection capabilities (accessed 2026-12-19): UiAutomator2
+  https://github.com/appium/appium-uiautomator2-driver/blob/master/docs/reference/capabilities.md
+  (`deviceName` "Not used to select a device under test"; `avd`, `udid`,
+  `platformVersion`), matched against `ro.build.version.release` in
+  https://github.com/appium/appium-android-driver/blob/master/lib/commands/device/common.ts;
+  XCUITest
+  https://github.com/appium/appium-xcuitest-driver/blob/master/docs/reference/capabilities.md.
+- API level to Android release:
+  https://developer.android.com/tools/releases/platforms (accessed 2026-12-19).

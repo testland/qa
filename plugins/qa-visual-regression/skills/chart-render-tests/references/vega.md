@@ -28,8 +28,9 @@ a spec is well-formed AND produces the expected rendered output.
    else - compiler errors on an invalid spec are cryptic (Step 1).
 3. Add structural assertions that the mark + encoding match the
    intended chart shape, beyond bare schema validity (Step 2).
-4. Compile Vega-Lite to Vega to catch semantically-broken specs that
-   pass the schema but reference missing fields (Step 3).
+4. Compile Vega-Lite to Vega as a second gate after the schema (Step 3);
+   compile does not catch a field the data lacks, so also assert
+   field names against the data (Step 3).
 5. Confirm the three gates in one end-to-end test (**Worked example**).
 6. For render-time, composition, transform, interaction, and
    spec-snapshot coverage, see
@@ -42,7 +43,7 @@ JSON Schema. Validate:
 
 ```js
 import Ajv from 'ajv';
-import schema from 'vega-lite/build/vega-lite-schema.json';
+import schema from 'vega-lite/vega-lite-schema.json';
 
 const ajv = new Ajv({ strict: false });
 const validate = ajv.compile(schema);
@@ -57,8 +58,14 @@ test('generated bar spec is valid Vega-Lite', () => {
 });
 ```
 
-Schema URL pattern: `https://vega.github.io/schema/vega-lite/v5.json`
-(track current version per the [Vega-Lite docs]).
+The import path is `vega-lite/vega-lite-schema.json` from vega-lite 6.1
+on; 6.x does not export `vega-lite/build/vega-lite-schema.json`, which
+fails with `ERR_PACKAGE_PATH_NOT_EXPORTED` (it still works on 5.x)
+([vega-lite package exports]).
+
+Schema URL pattern: `https://vega.github.io/schema/vega-lite/v6.json`,
+the `$schema` value in the [Vega-Lite spec docs] for Vega-Lite 6 (track
+the major version you install).
 
 ## Step 2 - Spec structural assertions
 
@@ -95,9 +102,24 @@ test('Vega-Lite compiles to valid Vega', () => {
 });
 ```
 
-Failed compilation indicates the Vega-Lite spec is well-formed
-schema-wise but semantically broken (e.g., references a non-existent
-field).
+Compilation throws on some broken specs, often with a cryptic message
+(an unknown mark type gave a `TypeError` on vega-lite 6.5.0), but it is
+not a full validity check: per the [Vega-Lite compile docs], warnings
+go to the logger (the console by default) instead of throwing, so an invalid
+aggregate op only warns, and a field the data does not have passes
+both the schema and compile with no warning (checked on vega-lite
+6.5.0). Keep the schema gate first and assert field names against the
+dataset's columns (inline `data.values` here; for URL data, check
+against the source's column list):
+
+```js
+test('encoded fields exist in the data', () => {
+  const spec = generateBarSpec({ x: 'quarter', y: 'revenue' });
+  const columns = Object.keys(spec.data.values[0]);
+  expect(columns).toContain(spec.encoding.x.field);
+  expect(columns).toContain(spec.encoding.y.field);
+});
+```
 
 ## Worked example
 
@@ -107,7 +129,7 @@ three core gates in a single first run:
 
 ```js
 import Ajv from 'ajv';
-import vlSchema from 'vega-lite/build/vega-lite-schema.json';
+import vlSchema from 'vega-lite/vega-lite-schema.json';
 import * as vl from 'vega-lite';
 
 const validate = new Ajv({ strict: false }).compile(vlSchema);
@@ -162,9 +184,15 @@ in [vega-advanced-spec-tests.md](vega-advanced-spec-tests.md).
 
 - [Vega-Lite docs] - grammar, mark + encoding + data, compilation
   to Vega, multi-view composition, transforms, interactions
+- [Vega-Lite spec docs] - `$schema` URL for v6; [Vega-Lite compile
+  docs] - logger and warnings; [vega-lite package exports] - the
+  `./vega-lite-schema.json` export (all accessed 2026-12-19)
 - Advanced render / composition / transform / interaction / snapshot
   tests: [vega-advanced-spec-tests.md](vega-advanced-spec-tests.md)
 - [chartjs.md](chartjs.md), [d3.md](d3.md) - sister references for
   rendered-output testing
 
 [Vega-Lite docs]: https://vega.github.io/vega-lite/docs/
+[Vega-Lite spec docs]: https://vega.github.io/vega-lite/docs/spec.html
+[Vega-Lite compile docs]: https://vega.github.io/vega-lite/usage/compile.html
+[vega-lite package exports]: https://registry.npmjs.org/vega-lite/latest

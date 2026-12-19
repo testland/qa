@@ -22,10 +22,11 @@ failures-by-SC, per-page-detail, and coverage-gap sections. The full template
 |-------------------|---------|--------|
 | A   | ❌ non-conformant | 3 SC failing on 7 pages |
 | AA  | ❌ non-conformant | + 5 additional SC failing on 12 pages |
-| AAA | ⚠ unknown | 14 of 28 AAA SC weren't checked by any scanner |
+| AAA | ⚠ unknown | 17 of 31 AAA SC weren't checked by any scanner |
 
-> Per [wcag-conformance][wcag-conf]: "All success criteria at a
-> claimed level must be satisfied with no exceptions." Failing
+> Per [wcag-conformance][wcag-conf]: "For Level AA conformance, the
+> web page satisfies all the Level A and Level AA success criteria,
+> or a Level AA conforming alternate version is provided." Failing
 > means the conformance claim cannot be made for this level.
 
 ## Process coverage
@@ -67,9 +68,9 @@ cannot claim conformance regardless of per-page results
 
 | SC level | Total SCs | Covered by ≥1 tool | Manual review required |
 |----------|----------:|-------------------:|------------------------|
-| A        |    25     |        15          |  10 SCs                |
+| A        |    31     |        15          |  16 SCs                |
 | AA       |    24     |        17          |   7 SCs                |
-| AAA      |    28     |        14          |  14 SCs                |
+| AAA      |    31     |        14          |  17 SCs                |
 
 **Manual review SC list (excerpt):** 1.2.1 (Audio-only / Video-only),
 2.2.2 (Pause / Stop / Hide), 3.1.5 (Reading Level), ... See
@@ -77,8 +78,8 @@ cannot claim conformance regardless of per-page results
 ```
 
 The verdict rows restate the binary per-level rule from
-[wcag-conformance][wcag-conf] ("All success criteria at a claimed level must be
-satisfied with no exceptions"): a failing level cannot claim conformance, and an
+[wcag-conformance][wcag-conf] (a level is met only when every success criterion
+at it and below it is satisfied): a failing level cannot claim conformance, and an
 `unknown` level means the scan never covered the SCs that level's claim needs.
 
 [wcag-conf]: https://www.w3.org/WAI/WCAG22/Understanding/conformance

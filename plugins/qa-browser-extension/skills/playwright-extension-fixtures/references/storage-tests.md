@@ -1,5 +1,14 @@
 # chrome.storage test suite - area selection, quotas, events
 
+Contents:
+
+- Area decision matrix
+- Quota-exceeded template (per-item)
+- The remaining suite cells
+- Firefox-Chrome divergences
+- Anti-patterns and limits
+- References
+
 Companion reference for `playwright-extension-fixtures`. Consult when an
 extension persists state and no test proves the chosen storage area survives
 its quota limits. Every template runs from this fixture's service-worker

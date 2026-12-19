@@ -33,7 +33,8 @@ matrix:
 The upgrade test is the third test in SKILL.md Step 3, run against the
 fixture server in [test-fixtures.md](test-fixtures.md). It covers
 `updatefound`, v1 `activated → redundant`, the controller switching to
-v2 (`skipWaiting` + `clients.claim`), and v2's `activate` handler
+v2 (`skipWaiting` moves pages v1 controlled; `clients.claim` matters only
+for uncontrolled pages), and v2's `activate` handler
 deleting every cache except `app-v2`. Steps 4-5 give the expectations
 for workers that skip one of the two calls.
 

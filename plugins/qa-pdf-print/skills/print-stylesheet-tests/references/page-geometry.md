@@ -42,7 +42,16 @@ test('PDF generated with 2cm margins', async ({ page }) => {
 });
 ```
 
-Note: the Playwright `margin` API option overrides CSS `@page margin`
-unless `preferCSSPageSize: true`.
+Note: per the [Playwright page.pdf docs] (accessed 2026-12-19),
+`preferCSSPageSize` gives a CSS `@page` *size* priority over `format` /
+`width` / `height`; it says nothing about margins, and the `margin`
+option defaults to none. Do not
+assume the API `margin` overrides an `@page` margin: in a run on
+2026-12-19 with Playwright 1.63 and its bundled Chromium, an
+`@page { margin: 4cm }` rule won over `margin: '1cm'` with
+`preferCSSPageSize` both `false` and `true`. Set margins in one place
+(the stylesheet or the API call) and assert them on the generated PDF,
+as above.
 
 [MDN Paged Media]: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Paged_media
+[Playwright page.pdf docs]: https://playwright.dev/docs/api/class-page#page-pdf

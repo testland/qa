@@ -1,5 +1,16 @@
 # Extension surface test recipes
 
+Contents:
+
+- Popup page
+- Content script injection
+- Message passing (popup to background)
+- `chrome.storage` persistence
+- Survive MV3 service-worker auto-suspend
+- Worked example
+- Limitations
+- References
+
 Assertion recipes for `playwright-extension-fixtures`: what to test on
 each Chromium-extension surface (popup, content script, background
 service worker, messaging, `chrome.storage`) once the fixture from the
@@ -123,8 +134,10 @@ terms on visited pages.
    injected marker, and asserts three `mark[data-extension-marker]` nodes.
 5. The storage recipe sets `{ pref: 'dark' }`, reloads the popup,
    and asserts the value survives.
-6. `npx playwright test` runs headed locally; CI reruns it with
-   `channel: 'chromium', headless: true` per the main skill.
+6. `npx playwright test --headed` runs it headed locally; CI runs plain
+   `npx playwright test`, which is headless by default
+   ([Playwright test CLI], accessed 2026-12-19), with
+   `channel: 'chromium'` per the main skill.
 
 Result: a green run confirms popup rendering, content-script injection, and
 storage persistence across reload - the extension's core surfaces are covered.
@@ -145,3 +158,4 @@ storage persistence across reload - the extension's core surfaces are covered.
   worker access, MV3 auto-suspend behavior
 
 [Playwright Chrome extensions docs]: https://playwright.dev/docs/chrome-extensions
+[Playwright test CLI]: https://playwright.dev/docs/test-cli

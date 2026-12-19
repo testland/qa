@@ -30,8 +30,8 @@ matrix:
       spec: install-gate.spec.ts > "site served over HTTPS"
       source: install-criteria
     - cell: service_worker_registered
-      spec: install-gate.spec.ts > "service worker is registered (install prerequisite)"
-      source: install-criteria
+      spec: install-gate.spec.ts > "service worker is registered (offline support, not an install criterion)"
+      source: none - install-criteria lists no service worker; keep only when the PWA ships one
   stage_2_handshake:
     - cell: beforeinstallprompt_userChoice
       spec: install-prompt.spec.ts > "beforeinstallprompt: deferred prompt + click -> userChoice resolves"

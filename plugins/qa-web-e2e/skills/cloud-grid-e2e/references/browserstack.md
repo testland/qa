@@ -1,5 +1,17 @@
 # BrowserStack Automate - vendor detail
 
+Contents:
+
+- Auth + hub URL
+- Capabilities (W3C)
+- Full bstack:options table
+- Session status
+- BrowserStackLocal
+- Parallel session limits
+- Parsing results
+- CI integration
+- Vendor-specific limitations
+
 Deep reference for `cloud-grid-e2e`. Consult when tuning the full
 `bstack:options` set, running BrowserStackLocal, scaling parallel sessions,
 or pulling session artifacts via REST.
@@ -23,17 +35,20 @@ Hub: `https://hub-cloud.browserstack.com/wd/hub`.
 
 ## Capabilities (W3C)
 
-Standard W3C fields - `browserName`, `browserVersion`, `platformName` (or
-BrowserStack's non-standard `os` + `osVersion`) - plus a `bstack:options`
-block:
+Standard W3C fields - `browserName`, `browserVersion` - at the top level, and
+every BrowserStack capability, including the OS as `os` + `osVersion`, inside
+the `bstack:options` block. Per
+[browserstack.com/automate/selenium-4](https://www.browserstack.com/automate/selenium-4)
+(accessed 2026-12-19): "BrowserStack capabilities need to be set in
+"bstack:options" key."
 
 ```json
 {
   "browserName": "Chrome",
   "browserVersion": "latest",
-  "os": "Windows",
-  "osVersion": "11",
   "bstack:options": {
+    "os": "Windows",
+    "osVersion": "11",
     "projectName": "My App",
     "buildName": "PR-1234",
     "sessionName": "Login flow on Chrome Windows",
@@ -143,6 +158,9 @@ jobs:
           BUILD_TAG: pr-${{ github.event.pull_request.number }}
         run: pytest tests/e2e/ --bstack
 ```
+
+The harness reads `BSTACK_OS` / `BSTACK_OS_VERSION` into `bstack:options`
+(`os`, `osVersion`), not into top-level capabilities.
 
 Match the matrix breadth to a tiered plan - see
 `browser-matrix-strategy-reference` for how to tier the matrix so full runs

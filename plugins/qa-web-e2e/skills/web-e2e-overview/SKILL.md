@@ -71,22 +71,17 @@ alone burns years of page-object investment for marginal gain.
 
 For the default choice, per [playwright.dev/docs/intro][pwi]:
 
-```bash
-# 1. Scaffold: prompts for TS/JS, tests folder, CI workflow, browser binaries.
-npm init playwright@latest
-
-# 2. Run the generated example to confirm the install is healthy.
-npx playwright test
-```
-
-The wizard writes `playwright.config.ts` and `tests/example.spec.ts`, and updates
-`package.json` [[pwi]]. `npx playwright test` runs headless and in parallel by default
-across Chromium, Firefox and WebKit [[pwi]]. **Success looks like:** every example
-spec passes on a clean machine, with no browser window appearing. If it fails here,
-the problem is the install, not your app.
-
-Then open `tests/example.spec.ts`, delete it, and write your first real spec in that
-shape:
+1. Scaffold with `npm init playwright@latest`. It prompts for TS/JS, the tests
+   folder, a CI workflow and the browser binaries, then writes
+   `playwright.config.ts` and `tests/example.spec.ts` and updates `package.json`
+   [[pwi]].
+2. Run the generated example with `npx playwright test` to confirm the install is
+   healthy. It runs headless and in parallel by default across Chromium, Firefox
+   and WebKit [[pwi]]. **Success looks like:** every example spec passes on a clean
+   machine, with no browser window appearing. If it fails here, the problem is the
+   install, not your app.
+3. Only after step 2 passes, delete `tests/example.spec.ts` and write your first
+   real spec in this shape:
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -131,8 +126,9 @@ suite at a hosted grid instead of rewriting it.
 A grid is recommended **in addition to** the chosen framework, never as a substitute.
 Two pairing cautions: Cypress runs its own runner, not WebDriver, so it cannot target a
 WebDriver hub URL - use Cypress Cloud or the vendor's Cypress-specific runner instead.
-And Puppeteer stays Chromium-only no matter what grid sits behind it - for cross-browser
-coverage pick Playwright. Setup for all three vendors is in `cloud-grid-e2e`.
+And Puppeteer supports only Chrome and Firefox [[ppt]] [[pptb]] (accessed 2026-12-19),
+no WebKit or Safari, no matter what grid sits behind it - for Safari coverage pick
+Playwright. Setup for all three vendors is in `cloud-grid-e2e`.
 
 Decide the matrix from analytics, not from anxiety. Grid minutes are billed, and a
 matrix of twenty combinations turns a two-minute suite into a twenty-minute one.
@@ -223,6 +219,7 @@ installed alongside this one; nothing here depends on them.
 [wdio]: https://webdriver.io/docs/gettingstarted/
 [wdiowhy]: https://webdriver.io/docs/why-webdriverio/
 [ppt]: https://pptr.dev/
+[pptb]: https://pptr.dev/supported-browsers
 [tcgs]: https://testcafe.io/documentation/402635/guides/overview/getting-started
 [tcwait]: https://testcafe.io/documentation/402827/guides/advanced-guides/built-in-wait-mechanisms
 [bs]: https://www.browserstack.com/docs/automate/selenium/getting-started/nodejs

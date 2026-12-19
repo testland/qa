@@ -1,5 +1,18 @@
 # Per-widget manual accessibility test matrices
 
+## Contents
+
+- Announcement strings are expectations, not guarantees
+- Test stacks
+- How to build a sheet
+- Universal traversal (prepend to every sheet)
+- Widget blocks: Button, Toggle button, Checkbox, Text input / form field,
+  Modal dialog, Menu button, Combobox
+- Success criterion lookup
+- Worked example
+- Anti-patterns
+- Limitations
+
 Companion reference for `screen-reader-test-author`. Consult when a rendered
 widget has cleared automated scanning and a tester needs a fill-in pass/fail
 sheet to run by hand against NVDA and VoiceOver. One row = one keystroke +
@@ -57,7 +70,7 @@ VoiceOver does not infer a label from proximity: an explicit `<label for>` or
 4. **Run each row and fill Result** (`PASS`, `FAIL`, or `N/A`), pasting the
    actual announcement into Notes whenever it differs from the expectation.
 5. **Attribute every failure to its row's success criterion.** A failing row
-   reports as "row 4, Escape did not close the dialog, SC 2.1.2 Level A"
+   reports as "row D6, focus did not return to the trigger, SC 2.4.3 Level A"
    rather than "the dialog is not accessible".
 
 ## Universal traversal (prepend to every sheet)
@@ -76,7 +89,7 @@ element regardless of archetype ([WebAIM: Keyboard Accessibility](https://webaim
 Row U4 is the operative check for SC 2.1.2: focus that can enter a component
 with the keyboard must be able to leave it with the keyboard
 ([WCAG 2.2](https://www.w3.org/TR/WCAG22/)). Inside a modal dialog the
-equivalent exit is the Escape row, not `Tab`; see the dialog block.
+exit is the Escape row or a close control, not `Tab`; see the dialog block.
 
 Row U5's structure keys: NVDA single-letter navigation (`f`, `h`, `d`)
 ([NVDA User Guide](https://download.nvaccess.org/documentation/userGuide.html));
@@ -171,13 +184,19 @@ is labeled by `aria-labelledby` or `aria-label`
 | D2 | `Tab` from the last tabbable element | "Moves focus to the next tabbable element inside the dialog. If focus is on the last tabbable element inside the dialog, moves focus to the first tabbable element inside the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)) | First element's name and role | First element's name and role | 2.4.3 (A) | |
 | D3 | `Shift+Tab` from the first tabbable element | "Moves focus to the previous tabbable element inside the dialog. If focus is on the first tabbable element inside the dialog, moves focus to the last tabbable element inside the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)) | Last element's name and role | Last element's name and role | 2.4.3 (A) | |
 | D4 | `Tab` cycling repeatedly | "Tab and Shift + Tab do not move focus outside the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)); nothing behind the overlay is reached | Only dialog content announced | Only dialog content announced | 2.4.3 (A) | |
-| D5 | `Escape` | "Closes the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)); this is the keyboard exit that satisfies SC 2.1.2 given D4 | The trigger's name and role re-announced | The trigger's name and role re-announced | 2.1.2 (A) | |
+| D5 | `Escape` | "Closes the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)); the standard keyboard exit, which with D4 the dialog needs unless a close control (D6) works | The trigger's name and role re-announced | The trigger's name and role re-announced | APG; 2.1.2 (A) if D6 also fails | |
 | D6 | `Enter` or `Space` on the close button | Dialog closes; "focus returns to the element that invoked the dialog" ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)) | "{trigger name}, button" | "{trigger name}, button" | 2.4.3 (A) | |
 
-Read D4 and D5 together. An intentional focus cycle is a design requirement of
-the pattern, not a violation, **only because** D5 provides a keyboard exit. If
-D5 fails while D4 passes, the widget is a keyboard trap under SC 2.1.2, not a
-correctly implemented dialog.
+Read D4, D5 and D6 together. An intentional focus cycle is a design
+requirement of the pattern, not a violation, **only because** the dialog has a
+keyboard exit. Focus is not trapped when the user can leave with the keyboard
+alone, and a keyboard-operable Cancel or Close button is such an exit
+([Understanding 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html),
+accessed 2026-12-19). If D5 and D6 both fail while D4 passes, the widget is a
+keyboard trap under SC 2.1.2. If only D5 fails, record an APG dialog-pattern
+failure ("Escape: Closes the dialog"), not SC 2.1.2. The same applies to the
+Escape rows of the menu (M9) and combobox (K8) blocks when `Tab` still leaves
+the widget (K9).
 
 ## Menu button
 
@@ -259,7 +278,7 @@ Tester: ____________________   Date: 2026-07-19
 | D2 | Tab from Delete (last) | wraps to the text input (first) | "Project name, edit, blank" | "Project name, text field" | 2.4.3 (A) | | |
 | D4 | Tab x6 | page behind is never reached | dialog content only | dialog content only | 2.4.3 (A) | | |
 | F7 | Tab to input after bad value | error text associated | "Project name, edit, invalid entry, Names do not match" | "Project name, text field, Names do not match" | 3.3.1 (A) | | |
-| D5 | Escape | dialog closes | "Delete project, button" | "Delete project, button" | 2.1.2 (A) | | |
+| D5 | Escape | dialog closes | "Delete project, button" | "Delete project, button" | APG; 2.1.2 (A) if D6 fails | | |
 | D6 | Enter on Cancel | dialog closes, focus returns to trigger | "Delete project, button" | "Delete project, button" | 2.4.3 (A) | | |
 ```
 
@@ -267,7 +286,7 @@ A completed run reports as a per-row verdict list, not a prose summary:
 
 ```text
 ConfirmDeleteDialog: 7 PASS, 2 FAIL, 0 N/A
-FAIL D5  Escape (NVDA + Firefox)   SC 2.1.2 A   dialog stayed open; no keyboard exit
+FAIL D5  Escape (NVDA + Firefox)   APG dialog   dialog stayed open; Cancel (D6) still closes it, so not a 2.1.2 trap
 FAIL F7  Tab to errored input (both stacks)  SC 3.3.1 A   heard "Project name, edit"; error text not announced
 ```
 
@@ -278,7 +297,7 @@ FAIL F7  Tab to errored input (both stacks)  SC 3.3.1 A   heard "Project name, e
 | Asserting the announcement string with `==` | Wording is chosen by the screen reader and drifts across versions and paired browsers. Assert that name, role, and state are each contained in the announcement. |
 | Running one stack only | NVDA and VoiceOver expose different bugs on the same markup, and each is paired with a different browser engine. |
 | Recording only "Tab reaches it" | Reachability satisfies part of SC 2.1.1 and nothing else. The order (2.4.3), the indicator (2.4.7), and the announced role and state (4.1.2) are separate rows for a reason. |
-| Marking the dialog block PASS because focus cycles | The cycle is only correct in combination with a working Escape row. Without it the same behavior is a SC 2.1.2 keyboard trap. |
+| Marking the dialog block PASS because focus cycles | The cycle is only correct with a working Escape row (APG). With no keyboard exit at all, neither Escape nor a close control, the same behavior is a SC 2.1.2 keyboard trap. |
 | Filling Result from the code rather than the running widget | The matrix asserts observed runtime behavior. Static review of the source does not substitute for it. |
 | Substituting an automated scan for the sheet | Rule engines detect structural defects only; they cannot hear an announcement, judge focus order, or confirm focus returned to the trigger. |
 

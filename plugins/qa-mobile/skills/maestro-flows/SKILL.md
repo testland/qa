@@ -8,6 +8,11 @@ description: "Use for any question or task about Maestro, even writing one short
 ## Overview
 
 [mae]: https://docs.maestro.dev/
+[mae-install]: https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli
+[mae-gh]: https://github.com/mobile-dev-inc/maestro
+[mae-test]: https://github.com/mobile-dev-inc/maestro/blob/main/maestro-cli/src/main/java/maestro/cli/command/TestCommand.kt
+[mae-env]: https://github.com/mobile-dev-inc/maestro/blob/main/maestro-orchestra-models/src/main/java/maestro/orchestra/util/Env.kt
+[mae-zip]: https://github.com/mobile-dev-inc/maestro/blob/main/scripts/install.sh
 
 Maestro automates mobile and web UI from declarative YAML flows (per
 [maestro-docs][mae]). The flow file is the artifact - no compile step, no
@@ -30,8 +35,12 @@ unit/widget tests cover that better.
 
 ## Step 1 - Install Maestro CLI
 
+Maestro needs Java 17 or later. Install the CLI as the official
+[install page][mae-install] describes for macOS, Linux or Windows (the
+[Maestro README][mae-gh] links it, accessed 2026-12-19), then check it:
+
 ```bash
-curl -Ls "https://get.maestro.mobile.dev" | bash
+java -version      # 17 or later
 maestro --version
 ```
 
@@ -89,7 +98,7 @@ appId: com.example.app
 - launchApp
 - tapOn: "Sign in"
 - inputText:
-    text: ${EMAIL}     # env-variable interpolation
+    text: ${EMAIL}     # parameter, passed at run time with -e EMAIL=...
 - tapOn: "Password"
 - inputText: ${PASSWORD}
 - tapOn: "Continue"
@@ -136,9 +145,15 @@ maestro test .maestro/cart-flow.yaml
 # Whole directory
 maestro test .maestro/
 
-# With env vars
-EMAIL=qa-test@example.com PASSWORD=test maestro test .maestro/
+# With parameters for ${EMAIL} / ${PASSWORD}
+maestro test -e EMAIL=qa-test@example.com -e PASSWORD="$QA_PASSWORD" .maestro/
 ```
+
+Maestro passes only `-e KEY=VALUE` values, and shell variables whose
+names start with `MAESTRO_` (read as `${MAESTRO_EMAIL}`), into a flow.
+A plain `EMAIL=... maestro test` leaves `${EMAIL}` unset
+([TestCommand.kt][mae-test], [Env.kt][mae-env] `withInjectedShellEnvVars`,
+accessed 2026-12-19).
 
 Verify: `maestro test` exits non-zero if any command fails. If it does,
 Maestro writes a screenshot of the failing screen to its output dir - use it
@@ -158,31 +173,12 @@ shortens the authoring loop.
 
 ## Step 8 - CI integration
 
-```yaml
-# .github/workflows/maestro.yml
-jobs:
-  maestro-android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          script: |
-            curl -Ls "https://get.maestro.mobile.dev" | bash
-            export PATH="$HOME/.maestro/bin:$PATH"
-            maestro test .maestro/
-
-  maestro-ios:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          xcrun simctl boot 'iPhone 15'
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          export PATH="$HOME/.maestro/bin:$PATH"
-          maestro test .maestro/
-```
+Run `maestro test .maestro/` in an Android emulator job and an iOS
+simulator job. Install the pinned CLI release in its own step and add
+its `bin/` to `$GITHUB_PATH`: the emulator action runs each `script`
+line as a separate command, so an `export PATH=...` line there doesn't
+reach the next line. The full GitHub Actions workflow is in
+[references/ci-workflow.md](references/ci-workflow.md).
 
 Verify: `maestro test` exits non-zero on any flow failure, so a failing flow
 fails the job. Upload Maestro's screenshot output as a build artifact (e.g.
@@ -199,7 +195,7 @@ local emulator orchestration.
 |----------------------------------------------------------------------|---------------------------------------------------------------------------|-----|
 | `tapOn` text that's translated                                        | Tests fail in non-English locales.                                        | Use `tapOn: { id: "..." }` for stable lookups. |
 | One mega-flow with 100 steps                                          | Failure mid-flow obscures cause; reruns repeat all 100 steps.            | Modularize via `runFlow` (Step 4). |
-| Hard-coded credentials in YAML                                        | Secrets in git.                                                           | Env vars + `${VAR}` interpolation (Step 4). |
+| Hard-coded credentials in YAML                                        | Secrets in git.                                                           | `-e VAR=...` parameters (or `MAESTRO_`-prefixed env vars) + `${VAR}` interpolation (Steps 4 and 6). |
 | `evalScript` for everything (writing tests in JS via YAML)            | Defeats Maestro's YAML simplicity.                                        | Use `evalScript` only for genuinely complex conditions. |
 | `swipe` without direction / verification                              | Swipes vary per platform; visible state may not change.                   | `assertVisible` after swipe to confirm state changed. |
 | Skipping `appId` declaration                                          | Maestro can't tell which app to drive; ambiguous failures.               | Always declare `appId` (Step 2). |
@@ -222,6 +218,12 @@ local emulator orchestration.
 
 - [mae][mae] - Maestro overview: YAML flows, three-component model
   (CLI / Studio / Cloud), modular learning path.
+- [Install page][mae-install], [Maestro README][mae-gh],
+  [TestCommand.kt][mae-test], [Env.kt][mae-env], [install.sh][mae-zip]
+  (accessed 2026-12-19) - install, Java 17, `-e` parameters and
+  `MAESTRO_` variables, release zip.
+- [references/ci-workflow.md](references/ci-workflow.md) - full GitHub
+  Actions workflow (Android emulator and iOS simulator jobs).
 - `detox-testing`,
   `appium-testing` - alternative
   cross-platform frameworks with deeper hooks.

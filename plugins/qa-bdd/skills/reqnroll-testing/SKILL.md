@@ -37,8 +37,8 @@ EOL background), see
 A checkout team adds one BDD scenario, "Apply valid promo," to a new xUnit
 project.
 
-1. `dotnet add package Reqnroll.xUnit` and
-   `dotnet add package Reqnroll.Tools.MsBuild.Generation`.
+1. `dotnet add package Reqnroll.xUnit` (it brings the
+   `Reqnroll.Tools.MsBuild.Generation` code generator as a dependency).
 2. `Features/Cart.feature` declares the scenario under
    `Rule: Promo codes apply only when valid`, with
    `When I enter "WELCOME10" in the promo input` / `Then the subtotal updates
@@ -55,16 +55,22 @@ project.
 
 ```bash
 # In the test project directory
-dotnet add package Reqnroll.xUnit                    # or Reqnroll.NUnit / Reqnroll.MsTest
-dotnet add package Reqnroll.Tools.MsBuild.Generation  # generates code from .feature files
+dotnet add package Reqnroll.xUnit   # or Reqnroll.NUnit / Reqnroll.MsTest
 ```
+
+The test-framework package is the only one to add: `Reqnroll.xUnit`,
+`Reqnroll.NUnit` and `Reqnroll.MsTest` each depend on `Reqnroll` and on
+`Reqnroll.Tools.MsBuild.Generation`, which generates code from the `.feature`
+files ([Reqnroll.xUnit 3.3.4 nuspec][rx-nuspec]; [Reqnroll setup guide][rq-setup],
+both accessed 2026-12-19).
 
 Per [reqnroll-home][rh]: "Works across common operating systems
 and .NET versions (including .NET 8.0)."
 
-**Verify:** `dotnet build` succeeds and restores both packages before you
-author features. If code generation does not run, confirm
-`Reqnroll.Tools.MsBuild.Generation` is referenced in the test project.
+**Verify:** `dotnet build` succeeds and restores the package before you
+author features. If code generation does not run, check that the restore
+pulled in `Reqnroll.Tools.MsBuild.Generation` at the same version as
+`Reqnroll`.
 
 ## Step 2 - Author a Feature
 
@@ -211,6 +217,10 @@ Most SpecFlow projects migrate in <1 day for typical scope.
 - [rh][rh] - Reqnroll overview: SpecFlow reboot, Gherkin Rule
   blocks, SpecFlow-compatible migration, async hooks, IDE support
   (VS / VS Code / Rider).
+- [rx-nuspec][rx-nuspec] - Reqnroll.xUnit 3.3.4 package manifest: depends on
+  `Reqnroll` and `Reqnroll.Tools.MsBuild.Generation` (accessed 2026-12-19).
+- [rq-setup][rq-setup] - Reqnroll setup guide: add the NuGet package of the
+  chosen test framework (accessed 2026-12-19).
 - [references/bindings-and-hooks.md](references/bindings-and-hooks.md) - full
   step-binding class, cucumber-expression variant, and hook class.
 - [references/specflow-legacy.md](references/specflow-legacy.md) - legacy
@@ -219,3 +229,6 @@ Most SpecFlow projects migrate in <1 day for typical scope.
   `behave-testing` - sibling language
   wrappers.
 - `bdd-step-library-curator` - addresses step proliferation.
+
+[rx-nuspec]: https://api.nuget.org/v3-flatcontainer/reqnroll.xunit/3.3.4/reqnroll.xunit.nuspec
+[rq-setup]: https://github.com/reqnroll/Reqnroll/blob/main/docs/installation/setup-project.md

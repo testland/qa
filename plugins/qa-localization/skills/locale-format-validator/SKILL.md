@@ -50,15 +50,19 @@ the underlying ICU library for canonical CLDR-based formatting.
 
 | Locale  | Short date | Medium     | Long                         |
 |---------|------------|------------|------------------------------|
-| en-US   | 5/4/2026   | May 4, 2026 | May 4, 2026                  |
+| en-US   | 5/4/26     | May 4, 2026 | May 4, 2026                  |
 | en-GB   | 04/05/2026 | 4 May 2026 | 4 May 2026                   |
-| de-DE   | 04.05.2026 | 04.05.2026 | 4. Mai 2026                  |
+| de-DE   | 04.05.26   | 04.05.2026 | 4. Mai 2026                  |
 | fr-FR   | 04/05/2026 | 4 mai 2026 | 4 mai 2026                   |
 | ja-JP   | 2026/05/04 | 2026/05/04 | 2026年5月4日                  |
 | zh-CN   | 2026/5/4   | 2026年5月4日 | 2026年5月4日                  |
 
 US and DE date formats look superficially similar (differ only in
 separator) but are unambiguously interpreted only in their locale.
+
+The columns are CLDR's `dateStyle` values (`short` is `M/d/yy` in en and
+`dd.MM.yy` in de). The `5/4/2026` and `4.5.2026` forms are what
+`toLocaleDateString()` prints with no options; pin one style per field.
 
 ## Step 3 - Number format expectations
 
@@ -67,7 +71,7 @@ separator) but are unambiguously interpreted only in their locale.
 | en-US   | 1,234.56         | 1,234,567      |
 | en-GB   | 1,234.56         | 1,234,567      |
 | de-DE   | 1.234,56         | 1.234.567      |
-| fr-FR   | 1 234,56          | 1 234 567       |  (NB: thin space, U+202F)
+| fr-FR   | 1 234,56          | 1 234 567       |  (NB: narrow no-break space, U+202F)
 | ar-SA   | ١٬٢٣٤٫٥٦         | ١٬٢٣٤٬٥٦٧      |  (Arabic-Indic digits)
 | hi-IN   | 1,234.56         | 12,34,567      |  (Indian grouping: lakh, crore)
 
@@ -80,13 +84,19 @@ common bug source for apps using only Western thousands grouping.
 |---------|----------------|----------------|--------------|
 | en-US   | $1,234.56      | €1,234.56      | ¥1,234       |
 | de-DE   | 1.234,56 $     | 1.234,56 €     | 1.234 ¥      |
-| fr-FR   | 1 234,56 $     | 1 234,56 €     | 1 234 ¥      |
-| ja-JP   | $1,234.56      | €1,234.56      | ¥1,234       |
+| fr-FR   | 1 234,56 $US   | 1 234,56 €     | 1 234 JPY    |
+| ja-JP   | $1,234.56      | €1,234.56      | ￥1,234       |
 
 Notes:
 - Euro symbol position varies (€-DE vs DE-€ in some renderings).
 - JPY has no decimals.
 - Currency symbol may precede or follow per locale.
+- The symbol itself varies: ja-JP uses the full-width yen sign `￥`
+  (U+FFE5), en and de use `¥` (U+00A5), and fr-FR prints `$US` and `JPY`.
+- The space before a trailing symbol is a no-break space (U+00A0), and
+  fr-FR groups digits with U+202F. Exact-equality asserts need those
+  characters (`'1.234,56\u00a0€'`); Playwright's `toHaveText` folds all
+  whitespace to a plain space, so the Step 5 strings match either.
 
 ## Step 5 - Author tests
 
@@ -94,13 +104,14 @@ Notes:
 import { test, expect } from '@playwright/test';
 
 test('date format per locale', async ({ page }) => {
+  // the app formats with Intl.DateTimeFormat(locale, { dateStyle: 'short' })
   // en-US
   await page.goto('/orders/123?lng=en-US');
-  await expect(page.getByTestId('order-date')).toHaveText('5/4/2026');
+  await expect(page.getByTestId('order-date')).toHaveText('5/4/26');
 
   // de-DE
   await page.goto('/orders/123?lng=de-DE');
-  await expect(page.getByTestId('order-date')).toHaveText('04.05.2026');
+  await expect(page.getByTestId('order-date')).toHaveText('04.05.26');
 
   // ja-JP
   await page.goto('/orders/123?lng=ja-JP');
@@ -112,7 +123,7 @@ test('currency format per locale', async ({ page }) => {
   await expect(page.getByTestId('order-total')).toHaveText('1.234,56 €');
 
   await page.goto('/orders/123?lng=ja-JP&currency=JPY');
-  await expect(page.getByTestId('order-total')).toHaveText('¥1,235');   // no decimals
+  await expect(page.getByTestId('order-total')).toHaveText('￥1,235');   // no decimals; ja-JP yen is U+FFE5
 });
 
 test('number format per locale', async ({ page }) => {
@@ -128,7 +139,7 @@ A separate concern: timestamps must show in the user's timezone:
 ```typescript
 test('order time displays in user timezone', async ({ page }) => {
   await page.goto('/orders/123?lng=en-US&tz=America/New_York');
-  await expect(page.getByTestId('order-time')).toContainText('EST');
+  await expect(page.getByTestId('order-time')).toContainText('EDT');   // order 123 is from May: daylight time, not EST
 
   await page.goto('/orders/123?lng=ja-JP&tz=Asia/Tokyo');
   await expect(page.getByTestId('order-time')).toContainText('JST');
@@ -173,9 +184,9 @@ A de-DE user reports the order total renders as `$1,234.56` - US grouping with a
 leading dollar sign. The expected de-DE rendering (Step 4) is `1.234,56 €`.
 
 Author a Playwright test (Step 5): `goto('/orders/123?lng=de-DE')` and assert
-`order-total` reads `1.234,56 €`; add a `ja-JP` case asserting `¥1,235` (no
-decimals) and a `hi-IN` case asserting `12,34,567` (Indian lakh grouping). Run
-the matrix in CI (Step 7). The de-DE case fails because the app hand-coded a
+`order-total` reads `1.234,56 €`; add a `ja-JP` case asserting `￥1,235` (no
+decimals, full-width yen) and a `hi-IN` case asserting `12,34,567` (Indian lakh
+grouping). Run the matrix in CI (Step 7). The de-DE case fails because the app hand-coded a
 universal `1,234.56` grouping. Replacing the format call with `Intl.NumberFormat`
 (Step 1) makes all three locales pass.
 
@@ -205,6 +216,20 @@ universal `1,234.56` grouping. Replacing the format call with `Intl.NumberFormat
 
 - W3C i18n at `w3.org/International/`.
 - CLDR at `cldr.unicode.org/`.
+- CLDR JSON data (accessed 2026-12-19): date patterns
+  https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-dates-full/main/en/ca-gregorian.json
+  and `.../main/de/ca-gregorian.json`; currency symbols
+  https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/fr/currencies.json
+  and `.../main/ja/currencies.json`; separators and the no-break space in the currency pattern
+  https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/fr/numbers.json;
+  zone names (`EST` / `EDT`, `JST`)
+  https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-dates-full/main/en/timeZoneNames.json.
+- Character names (U+202F NARROW NO-BREAK SPACE, U+FFE5 FULLWIDTH YEN SIGN):
+  https://github.com/unicode-org/unicodetools/blob/main/unicodetools/data/ucd/dev/UnicodeData.txt
+  (accessed 2026-12-19).
+- Playwright whitespace folding in `toHaveText`:
+  https://github.com/microsoft/playwright/blob/main/packages/isomorphic/stringUtils.ts
+  (`normalizeWhiteSpace`, accessed 2026-12-19).
 - `i18n-string-coverage`,
   `pseudo-localization-runner`,
   `rtl-rendering-tester` - 

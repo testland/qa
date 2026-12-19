@@ -3,7 +3,7 @@ name: workbox-tests
 description: "Use when a project uses or is adopting a Workbox service worker and its caching must stay stable across refactors or upgrades: recipe behavior, precache manifest injection, routes, expiration and cacheable-response plugins, workbox-window events, and choosing a cache strategy per route."
 metadata:
   keywords: "workbox, workbox-recipes, workbox-window, precaching, service-worker"
-  version: "1.2.8"
+  version: "1.2.9"
 ---
 
 # workbox-tests
@@ -23,6 +23,12 @@ authoring the Workbox strategy code before pinning it - is in
 [wb-modules]: https://developer.chrome.com/docs/workbox/modules
 [wb-recipes]: https://developer.chrome.com/docs/workbox/modules/workbox-recipes
 [wb-gh]: https://github.com/GoogleChrome/workbox
+[wb-inject]: https://github.com/GoogleChrome/workbox/blob/v7.4.1/packages/workbox-build/src/inject-manifest.ts
+[wb-image-src]: https://github.com/GoogleChrome/workbox/blob/v7.4.1/packages/workbox-recipes/src/imageCache.ts
+[wb-cachenames]: https://github.com/GoogleChrome/workbox/blob/v7.4.1/packages/workbox-core/src/_private/cacheNames.ts
+[wb-window-events]: https://github.com/GoogleChrome/workbox/blob/v7.4.1/packages/workbox-window/src/utils/WorkboxEvent.ts
+[mdn-destination]: https://developer.mozilla.org/en-US/docs/Web/API/Request/destination
+[mdn-claim]: https://developer.mozilla.org/en-US/docs/Web/API/Clients/claim
 
 ### Pinned version
 
@@ -86,8 +92,10 @@ describe('workbox-precaching manifest', () => {
     const sw = readFileSync('./dist/sw.js', 'utf8');
     // workbox-precaching tokens; per wb-modules
     expect(sw).toMatch(/precacheAndRoute\s*\(/);
-    // Build-tool injects __WB_MANIFEST as an array of { url, revision } records
-    const manifest = sw.match(/self\.__WB_MANIFEST\s*=\s*(\[[^;]+\])/)?.[1];
+    // injectManifest replaces the self.__WB_MANIFEST placeholder with a JSON array of
+    // { revision, url } records, so the placeholder must be gone after the build
+    expect(sw).not.toContain('self.__WB_MANIFEST');
+    const manifest = sw.match(/(\[\{"revision":[\s\S]*?\}\])/)?.[1];
     expect(manifest).toBeDefined();
     const entries = JSON.parse(manifest!);
     expect(Array.isArray(entries)).toBe(true);
@@ -102,38 +110,53 @@ describe('workbox-precaching manifest', () => {
 ```
 
 `precacheAndRoute()` is the entry point exported from `workbox-precaching` per
-[wb-modules] - it precaches a file set and manages updates to those files.
+[wb-modules] - it precaches a file set and manages updates to those files. The
+build's `injectManifest` swaps the `injectionPoint` (default
+`self.__WB_MANIFEST`) for the stringified manifest, keys sorted, so `revision`
+comes before `url` ([wb-inject], v7.4.1, accessed 2026-12-19). A regex for
+`self.__WB_MANIFEST = [...]` never matches a real build.
 
 ### Step 4 - Author per-recipe runtime tests
 
 Each named recipe has a documented default per [wb-recipes]; pin those defaults
 with tests. `imageCache()` is a cache-first strategy with defaults of 60 images
-cached for 30 days - pin the 60-entry cap:
+cached for 30 days - pin the 60-entry cap. Two traps make a naive test pass on an
+empty cache:
+
+- `imageCache()` matches `request.destination === 'image'` ([wb-image-src]),
+  and a `fetch()` call has the empty destination ([mdn-destination]), so
+  images requested with `fetch()` are never cached. Load them through `<img>`.
+- The first load is not controlled unless the worker claims clients: "pages
+  won't use it until they next load" ([mdn-claim]). Wait for the worker, then
+  reload (sources accessed 2026-12-19).
 
 ```ts
 import { test, expect } from '@playwright/test';
 
 test('imageCache() applies the 60-entry default cap', async ({ context, page }) => {
   await page.goto('https://localhost:3000/gallery');
-  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 
-  // Force 61 distinct image requests
-  for (let i = 0; i < 61; i++) {
-    await page.evaluate((n) => fetch(`/img/test-${n}.png`).catch(() => {}), i);
-  }
-
-  // Wait for ExpirationPlugin to prune (it runs async)
-  await page.waitForTimeout(500);
+  // 61 distinct images through <img> (destination 'image'); each URL must answer 200
+  await page.evaluate(() => Promise.all(Array.from({ length: 61 }, (_, n) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = img.onerror = resolve;
+      img.src = `/img/test-${n}.png`;
+      document.body.append(img);
+    }))));
 
   let [sw] = context.serviceWorkers();
   if (!sw) sw = await context.waitForEvent('serviceworker');
 
-  const count = await sw.evaluate(async () => {
+  // ExpirationPlugin prunes asynchronously: poll until the cache settles at the cap
+  await expect.poll(() => sw.evaluate(async () => {
     const cacheName = (await caches.keys()).find(k => k.includes('image'));
     if (!cacheName) return 0;
     return (await (await caches.open(cacheName)).keys()).length;
-  });
-  expect(count).toBeLessThanOrEqual(60);
+  })).toBe(60);
 });
 ```
 
@@ -147,9 +170,10 @@ each retaining its test-invariant default.
 ### Step 5 - Author `workbox-window` event tests
 
 `workbox-window` is the page-side companion for registering the SW, managing
-updates, and responding to lifecycle events per [wb-modules]. It emits
-`installed`, `waiting`, `controlling`, `activated`, and `redundant`. Listen on
-each from the page context:
+updates, and responding to lifecycle events per [wb-modules]. Its lifecycle
+events are `installing`, `installed`, `waiting`, `activating`, `activated`,
+`controlling` and `redundant`, plus `message` ([wb-window-events], v7.4.1,
+accessed 2026-12-19). Listen on the ones the page uses from the page context:
 
 ```ts
 test('wb.addEventListener installed fires after register()', async ({ page }) => {
@@ -173,8 +197,8 @@ test('wb.addEventListener installed fires after register()', async ({ page }) =>
 });
 ```
 
-The five-event vocabulary is enumerated in [wb-modules] under
-`workbox-window`.
+The full event map is `WorkboxEventMap` in the `workbox-window` source
+([wb-window-events]).
 
 ### Step 6 - Test the cacheable-response plugin gate
 
@@ -245,13 +269,14 @@ Workbox runtime caches are observable via three surfaces:
 
 | Surface | What it shows | How to read |
 |---|---|---|
-| `caches.keys()` | All cache namespaces (e.g. `workbox-precache-v2`, `pages`, `images`) | `sw.evaluate(() => caches.keys())` |
+| `caches.keys()` | All cache namespaces (e.g. `workbox-precache-v2-https://localhost:3000/`, `pages`, `images`) | `sw.evaluate(() => caches.keys())` |
 | `caches.open(name).keys()` | URLs cached in a namespace | Filter by URL pattern to assert what the recipe captured |
 | Playwright `page.on('request')` | Network egress per request | Empty for cache-hit served paths = recipe working |
 
 When an assertion fails on the cache-content surface, also check
-the namespace name: Workbox v7 uses `workbox-precache-v2` for
-precaching and recipe-default names (`pages`, `images`, `static-resources`,
+the namespace name: Workbox v7 names the precache
+`<prefix>-precache-v2-<registration scope>` (prefix `workbox` by default,
+[wb-cachenames], accessed 2026-12-19) and uses recipe-default names (`pages`, `images`, `static-resources`,
 `google-fonts-stylesheets`, `google-fonts-webfonts`) for recipes
 unless overridden via `cacheName` option per [wb-recipes].
 
@@ -278,12 +303,13 @@ without test coverage.
 
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
-| Assert recipe behavior only on first page load | Cache is empty; SW hasn't been installed yet | Pre-warm by visiting twice (or use `await page.waitForLoadState('networkidle')`) |
-| Assert `caches.keys()` includes a fixed namespace name | Per [wb-recipes], default names can be overridden via `cacheName` | Match by suffix substring (`name.endsWith('-precache-v2')`) |
+| Assert recipe behavior only on first page load | The first load is uncontrolled unless the SW claims clients ([mdn-claim]); `networkidle` does not change that | Wait for `navigator.serviceWorker.ready`, then reload (Step 4) |
+| Assert `caches.keys()` includes a fixed namespace name | Per [wb-recipes], default names can be overridden via `cacheName`; the precache name ends with the registration scope ([wb-cachenames]) | Match by substring (`name.includes('-precache-v2')`) |
+| Trigger image or static-resource recipes with `fetch()` | `fetch()` has the empty destination ([mdn-destination]); `imageCache()` and `staticResourceCache()` match by destination, so nothing is cached | Load through `<img>`, `<link>` or `<script>` (Step 4) |
 | Use Vitest with a JSDOM-mocked `caches` for recipe behavior | JSDOM does not implement Cache Storage faithfully; ServiceWorkerRegistration is absent | Use Playwright for runtime recipe assertions (Step 4) |
 | Assume `precacheAndRoute(self.__WB_MANIFEST)` works without a bundler | `__WB_MANIFEST` is injected at build time per [wb-modules]; CDN-served `workbox-sw` skips it | If using `workbox-sw` (CDN loader per [wb-modules]), drop the precache assertion |
-| Test 60-entry cap by checking `caches.match` returns | `ExpirationPlugin` prunes async; tight `await` returns stale state | Add `await page.waitForTimeout(500)` after the trigger (Step 4 `imageCache()` test) |
-| Skip the `workbox-window` event tests entirely | The page-side "update available" UX is built on these events; breaks silently | Step 5 covers the five-event vocabulary |
+| Test 60-entry cap by checking `caches.match` returns | `ExpirationPlugin` prunes async; tight `await` returns stale state | Poll the cache count with `expect.poll` (Step 4 `imageCache()` test) |
+| Skip the `workbox-window` event tests entirely | The page-side "update available" UX is built on these events; breaks silently | Step 5 covers the lifecycle events |
 
 ## Limitations
 
@@ -314,7 +340,15 @@ without test coverage.
 - Workbox recipes (`pageCache`, `staticResourceCache`, `imageCache`,
   `googleFontsCache`, `offlineFallback`, `warmStrategyCache` with
   defaults) - [wb-recipes].
-- Workbox repo (v7.4.1 release, May 2026) - [wb-gh].
+- Workbox repo (v7.4.1 release, May 2026) - [wb-gh]. Source files at the
+  v7.4.1 tag, accessed 2026-12-19: `injectManifest` replacement
+  ([wb-inject]), `imageCache()` defaults and destination match
+  ([wb-image-src]), cache names ([wb-cachenames]), `workbox-window` events
+  ([wb-window-events]).
+- MDN `Request.destination` (`fetch()` requests have the empty
+  destination) - [mdn-destination], accessed 2026-12-19.
+- MDN `Clients.claim()` (pages use a new worker only from their next load
+  unless it claims them) - [mdn-claim], accessed 2026-12-19.
 - Strategy design + authoring (per-route strategy table, audit of
   hand-rolled SWs, invalidation locking) -
   [references/cache-strategy-design.md](references/cache-strategy-design.md).

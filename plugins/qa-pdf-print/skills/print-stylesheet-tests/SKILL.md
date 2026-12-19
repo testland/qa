@@ -3,7 +3,7 @@ name: print-stylesheet-tests
 description: "Use when an app has a Print button or print stylesheet that is untested, or printed and PDF copies break in the wrong places. Tests print CSS with Playwright print emulation and page.pdf(): @page size and margins, page breaks, orphans and widows, and print-only rules."
 metadata:
   keywords: "print-css, paged-media, playwright, emulateMedia, page-rule"
-  version: "1.1.11"
+  version: "1.1.12"
 ---
 
 # print-stylesheet-tests
@@ -162,8 +162,9 @@ false.
 ## Advanced @page geometry
 
 `@page :first` / `:left` / `:right` pseudo-class targeting and margin
-verification (including the CSS-vs-API `margin` precedence rule) are
-covered in [references/page-geometry.md](references/page-geometry.md).
+verification (including why `@page` margins and the API `margin`
+option should not both be set) are covered in
+[references/page-geometry.md](references/page-geometry.md).
 
 ## Worked example
 
@@ -186,7 +187,7 @@ across two pages, though it looks fine on screen.
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Test print stylesheet only by visually inspecting `page.pdf()` output | Regressions slip; not automated | Pair with `pdf-snapshot-tester` (see [references/page-geometry.md](references/page-geometry.md)) |
-| Skip `preferCSSPageSize` when CSS owns layout | API options override; CSS `@page` ignored | `preferCSSPageSize: true` (Step 3) |
+| Skip `preferCSSPageSize` when CSS owns layout | API `format` (default Letter) wins; CSS `@page` size ignored and content scaled to fit | `preferCSSPageSize: true` (Step 3) |
 | Forget `printBackground: true` | Branded headers/colors missing in prod PDFs | Step 6 |
 | Test only Chromium-rendered PDF | WeasyPrint / wkhtmltopdf differ; cross-engine bugs slip | `pdf-snapshot-tester` references/cross-engine-regression.md covers cross-engine |
 | Hard-code page-break tests against pixel positions | Slight font tweaks invalidate | Test text content per page (Step 5) |

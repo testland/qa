@@ -3,7 +3,7 @@ name: living-documentation-publisher
 description: "Use when BDD scenarios pass in CI and stakeholders need an always-current, readable report of which acceptance criteria pass. Turns Cucumber JSON into HTML living documentation (multiple-cucumber-html-reporter or Serenity BDD) and publishes it to GitHub or GitLab Pages."
 metadata:
   keywords: "living-documentation, bdd, cucumber, serenity, reporting, github-pages"
-  version: "1.7.7"
+  version: "1.7.8"
 ---
 
 # living-documentation-publisher
@@ -67,7 +67,7 @@ A Cucumber-JS "Checkout Service" suite has 24 scenarios tagged by capability
 
 1. CI runs `npx cucumber-js features/ --tags "not @wip" --format
    json:reports/cucumber.json`, producing JSON for the 22 passing scenarios.
-2. `node scripts/generate-report.js` renders `./docs/living-documentation/`
+2. `node scripts/generate-report.mjs` renders `./docs/living-documentation/`
    under the report name "Checkout Service - Living Documentation".
 3. Because `set -e` precedes the generate step, a red run aborts before
    publishing.
@@ -104,10 +104,13 @@ JSON formatter is needed. Serenity writes its own JSON artefacts to
 ## Step 2 - Generate the HTML report (Node path)
 
 For any Cucumber-JS project, render the JSON with multiple-cucumber-html-reporter:
-install it, add a `scripts/generate-report.js` that points `jsonDir` at
+install it, add a `scripts/generate-report.mjs` that points `jsonDir` at
 `./reports/` and `reportPath` at `./docs/living-documentation/`, then run
-`npm test && node scripts/generate-report.js`. Full install, script, and options
-table: [references/node-reporter.md](references/node-reporter.md).
+`npm test && node scripts/generate-report.mjs`. Version 4.x is ESM-only
+(`import { generate }`, no `require`) and needs Node 22 or later
+([npm: multiple-cucumber-html-reporter][mchr-npm], accessed 2026-12-19). Full
+install, script, and options table:
+[references/node-reporter.md](references/node-reporter.md).
 
 ## Step 3 - Generate the HTML report (JVM / Serenity path)
 
@@ -134,7 +137,7 @@ report to those requirements ([serenity-bdd/the-serenity-book, filtering-reports
 
 ```bash
 # Run and report on one sprint
-mvn clean verify -Dcucumber.options="--tags=@sprint-12" \
+mvn clean verify -Dcucumber.filter.tags="@sprint-12" \
   -Dtags=sprint-12
 
 # Post-run report filtered to a tag
@@ -142,7 +145,11 @@ mvn serenity:aggregate -Dtags=sprint-12
 ```
 
 Note: "requirements filtering only happens if you specify the `tags` option"
-([serenity-bdd/the-serenity-book, filtering-reports.adoc][fr]).
+([serenity-bdd/the-serenity-book, filtering-reports.adoc][fr]). The book's
+examples still pass `-Dcucumber.options="--tags=..."`; Cucumber-JVM 6.0.0
+removed that property and no longer reads it, so select scenarios with
+`-Dcucumber.filter.tags` ([cucumber-jvm v6.0.0 release notes][cj6], accessed
+2026-12-19).
 
 **Excluding pending/WIP from published docs:**
 
@@ -162,8 +169,8 @@ Gate the report publication step on a green test exit code. In a shell script:
 
 ```bash
 set -e
-npm test                         # exits non-zero on any failure
-node scripts/generate-report.js  # only reached if all tests pass
+npm test                          # exits non-zero on any failure
+node scripts/generate-report.mjs  # only reached if all tests pass
 ```
 
 For Serenity, use `serenity:check` after `verify`
@@ -189,7 +196,7 @@ not a zip file. Full GitHub Actions and GitLab Pages jobs (including the Serenit
 | Including `@wip` / `@pending` scenarios in the report | Document shows work-in-progress as if it is accepted behaviour | Filter with `not @wip` before generating JSON |
 | One flat tag for all scenarios | Stakeholders cannot navigate to a capability area | Apply two-level tags: `@capability-name` and `@sprint-N` |
 | Publishing stale JSON from a previous run | Report shows old results after source changes | Delete `reports/*.json` at the start of each CI run before running tests |
-| Embedding full screenshots in every step | HTML artefact becomes hundreds of MB | Use Serenity's evidence API (`Serenity.recordReportData()`) selectively, or configure `take.screenshots=FOR_FAILURES` in `serenity.properties` |
+| Embedding full screenshots in every step | HTML artefact becomes hundreds of MB | Use Serenity's evidence API (`Serenity.recordReportData()`) selectively, or set `serenity.take.screenshots=FOR_FAILURES` in `serenity.properties` ([sp][sp]) |
 
 ## Limitations
 
@@ -213,9 +220,17 @@ not a zip file. Full GitHub Actions and GitLab Pages jobs (including the Serenit
   `aggregate` goal, `post-integration-test` phase binding, `mvn verify`,
   `serenity:check`.
 - [fr][fr] - Serenity BDD book, filtering-reports.adoc: `-Dtags`,
-  `-Dcucumber.options`, requirements-filtering caveat.
+  requirements-filtering caveat (its `-Dcucumber.options` examples predate
+  Cucumber-JVM 6).
+- [cj6][cj6] - Cucumber-JVM v6.0.0 release notes (accessed 2026-12-19):
+  `cucumber.options` removed; pass `cucumber.filter.tags` instead.
+- [sp][sp] - Serenity BDD book, serenity-system-properties.adoc (accessed
+  2026-12-19): `serenity.take.screenshots` and its `FOR_FAILURES` value.
+- [mchr-npm][mchr-npm] - multiple-cucumber-html-reporter on npm (accessed
+  2026-12-19): 4.x is `"type": "module"` with an `import`-only export and
+  `engines.node >=22`.
 - [references/node-reporter.md](references/node-reporter.md) - Node renderer
-  install, `generate-report.js`, and the full options table.
+  install, `generate-report.mjs`, and the full options table.
 - [references/serenity-reporter.md](references/serenity-reporter.md) - Serenity
   Maven plugin, `aggregate` goal, requirements hierarchy, readme.md enrichment.
 - [references/ci-publish.md](references/ci-publish.md) - GitHub Actions and
@@ -230,3 +245,6 @@ not a zip file. Full GitHub Actions and GitLab Pages jobs (including the Serenit
 [ld]: https://raw.githubusercontent.com/serenity-bdd/the-serenity-book/master/modules/ROOT/pages/living-documentation.adoc
 [mv]: https://raw.githubusercontent.com/serenity-bdd/the-serenity-book/master/modules/ROOT/pages/maven.adoc
 [fr]: https://raw.githubusercontent.com/serenity-bdd/the-serenity-book/master/modules/ROOT/pages/filtering-reports.adoc
+[cj6]: https://github.com/cucumber/cucumber-jvm/blob/main/release-notes/v6.0.0.md
+[sp]: https://raw.githubusercontent.com/serenity-bdd/the-serenity-book/master/modules/ROOT/pages/serenity-system-properties.adoc
+[mchr-npm]: https://www.npmjs.com/package/multiple-cucumber-html-reporter

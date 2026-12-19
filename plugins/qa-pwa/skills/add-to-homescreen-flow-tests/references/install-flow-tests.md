@@ -6,10 +6,13 @@ copy-paste install-flow test recipes (manifest validation,
 `display-mode` MQ) usable without running the full per-PWA suite
 builder in the main skill.
 
-Per the [PWA installation guide], installability requires a Web App
-Manifest with `display: standalone | minimal-ui`, `start_url`, icons,
-and `name` - plus a registered service worker (most browsers) and
-HTTPS.
+Per Chrome's [install criteria] (accessed 2026-12-19), installability
+requires HTTPS and a Web App Manifest with `short_name` or `name`,
+`start_url`, a 192px and a 512px icon, a `display` of `fullscreen`,
+`standalone`, `minimal-ui` or `window-controls-overlay`, and no
+`prefer_related_applications: true`. The criteria list no service
+worker: Chrome dropped that requirement in 108 on mobile and 112 on
+desktop ([installability update], accessed 2026-12-19).
 
 ## When to use
 
@@ -34,13 +37,13 @@ test('manifest meets installability criteria', async ({ page, request }) => {
   const manifestUrl = new URL(manifestHref!, page.url()).toString();
   const manifest = await (await request.get(manifestUrl)).json();
 
-  // Per https://web.dev/learn/pwa/installation requirements
-  expect(manifest.name).toBeTruthy();
-  expect(manifest.short_name).toBeTruthy();
-  expect(['standalone', 'minimal-ui', 'fullscreen']).toContain(manifest.display);
+  // Per https://web.dev/articles/install-criteria: "short_name or name" (either one)
+  expect(manifest.name || manifest.short_name).toBeTruthy();
+  expect(['fullscreen', 'standalone', 'minimal-ui', 'window-controls-overlay']).toContain(manifest.display);
   expect(manifest.start_url).toBeTruthy();
+  expect(manifest.prefer_related_applications === undefined || manifest.prefer_related_applications === false).toBe(true);
 
-  // At least one icon ≥ 192x192 (PNG); Android WebAPK requires 512x512 maskable
+  // Per install-criteria: "icons - must include a 192px and a 512px icon"
   const has192 = manifest.icons?.some((i: any) => /(^|\s)192x192(\s|$)/.test(i.sizes ?? ''));
   const has512 = manifest.icons?.some((i: any) => /(^|\s)512x512(\s|$)/.test(i.sizes ?? ''));
   expect(has192 && has512).toBe(true);
@@ -50,10 +53,13 @@ test('manifest meets installability criteria', async ({ page, request }) => {
 Per the [PWA installation guide]: manifest fields drive desktop
 install badge + Android WebAPK minting + iOS home-screen icon.
 
-## Step 2 - Validate service worker registered
+## Step 2 - Validate service worker registered (offline support)
+
+Not an install criterion (see the top of this file): run this check only
+when the PWA ships a service worker for offline support.
 
 ```ts
-test('service worker registered (installability prerequisite)', async ({ page, context }) => {
+test('service worker registered (offline support, not an install criterion)', async ({ page, context }) => {
   await page.goto('https://localhost:3000');
 
   let [sw] = context.serviceWorkers();
@@ -166,9 +172,9 @@ check via `display-mode: standalone` MQ.
 
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
-| Test install flow without a registered SW | `beforeinstallprompt` never fires | Step 2 prerequisite |
+| Gate install on a registered SW | The [install criteria] list no service worker, so the check fails installable apps | Keep the SW check (Step 2) separate from the install gate (Step 1) |
 | Manifest in subdir without `scope` | `start_url` outside scope; install fails silently | Set explicit `scope` matching `start_url` parent |
-| Skip 512x512 maskable icon | Android WebAPK minting fails | Step 1 enforces both 192 + 512 |
+| Skip the 512x512 icon | The [install criteria] require a 192px and a 512px icon; without both, install is not offered | Step 1 enforces both 192 + 512 |
 | Trigger `prompt()` automatically on page load | Browser blocks; users hate it | Always require user gesture (Step 3 stores deferred prompt) |
 | Test only on Chromium | iOS / Firefox install behavior differs | Step 5 covers iOS metadata; manual smoke on each browser |
 
@@ -185,5 +191,10 @@ check via `display-mode: standalone` MQ.
 
 - [PWA installation guide] - manifest requirements, install criteria,
   per-platform behavior
+- [install criteria] - Chrome's installability criteria, accessed 2026-12-19
+- [installability update] - Chrome removed the service-worker requirement
+  (108 mobile, 112 desktop), accessed 2026-12-19
 
 [PWA installation guide]: https://web.dev/learn/pwa/installation
+[install criteria]: https://web.dev/articles/install-criteria
+[installability update]: https://developer.chrome.com/blog/update-install-criteria

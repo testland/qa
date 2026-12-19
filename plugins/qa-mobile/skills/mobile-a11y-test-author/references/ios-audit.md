@@ -1,5 +1,15 @@
 # iOS accessibility test detail
 
+Contents:
+
+- [Scope the audit to specific categories](#scope-the-audit-to-specific-categories)
+- [Suppress known false positives](#suppress-known-false-positives)
+- [Cover each screen](#cover-each-screen)
+- [VoiceOver label, trait, and hint checks](#voiceover-label-trait-and-hint-checks)
+- [Touch target size (44pt minimum)](#touch-target-size-44pt-minimum)
+- [Accessibility Inspector (manual complement)](#accessibility-inspector-manual-complement)
+- [References](#references)
+
 Extends the core `performAccessibilityAudit()` example in
 [../SKILL.md](../SKILL.md). The audit is available from iOS 17 and fails the test
 automatically when it finds an issue, so no explicit assertion is needed

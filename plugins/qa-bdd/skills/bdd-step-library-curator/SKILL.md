@@ -106,18 +106,25 @@ Group steps per domain area:
 
 ```
 features/steps/
-├── shared/                      # cross-domain (login, navigation, etc.)
-│   ├── auth_steps.py
-│   ├── navigation_steps.py
-│   └── data_steps.py
-├── checkout/                    # checkout-specific
-│   ├── promo_steps.py
-│   ├── payment_steps.py
-│   └── cart_steps.py
-├── account/                     # account-specific
-│   └── profile_steps.py
+├── auth_steps.py                # shared: login, roles
+├── navigation_steps.py          # shared: navigation
+├── data_steps.py                # shared: test data
+├── checkout_promo_steps.py      # checkout
+├── checkout_payment_steps.py
+├── checkout_cart_steps.py
+├── account_profile_steps.py     # account
 └── README.md                    # step library index
 ```
+
+Behave imports only the `.py` files directly inside `features/steps/`: loading
+step modules from subfolders is off by default since behave 1.3.2
+(`use_nested_step_modules`), and the same notes say not to put Python packages
+in `steps/` ([behave 1.3.2 notes][b132], accessed 2026-12-19). So a Behave
+library stays one flat folder and carries the domain in the file name.
+cucumber-js loads `features/**/*.@(js|cjs|mjs)` by default
+([cucumber-js configuration][cjs-config], accessed 2026-12-19), so there the
+same files can sit in per-domain subfolders (`shared/`, `checkout/`,
+`account/`).
 
 The README is the discoverability artifact:
 
@@ -204,14 +211,16 @@ ambiguous duplicates the runner would flag at match time.
 
 **3. Consolidate.** Pick `Given a logged-in user` as canonical
 (clearest wording, most-used in current Gherkin). Move it into
-`features/steps/shared/auth_steps.py`, delete the other three
+`features/steps/auth_steps.py`, delete the other three
 definitions, and rewrite the `.feature` files that used the
 deprecated phrasings - edit the Gherkin first so no scenario is
 left orphaned, then run the Step 3 verification.
 
-**4. Reorganize + publish.** Split the flat `features/steps/` into
-`shared/`, `checkout/`, and `account/`, then regenerate the README
-index. The library now advertises
+**4. Reorganize + publish.** Regroup the step modules in
+`features/steps/` by domain, with a domain prefix in each file name
+(`checkout_`, `account_`) and no subfolders, since Behave does not load nested
+step modules by default (Step 4). Then regenerate the README index. The
+library now advertises
 `Given a logged-in user (auth_steps.py) - creates and logs in a generic test user`
 under Shared → Auth.
 
@@ -253,7 +262,14 @@ discoverable index the whole team searches before writing a step.
 - Scenario-level coverage map (fingerprinting, output templates,
   hard-reject conditions):
   [references/coverage-map.md](references/coverage-map.md).
+- [b132][b132] - behave 1.3.2 notes: nested step modules off by default
+  (`use_nested_step_modules`); no Python packages in `steps/`.
+- [cjs-config][cjs-config] - cucumber-js configuration: default support-code
+  glob `features/**/*.@(js|cjs|mjs)`.
 - `cucumber-testing`,
   `behave-testing`,
   `reqnroll-testing` - per-language
   runners this curator works alongside.
+
+[b132]: https://github.com/behave/behave/blob/main/docs/new_and_noteworthy_v1.3.2.rst
+[cjs-config]: https://github.com/cucumber/cucumber-js/blob/main/docs/configuration.md

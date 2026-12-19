@@ -172,14 +172,18 @@ Scenario: New checkout flow (work in progress)
 
 ```bash
 # Run only critical
-behave --tags=critical
+behave --tags=@critical
 
 # Skip wip
-behave --tags=~wip
+behave --tags="not @wip"
 
-# Combine
-behave --tags=critical --tags=~slow
+# Combine: one --tags option holding one boolean expression
+behave --tags="@critical and not @slow"
 ```
+
+Write Tag-Expressions v2 (`and`, `or`, `not`) ([tag expressions][bte]). The v1
+forms (`~wip`, repeated `--tags`) are deprecated in behave 1.3.x; behave 1.4.0
+removes them and takes `--tags` once ([1.4.0 notes][b140]; both accessed 2026-12-19).
 
 ## Step 7 - Reporting
 
@@ -221,7 +225,7 @@ into pytest. Choose:
 | Mixing fixtures across `context` and module-level state               | Hidden coupling; test order matters.                                     | Use `context` only; reset per scenario via `before_scenario` (Step 5). |
 | Step regex too greedy                                                  | One step matches multiple Gherkin lines.                                  | Use `{var}` placeholders + type hints (`{qty:d}` per Step 4). |
 | `before_all` setup that fails                                           | All scenarios fail; debugging hard.                                       | Quick smoke check in `before_all`; fail fast with clear message. |
-| `@wip` scenarios shipping in CI                                         | Test runner counts them as passes.                                       | `behave --tags=~wip` in CI (Step 6). |
+| `@wip` scenarios shipping in CI                                         | Test runner counts them as passes.                                       | `behave --tags="not @wip"` in CI (Step 6). |
 | One step file with 200 steps                                            | Hard to navigate; merge conflicts.                                        | Split per-feature: `cart_steps.py`, `checkout_steps.py`, etc. |
 
 ## Limitations
@@ -239,7 +243,11 @@ into pytest. Choose:
 - [bd][bd] - Behave overview: BDD Python-style; step
   implementations + environment.py + tags; cross-stakeholder
   collaboration framing.
+- [bte][bte], [b140][b140] - Tag-Expressions v2; v1 removed in behave 1.4.0.
 - `cucumber-testing`,
   `reqnroll-testing` - sibling
   language wrappers.
 - `bdd-step-library-curator` - keeps step proliferation in check.
+
+[bte]: https://github.com/behave/behave/blob/main/docs/_content.tag_expressions_v2.rst
+[b140]: https://github.com/behave/behave/blob/main/docs/new_and_noteworthy_v1.4.0.rst

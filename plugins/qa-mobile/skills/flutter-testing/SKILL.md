@@ -162,7 +162,18 @@ flutter test integration_test/checkout_flow_test.dart
 
 ## Step 5 - Mockito + build_runner
 
-For mocks:
+For mocks, mockito's recommended API is `@GenerateNiceMocks`: an
+unstubbed call returns a legal placeholder value. The older
+`@GenerateMocks([CartRepo])` still works; its mocks throw on an
+unstubbed call. A hand-written `class MockCartRepo extends Mock
+implements CartRepo {}` breaks under null safety: matchers such as `any`
+pass `null` to non-nullable parameters, and `Mock` returns `null` for
+non-nullable return types during `when` / `verify` ([mockito
+README][mockito] "Nice mocks vs classic mocks",
+[NULL_SAFETY_README][mockito-ns], accessed 2026-12-19).
+
+[mockito]: https://github.com/dart-lang/mockito
+[mockito-ns]: https://github.com/dart-lang/mockito/blob/master/NULL_SAFETY_README.md
 
 ```dart
 // test/cart_test.dart
@@ -170,7 +181,7 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'cart_test.mocks.dart';   // generated
 
-@GenerateMocks([CartRepo])
+@GenerateNiceMocks([MockSpec<CartRepo>()])
 void main() {
   test('Cart loads from repo', () async {
     final mockRepo = MockCartRepo();
@@ -204,36 +215,18 @@ for cross-language coverage aggregation.
 
 ## Step 7 - CI integration
 
-```yaml
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-      - run: flutter pub get
-      - run: dart run build_runner build --delete-conflicting-outputs
-      - run: flutter test --coverage
-      - uses: codecov/codecov-action@v5
-        with:
-          files: coverage/lcov.info
+1. Run `flutter pub get`.
+2. Run `dart run build_runner build --delete-conflicting-outputs`. When
+   the generated `*.mocks.dart` files are not committed, they must exist
+   before `flutter analyze` or `flutter test` runs, or the mock imports
+   fail.
+3. Run `flutter test --coverage` (unit + widget) on every PR and upload
+   `coverage/lcov.info`.
+4. Run `flutter test integration_test/` in a separate job on an
+   emulator or device.
 
-  integration-android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          script: flutter test integration_test/
-```
-
-Per [flutter-testing-doc][ft], Flutter supports CI integration via
-"Fastlane / Travis CI / Cirrus CI / Codemagic / Bitrise / Appcircle /
-Patrol (for native platform interactions)."
+The full GitHub Actions workflow and the CI services the Flutter docs
+list are in [references/ci-workflow.md](references/ci-workflow.md).
 
 ## Anti-patterns
 
@@ -243,7 +236,7 @@ Patrol (for native platform interactions)."
 | `find.text("...")` for translatable strings                           | Translation breaks tests.                                                  | `find.byKey(Key("..."))` (Step 3). |
 | `tester.pump()` (single frame) for animations                         | Animation isn't done; assertion fires too early.                          | `tester.pumpAndSettle()` for animations. |
 | Skipping `IntegrationTestWidgetsFlutterBinding.ensureInitialized()`   | Integration test won't bind; runtime errors.                              | Add as first line in main() (Step 4). |
-| Mock without `@GenerateMocks` (manual mock classes)                    | Tedious; drift when the SUT interface changes.                            | Use `@GenerateMocks` + `build_runner` (Step 5). |
+| Mock without `@GenerateNiceMocks` / `@GenerateMocks` (manual mock classes) | Tedious; drift when the SUT interface changes; a bare `extends Mock` class breaks under null safety (`any` passes `null`). | Use `@GenerateNiceMocks` (or `@GenerateMocks`) + `build_runner` (Step 5). |
 | Coverage from integration tests only                                  | Integration coverage is sparse; misses unit-level branches.               | Coverage from `flutter test` (which runs unit + widget). |
 
 ## Limitations
@@ -269,3 +262,8 @@ Patrol (for native platform interactions)."
   `detox-testing` - alternative
   framework wrappers when the app isn't Flutter.
 - `lcov-analysis` - downstream consumer of `flutter test --coverage`.
+- [mockito][mockito] and its [NULL_SAFETY_README][mockito-ns] (accessed
+  2026-12-19) - `@GenerateNiceMocks` vs `@GenerateMocks`, manual mocks
+  under null safety.
+- [references/ci-workflow.md](references/ci-workflow.md) - full GitHub
+  Actions workflow (unit + widget with coverage, Android emulator job).

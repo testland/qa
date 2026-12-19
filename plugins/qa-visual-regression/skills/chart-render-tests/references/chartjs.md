@@ -13,7 +13,8 @@ Per the [Chart.js docs], Chart.js renders to `<canvas>`, testable via
 
 - Dashboards or analytics products where chart accuracy is product
   surface.
-- Library upgrade gate (Chart.js v4 → v5 changes default styles).
+- Library upgrade gate (run before a Chart.js major-version bump,
+  which can change default styles).
 - Custom theme integration - verify the brand styling renders
   correctly.
 
@@ -70,6 +71,16 @@ data-driven assertions - see
 
 ## Step 3 - Tooltip + legend interaction
 
+Chart.js draws its default tooltip and legend on the canvas (the
+[Chart.js tooltip docs] call it the "on-canvas tooltip"), so there is
+no DOM node to select: hover the data point, then snapshot the canvas
+or assert chart state through the instance (`Chart.getChart('revenue-chart')`
+or one the app exposes to tests; `chart.isDatasetVisible(i)` after a
+legend click, per the [Chart.js API docs]). The `.chartjs-tooltip` and
+`.chartjs-legend-item` selectors below exist only when the app renders
+an external HTML tooltip (`plugins.tooltip.external`) and an
+[HTML legend] plugin with those class names.
+
 ```ts
 test('tooltip shows data point value on hover', async ({ page }) => {
   await page.goto('https://localhost:3000/dashboard');
@@ -124,12 +135,17 @@ use: {
   canvas-only); for SVG charts see [d3.md](d3.md).
 - Chart.js plugins (annotation, datalabels) may have separate
   init paths; verify they render before snapshotting.
-- Tooltips render in DOM (not canvas), so canvas snapshot misses
-  them - test interactions separately (Step 3).
+- The default tooltip is drawn on the canvas only while the pointer
+  hovers, so a static canvas snapshot misses it - test interactions
+  separately (Step 3).
 
 ## References
 
 - [Chart.js docs] - install, basic config, options
+- [Chart.js tooltip docs] - on-canvas tooltip, `external` HTML tooltip;
+  [HTML legend] sample - HTML legend "in lieu of the default on-canvas
+  legend"; [Chart.js API docs] - `getChart`, `isDatasetVisible`
+  (accessed 2026-12-19)
 - [d3.md](d3.md) - sister reference for SVG-based charts
 - [vega.md](vega.md) - sister reference for declarative-spec
   validation
@@ -137,3 +153,6 @@ use: {
   Canvas implementation for unit tests)
 
 [Chart.js docs]: https://www.chartjs.org/docs/latest/getting-started/
+[Chart.js tooltip docs]: https://www.chartjs.org/docs/latest/configuration/tooltip.html
+[Chart.js API docs]: https://www.chartjs.org/docs/latest/developers/api.html
+[HTML legend]: https://www.chartjs.org/docs/latest/samples/legend/html.html

@@ -7,9 +7,10 @@ description: "Use after an accessibility scan across many pages (pa11y-ci, axe o
 
 ## Overview
 
-WCAG 2.2 has 77 success criteria (SC) split across three
-conformance levels: 25 at A, 24 at AA, 28 at AAA
-([wcag-spec][wcag-tr]) - for a total of 49 SC at the AA level (which
+WCAG 2.2 has 86 success criteria (SC) split across three
+conformance levels: 31 at A, 24 at AA, 31 at AAA
+([wcag-spec][wcag-tr]; 4.1.1 Parsing is obsolete and removed) - for
+a total of 55 SC at the AA level (which
 is the typical legal / contractual target in the US, EU, UK).
 
 [wcag-tr]: https://www.w3.org/TR/WCAG22/
@@ -18,11 +19,9 @@ Per [wcag-conformance][wcag-conf]:
 
 [wcag-conf]: https://www.w3.org/WAI/WCAG22/Understanding/conformance
 
-> "**Level AA**: 'satisfies all the Level A and Level AA success
-> criteria'"
->
-> "All success criteria at a claimed level must be satisfied with no
-> exceptions."
+> "For Level AA conformance, the web page satisfies all the Level A
+> and Level AA success criteria, or a Level AA conforming alternate
+> version is provided."
 
 That binary verdict ("conforms or doesn't") makes per-tool output
 ("axe found 17 violations in 5 pages") hard to act on - the team
@@ -107,9 +106,9 @@ def aggregate(violations):
 
 ## Step 3 - Conformance verdict per level
 
-Per [wcag-conformance][wcag-conf], conformance is binary per level
-("All success criteria at a claimed level must be satisfied with no
-exceptions"). The verdict logic:
+Per [wcag-conformance][wcag-conf], conformance is binary per level:
+a level is met only when every success criterion at it, and at the
+levels below it, is satisfied. The verdict logic:
 
 ```python
 def conformance(agg, level):
@@ -177,7 +176,7 @@ level to its verdict and the reason.
 |-------------------|---------|--------|
 | A   | ❌ non-conformant | 3 SC failing on 7 pages |
 | AA  | ❌ non-conformant | + 5 additional SC failing on 12 pages |
-| AAA | ⚠ unknown | 14 of 28 AAA SC weren't checked by any scanner |
+| AAA | ⚠ unknown | 17 of 31 AAA SC weren't checked by any scanner |
 
 Below the verdict, the full report adds process-coverage, failures-by-SC,
 per-page-detail, and coverage-gap sections - the coverage-gap table is where the
@@ -225,11 +224,12 @@ live in
 
 ## References
 
-- [wcag-tr][wcag-tr] - WCAG 2.2 specification: 77 SC across A / AA
-  / AAA, four POUR principles, 13 guidelines.
+- [wcag-tr][wcag-tr] - WCAG 2.2 specification: 86 SC across A / AA
+  / AAA (31 / 24 / 31; 4.1.1 Parsing removed), four POUR principles,
+  13 guidelines (accessed 2026-12-19).
 - [wcag-conformance][wcag-conf] - WCAG 2.2 conformance requirements:
-  binary per-level verdict, complete-processes rule, no-exceptions
-  rule.
+  binary per-level verdict, complete-processes rule (accessed
+  2026-12-19).
 - `junit-xml-analysis` (in the qa-test-reporting plugin) - reporter
   for test execution (different domain, same PR-time
   reporting shape).

@@ -1,5 +1,16 @@
 # PWA install flow - the reference contract
 
+Contents:
+
+- Stage 1 - Installability gate
+- Stage 2 - The `beforeinstallprompt` handshake
+- Stage 3 - Per-platform install path
+- Stage 4 - Post-install runtime signal
+- The full event timeline
+- Common test-setup anti-patterns
+- Limitations
+- Sources
+
 Companion reference for `add-to-homescreen-flow-tests`. Consult when a
 `beforeinstallprompt` test is flaking and you need the contract to separate
 "gate not met" from "test setup wrong", or when you need the gate fields, the
@@ -15,6 +26,7 @@ contract row.
 [install-criteria]: https://web.dev/articles/install-criteria
 [learn-pwa]: https://web.dev/learn/pwa/installation
 [customize-install]: https://web.dev/articles/customize-install
+[chrome-install-update]: https://developer.chrome.com/blog/update-install-criteria
 
 ## Stage 1 - Installability gate
 
@@ -31,12 +43,14 @@ localize gate failures.
 | Manifest display | `"display"` must be `fullscreen`, `standalone`, `minimal-ui`, or `window-controls-overlay` | [install-criteria] |
 | Manifest related-apps gate | `"prefer_related_applications"` must not be present or be `false` | [install-criteria] |
 | Transport | "Be served over HTTPS" | [install-criteria] |
-| User engagement | "Users must click/tap the page at least once and spend minimum 30 seconds viewing it" | [install-criteria] |
+| User engagement | "The user needs to have clicked or tapped on the page at least once, at any time, even during a previous page load" and "spent at least 30 seconds viewing the page, at any time" | [install-criteria] |
 | Not pre-installed | "The web app is not already installed" | [install-criteria] |
 
-Per [install-criteria], when every cell passes "Chrome fires the
-`beforeinstallprompt` event and displays an install promotion in the browser
-UI (address bar button or overflow menu)."
+Per [install-criteria], Chrome needs every cell "before it will fire the
+`beforeinstallprompt` event and show the in-browser install promotion", for
+example "an Install button in the address bar, or an Install menu item in the
+overflow menu." The criteria list no service worker: Chrome dropped that
+requirement in 108 on mobile and 112 on desktop ([chrome-install-update]).
 
 Per [learn-pwa]: *"As a minimum requirement for installability, most browsers
 that support it use the Web App Manifest file and certain properties such as
@@ -106,7 +120,7 @@ or observed (`mql.addEventListener('change', ...)`); both are fair game.
 
 ```
 1. Page loads.                                  (page load)
-2. Service worker registers.                    (Stage 1 prerequisite)
+2. Service worker registers (if any).           (not an install criterion)
 3. User engagement reaches the threshold.       (Stage 1 prerequisite)
 4. Manifest gate passes.                        (Stage 1)
 5. browser fires beforeinstallprompt.           (Stage 2)
@@ -149,7 +163,9 @@ A test plan covers each step with an assertion or a documented gap
 ## Sources
 
 - web.dev - Install criteria (Stage 1 gate cells, engagement requirement) -
-  [install-criteria].
+  [install-criteria], accessed 2026-12-19.
+- Chrome for Developers - Changes to installability criteria (service worker
+  requirement removed) - [chrome-install-update], accessed 2026-12-19.
 - web.dev - Learn PWA: Installation (per-platform paths, WebAPK, iOS
   Share-menu flow, `apple-touch-icon` requirement) - [learn-pwa].
 - web.dev - Customize the install experience (Stage 2 handshake) -

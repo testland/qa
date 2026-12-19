@@ -14,6 +14,7 @@ directly** - no glue code is required ([karate-readme][readme],
 
 [readme]: https://github.com/karatelabs/karate
 [docs]: https://docs.karatelabs.io/
+[readme-v1]: https://github.com/karatelabs/karate/tree/v1.5.2.RC2
 
 This skill covers the API-testing slice of Karate. Its mock-server and
 UI-automation modes are out of scope here.
@@ -33,6 +34,18 @@ If the team is already deep in REST Assured fluency, evaluate
 `restassured-testing`. For
 non-JVM stacks, use `postman-collections`
 or `tavern-testing`.
+
+## Workflow
+
+1. Add the `karate-junit5` dependency (Install).
+2. Add the `testResources` block to `pom.xml` so `.feature` files under
+   `src/test/java` reach the test classpath (Feature file shape).
+3. Write one `.feature` per API surface, with base URL and auth in a
+   `Background` read from properties (Authoring).
+4. Add a runner class for the IDE and a `*Test` suite class for
+   `mvn test`, and check one scenario passes locally (Running via JUnit 5).
+5. Turn on JUnit XML with `outputJunitXml(true)` and publish it in CI
+   (Reporting, CI integration).
 
 ## Install
 
@@ -57,9 +70,28 @@ DSL keywords have evolved across major versions.
 
 ### Feature file shape
 
-Each `.feature` file lives under `src/test/java/<package>/` (yes,
-under `java/` even though it's not Java - Maven's resource
-conventions). Per [karate-docs][docs]:
+Karate recommends keeping each `.feature` file next to its runner
+class under `src/test/java/<package>/`. Maven's convention puts
+non-Java files in `src/test/resources`, so this layout needs the
+`testResources` block below in `pom.xml`; without it the `.feature`
+files never reach the test classpath. Features kept under
+`src/test/resources/<package>/` work without the block
+([karate-readme-v1][readme-v1], "Folder Structure", accessed 2026-12-19):
+
+```xml
+<build>
+    <testResources>
+        <testResource>
+            <directory>src/test/java</directory>
+            <excludes>
+                <exclude>**/*.java</exclude>
+            </excludes>
+        </testResource>
+    </testResources>
+</build>
+```
+
+A minimal feature, per [karate-docs][docs]:
 
 ```gherkin
 Feature: Simple API test example
@@ -88,8 +120,11 @@ And match response == { id: '#number', name: '#string' }
 And match response.items contains { sku: 'SKU-123' }
 
 # Optional / nullable fields
-And match response == { id: '#number', deletedAt: '##string' }   # ## = optional
+And match response == { id: '#number', deletedAt: '##string' }   # ## = key optional or value null
 ```
+
+(`##` per [karate-readme-v1][readme-v1], "Optional Fields", accessed
+2026-12-19.)
 
 The full match-modifier vocabulary (`#boolean`, `#array`, `#object`, `#null`,
 `#notnull`, `#present`, `#notpresent`, `#regex <pattern>`, `##<type>`) and more
@@ -167,7 +202,13 @@ class OrdersApiRunner {
 `Karate.run("orders")` resolves to `orders.feature` next to the
 runner. For multi-feature suites, add more `@Karate.Test` methods
 or use `Karate.run().relativeTo(getClass())` to pick up every
-`.feature` in the same directory.
+`.feature` in the same directory and its sub-directories.
+
+Surefire runs only classes whose names match its default includes
+(such as `*Test`), so a class named `OrdersApiRunner` runs from the
+IDE but not from `mvn test` ([karate-readme-v1][readme-v1], "Naming
+Conventions", accessed 2026-12-19). `mvn test` runs the `*Test` suite
+class in Reporting below.
 
 Run via Maven:
 
@@ -180,10 +221,35 @@ mvn test -Dapi.token=$API_TOKEN
 ## Reporting
 
 Karate emits Cucumber-style HTML reports under
-`target/karate-reports/`, plus JUnit XML under
-`target/karate-reports/karate-summary.xml`. The JUnit XML is
-canonical for CI ingestion (same shape as Newman / REST Assured /
-JUnit's own `*Test.java` output).
+`target/karate-reports/`. JUnit XML is not written by default: the
+parallel `Runner` writes it, one file per feature in
+`target/karate-reports/`, only when the builder calls
+`outputJunitXml(true)` ([karate-readme-v1][readme-v1], "Parallel
+Execution", accessed 2026-12-19). The suite class that `mvn test`
+runs in CI:
+
+```java
+package com.example.api;
+
+import com.intuit.karate.Results;
+import com.intuit.karate.Runner;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
+
+class ApiSuiteTest {
+
+    @Test
+    void all() {
+        Results results = Runner.path("classpath:com/example/api")
+                .outputJunitXml(true)
+                .parallel(4);
+        assertEquals(0, results.getFailCount(), results.getErrorMessages());
+    }
+}
+```
+
+The JUnit XML is canonical for CI ingestion (same shape as Newman /
+REST Assured / JUnit's own `*Test.java` output).
 
 ## CI integration
 
@@ -226,7 +292,7 @@ jobs:
         uses: dorny/test-reporter@v1
         with:
           name: Karate API tests
-          path: target/karate-reports/karate-summary.xml
+          path: target/karate-reports/*.xml
           reporter: java-junit
 ```
 
@@ -238,7 +304,7 @@ jobs:
 | `match response == ...` with literal IDs from a non-deterministic source | Test fails on every run because the ID changes.                       | Use `'#number'` instead of a literal; OR capture the ID with `* def id = response.id` and assert on it explicitly. |
 | Combining UI + API + mock in one Feature                           | When one mode breaks, the unrelated assertions become noise.                | One mode per Feature; cross-link with `* call read('helper.feature')`. |
 | Missing `Background` for shared auth                               | Every Scenario duplicates auth steps; rotation pain.                        | Pull auth into `Background`. |
-| Skipping `--bail` equivalent in CI                                 | A failed scenario doesn't stop subsequent scenarios; long failure logs.    | Karate doesn't bail mid-Feature by design; for fast-fail, run each Feature in its own JUnit class and use `mvn -fae` or `-Dsurefire.failIfNoTests=false` patterns. |
+| Skipping `--bail` equivalent in CI                                 | A failed scenario doesn't stop subsequent scenarios; long failure logs.    | Karate doesn't bail mid-Feature by design; for fast-fail, run each Feature in its own JUnit class and pass `-Dsurefire.skipAfterFailureCount=1`, which skips the remaining tests after the first failure ([Surefire `SurefireMojo`](https://github.com/apache/maven-surefire/blob/master/maven-surefire-plugin/src/main/java/org/apache/maven/plugin/surefire/SurefireMojo.java), accessed 2026-12-19). Not `mvn -fae`: that is fail-at-end. |
 
 ## Limitations
 
@@ -247,12 +313,12 @@ jobs:
   `postman-collections` (Node).
 - **DSL learning curve for non-Gherkin users.** The `match` keyword's
   modifier vocabulary takes a session to internalize.
-- **`.feature` files under `src/test/java`.** Maven convention is
-  surprising for first-timers; misplacing them under `src/test/resources`
-  breaks the JUnit 5 runner's auto-discovery.
-- **Cucumber-style reports are HTML-heavy.** Combine with the
-  `karate-summary.xml` for CI gating; the HTML is for human triage,
-  not machine consumption.
+- **`.feature` files under `src/test/java`.** Surprising for
+  first-timers, and it only works with the `pom.xml` `testResources`
+  block (Feature file shape); without it the runner finds no features.
+- **Cucumber-style reports are HTML-heavy.** Combine with the JUnit
+  XML from `outputJunitXml(true)` for CI gating; the HTML is for human
+  triage, not machine consumption.
 
 ## References
 
@@ -261,6 +327,10 @@ jobs:
 - [karate-docs][docs] - canonical DSL reference: feature-file syntax,
   match keyword, scenario / background / scenario outline, JUnit 5
   runner pattern.
+- [karate-readme-v1][readme-v1] - the Karate 1.x README (accessed
+  2026-12-19): folder structure and the `testResources` block, naming
+  conventions, parallel runner and `outputJunitXml(true)`, fuzzy
+  markers.
 - `postman-collections` - JSON-driven
   alternative.
 - `restassured-testing` - Java

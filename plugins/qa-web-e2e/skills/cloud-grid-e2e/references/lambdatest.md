@@ -1,5 +1,18 @@
 # LambdaTest - vendor detail
 
+Contents:
+
+- Auth + hub URL
+- Capabilities (W3C)
+- Full LT:Options table
+- Python example
+- LambdaTest Tunnel
+- SmartUI integration
+- Parsing results
+- CI integration
+- Vendor-specific anti-patterns
+- Vendor-specific limitations
+
 Deep reference for `cloud-grid-e2e`. LambdaTest is a newer cloud-grid
 provider with strong real-device coverage and a SmartUI visual-testing
 add-on; like the others it exposes a W3C-compliant endpoint. Per

@@ -3,7 +3,7 @@ name: pdf-accessibility-checker
 description: "Use when customer-facing PDFs must meet PDF/UA (Section 508, EU accessibility rules, public tenders) and each file must be proven tagged before release. Checks structure tags, alt text, reading order, language and title with veraPDF, PAC or similar, mapped to WCAG PDF techniques."
 metadata:
   keywords: "pdf-accessibility, pdf-ua, tagged-pdf, wcag, verapdf"
-  version: "1.1.9"
+  version: "1.1.10"
 ---
 
 # pdf-accessibility-checker
@@ -58,7 +58,9 @@ The headless `verapdf-install ./auto-install.xml` form and the
 verapdf --flavour ua1 --format json out.pdf > vera-report.json
 ```
 
-Exit codes: 0 = conformant, 1 = non-conformant, 2 = parse error.
+Exit codes ([veraPDF CLI validation]): 0 = conformant, 1 = non-conformant,
+2 = invalid arguments, 7 = parse failure; the rest up to 12 are other errors
+(I/O, encryption, internal), so treat any non-zero code as a failed gate.
 
 ## Step 4 - Parse and assert
 
@@ -72,11 +74,12 @@ def test_pdf_passes_pdf_ua_1():
     )
     report = json.loads(result.stdout)
 
-    # Iterate jobs[0].validationResult
+    # validationResult is a list, one entry per profile ([veraPDF JsonHandler])
     job = report["report"]["jobs"][0]
-    failed = job["validationResult"]["details"]["failedRules"]
+    validation = job["validationResult"][0]
+    failed = validation["details"]["failedRules"]
 
-    assert failed == 0, f"PDF/UA validation failed: {job['validationResult']['details']}"
+    assert failed == 0, f"PDF/UA validation failed: {validation['details']}"
 ```
 
 ## Step 5 - Verify tagged PDF (StructTreeRoot)
@@ -93,9 +96,9 @@ def test_pdf_is_tagged():
     catalog = pdf.Root
     assert "/StructTreeRoot" in catalog, "PDF lacks StructTreeRoot (untagged)"
     mark_info = catalog.get("/MarkInfo", {})
-    # Use bool(), not `is True`: pikepdf can return a pikepdf.Object wrapper
-    # rather than the singleton Python True, so `is True` is always False
-    # even when /Marked is set (per [pikepdf objects]).
+    # Use bool(), not `is True`: pikepdf returns a native bool by default, but
+    # a pikepdf.Boolean in explicit conversion mode, where `is True` is False
+    # even when /Marked is set (per [pikepdf objects]). bool() works in both.
     assert bool(mark_info.get("/Marked", False)), "PDF MarkInfo /Marked is false"
 ```
 
@@ -185,9 +188,9 @@ Per the [WCAG 2.1 spec], PDF Techniques document specific patterns:
 | PDF4 | Hiding decorative images via Artifact tagging |
 | PDF6 | Using table elements (`<Table>` / `<TR>` / `<TH>` / `<TD>`) |
 | PDF9 | Heading structure (H1 / H2 / H3) |
-| PDF15 | Form field accessibility |
+| PDF10 / PDF12 | Form field labels; name, role, value of form fields |
 | PDF18 | Document title in DocInfo |
-| PDF19 | Lang in document or per-element |
+| PDF16 / PDF19 | /Lang for the document (catalog) / for a passage or phrase |
 
 When a check fails, cite the technique in the failure message:
 
@@ -205,7 +208,7 @@ assert title, "PDF18: Document title required (WCAG 2.1)"
       # so the gate actually fails on violations. Plain jq exits 0 regardless
       # of the printed boolean (per [jq manual]), so `|| exit 1` never fired.
       verapdf --flavour ua1 --format json "$pdf" \
-        | jq -e '.report.jobs[0].validationResult.details.failedRules == 0' > /dev/null || exit 1
+        | jq -e '.report.jobs[0].validationResult[0].details.failedRules == 0' > /dev/null || exit 1
     done
 ```
 
@@ -214,7 +217,7 @@ assert title, "PDF18: Document title required (WCAG 2.1)"
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Generate PDF with `printBackground: true` and skip tag check | Visually fine; screen-reader-broken | veraPDF flavour ua1 (Step 3) |
-| Convert via tools that strip tags (some HTML→PDF engines) | Pre-tag stripped during convert | Use tagged-PDF-capable engines (WeasyPrint with tagged-pdf option) |
+| Convert via tools that strip tags (some HTML→PDF engines) | Pre-tag stripped during convert | Use tagged-PDF-capable engines and turn tagging on (WeasyPrint `--pdf-tags` or `--pdf-variant pdf/ua-1`) |
 | Skip /Lang | Screen readers use wrong pronunciation | Step 6 |
 | Auto-generate Alt = filename | "logo.png" doesn't help screen reader | Manual Alt review for high-stakes |
 | Only run in pre-prod, not CI | Inaccessible PDFs ship | Block PR (Step 10) |
@@ -225,8 +228,8 @@ assert title, "PDF18: Document title required (WCAG 2.1)"
   (helpful Alt text vs filename Alt) needs human review.
 - PAC is more complete than veraPDF for the Matterhorn Protocol but
   GUI-only.
-- WeasyPrint produces tagged PDFs; older versions of wkhtmltopdf
-  do not. Check engine output capabilities.
+- WeasyPrint tags only with `--pdf-tags` or a PDF/UA `--pdf-variant`
+  ([WeasyPrint CLI]); older wkhtmltopdf versions do not tag.
 - WCAG 2.1 PDF Techniques are non-normative; consult the [WCAG 2.1
   spec] + the per-technique test pages for current guidance.
 
@@ -234,6 +237,8 @@ assert title, "PDF18: Document title required (WCAG 2.1)"
 
 - [WCAG 2.1 spec] - accessibility principles applicable to PDFs
 - veraPDF (PDF/UA-1 + PDF/A validator) - verapdf.org
+- [veraPDF CLI validation], [veraPDF JsonHandler] (1.30 JSON report),
+  [WeasyPrint CLI], [WCAG Techniques] - accessed 2026-12-19
 - PAC by axes4 - pac.pdf-accessibility.org (Matterhorn Protocol)
 - ISO 14289-1 (PDF/UA-1) - cite by stable ID; consult ISO for spec text
 - pikepdf Python library - pikepdf.readthedocs.io
@@ -247,3 +252,7 @@ assert title, "PDF18: Document title required (WCAG 2.1)"
 [pikepdf objects]: https://pikepdf.readthedocs.io/en/stable/topics/objects.html
 [WCAG PDF1]: https://www.w3.org/TR/WCAG20-TECHS/PDF1.html
 [jq manual]: https://jqlang.org/manual/
+[veraPDF CLI validation]: https://docs.verapdf.org/cli/validation
+[veraPDF JsonHandler]: https://github.com/veraPDF/veraPDF-library/blob/rc/1.30/core/src/main/java/org/verapdf/processor/JsonHandler.java
+[WCAG Techniques]: https://www.w3.org/WAI/WCAG22/Techniques/
+[WeasyPrint CLI]: https://github.com/Kozea/WeasyPrint/blob/main/weasyprint/__main__.py

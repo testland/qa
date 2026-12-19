@@ -7,8 +7,10 @@ description: "Use for any question about color contrast or whether colors pass W
 
 ## Overview
 
-WCAG 2.2 specifies four color-contrast Success Criteria
-([wcag22][wcag22]):
+WCAG 2.2 specifies three color-contrast Success Criteria
+([wcag22][wcag22]). SC 1.4.13 sets no contrast ratio; it is listed
+because the tooltips and popovers checked for contrast must meet it
+too:
 
 [wcag22]: https://www.w3.org/TR/WCAG22/
 
@@ -17,7 +19,7 @@ WCAG 2.2 specifies four color-contrast Success Criteria
 | 1.4.3   | AA    | Text contrast minimums - **4.5:1** normal, **3:1** large.           |
 | 1.4.6   | AAA   | Enhanced text contrast - **7:1** normal, **4.5:1** large.            |
 | 1.4.11  | AA    | Non-text contrast - UI components and graphics - **3:1**.           |
-| 1.4.13  | AA    | Content on Hover/Focus - keyboard-dismissable, hoverable, persistent.|
+| 1.4.13  | AA    | Not contrast: Content on Hover/Focus - dismissible, hoverable, persistent.|
 
 **Large text** per WCAG 2.2 ([wcag22][wcag22]): 18pt+ regular OR
 14pt+ bold (24px / 18.66px in browsers default; 19px+ if bold).
@@ -44,8 +46,9 @@ WCAG 2.2 specifies four color-contrast Success Criteria
 **Exceptions** per [wcag22][wcag22]:
 
 - Pure decoration (text in a logo, "lorem ipsum" filler).
-- Inactive UI elements (disabled buttons - though the disabled
-  state should still have visible-but-low-contrast text).
+- Inactive UI components (a disabled button): no contrast
+  requirement, so do not report disabled text as a failure
+  ([Understanding 1.4.3][u143]).
 - Logotypes - brand text within a logo.
 - Incidental text (text within an image of running text where the
   image isn't an essential conveyance of information).
@@ -76,7 +79,7 @@ must satisfy three conditions:
 
 | Condition       | Meaning                                                       |
 |-----------------|---------------------------------------------------------------|
-| **Dismissable** | User can dismiss the additional content without moving pointer or focus (typically: Esc key). |
+| **Dismissible** | User can dismiss the additional content without moving pointer or focus (typically: Esc key), unless it communicates an input error or does not obscure or replace other content. |
 | **Hoverable**   | If the content appears on hover, the user can move the pointer onto the additional content without dismissing it. |
 | **Persistent**  | The additional content remains visible until the user dismisses it, hover/focus moves elsewhere, OR the information is no longer valid. |
 
@@ -96,6 +99,22 @@ where `L1` is the relative luminance of the lighter color and `L2`
 of the darker. Ratios run from 1:1 (identical colors) to 21:1
 (black on white).
 
+To check one element:
+
+1. Classify it: normal text, large text (at least 24px regular or
+   about 18.5px bold, per [Understanding 1.4.3][u143]), or non-text
+   (a component boundary, focus indicator, icon or state indicator).
+2. Pick the minimum: 4.5:1 normal text, 3:1 large text, 3:1
+   non-text (AA); 7:1 and 4.5:1 for text at AAA.
+3. Resolve the painted colors. If the foreground has `opacity` or an
+   alpha channel, composite it over the real background first:
+   `co = Cs x αs + Cb x (1 - αs)` per channel, for an opaque backdrop
+   ([Compositing 5.1][comp]).
+4. Compute the ratio from the resolved colors with a tool below and
+   compare it with the minimum from step 2.
+5. Repeat for every background the element sits on and every theme
+   (light, dark, high contrast).
+
 You don't compute it manually - use a tool:
 
 | Tool                              | Notes                                              |
@@ -114,7 +133,8 @@ You don't compute it manually - use a tool:
 | `#FFFFFF` on `#000000`        | 21:1            | Reversed; same.        |
 | `#767676` on `#FFFFFF`        | 4.54:1          | Just passes 4.5:1.     |
 | `#999999` on `#FFFFFF`        | 2.85:1          | Fails AA normal text.  |
-| `#0000EE` (default link) on `#FFFFFF` | 8.59:1  | Passes AAA.            |
+| `#0000EE` (default link) on `#FFFFFF` | 9.40:1  | Passes AAA.            |
+| `#FF0000` on `#FFFFFF`        | 4.00:1          | Fails AA normal text.  |
 
 The "just-passes" boundary `#767676` is a design pitfall - small
 font-rendering shifts on Windows ClearType can drop the perceived
@@ -161,11 +181,10 @@ Wire into CI per `a11y-violation-gate`.
 | Pattern                                              | Why it fails                                            | Fix                                |
 |------------------------------------------------------|---------------------------------------------------------|------------------------------------|
 | `color: #999` on white                                | 2.85:1 - fails AA.                                      | Darken to `#767676` or darker.    |
-| Placeholder text in `#aaa`                            | Same problem; placeholders are still text.             | Match the disabled-text color used elsewhere; ≥4.5:1 OR remove placeholder reliance and use floating labels. |
+| Placeholder text in `#aaa`                            | 2.32:1; 1.4.3 covers placeholder text ([Understanding 1.4.3][u143]). | Darken to ≥4.5:1 OR remove placeholder reliance and use visible labels. |
 | White text on a brand-color button                    | Many brand colors fail 4.5:1 with pure white.          | Darken the brand color OR add a darker tone for hover/active. |
-| Focus ring `#aaa` on a `#fff` background              | 2.85:1 - fails SC 1.4.11 (3:1).                          | Use `#666` or darker; or add a 1px outline that contrasts both ways. |
-| Required-field marker via red-only `*`                | Red on white: ~4:1 - passes - but **also** color-alone (SC 1.4.1). | Add a non-color cue: text "(required)" or an icon. |
-| Disabled button text contrast below 3:1               | Even disabled text should be perceivable.                | ~3:1 minimum on disabled; test with users for whether this matches expected interactivity. |
+| Focus ring `#aaa` on a `#fff` background              | 2.32:1 - fails SC 1.4.11 (3:1).                          | Use `#666` or darker; or add a 1px outline that contrasts both ways. |
+| Required-field marker via red-only `*`                | `#FF0000` on white is 4.00:1 - fails 4.5:1 for normal text - **and** is color-alone (SC 1.4.1). | Darken the red (`#CC0000` is 5.89:1) and add a non-color cue: text "(required)" or an icon. |
 
 ## Anti-patterns
 
@@ -179,9 +198,17 @@ Wire into CI per `a11y-violation-gate`.
 ## References
 
 - [wcag22][wcag22] - WCAG 2.2 SCs 1.4.3, 1.4.6, 1.4.11, 1.4.13.
+- [Understanding 1.4.3][u143] - large text in px, placeholder text,
+  inactive components (accessed 2026-12-19).
+- [Compositing and Blending 1, 5.1 Simple alpha compositing][comp]
+  (accessed 2026-12-19).
 - WebAIM Contrast Checker - https://webaim.org/resources/contrastchecker/
 - WCAG contrast formula (luminance) - https://www.w3.org/TR/WCAG22/#dfn-relative-luminance
+  (ratios in this file computed with it, 2026-12-19)
 - `wcag-keyboard-navigation` - for SC 2.4.7 focus-indicator contrast.
 - `axe-a11y` - runtime contrast checker.
 - `a11y-violation-gate` - 
   CI gate for contrast (and other) violations.
+
+[u143]: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+[comp]: https://www.w3.org/TR/compositing-1/

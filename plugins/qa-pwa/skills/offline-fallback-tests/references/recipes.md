@@ -1,5 +1,14 @@
 # Per-recipe Playwright test templates
 
+Contents:
+
+- Cache, falling back to network
+- Cache and network race
+- Network falling back to cache
+- Cache then network
+- Generic fallback
+- Service Worker side templating
+
 Companion detail for `offline-fallback-tests`. The two poles (Cache only,
 Network only) are inline in Step 2; these are the remaining six recipe
 templates from the offline cookbook. Each recipe's "when to use" is quoted once

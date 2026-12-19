@@ -1,32 +1,38 @@
 ---
 name: storybook-visual-regression-testing
-description: "Use when a repo already has Storybook and wants a visual test per story: the hosted Chromatic addon, or the self-hosted Storybook test-runner with a postVisit hook calling Playwright's toHaveScreenshot, plus CI setup."
+description: "Use when a repo already has Storybook and wants a visual test per story: the hosted Chromatic addon, or the self-hosted Storybook test-runner with a postVisit hook that screenshots each story and compares it with jest-image-snapshot, plus CI setup."
 ---
 
 # storybook-visual-regression-testing
 
 ## Overview
 
-Storybook ships two officially-supported paths to visual regression
-testing:
+Storybook documents two paths to visual regression testing:
 
 1. **Hosted (Chromatic addon).** Install
    `@chromatic-com/storybook`; every story becomes a Chromatic snapshot
    automatically. Review happens in the Chromatic UI. This is the
    default recommendation in the [Storybook visual-testing docs][st-vt].
-2. **Self-hosted (test-runner + Playwright snapshots).** Install
-   `@storybook/test-runner` and add a `postVisit` hook that calls
-   `expect(page).toHaveScreenshot()`. Baselines live in the repo, no
-   external service.
+2. **Self-hosted (test-runner + image snapshots).** Install
+   `@storybook/test-runner` and `jest-image-snapshot`, and add a
+   `postVisit` hook that takes `page.screenshot()` and compares it with
+   `toMatchImageSnapshot` ([test-runner README][tr-readme]). Baselines
+   live in the repo, no external service.
+
+Storybook 10 is the last version the test-runner supports: the
+[test-runner docs][st-tr] call it incompatible with Storybook 11 and
+point to the Vitest addon (accessed 2026-12-19).
 
 [st-vt]: https://storybook.js.org/docs/writing-tests/visual-testing
 [st-tr]: https://storybook.js.org/docs/writing-tests/integrations/test-runner
+[tr-readme]: https://github.com/storybookjs/test-runner#image-snapshot
+[jis]: https://github.com/americanexpress/jest-image-snapshot
+[pw-matcher]: https://github.com/microsoft/playwright/blob/main/packages/playwright/src/matchers/toMatchSnapshot.ts
+[cc-success]: https://github.com/open-cli-tools/concurrently/blob/main/docs/cli/success.md
 
-This skill covers both. For full Chromatic CLI behavior (TurboSnap,
-exit codes, config file), pair with
-`chromatic-visual-regression-testing`;
-for `toHaveScreenshot` option syntax, pair with
-`playwright-snapshots`.
+This skill covers both. Pair with `chromatic-visual-regression-testing`
+for the Chromatic CLI (TurboSnap, exit codes, config file), and with
+`playwright-snapshots` for page-level tests run by Playwright Test.
 
 ## When to use
 
@@ -44,11 +50,10 @@ for `toHaveScreenshot` option syntax, pair with
 npm install --save-dev @chromatic-com/storybook
 ```
 
-(Per [storybook-visual-testing][st-vt].)
-
 ### Activate
 
-The addon registers itself in Storybook on next start. Sign into
+Per [storybook-visual-testing][st-vt], the addon registers itself in
+Storybook on next start. Sign into
 Chromatic from the Storybook UI, link the project, then click "Catch a
 UI change" to capture the **first baseline** ([storybook-visual-testing][st-vt]).
 
@@ -68,27 +73,17 @@ for the `npx chromatic` CLI flag set, exit codes, TurboSnap, and
 ### Install
 
 ```bash
-npm install --save-dev @storybook/test-runner
+npm install --save-dev @storybook/test-runner jest-image-snapshot
 ```
 
-(Per [storybook-test-runner][st-tr].)
-
-Add the script to `package.json`:
-
-```json
-{
-  "scripts": {
-    "test-storybook": "test-storybook"
-  }
-}
-```
+Then add `"test-storybook": "test-storybook"` to the `package.json`
+`scripts` ([storybook-test-runner][st-tr]).
 
 ### How it works
 
-`@storybook/test-runner` turns every story into an executable test
-powered by Jest + Playwright under the hood ([storybook-test-runner][st-tr]).
-It requires a Storybook running on a discoverable URL (default
-`http://localhost:6006`) or a published Storybook static build.
+`@storybook/test-runner` turns every story into a Jest + Playwright test
+([storybook-test-runner][st-tr]) against a running Storybook (default
+`http://localhost:6006`) or a published static build.
 
 ### Lifecycle hooks
 
@@ -99,45 +94,53 @@ Configure in `.storybook/test-runner.ts` - three hooks
 |---------------------------|------------------------------------------|--------------------------------------------------|
 | `setup()`                 | Once, before all tests                   | One-time setup (e.g. starting a mock server).    |
 | `preVisit(page, context)` | Before each story renders in the browser | Set viewport, inject auth, mock APIs.            |
-| `postVisit(page, context) | After each story has fully rendered      | Visual snapshot, accessibility audit, custom assertion. |
+| `postVisit(page, context)` | After each story has fully rendered      | Visual snapshot, accessibility audit, custom assertion. |
 
 `context` carries `id`, `title`, and `name` for the current story.
 
-### Visual regression via postVisit + Playwright snapshots
+### Visual regression via postVisit + jest-image-snapshot
 
-`.storybook/test-runner.ts`:
+The test-runner runs on Jest with jest-playwright, not Playwright Test,
+so Playwright's `expect(...).toHaveScreenshot()` throws
+"toHaveScreenshot() must be called during the test" there
+([Playwright matcher source][pw-matcher]). Use the README's image
+snapshot recipe in `.storybook/test-runner.ts` ([test-runner README][tr-readme]):
 
 ```typescript
-import type { TestRunnerConfig } from '@storybook/test-runner';
-import { expect } from '@playwright/test';
-import { getStoryContext } from '@storybook/test-runner';
+import { TestRunnerConfig, getStoryContext, waitForPageReady } from '@storybook/test-runner';
+import { toMatchImageSnapshot } from 'jest-image-snapshot';
+
+const customSnapshotsDir = `${process.cwd()}/__snapshots__`;
 
 const config: TestRunnerConfig = {
+  setup() {
+    expect.extend({ toMatchImageSnapshot });
+  },
   async postVisit(page, context) {
     // Skip stories explicitly opted out
     const storyContext = await getStoryContext(page, context);
     if (storyContext.parameters?.visualRegression?.disable) return;
 
-    // Locate the story's root element and snapshot it
-    const root = page.locator('#storybook-root');
-    await expect(root).toHaveScreenshot(
-      `${context.id}.png`,
-      { animations: 'disabled', mask: [page.locator('[data-mask]')] }
-    );
+    await waitForPageReady(page); // fonts and assets loaded
+    const image = await page.screenshot();
+    expect(image).toMatchImageSnapshot({
+      customSnapshotsDir,
+      customSnapshotIdentifier: context.id,
+    });
   },
 };
 
 export default config;
 ```
 
-This captures one PNG per story under
-`tests/__snapshots__/<context.id>.png` (or the path your
-`playwright.config.ts` `snapshotPathTemplate` resolves to). Per-story
-opt-out via a story `parameters.visualRegression.disable = true`.
+This writes one PNG per story to `__snapshots__/<context.id>.png`, and
+diffs of failed comparisons to `__snapshots__/__diff_output__/`
+([jest-image-snapshot][jis]). Per-story opt-out via a story
+`parameters.visualRegression.disable = true`.
 
-For the full `toHaveScreenshot` option set (mask, threshold,
-maxDiffPixels, etc.) and the per-OS / per-browser baseline structure,
-see `playwright-snapshots`.
+Tolerance: `failureThreshold` with `failureThresholdType` (`pixel`
+default, or `percent`); `customDiffConfig.threshold` is per-pixel
+sensitivity ([jest-image-snapshot][jis], accessed 2026-12-19).
 
 ### Running
 
@@ -175,7 +178,7 @@ unhelpfully if the server is not up before it starts.
 | Need TurboSnap (story-aware change detection)?            | ✅                 | ❌                  |
 | Want baselines committed to the repo?                     | ❌                 | ✅                  |
 | Acceptable to add a paid SaaS dependency?                 | ✅                 | ❌ (free)           |
-| Cross-browser baselines?                                  | ✅ built-in       | ⚠️ via Playwright projects, locally |
+| Cross-browser baselines?                                  | ✅ built-in       | ⚠️ `test-storybook --browsers chromium firefox`, one snapshot name per browser |
 | Per-story opt-out granularity?                            | ✅ via `parameters.chromatic.disableSnapshot` | ✅ via `parameters.visualRegression.disable` |
 
 A common mid-size setup: **Path 1 in CI**, with **Path 2 for local
@@ -220,26 +223,32 @@ jobs:
             "npx http-server storybook-static --port 6006 --silent" \
             "npx wait-on http://localhost:6006 && npm run test-storybook"
 
-      - name: Upload Playwright report
+      - name: Upload image diffs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: storybook-test-runner-report
-          path: |
-            test-results/
-            playwright-report/
+          name: storybook-image-diffs
+          path: __snapshots__/__diff_output__/
           retention-days: 14
 ```
 
-`concurrently -k -s first` ensures the server is killed when the test
-process exits - without `-k`, the workflow hangs.
+`-k` kills the server when the tests exit (without it the job hangs);
+`-s first` lets the first command to exit, the test run, set the result
+([concurrently `--success`][cc-success], accessed 2026-12-19).
 
 ## References
 
 - [storybook-visual-testing][st-vt] - official Chromatic addon path
   for visual coverage.
 - [storybook-test-runner][st-tr] - `@storybook/test-runner` install,
-  lifecycle hooks, integration with Jest + Playwright.
+  lifecycle hooks, integration with Jest + Playwright; incompatible
+  with Storybook 11.
+- [test-runner README][tr-readme] - hooks, `getStoryContext`,
+  `waitForPageReady`, `--browsers`, the jest-image-snapshot recipe.
+- [jest-image-snapshot][jis] - `customSnapshotsDir`,
+  `customSnapshotIdentifier`, `failureThreshold`, `__diff_output__`.
+- [Playwright matcher source][pw-matcher] - `toHaveScreenshot()` needs
+  a Playwright Test `testInfo`.
 - `chromatic-visual-regression-testing` - Chromatic CLI behavior, exit codes, TurboSnap.
-- `playwright-snapshots` - full
-  `toHaveScreenshot` options for Path 2.
+- `playwright-snapshots` - `toHaveScreenshot` for page-level tests run
+  by Playwright Test (not inside the test-runner).
