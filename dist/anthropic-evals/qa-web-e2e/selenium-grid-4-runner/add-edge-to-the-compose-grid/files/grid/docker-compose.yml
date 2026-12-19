@@ -1,0 +1,23 @@
+services:
+  selenium-hub:
+    image: selenium/hub:4.21.0-20240517
+    ports: ["4442:4442", "4443:4443", "4444:4444"]
+
+  chrome:
+    # latest so we always test the current Chrome
+    image: selenium/node-chrome:latest
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+
+  firefox:
+    image: selenium/node-firefox:4.21.0-20240517
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443

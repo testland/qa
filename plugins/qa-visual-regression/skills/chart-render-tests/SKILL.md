@@ -3,7 +3,7 @@ name: chart-render-tests
 description: "Use when a dashboard renders charts that need regression tests, before a chart library upgrade or after a theme change. Canvas charts (Chart.js) get screenshot and toDataURL diffs, SVG (D3) gets normalized structure snapshots, and Vega or Vega-Lite specs get schema and compile checks."
 metadata:
   keywords: "chart-regression, chartjs, d3, vega, canvas-snapshot, svg-snapshot"
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # chart-render-tests
@@ -74,7 +74,10 @@ test('revenue bar chart matches snapshot', async ({ page }) => {
 });
 ```
 
-Tooltips and legends render in DOM, not canvas - test those
+Chart.js draws its default tooltip and legend on the canvas (the
+[Chart.js tooltip docs] call it the "on-canvas tooltip"); only an
+external HTML tooltip or an HTML legend plugin puts them in the DOM.
+A static snapshot never shows a hover state, so test those
 interactions separately. Full depth (tooltip / legend interaction
 tests, multi-DPI handling, `toDataURL()` programmatic diff, jsdom +
 canvas-mock unit tests, non-visual data assertions):
@@ -119,7 +122,7 @@ compiler's errors on invalid specs are cryptic. Three gates per the
 
 ```js
 import Ajv from 'ajv';
-import vlSchema from 'vega-lite/build/vega-lite-schema.json';
+import vlSchema from 'vega-lite/vega-lite-schema.json';
 import * as vl from 'vega-lite';
 
 const validate = new Ajv({ strict: false }).compile(vlSchema);
@@ -133,8 +136,17 @@ test('generated bar spec is valid, correctly encoded, and compiles', () => {
 });
 ```
 
-A spec can be schema-valid yet semantically broken (references a
-missing field) - the compile gate catches that. Full depth
+The schema import path is `vega-lite/vega-lite-schema.json` from
+vega-lite 6.1 on; 6.x does not export `vega-lite/build/...`, so that
+older path fails with `ERR_PACKAGE_PATH_NOT_EXPORTED` (it still works
+on 5.x) ([vega-lite package exports]).
+
+Compile is not a validity check on its own: `vl.compile` reports many
+invalid values (an unknown aggregate op, for example) only as
+warnings to its logger ([Vega-Lite compile docs]), and a field name the
+data does not have passes both the schema and compile without a
+warning (checked on vega-lite 6.5.0). Assert field names against the
+dataset's columns in Gate 2. Full depth
 (render-to-SVG assertions, multi-view composition, transforms,
 interaction parameters, spec snapshots):
 [references/vega.md](references/vega.md) and
@@ -159,14 +171,23 @@ interaction parameters, spec snapshots):
   tests need a real browser.
 - Vega schema validation is slow on large spec corpora; cache the
   compiled Ajv validator.
-- Tooltips and legends usually render in DOM, not the chart surface;
-  cover them with interaction tests, not snapshots.
+- A static snapshot shows no hover state. Chart.js draws its default
+  tooltip and legend on the canvas, so cover them with interaction
+  tests (hover or click, then snapshot the canvas or assert chart
+  state), not with a DOM query.
 
 ## References
 
 - [Chart.js docs] - config options, `animation: false`, canvas rendering.
 - [D3 getting-started docs] - SVG output, ESM imports.
 - [Vega-Lite docs] - grammar, compilation to Vega, schema URL pattern.
+- [Chart.js tooltip docs] - `enabled` toggles the on-canvas tooltip;
+  `external` renders an HTML tooltip instead (accessed 2026-12-19).
+- [Vega-Lite compile docs] - `vegaLite.compile(spec, {logger})`;
+  warnings go to the logger, not an exception (accessed 2026-12-19).
+- [vega-lite package exports] - `exports` maps
+  `./vega-lite-schema.json` to `./build/vega-lite-schema.json` in
+  6.1.0 to 6.5.0 (accessed 2026-12-19).
 - Per-library depth: [references/chartjs.md](references/chartjs.md),
   [references/d3.md](references/d3.md),
   [references/vega.md](references/vega.md).
@@ -176,3 +197,6 @@ interaction parameters, spec snapshots):
 [Chart.js docs]: https://www.chartjs.org/docs/latest/getting-started/
 [D3 getting-started docs]: https://d3js.org/getting-started
 [Vega-Lite docs]: https://vega.github.io/vega-lite/docs/
+[Chart.js tooltip docs]: https://www.chartjs.org/docs/latest/configuration/tooltip.html
+[Vega-Lite compile docs]: https://vega.github.io/vega-lite/usage/compile.html
+[vega-lite package exports]: https://registry.npmjs.org/vega-lite/latest

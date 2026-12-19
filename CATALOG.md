@@ -28,11 +28,11 @@ _API, contract, BDD, web E2E, mobile, desktop, embedded and game testing, mutati
 
 | Plugin | Version | Components | Total |
 |---|---|---|---:|
-| [qa-web-e2e](plugins/qa-web-e2e/) | 1.13.5 | 9 skills + 2 agents | 11 |
-| [qa-mobile](plugins/qa-mobile/) | 1.7.5 | 8 skills + 1 agents | 9 |
-| [qa-bdd](plugins/qa-bdd/) | 1.9.8 | 6 skills + 2 agents | 8 |
+| [qa-web-e2e](plugins/qa-web-e2e/) | 1.13.6 | 9 skills + 2 agents | 11 |
+| [qa-mobile](plugins/qa-mobile/) | 1.7.6 | 8 skills + 1 agents | 9 |
+| [qa-bdd](plugins/qa-bdd/) | 1.9.9 | 6 skills + 2 agents | 8 |
 | [qa-game](plugins/qa-game/) | 1.5.5 | 7 skills + 1 agents | 8 |
-| [qa-api-testing](plugins/qa-api-testing/) | 1.7.14 | 6 skills + 1 agents | 7 |
+| [qa-api-testing](plugins/qa-api-testing/) | 1.7.15 | 6 skills + 1 agents | 7 |
 | [qa-contract-testing](plugins/qa-contract-testing/) | 1.1.13 | 5 skills + 2 agents | 7 |
 | [qa-embedded](plugins/qa-embedded/) | 1.4.5 | 6 skills + 1 agents | 7 |
 | [qa-desktop](plugins/qa-desktop/) | 1.3.8 | 5 skills + 1 agents | 6 |
@@ -51,13 +51,13 @@ _Accessibility, visual regression, data quality, localization, PDF and print out
 
 | Plugin | Version | Components | Total |
 |---|---|---|---:|
-| [qa-visual-regression](plugins/qa-visual-regression/) | 1.4.7 | 7 skills + 2 agents | 9 |
-| [qa-accessibility](plugins/qa-accessibility/) | 1.4.9 | 7 skills + 1 agents | 8 |
+| [qa-visual-regression](plugins/qa-visual-regression/) | 1.4.8 | 7 skills + 2 agents | 9 |
+| [qa-accessibility](plugins/qa-accessibility/) | 1.4.10 | 7 skills + 1 agents | 8 |
 | [qa-data-quality](plugins/qa-data-quality/) | 1.1.7 | 6 skills + 2 agents | 8 |
-| [qa-pwa](plugins/qa-pwa/) | 1.3.5 | 5 skills + 1 agents | 6 |
-| [qa-localization](plugins/qa-localization/) | 1.2.6 | 4 skills + 0 agents | 4 |
-| [qa-browser-extension](plugins/qa-browser-extension/) | 1.4.3 | 2 skills + 1 agents | 3 |
-| [qa-pdf-print](plugins/qa-pdf-print/) | 1.2.3 | 3 skills + 0 agents | 3 |
+| [qa-pwa](plugins/qa-pwa/) | 1.3.6 | 5 skills + 1 agents | 6 |
+| [qa-localization](plugins/qa-localization/) | 1.2.7 | 4 skills + 0 agents | 4 |
+| [qa-browser-extension](plugins/qa-browser-extension/) | 1.4.4 | 2 skills + 1 agents | 3 |
+| [qa-pdf-print](plugins/qa-pdf-print/) | 1.2.4 | 3 skills + 0 agents | 3 |
 
 ## Security & compliance
 

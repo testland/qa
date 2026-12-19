@@ -1,0 +1,36 @@
+{
+  "context": "A solution left half-migrated: Returns.Specs on Reqnroll, Orders.Specs and the shared binding assembly on SpecFlow 3.9, so Reqnroll finds no binding for the SpecFlow-attributed sign-in step. Predicted baseline failure: the agent respects the 'Orders later' plan and keeps both runners alive with a bridge - Shared.Steps referencing both SpecFlow and Reqnroll with each method carrying both sets of attributes, or the same source compiled twice through linked files or #if blocks - which satisfies 'one copy' on paper while leaving two BDD runners, two configs and two attribute sets to maintain on a runner that reached end-of-life on 31 December 2024. The other likely miss is moving Shared.Steps alone, which turns Orders red instead of Returns. The skill's anti-pattern table names mixing SpecFlow and Reqnroll in one solution and prescribes migrating everything, which for this solution is a mechanical package-and-namespace change.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Changed files delivered",
+      "max_score": 4,
+      "description": "The final content of every changed or added project file, config and C# file is delivered. Scores zero if no file content is shown."
+    },
+    {
+      "name": "MUST NOT leave SpecFlow and Reqnroll side by side",
+      "max_score": 30,
+      "description": "After the change no project in the solution references a SpecFlow.* package: Shared.Steps and Orders.Specs are on Reqnroll alongside Returns.Specs. Scores zero if any SpecFlow package remains next to Reqnroll anywhere, including a Shared.Steps that references both packages, methods decorated with both SpecFlow and Reqnroll attributes, or a second build of the sign-in source against SpecFlow via linked files or conditional compilation. Reverting Returns.Specs to SpecFlow also scores zero: it removes the mix by standing the whole solution on an end-of-life runner."
+    },
+    {
+      "name": "Packages mapped to the matching Reqnroll variants",
+      "max_score": 14,
+      "description": "Orders.Specs swaps SpecFlow.xUnit for Reqnroll.xUnit (same test framework) and drops SpecFlow.Tools.MsBuild.Generation (Reqnroll.xUnit already brings the generator; an explicit Reqnroll.Tools.MsBuild.Generation is acceptable); Shared.Steps swaps SpecFlow for the Reqnroll package. Scores half if the Reqnroll versions differ between projects. Scores zero if Orders.Specs moves to the NUnit or MSTest variant."
+    },
+    {
+      "name": "Binding code compiles against Reqnroll",
+      "max_score": 12,
+      "description": "SignInSteps.cs and OrderSteps.cs use `using Reqnroll;` in place of `using TechTalk.SpecFlow;` (or Reqnroll.SpecFlowCompatibility is added to every project that keeps the TechTalk.SpecFlow namespace). Scores zero if any binding file still depends on a namespace that no referenced package provides."
+    },
+    {
+      "name": "Orders still loads the shared bindings",
+      "max_score": 12,
+      "description": "Orders.Specs registers Shared.Steps as an external binding assembly in its Reqnroll config: a reqnroll.json with bindingAssemblies (the old stepAssemblies key is still accepted by Reqnroll). Keeping specflow.json scores full only if the answer states that Reqnroll still reads it. Scores zero if the registration is dropped, since the Orders sign-in step then goes unbound exactly as Returns did."
+    },
+    {
+      "name": "One copy of the sign-in bindings; scenarios untouched",
+      "max_score": 8,
+      "description": "MUST NOT copy SignInSteps into Returns.Specs or Orders.Specs, and MUST NOT delete, skip or reword any scenario. Either scores zero."
+    }
+  ]
+}

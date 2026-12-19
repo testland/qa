@@ -1,0 +1,14 @@
+<main class="report">
+  <header class="report-header">
+    <h1>Revenue</h1>
+    <span id="last-refreshed"></span>
+    <button class="notifications" aria-label="Notifications"><span class="badge"></span></button>
+  </header>
+  <section class="chart-card">
+    <div class="chart-box" style="position: relative; width: 1240px; height: 420px;">
+      <canvas id="revenue-chart" aria-label="Monthly revenue and refunds"></canvas>
+    </div>
+  </section>
+  <section class="table-card" id="revenue-table"></section>
+</main>
+<script type="module" src="./revenue.js"></script>

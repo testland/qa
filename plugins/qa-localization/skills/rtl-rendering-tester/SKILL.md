@@ -85,7 +85,14 @@ Mixed LTR + RTL content is a common bidi issue:
 
 In Arabic locale, the order number "ORD-12345" must remain LTR
 inside the RTL paragraph. Without proper bidi markers, the
-ordering can flip.
+ordering can flip. Letters followed by digits keep their order (the
+digits take the direction of the preceding Latin letters), but per
+[w3-uba][w3uba] numbers are weak and join the surrounding run: the
+leading `#` lands on the other side (`ORD-12345#`), and space-separated
+digit groups or a phone number reverse their groups (`4417 2208 93`
+shows as `93 2208 4417`, `+44 20 7946 0958` as `0958 7946 20 44+`).
+
+[w3uba]: https://www.w3.org/International/articles/inline-bidi-markup/uba-basics
 
 ```typescript
 test('order number preserves LTR direction inside RTL paragraph', async ({ page }) => {
@@ -132,7 +139,7 @@ and `dirname` form-submission direction.
 | CSS-only direction                                                     | Per [w3-rtl][w3rtl]: "Do not use CSS to apply base direction."           | `dir="rtl"` on the `html` tag (Step 1). |
 | Hardcoded `left` / `right` in CSS                                      | Doesn't mirror in RTL.                                                    | Logical properties (`start` / `end`) per [w3-rtl][w3rtl]. |
 | Mirroring brand logos / icons with embedded text                       | Brand recognition + readability suffer.                                   | Per-asset decision; not all icons mirror. |
-| Order numbers / IDs without `<bdi>` / `dir="ltr"` isolation             | Bidi heuristics may flip; "ORD-12345" becomes "12345-ORD".              | Wrap in `<bdi>` (Step 4). |
+| Order numbers / IDs without `<bdi>` / `dir="ltr"` isolation             | Bidi reordering moves the `#` (`ORD-12345#`) and reverses digit groups and phone numbers (`93 2208 4417`). | Wrap in `<bdi>` (Step 4). |
 | Skipping per-locale visual regression                                  | Regressions visible only when RTL activated.                             | Per-locale screenshots (Step 6). |
 
 ## Limitations
@@ -150,6 +157,13 @@ and `dirname` form-submission direction.
 
 - [w3rtl][w3rtl] - W3C on `dir` attribute, RTL effects, semantic
   vs CSS direction, `dirname` attribute.
+- [w3uba][w3uba] - W3C, Unicode Bidirectional Algorithm basics: numbers
+  are weak and join the surrounding run; isolate inserted values
+  (source: https://github.com/w3c/i18n-drafts/blob/gh-pages/articles/inline-bidi-markup/uba-basics.en.html,
+  accessed 2026-12-19). The reorderings in Step 4 follow UAX #9
+  (https://www.unicode.org/reports/tr9/, rules W2, W7 and N1); the page
+  could not be fetched, so the strings were checked with python-bidi
+  0.6.12 (2026-12-19).
 - `pseudo-localization-runner` - sibling: layout-level i18n testing including RTL pseudo-loc
   variant.
 - `i18n-string-coverage` - source-scan complement.

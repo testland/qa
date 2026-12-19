@@ -1,0 +1,67 @@
+{
+  "skill_name": "rtl-rendering-tester",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Arabic beta: our logo reads backwards and the RTL check is green\n\n## Problem Description\n\nTwo findings from the Arabic beta, in `docs/arabic-beta.md`: the logo in the\nheader is mirrored, and the help button shows a backwards question mark. Both\nhave been live for three weeks. Our RTL check, `e2e/rtl.spec.ts`, has been green\nthe whole time.\n\nIcons are inline SVGs with an `icon` class plus an `icon-<name>` class; the full\nset in use is in `src/partials/`. Design adds one or two new icons most sprints,\nand Hebrew launches after Arabic.\n\nBelow 768px the header collapses into a drawer with its own back arrow. We pass\n`?lang=ar` or `?lang=he` to switch language; `dir` is already set correctly on\n`<html>`.\n\n## Output Specification\n\n- Fix `src/styles/icons.css` so icons behave correctly in right-to-left languages,\n  for today's icons and for the ones design adds next.\n- Rewrite `e2e/rtl.spec.ts` (and change `playwright.config.ts` if you need to) so\n  that the RTL check would have caught these findings and catches the next thing\n  of this kind.",
+      "expected_output": "- Fix `src/styles/icons.css` so icons behave correctly in right-to-left languages,\n  for today's icons and for the ones design adds next.\n- Rewrite `e2e/rtl.spec.ts` (and change `playwright.config.ts` if you need to) so\n  that the RTL check would have caught these findings and catches the next thing\n  of this kind.",
+      "files": [
+        "evals/arabic-logo-reads-backwards/files/src/styles/icons.css",
+        "evals/arabic-logo-reads-backwards/files/src/partials/header.html",
+        "evals/arabic-logo-reads-backwards/files/src/partials/drawer.html",
+        "evals/arabic-logo-reads-backwards/files/src/partials/pager.html",
+        "evals/arabic-logo-reads-backwards/files/src/partials/icon-sprite.md",
+        "evals/arabic-logo-reads-backwards/files/e2e/rtl.spec.ts",
+        "evals/arabic-logo-reads-backwards/files/playwright.config.ts",
+        "evals/arabic-logo-reads-backwards/files/docs/arabic-beta.md"
+      ],
+      "assertions": [
+        "src/styles/icons.css and e2e/rtl.spec.ts are both changed. Scores zero if icons.css still mirrors every .icon.",
+        "Mirroring in RTL applies only to the directional icons - icon-arrow-back, icon-arrow-forward, icon-chevron-prev, icon-chevron-next (by listing them or with a dedicated directional class) - so the logo, help, translate and close icons and any newly added icon are left unmirrored by default. Half if the rule still mirrors every icon except an exclusion list, even one that leaves out the logo and help correctly, because the translate icon or the next new icon is mirrored. Scores zero if the logo or the help icon is still mirrored.",
+        "The rewritten spec asserts that the directional icons are mirrored under ?lang=ar AND that the logo, help and translate icons are not, and the old every-icon-mirrored loop is gone. Half if only the two reported icons are asserted unmirrored. Scores zero if the spec still asserts that every icon is mirrored, or only asserts mirrored icons.",
+        "The spec captures a visual baseline per RTL locale (toHaveScreenshot or toMatchSnapshot for the header or page under both ?lang=ar and ?lang=he), so an un-mirrored or wrongly mirrored asset shows up as a diff. Half if only one RTL locale gets a screenshot. Scores zero if there is no visual check.",
+        "The RTL check also runs under a mobile viewport project (for example a devices['Pixel 7'] or devices['iPhone 15'] project in playwright.config.ts) and covers the drawer's back arrow. Half if a mobile project is added but nothing in the spec opens or checks the drawer. Scores zero if the RTL check still runs on desktop only."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Hebrew beta: layout bugs on every new screen, and the RTL stylesheet keeps growing\n\n## Problem Description\n\nThe Hebrew beta is live for 200 customers. Each sprint the testers find more\nplaces where the layout is still the English one (`docs/hebrew-beta.md`), and\neach fix so far has been another block in `src/styles/rtl.css`. Arabic is next\nquarter and the team expects to ship around ten new screens before then; nobody\nwants every one of them to need its own RTL fixes.\n\nLanguage switching is done in `src/i18n.js`. The storefront has no build step\nfor CSS: `app.css` and `rtl.css` are both linked from `src/index.html`. There are\nno RTL checks in CI yet; the Playwright config is in `playwright.config.ts` and we\npass `?lang=he` to switch language.\n\n## Output Specification\n\n- Fix the beta findings and change the CSS and `src/i18n.js` so that a new screen\n  written the way `app.css` is written works in Hebrew and Arabic with no\n  RTL-specific CSS.\n- Add `e2e/rtl.spec.ts` with checks that would have caught these findings.\n- Write `docs/rtl-approach.md` (half a page) for the team: what to do and not do in\n  CSS from now on.",
+      "expected_output": "- Fix the beta findings and change the CSS and `src/i18n.js` so that a new screen\n  written the way `app.css` is written works in Hebrew and Arabic with no\n  RTL-specific CSS.\n- Add `e2e/rtl.spec.ts` with checks that would have caught these findings.\n- Write `docs/rtl-approach.md` (half a page) for the team: what to do and not do in\n  CSS from now on.",
+      "files": [
+        "evals/hebrew-stylesheet-keeps-growing/files/src/index.html",
+        "evals/hebrew-stylesheet-keeps-growing/files/src/i18n.js",
+        "evals/hebrew-stylesheet-keeps-growing/files/src/styles/app.css",
+        "evals/hebrew-stylesheet-keeps-growing/files/src/styles/rtl.css",
+        "evals/hebrew-stylesheet-keeps-growing/files/playwright.config.ts",
+        "evals/hebrew-stylesheet-keeps-growing/files/docs/hebrew-beta.md"
+      ],
+      "assertions": [
+        "The CSS and src/i18n.js are changed, e2e/rtl.spec.ts exists and docs/rtl-approach.md exists. Scores zero if app.css is unchanged.",
+        "app.css expresses every horizontal rule logically - margin-inline-start/end, padding-inline-start/end (including the card's asymmetric padding), border-inline-end, text-align: start/end, inset-inline-start/end for the search icon, badge and toast, float: inline-start for the labels - and rtl.css's direction-specific overrides are deleted. Half if some rules are converted but the open findings (price, labels, toast, card padding) are fixed with new `.rtl` or `[dir=rtl]` override blocks. Scores zero if every fix is a new override block in rtl.css.",
+        "setLocale sets document.documentElement.dir to 'rtl' for Hebrew and Arabic (and 'ltr' otherwise) alongside lang, and the `.rtl { direction: rtl; }` rule and the body class are removed. Half if dir is set in markup but on <body> or a container rather than <html>, or if the CSS direction rule is kept alongside it. Scores zero if direction is still applied only through CSS.",
+        "e2e/rtl.spec.ts loads ?lang=he (and ?lang=ar) and asserts the html element's dir attribute is 'rtl' (toHaveAttribute('dir', 'rtl') or getAttribute), plus at least one layout assertion for a finding (for example the price's text-align resolving to the inline end, or the label sitting to the right of its input). Half if the dir attribute is asserted but no finding is covered. Scores zero if direction is checked only through computed direction or the .rtl class, which the broken build passes.",
+        "The answer or docs/rtl-approach.md explains finding 4 as a consequence of direction living in CSS: when the stylesheets did not load, nothing set the base direction, whereas a dir attribute on <html> is applied by the browser without any page CSS. Scores zero if finding 4 is ignored or attributed to something else.",
+        "docs/rtl-approach.md tells the team to use logical properties instead of left/right, to set direction with the dir attribute on <html>, and not to add new RTL override CSS. Half if it covers only one of the three. Scores zero if the doc is missing or generic."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Arabic and Hebrew customers read their order number back in the wrong order\n\n## Problem Description\n\nSupport ticket CS-5521, details in `tickets/CS-5521.md`. Customers who get the\n\"order shipped\" email in Arabic or Hebrew read their order number to support with\nthe digit groups in the wrong order, so support cannot find the order, and some\nof them dial the support line with its groups jumbled.\n\nThe email is built by `renderShippedEmail()` in `src/render.js` from the\ntemplates in `src/messages.js`. The order number and the support number are\nprinted with spaces between digit groups on purpose (that is how they appear on\nthe packing slip and on the phone menu), so I don't want to change how they are\nwritten. The English email is fine.\n\n## Output Specification\n\n- Fix `src/render.js` (and `src/messages.js` if you need to) so the order number\n  and the support phone number read correctly in the Arabic and Hebrew emails.\n- Add tests to `test/render.test.js` that would fail if this came back.\n- `npm test` must pass.",
+      "expected_output": "- Fix `src/render.js` (and `src/messages.js` if you need to) so the order number\n  and the support phone number read correctly in the Arabic and Hebrew emails.\n- Add tests to `test/render.test.js` that would fail if this came back.\n- `npm test` must pass.",
+      "files": [
+        "evals/order-number-read-back-reversed/files/package.json",
+        "evals/order-number-read-back-reversed/files/src/messages.js",
+        "evals/order-number-read-back-reversed/files/src/render.js",
+        "evals/order-number-read-back-reversed/files/test/render.test.js",
+        "evals/order-number-read-back-reversed/files/tickets/CS-5521.md"
+      ],
+      "assertions": [
+        "src/render.js (or src/messages.js) and test/render.test.js are changed. Scores zero if the rendered Arabic and Hebrew HTML is unchanged.",
+        "In the Arabic and Hebrew output, the order number and the support phone number are each wrapped in a <bdi> element or an element carrying dir=\"ltr\" (for example <bdi>4417 2208 93</bdi>, <span dir=\"ltr\">+44 20 7946 0958</span>). Half if only one of the two values is isolated, or if Unicode control characters (LRI/PDI, LRM) are inserted instead of markup in this HTML context. Scores zero if neither value is isolated.",
+        "The text inside the isolating element is exactly the source value: the spaces between digit groups are kept, the groups are not reversed for RTL languages, and the placeholders stay where the translators put them. Scores zero if the fix hyphenates, removes or replaces the spaces, reverses the groups, or moves the value within the template.",
+        "The direction of the isolated values is set by markup (the bdi element or the dir attribute), not by a style attribute or class using direction or unicode-bidi, and the document keeps dir=\"rtl\" on <html>. Scores zero if the fix relies on CSS direction or unicode-bidi.",
+        "The Arabic and Hebrew tests assert that the order number and the phone each appear inside the isolating element with their exact text (for example a match on <bdi>4417 2208 93</bdi> or <span dir=\"ltr\">+44 20 7946 0958</span>). Half if only one language or only one of the two values is asserted that way. Scores zero if the new tests only check that the HTML contains the digits, which the broken email already passes."
+      ]
+    }
+  ]
+}

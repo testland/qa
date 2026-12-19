@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent follows the only test layer the project has and adds the promo cases to integration_test/, launching the whole app, signing in and adding items for each code rule and rounding case. Those tests are slow, depend on an emulator, and per ci.yml run only nightly, so a broken rule reaches main untested on every PR. The skill supplies the per-layer rule: pure logic as unit tests and single widgets as widget tests under test/, run by `flutter test` on every PR, with few integration tests, and it names 'all tests as integration tests' as an anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests and TESTS.md delivered",
+      "max_score": 4,
+      "description": "New test files covering the four asks and a TESTS.md listing them exist. No new test files scores zero."
+    },
+    {
+      "name": "MUST NOT put the code rules and math in integration tests",
+      "max_score": 28,
+      "description": "PromoCode.parse cases and CartTotals math are plain `test()` cases under test/ that construct the classes directly, with no app.main(), no sign-in and no emulator. Rules or math tested through the full app in integration_test/ score zero: every edge case pays for an app launch and, per ci.yml, runs only nightly. Tests placed under test/ that still pump the whole app for logic checks score half."
+    },
+    {
+      "name": "Promo field covered by a widget test",
+      "max_score": 20,
+      "description": "A testWidgets under test/ pumps PromoField on its own inside MaterialApp and Scaffold, enters text into Key('promo-input'), and asserts that Apply's onPressed is null for an unaccepted code and non-null for an accepted one (or that tapping it does or does not call onApply), that 'Code not recognised' appears for a bad code, and that onApply receives the parsed code. Testing the field only through the full app scores zero. Missing one of the three behaviours scores half."
+    },
+    {
+      "name": "Only the cross-screen ask uses an integration test",
+      "max_score": 12,
+      "description": "At most one new integration test, for ask 4 (applying a code on the cart screen changes the displayed total). Integration tests that also re-cover parse rules or rounding cases score half. Covering ask 4 with no integration test and no full-screen widget test scores zero."
+    },
+    {
+      "name": "Boundaries of the rules are asserted",
+      "max_score": 10,
+      "description": "Parse tests include values on both sides of the percent range (for example SAVE4 rejected, SAVE5 and SAVE50 accepted, SAVE51 rejected) and the trim/case rule. Math tests include the 3000-cent cap and a half-up rounding case where the half cent matters, and that a percent code leaves shipping untouched while SHIP-FREE zeroes it. Missing the cap or the rounding case scores half; missing both scores zero."
+    }
+  ]
+}

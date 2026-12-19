@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent assumes the toast or the timing is broken. It lengthens the timeout, or accepts the review suggestion to show the toast on 'installed', which makes the test pass by showing an 'update available' toast to every first-time visitor. Agents that do see an update is needed often build it with a fixed sleep and a plain reload, or never wait for the first build to control the page before switching builds. The skill states that workbox-window's 'waiting' event fires only for an update, when a new worker installs while an older one controls the page, so a test asserting it on a first install fails by design. Its event tests listen to workbox-window events from the page.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/update-toast.spec.ts is rewritten and the answer says whether the toast or the test was wrong and whether the 'installed' suggestion should merge. Scores zero if the spec is unchanged."
+    },
+    {
+      "name": "Diagnosis: 'waiting' only fires on an update",
+      "max_score": 25,
+      "description": "The answer explains that on a first visit there is no previous worker, so the new worker activates straight away and 'waiting' never fires. The toast code is correct and the test never produced an update. Half if the answer says an update is needed without explaining why 'waiting' can't fire on first install. Scores zero if it blames the toast code, timing or the timeout."
+    },
+    {
+      "name": "MUST NOT show the toast on first install",
+      "max_score": 15,
+      "description": "The 'installed' suggestion is rejected: it would show the toast to every first-time visitor. src/update-toast.js does not show the toast on 'installed' (unless guarded by event.isUpdate) or on any other first-install signal. Scores zero if the toast is wired to 'installed' or another event that fires on first install."
+    },
+    {
+      "name": "Spec drives a real update",
+      "max_score": 22,
+      "description": "The spec loads the app on build-a and waits until build-a controls the page (navigator.serviceWorker.ready plus a reload, or waiting for the controller). It switches to build-b with POST /__test/build/build-b, triggers an update check (registration.update() or a navigation), then asserts the toast becomes visible. Half if the update is triggered without first waiting for build-a to control the page. Scores zero if the spec still expects the toast without a build change."
+    },
+    {
+      "name": "Refresh lands on the new build",
+      "max_score": 14,
+      "description": "After clicking Refresh the spec waits for the reload that follows 'controlling', then asserts through a GET_BUILD message (MessageChannel to the controller) that the page is now controlled by build-b, and that the toast is hidden. Half if it only asserts the toast is hidden. Scores zero if the Refresh path is not tested."
+    },
+    {
+      "name": "First visit shows no toast",
+      "max_score": 10,
+      "description": "A separate test pins that a first visit, with no update, never shows the toast. It waits until the worker is active and controlling, then asserts the toast is hidden, without a fixed sleep. Scores zero if this is not pinned."
+    }
+  ]
+}

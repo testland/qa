@@ -1,5 +1,14 @@
 # Vega/Vega-Lite advanced spec tests
 
+Contents:
+
+- Render-to-SVG test
+- Multi-view composition test
+- Data transform test
+- Interaction (parameters / selections)
+- Spec-snapshot regression
+- Sources
+
 Deep reference for the Vega side of `chart-render-tests` ([vega.md](vega.md)). Consult after the
 core schema + structure + compilation gates pass, when adding
 render-time, composition, transform, interaction, or spec-snapshot
@@ -10,11 +19,11 @@ coverage.
 ## Render-to-SVG test
 
 ```js
-import { Vega } from 'react-vega';
-import { create } from 'jsdom';
+import * as vega from 'vega';
+import { JSDOM } from 'jsdom';
 
 test('renders SVG with expected mark count', async () => {
-  const dom = create('<div id="vis"></div>');
+  const dom = new JSDOM('<div id="vis"></div>');
   global.document = dom.window.document;
 
   const view = new vega.View(vega.parse(vegaSpec))
@@ -126,3 +135,10 @@ test('quarterly-revenue spec snapshot stable', () => {
 
 When intentionally changing spec generation, regenerate snapshots:
 `UPDATE_SNAPSHOTS=1 npm test`.
+
+## Sources
+
+- [Vega-Lite docs] - composition, transforms, parameters.
+- [jsdom README](https://github.com/jsdom/jsdom) - `new JSDOM(html)`
+  builds the document; the package exports `JSDOM`, not a `create`
+  function (accessed 2026-12-19).

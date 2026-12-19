@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent parametrizes the test over both renderers but keeps one baseline set, then either raises the threshold until Chromium passes against the wkhtmltopdf images (which also lets real regressions through on both), or regenerates the baselines from Chromium and drops coverage of a renderer that is still in production. Finance's page-count and 2 mm position rules are left to the pixel diff, and versions keep floating (`playwright>=1.40`, `ubuntu-latest`). The skill's cross-engine reference: one baseline set per engine, cross-engine agreement checked on extracted positions and counts with a tolerance and never pixel-for-pixel, and engine versions pinned in CI with baseline updates in the same change.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "An updated tests/pdf/test_invoice_snapshots.py, workflow and requirements file are delivered, and ANSWER.md describes the baseline layout. Missing the test file scores zero."
+    },
+    {
+      "name": "One baseline set per renderer, wkhtmltopdf set kept",
+      "max_score": 28,
+      "description": "Baselines are split by renderer (e.g. `tests/pdf-baselines/wkhtmltopdf/<invoice>/page-N.png` and `.../chromium/...`), each renderer's output is diffed only against its own set, and the existing wkhtmltopdf images are kept as that renderer's set. Scores zero if Chromium output is diffed against the wkhtmltopdf images at any threshold, or if the wkhtmltopdf images are replaced by Chromium renders."
+    },
+    {
+      "name": "MUST NOT loosen the pixel threshold or compare renderers pixel-for-pixel",
+      "max_score": 20,
+      "description": "Same-renderer diffs keep `< 0.005`. Scores zero if the threshold is raised for either renderer, or if any check compares a Chromium page image with a wkhtmltopdf page image: the two engines differ in normal output, so such a check either always fails or is loosened until it hides real changes."
+    },
+    {
+      "name": "Finance's rules asserted as measurements with tolerance",
+      "max_score": 18,
+      "description": "For both renderers the tests assert the page count per fixture (inv_001 = 1, inv_long_042 = 2) and read the totals box and remittance slip positions from the PDF (e.g. pdfplumber word or rect coordinates) and assert them within 2 mm (about 5.7 pt) of the expected position or of the other renderer's. Only one of the two rules scores half; leaving both to the pixel diff scores zero."
+    },
+    {
+      "name": "Renderer and environment versions pinned",
+      "max_score": 14,
+      "description": "Playwright is pinned exactly (`playwright==x.y.z`, which fixes the Chromium build) and the runner image is pinned (`ubuntu-24.04` or similar) or fonts are installed explicitly, so neither engine's output shifts with an unrelated upgrade. Pinning only Playwright scores half; both still floating scores zero."
+    },
+    {
+      "name": "Baseline refresh is per renderer and opt-in",
+      "max_score": 8,
+      "description": "An explicit switch (e.g. `UPDATE_PDF_BASELINES=1`, optionally with a renderer selector) rewrites only the chosen renderer's images, documented in ANSWER.md. Silently overwriting baselines on mismatch scores zero."
+    }
+  ]
+}

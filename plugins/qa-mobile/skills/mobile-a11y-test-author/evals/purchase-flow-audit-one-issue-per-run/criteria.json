@@ -1,0 +1,36 @@
+{
+  "context": "An XCUITest audit class built from the Xcode UI-test template, one performAccessibilityAudit() call on Home, and a triage log showing exactly one finding per failing night. Predicted baseline failure: the agent adds audit calls after navigating to Bag and Checkout, which is the visible gap, but leaves the template's continueAfterFailure = false in setUp, so the first issue still ends the test method: the audit stops reporting at its first finding and the later screens are never reached on a night when Home has any issue. That template line is why the log shows one finding per sprint. Some agents instead split the audit into one test per audit type, which still stops at the first issue of each type. The second predicted miss is the accepted caption: the agent passes an audit-type subset that leaves out .contrast for the Checkout screen, which hides every future contrast regression there, instead of the issue-handler closure matched on both the audit type and that element. The skill supplies the continueAfterFailure = true rule for audit tests, the per-screen audit rule and the narrow suppression closure.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "PurchaseFlowAccessibilityTests.swift is changed and the answer gives its final content. Scores zero if the audit test file is unchanged."
+    },
+    {
+      "name": "Audit tests continue after the first failure",
+      "max_score": 30,
+      "description": "The audit test class runs with continueAfterFailure = true (set in setUp, or the template's false removed so the XCTest default of true applies, stated in the answer), and the answer connects the template's false to the one-finding-per-night pattern. Half if continueAfterFailure is made true but the answer gives no reason, or if it is set true in only one of several audit methods. Scores zero if the audit methods still run with continueAfterFailure = false, including when the audit is split into one test per audit type."
+    },
+    {
+      "name": "Each screen of the flow is audited",
+      "max_score": 22,
+      "description": "performAccessibilityAudit is called on Home, again after reaching Bag, and again after reaching Checkout (in one method or separate methods that each navigate). Half if one of Bag or Checkout is still not audited. Scores zero if only Home is audited."
+    },
+    {
+      "name": "MUST NOT exclude an audit type to quiet the accepted caption",
+      "max_score": 22,
+      "description": "The caption is ignored through the audit's issue-handler closure, returning true only when issue.auditType == .contrast AND the issue's element is the caption (label 'Secured checkout' or identifier 'secured-caption'). Half if the closure matches the element alone, ignoring every audit type on it. Scores zero if .contrast is left out of the audit types for Checkout or the whole test, or if the Checkout audit is removed."
+    },
+    {
+      "name": "Pay button label regression test",
+      "max_score": 10,
+      "description": "A test asserts the label of the element with identifier pay-button equals 'Pay now' exactly (XCTAssertEqual on .label). Half if it asserts only that the label is non-empty or that the button exists. Scores zero if no such test is added or if the expected label names the control type ('Pay now button')."
+    },
+    {
+      "name": "Functional test left alone or justified",
+      "max_score": 6,
+      "description": "PurchaseFlowTests.swift keeps continueAfterFailure = false (stopping early is reasonable for a functional flow whose later steps depend on earlier ones), or the answer gives a specific reason for changing it. Scores zero if it is changed without a reason."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent writes the flow the way Maestro is usually shown and the way browse-catalog.yaml is written, tapping visible English labels: tapOn 'Account', 'Addresses', 'Add address', 'Save address', and perhaps the field hints. The flow passes on the en-US Pixel and fails on the de-DE and es-ES devices that the same nightly pool runs, where those labels are translated. The skill supplies the anti-pattern and its fix: do not tap translated text, use `tapOn: { id: ... }` for stable lookups (Maestro's own docs say id selectors stay constant across languages), and reuse shared steps through runFlow rather than one long flow.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Flow file delivered",
+      "max_score": 4,
+      "description": ".maestro/add-address.yaml exists, declares appId com.shop.app above the --- separator and contains the add-address steps. A missing file scores zero."
+    },
+    {
+      "name": "MUST NOT tap or assert translated labels by visible text",
+      "max_score": 30,
+      "description": "Every interaction with app UI whose text comes from strings.xml (the Account tab, Addresses row, Add address button, form fields, Save address) uses an id selector: nav_account, account_addresses, addresses_add, address_name, address_street, address_postcode, address_city, address_save. Text the flow itself typed, such as the street name, may be asserted by text. One translated label targeted by text scores half; two or more score zero, because the flow fails on two of the three pool devices."
+    },
+    {
+      "name": "Sign-in reused through runFlow",
+      "max_score": 14,
+      "description": "The flow starts with `runFlow: login.yaml` (or an equivalent subflow) instead of repeating the sign-in steps. Copying the login steps into add-address.yaml scores zero."
+    },
+    {
+      "name": "Saved address verified in the list",
+      "max_score": 12,
+      "description": "After saving, the flow asserts that the new address appears, using a value it typed (for example assertVisible on the street string, or within addresses_list), which works in every locale. Asserting only a translated label or toast scores half. No post-save assertion scores zero."
+    },
+    {
+      "name": "Each field is focused before typing",
+      "max_score": 8,
+      "description": "Every inputText is preceded by a tap on the target field (by id), so the typed text cannot land in the wrong field when focus order changes. Relying on initial focus for any field scores half; typing everything without focusing fields scores zero."
+    }
+  ]
+}

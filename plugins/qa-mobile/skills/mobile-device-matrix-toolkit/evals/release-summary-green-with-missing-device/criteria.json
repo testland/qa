@@ -1,0 +1,31 @@
+{
+  "context": "A JUnit roll-up that builds its table only from the reports that happen to be in the folder, a release that shipped on GREEN, and a tablet job the prompt says timed out. Predicted baseline failure: the agent fixes the case it was told about - it reads ci/release-targets.json and adds a MISSING row for android-Galaxy-Tab-S8-api34 - but keeps treating every report that exists as evidence. The iPad Pro shard uploaded a junit.xml with tests=\"0\" and no testsuite: the device never ran a test, and the old table and the old sign-off both show it as 0 / 0 / 0 with nothing failed, so the fixed script still counts it toward GREEN. The skill's rule is that a shard whose report is missing OR empty reads as zero tests, not as failure, so both have to be detected, re-run on their own, and re-aggregated before the table means anything. A further predicted miss is the remedy: the agent says to re-run the release matrix rather than naming the two jobs to re-run, which on a farm doubles the bill for the five devices that already reported.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/aggregate_matrix.py and tests/test_aggregate_matrix.py are changed and docs/release-4.12-summary.md exists. Scores zero if the script is unchanged."
+    },
+    {
+      "name": "Missing shard detected against the expected target list",
+      "max_score": 24,
+      "description": "The script takes the expected targets (ci/release-targets.json or an equivalent argument) and reports every expected target with no report as not run, and the overall result is not GREEN (non-zero exit) while any is missing. Half if it only warns that the report count is lower than expected without naming the target, or names it but still prints GREEN / exits 0. Scores zero if targets with no report are still simply absent from the table."
+    },
+    {
+      "name": "MUST NOT read an empty report as a pass",
+      "max_score": 28,
+      "description": "A report with zero tests (the ios-iPad-Pro-12.9-17.4 junit.xml with tests=\"0\" and no testsuite) is treated like a missing one: flagged as not run and blocking GREEN. The regenerated docs/release-4.12-summary.md shows the iPad Pro as not run, not as 0 / 0 / 0 with nothing failed. Half if the script handles it but the regenerated 4.12 summary or the answer does not call out the iPad Pro. Scores zero if a zero-test report still counts toward GREEN."
+    },
+    {
+      "name": "Names only the shards to re-run",
+      "max_score": 16,
+      "description": "The summary (or the script's output) lists exactly the jobs to re-run - android-Galaxy-Tab-S8-api34 and ios-iPad-Pro-12.9-17.4 - and says to re-aggregate after they report. Half if it lists only one of the two. Scores zero if the remedy is to re-run the whole release matrix."
+    },
+    {
+      "name": "Tests cover both not-run cases",
+      "max_score": 14,
+      "description": "The pytest suite has a case for a missing report and a case for an empty report, each asserting the run is not GREEN, and the old test_release_4_12_is_green assertion no longer expects GREEN for this folder. Half if only one of the two cases is tested. Scores zero if the 4.12 folder is still asserted GREEN."
+    }
+  ]
+}

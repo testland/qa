@@ -1,0 +1,12 @@
+browser,platform,share_pct,sessions
+Chrome,desktop,58.9,412300
+Edge,desktop,9.8,68600
+Safari,desktop,6.4,44800
+Firefox,desktop,4.7,32900
+Safari (iOS),mobile,13.2,92400
+Chrome (Android),mobile,4.1,28700
+Samsung Internet,mobile,0.9,6300
+Opera,desktop,0.4,2800
+Firefox ESR,desktop,0.3,2100
+Brave,desktop,0.3,2100
+Other,any,1.0,7000

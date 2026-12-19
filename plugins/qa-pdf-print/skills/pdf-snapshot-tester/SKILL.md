@@ -3,7 +3,7 @@ name: pdf-snapshot-tester
 description: "Use when generated PDFs (invoices, contracts, regulatory filings) must not shift layout, or a template, font or PDF library is changing. Renders pages to images and pixel-diffs them against approved baselines, strips volatile metadata, and compares HTML-to-PDF engines."
 metadata:
   keywords: "pdf-snapshot, visual-regression, pdftocairo, poppler, pixel-diff"
-  version: "1.1.11"
+  version: "1.1.12"
 ---
 
 # pdf-snapshot-tester
@@ -26,7 +26,7 @@ approved baselines.
 
 ## How to use
 
-1. Install Poppler (`pdftocairo` / `pdfinfo`) plus `pdf2image` and Pillow.
+1. Install Poppler (`pdftocairo` / `pdffonts`) plus `pdf2image` and Pillow.
 2. Generate the PDF under test and render each page to PNG at `dpi=150`
    (300 for regulatory filings).
 3. On the first run, save the rendered pages as approved baselines under
@@ -166,7 +166,8 @@ changes; commit the new baseline images.
 
 Non-deterministic PDF metadata (`/CreationDate`, `/ID`, `/ModDate`) and
 host font substitution both invalidate baselines. Normalize metadata
-with `qpdf` and detect missing fonts via Poppler stderr before diffing:
+with `qpdf` and detect non-embedded fonts with Poppler's `pdffonts`
+before diffing:
 [references/deterministic-rendering.md](references/deterministic-rendering.md).
 
 ## Worked example
@@ -181,9 +182,9 @@ is about to swap the body font and needs proof no invoice layout shifts.
    compares it to the baseline and returns `0.0182`.
 4. The assertion `diff_ratio < 0.005` fails with `Page 1 diff ratio 0.0182`,
    flagging that the new font reflowed the line-item table.
-5. `pdfinfo -list-embedded-fonts invoice.pdf` confirms the new font is
-   embedded (no substitution), so the shift is a real layout change, not a
-   host-font artifact.
+5. `pdffonts invoice.pdf` lists the new font with `yes` in its `emb`
+   column (embedded, no substitution), so the shift is a real layout
+   change, not a host-font artifact.
 6. The team narrows column widths, re-runs until the diff ratio drops below
    0.005, then refreshes the baseline with `UPDATE_PDF_BASELINES=1`.
 
@@ -192,7 +193,7 @@ is about to swap the body font and needs proof no invoice layout shifts.
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Binary diff PDFs directly | CreationDate / ID change per run | Render to image (Step 2) |
-| `dpi=72` (default) | Sub-pixel changes invisible | `dpi=150` minimum (Step 2) |
+| Rendering below 150 dpi (e.g. `dpi=72`) | Sub-pixel changes invisible | `dpi=150` minimum (Step 2); the tool defaults are pdf2image 200 dpi and pdftocairo 150 PPI |
 | Threshold = 0 | Anti-aliasing flake | `threshold ≈ 0.005` (Step 4) |
 | Skip font-pack pinning in CI | OS upgrade swaps fonts; baselines invalidate | Check fonts into repo or pin OS image (see Deterministic rendering) |
 | Snapshot every page of 500-page PDF | CI time + storage explodes | Page-range targeting (Step 5) |
@@ -209,9 +210,18 @@ is about to swap the body font and needs proof no invoice layout shifts.
 
 ## References
 
-- Poppler utilities (`pdftocairo`, `pdftoppm`, `pdfinfo`) - packaged
-  per-OS; consult system package docs for current version
-- pdf2image Python wrapper - github.com/Belval/pdf2image
+- Poppler utilities (`pdftocairo`, `pdftoppm`, `pdfinfo`, `pdffonts`) -
+  packaged per-OS; consult system package docs for current version.
+  Man pages, accessed 2026-12-19: pdftocairo(1) (`-r`, *"The default is
+  150 PPI."*)
+  https://manpages.debian.org/bookworm/poppler-utils/pdftocairo.1.en.html;
+  pdffonts(1) (`emb` column: *"yes" if the font is embedded*)
+  https://manpages.debian.org/bookworm/poppler-utils/pdffonts.1.en.html;
+  pdfinfo(1) has no font-listing option
+  https://manpages.debian.org/bookworm/poppler-utils/pdfinfo.1.en.html
+- pdf2image Python wrapper - github.com/Belval/pdf2image; `dpi`
+  defaults to 200 per its reference, accessed 2026-12-19:
+  https://pdf2image.readthedocs.io/en/latest/reference.html
 - pixelmatch (Node reference impl) - github.com/mapbox/pixelmatch
 - [references/deterministic-rendering.md](references/deterministic-rendering.md) -
   metadata stripping + font-substitution detection

@@ -1,0 +1,8 @@
+{
+  "name": "payments-api",
+  "private": true,
+  "scripts": {
+    "test:api": "node --test tests/*.test.js",
+    "chaos": "bash chaos/run-matrix.sh"
+  }
+}

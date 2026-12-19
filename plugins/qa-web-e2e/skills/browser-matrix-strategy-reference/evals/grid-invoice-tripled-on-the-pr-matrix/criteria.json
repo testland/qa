@@ -1,0 +1,36 @@
+{
+  "context": "A cost-and-speed restructure of a nine-project PR matrix that all runs on a paid grid. Predicted baseline failure: the agent cuts the number of PR projects but keeps the survivors on the grid, so every PR still burns grid minutes; or it replaces the expensive real-device projects with free Playwright emulation (devices['iPhone 15'] on bundled WebKit) and calls iOS Safari covered, quietly throwing away the coverage for 17.5% of sessions that the Safari incident was about; and it treats Brave and Opera as browsers that need their own slots. The skill supplies the cost-tier mapping (per-PR tier on bundled engines on the CI runner, free; cloud grid for the nightly and quarterly tiers), the rule that bundled WebKit is not Safari so iOS Safari and Android rows need a real-device leg, and grouping Chromium derivatives under Chrome.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Config, workflows and matrix document delivered",
+      "max_score": 4,
+      "description": "playwright.config.ts and the workflow(s) are changed and docs/browser-matrix.md exists. Any of them missing scores zero."
+    },
+    {
+      "name": "Per-PR tier runs on bundled engines, not the grid",
+      "max_score": 25,
+      "description": "The pull_request workflow runs only projects that launch Playwright's bundled browsers on the CI runner (no connectOptions to the grid), covering at least Chrome, with no grid session started on a PR. Some grid projects still running on every PR without a written reason scores half. A PR job that still runs on the grid, even with fewer projects, scores zero."
+    },
+    {
+      "name": "MUST NOT swap real iOS Safari and Android for emulation",
+      "max_score": 22,
+      "description": "Real Safari (macOS) and the real-device iPhone and Android projects stay on the grid on a scheduled cadence (nightly or pre-release), because bundled WebKit is not Safari and iOS Safari is 17.5% of sessions. Dropping them, or replacing them only with devices['iPhone 15'] / devices['Pixel 7'] on bundled engines, scores zero. Keeping them on the grid but only quarterly or on demand scores half."
+    },
+    {
+      "name": "MUST NOT keep Brave and Opera as separate combos",
+      "max_score": 12,
+      "description": "Brave (0.6%) and Opera (0.5%) are grouped under Chrome as the same engine and get no project of their own. Keeping either as its own project on any cadence scores zero."
+    },
+    {
+      "name": "Matrix document with tiers, cadence and reasons",
+      "max_score": 14,
+      "description": "docs/browser-matrix.md gives each combination a tier, cadence, where it runs (bundled engine on CI vs grid, real device or not) and a Why drawn from the November analytics, plus a tier-change log entry for the moves made now. Tiers without reasons, or no change log, scores half. A plain list of browsers scores zero."
+    },
+    {
+      "name": "Minutes estimate from the usage report",
+      "max_score": 8,
+      "description": "The answer recomputes monthly grid minutes from the report's per-project figures and the new cadence (for example roughly 30 nightly runs x the remaining grid projects) and shows it lands under 6,000. An estimate with no arithmetic scores half; no estimate scores zero."
+    }
+  ]
+}

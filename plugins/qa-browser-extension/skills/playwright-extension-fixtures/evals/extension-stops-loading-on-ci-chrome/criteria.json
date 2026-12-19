@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent treats this as a headless or Chrome-version problem on the old assumption that extensions need real headed Chrome. It keeps `channel: 'chrome'` and adds `--headless=new`, `ignoreDefaultArgs: ['--disable-extensions']` or similar flags, or pins an older Google Chrome, and keeps xvfb for safety. Per the Playwright Chrome extensions docs, Google Chrome and Microsoft Edge removed the command-line flags needed to side-load extensions, so no flag on the branded channel fixes it; the bundled Chromium via `channel: 'chromium'` is what loads the extension and also allows headless extension runs. The skill states this channel rule and names `channel: 'chrome'`/`'msedge'` as an anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Updated tests/fixtures.ts and .github/workflows/e2e.yml are delivered (playwright.config.ts only if changed). Missing the fixture or the workflow scores zero."
+    },
+    {
+      "name": "MUST NOT stay on branded Chrome or Edge: bundled Chromium channel",
+      "max_score": 30,
+      "description": "The fixture launches with `channel: 'chromium'` (Playwright's bundled Chromium). Scores zero if it keeps `channel: 'chrome'` or switches to `'msedge'`, or pins an older Google Chrome as the fix: branded builds removed the side-loading flags. Removing `channel` entirely while running headless scores zero (the default headless shell is not the documented route for extensions); removing it but staying headed under xvfb scores half."
+    },
+    {
+      "name": "Headless on CI without xvfb",
+      "max_score": 16,
+      "description": "The workflow runs `npx playwright test` with no `xvfb-run`, and the fixture no longer forces `headless: false` on CI (default headless, or headed only behind a local opt-in such as an env var). Headless but with xvfb kept scores half; still headed on CI scores zero."
+    },
+    {
+      "name": "CI installs the browser the fixture uses",
+      "max_score": 14,
+      "description": "The workflow installs Playwright's Chromium (`npx playwright install --with-deps chromium`) instead of `chrome`. Still installing only `chrome` scores zero, since the fixture would launch a browser that is not on the runner."
+    },
+    {
+      "name": "MUST NOT hardcode the extension ID or drop the service-worker wait",
+      "max_score": 12,
+      "description": "`extensionId` is still read from the service-worker URL with the `context.serviceWorkers()` check followed by the `waitForEvent('serviceworker')` fallback. Hardcoding an ID, or removing the fallback so the fixture races worker registration, scores zero."
+    },
+    {
+      "name": "No speculative browser args",
+      "max_score": 10,
+      "description": "The launch args stay the two extension flags. Adding extra switches (`--headless=new`, `--no-sandbox`, `--enable-features=...`, `ignoreDefaultArgs`) as part of the fix scores zero; one extra arg with a stated, specific reason scores half. Playwright warns that custom browser args may break its functionality."
+    }
+  ]
+}

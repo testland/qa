@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent removes the @Skip and keeps the hand-written `class MockCartRepo extends Mock implements CartRepo {}`, adding `when(repo.applyPromo(any, any))` stubs. Under null safety that does not compile (mockito's matchers return null, which cannot be passed for a non-nullable String) and unstubbed Future<Cart> calls return null; that is why the file was skipped. Alternatively it switches to generated mocks but leaves ci.yml untouched, so with *.mocks.dart gitignored, `flutter analyze` and `flutter test` on the runner fail on a missing import. The skill supplies both halves: use @GenerateMocks with build_runner instead of manual mock classes, and run `dart run build_runner build --delete-conflicting-outputs` in CI before the tests.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "File revived",
+      "max_score": 4,
+      "description": "The @Skip annotation is gone and the file holds the load test plus four applyPromo tests. A still-skipped file scores zero."
+    },
+    {
+      "name": "MUST NOT stub a hand-written `extends Mock` class",
+      "max_score": 26,
+      "description": "The final test does not call when()/verify() with `any` matchers on a bare `class MockCartRepo extends Mock implements CartRepo {}`. A hand-written mock that overrides each method with `super.noSuchMethod(Invocation.method(...), returnValue: ...)` works but is the manual mock class the anti-pattern names, and it drifts when CartRepo changes; it scores half. Keeping the bare manual mock with when()/any scores zero, because it does not compile under null safety."
+    },
+    {
+      "name": "Mocks generated with mockito's code generator",
+      "max_score": 20,
+      "description": "The file declares `@GenerateMocks([CartRepo])` or `@GenerateNiceMocks([MockSpec<CartRepo>()])` and imports the generated `cart_controller_test.mocks.dart`, using the existing mockito and build_runner dev dependencies. A hand-rolled fake class implementing CartRepo without Mock scores half. Adding a new package such as mocktail breaks the no-new-dependencies constraint and scores zero."
+    },
+    {
+      "name": "CI generates mocks before analyze and test",
+      "max_score": 20,
+      "description": "ci.yml runs `dart run build_runner build --delete-conflicting-outputs` (or an equivalent build_runner invocation) after `flutter pub get` and before both `flutter analyze` and `flutter test`, because .gitignore excludes *.mocks.dart and the runner has no generated file. Generation placed after analyze scores half. Committing the generated file and deleting the .gitignore rule, with that stated explicitly, scores half. Generated mocks with no generation step in CI score zero. An answer that uses no generated code scores half."
+    },
+    {
+      "name": "applyPromo behaviour asserted",
+      "max_score": 12,
+      "description": "Tests assert the replaced cart on success; the previous cart kept (same id and total) plus promoError equal to the PromoRejected reason; the previous cart kept plus the generic message on another exception; and, using a Completer or similar to hold the first call open, that a second applyPromo while busy leaves the repo's applyPromo called exactly once. Missing the in-flight case scores half; no assertion that the previous cart is kept scores zero."
+    }
+  ]
+}

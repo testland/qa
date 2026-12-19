@@ -1,0 +1,20 @@
+{
+  "101": {
+    "id": 101, "email": "seed.customer101@seed.shop.example", "firstName": "Mira",
+    "middleName": "Jo", "lastName": "Okafor", "phone": "+44 20 7946 0001",
+    "marketingOptIn": true, "loyaltyTier": "GOLD",
+    "createdAt": "2026-12-19T02:00:12Z", "deletedAt": null
+  },
+  "102": {
+    "id": 102, "email": "seed.customer102@seed.shop.example", "firstName": "Tomas",
+    "lastName": "Lind", "phone": null,
+    "marketingOptIn": false,
+    "createdAt": "2026-12-19T02:00:12Z", "deletedAt": null
+  },
+  "103": {
+    "id": 103, "email": "seed.customer103@seed.shop.example", "firstName": "Ines",
+    "middleName": "Maria", "lastName": "Varga", "phone": "+1 202 555 0143",
+    "marketingOptIn": false, "loyaltyTier": "SILVER",
+    "createdAt": "2026-12-19T02:00:12Z", "deletedAt": "2026-12-19T02:00:41Z"
+  }
+}

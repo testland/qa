@@ -1,0 +1,36 @@
+{
+  "context": "A line-by-line port with two `driver.sleep` calls the developer explicitly asks to keep 'behaving the same'. Predicted baseline failure: the agent translates faithfully - `driver.sleep(1500)` becomes `await browser.pause(1500)` and `driver.sleep(3000)` becomes `await browser.pause(3000)` - and keeps one-shot reads such as `const total = await $(...).getText(); expect(total).toBe(...)`, so the port carries the old timing guesses into a framework whose commands and expect matchers already wait. The skill supplies the WDIO rules: `browser.pause` is an anti-pattern that defeats auto-waiting, use the auto-waiting `expect` matchers or explicit `waitFor*` when a condition must be waited on, and always await every command.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Spec added and legacy removed",
+      "max_score": 4,
+      "description": "test/specs/checkout.e2e.ts exists inside the specs glob, legacy/checkout.test.js is deleted, and selenium-webdriver and the legacy script are gone from package.json. Any of these missing scores zero."
+    },
+    {
+      "name": "MUST NOT use browser.pause",
+      "max_score": 28,
+      "description": "The ported spec contains no `browser.pause(...)` and no hand-made sleep (setTimeout promise). Any fixed wait scores zero, whatever comment justifies it."
+    },
+    {
+      "name": "Slow parts waited on by condition",
+      "max_score": 18,
+      "description": "The cart drawer is handled by waiting on cart state (for example `await expect($$('[data-test=cart-line]')).toBeElementsArrayOfSize(2)` or waitUntil on the count), and the payment iframe by waiting for the iframe element (waitForDisplayed/waitForExist or a retrying expect) before `browser.switchFrame`/`switchToFrame`, then switching back to the top level. One of the two handled by condition scores half; neither scores zero."
+    },
+    {
+      "name": "Assertions use the auto-waiting matchers",
+      "max_score": 16,
+      "description": "The total and the confirmation toast are asserted with expect-webdriverio matchers on the element (`await expect($('[data-test=cart-total]')).toHaveText('$42.00')`, `toHaveText(expect.stringMatching(/Order #\\d+ confirmed/))` or similar), with `expect` from @wdio/globals as in login.e2e.ts. One-shot getText() plus a plain equality for either scores half; importing chai's expect for WDIO matchers scores zero."
+    },
+    {
+      "name": "Every command awaited",
+      "max_score": 10,
+      "description": "Every WDIO command, frame switch and expect call is awaited. Any un-awaited command or assertion scores zero."
+    },
+    {
+      "name": "Covers everything the legacy test checked",
+      "max_score": 8,
+      "description": "Two products added, two cart lines and $42.00 total checked, card fields filled inside the iframe, Pay $42.00 clicked (text selector such as `button=Pay $42.00` or equivalent), and the order-confirmed toast asserted. A missing check scores half; two or more missing score zero."
+    }
+  ]
+}

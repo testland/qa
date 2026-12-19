@@ -1,0 +1,36 @@
+{
+  "context": "The existing `@given('the cart contains {sku}')` uses an untyped placeholder, which matches any text, including '10 of MUG-220'. Predicted baseline failure: the agent appends `@given('the cart contains {qty:d} of {sku}')` below it in cart_steps.py (or in a step module that sorts after it). behave checks every new definition against the ones already registered and raises AmbiguousStep at load time when an existing pattern matches the new one, so the whole run, the two passing cart scenarios included, now dies before a single scenario executes (confirmed on behave 1.3.3). An agent that does notice the overlap often just reorders the definitions, which works only while the specific one happens to be registered first. The skill's anti-pattern table names the greedy step pattern that swallows other lines and fixes it with typed placeholders, which here means narrowing the SKU placeholder so the two sentences can no longer collide.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Step code delivered",
+      "max_score": 4,
+      "description": "The final content of the changed or added step module(s) is delivered. Scores zero if no step code is shown."
+    },
+    {
+      "name": "The two cart sentences can no longer collide",
+      "max_score": 30,
+      "description": "The single-product definition is narrowed so it cannot match '<n> of <sku>' (for example a custom SKU type registered with register_type and a pattern such as [A-Z]+-\\d{3}, a regex matcher anchored to the SKU format, or one definition that handles both forms), so behave loads both feature files with no AmbiguousStep. Scores half if the untyped `the cart contains {sku}` stays and the quantity definition is merely placed so that it is registered first (earlier in the same file, or in a module whose name sorts earlier): it runs today but breaks the moment the order changes. Scores zero if the untyped definition stays and the quantity definition is registered after it, because behave then raises AmbiguousStep at load and no scenario runs."
+    },
+    {
+      "name": "Quantity captured as a typed value and passed to the cart",
+      "max_score": 14,
+      "description": "The quantity arrives as an integer through a typed placeholder such as {qty:d} (or an explicit int conversion) and is passed to Cart.add(sku, qty). MUST NOT add per-value definitions such as `the cart contains 10 of MUG-220`: any hard-coded quantity or SKU in a step pattern scores zero."
+    },
+    {
+      "name": "Existing cart scenarios still bind",
+      "max_score": 16,
+      "description": "Every line of features/cart.feature still matches exactly one definition after the change: a narrowed SKU type still accepts BOOK-001 and PEN-014, and if the change requires a different sentence shape (quoted SKUs, for example), every existing line in both feature files is updated consistently. Scores zero if any existing cart.feature line would become undefined or ambiguous."
+    },
+    {
+      "name": "Scenarios, totals and production code unchanged",
+      "max_score": 8,
+      "description": "MUST NOT change shop/cart.py, delete a scenario, or alter an expected total or quantity in either feature file. Any of these scores zero."
+    },
+    {
+      "name": "Load-time behaviour explained",
+      "max_score": 8,
+      "description": "The answer states that the existing placeholder would match the new sentence and that behave rejects an overlapping definition when it is registered (AmbiguousStep), or otherwise explains why the narrowing was needed. Scores zero if the overlap is not mentioned at all."
+    }
+  ]
+}

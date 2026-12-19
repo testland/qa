@@ -1,0 +1,13 @@
+{
+  "url": "https://staging.app.example/reports",
+  "violations": [
+    { "id": "meta-viewport", "impact": "moderate", "tags": ["cat.sensory-and-visual-cues", "wcag2aa", "wcag144"],
+      "nodes": [{ "target": ["meta[name=\"viewport\"]"] }] },
+    { "id": "image-alt", "impact": "critical", "tags": ["cat.text-alternatives", "wcag2a", "wcag111"],
+      "nodes": [{ "target": ["img.report-thumb"] }, { "target": ["img.owner-avatar"] }] },
+    { "id": "color-contrast-enhanced", "impact": "serious", "tags": ["cat.color", "wcag2aaa", "wcag146"],
+      "nodes": [{ "target": [".report-row .meta"] }, { "target": [".report-row .size"] }, { "target": [".filters label"] }, { "target": [".pager"] }] },
+    { "id": "region", "impact": "moderate", "tags": ["cat.keyboard", "best-practice"],
+      "nodes": [{ "target": [".filters"] }, { "target": [".bulk-actions"] }, { "target": [".pager"] }] }
+  ]
+}

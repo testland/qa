@@ -68,15 +68,24 @@ forcing the author to confirm the step is not already in the library.
 
 ```bash
 # scripts/check-new-steps.sh
-NEW_STEPS=$(git diff --diff-filter=A origin/main...HEAD -- '**/steps/*.py' '**/Steps/*.cs' '**/steps/*.java' \
-  | grep -E '^\+' | grep -E '@(Given|When|Then)' | wc -l)
+# Count added decorator lines in new AND modified step files: Behave
+# @given/@when/@then/@step, Cucumber-JVM @Given/@When/@Then, Reqnroll [Given(...)].
+NEW_STEPS=$(git diff origin/main...HEAD -- '**/steps/*.py' '**/Steps/*.cs' '**/steps/*.java' \
+  | grep -E '^\+[^+]' \
+  | grep -E '@(Given|When|Then|given|when|then|step)\(|\[(Given|When|Then)\(' | wc -l)
 
-if [ $NEW_STEPS -gt 0 ]; then
+if [ "$NEW_STEPS" -gt 0 ]; then
   echo "::warning::This PR adds $NEW_STEPS new step definitions."
   echo "Before merging, verify these aren't duplicates of existing steps."
-  echo "Run: bash scripts/step-overlap.py"
+  echo "Run: python scripts/step-overlap.py"
 fi
 ```
 
+No `--diff-filter=A` here: that option selects only files that are Added
+([git diff options][git-diff-filter], accessed 2026-12-19), so a step added to
+an existing file would go uncounted.
+
 The warning is intentionally non-blocking - it forces acknowledgment of a new
 step without stopping legitimately-new ones.
+
+[git-diff-filter]: https://github.com/git/git/blob/master/Documentation/diff-options.adoc

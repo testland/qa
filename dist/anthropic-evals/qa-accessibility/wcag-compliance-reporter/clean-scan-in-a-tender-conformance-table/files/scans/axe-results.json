@@ -1,0 +1,13 @@
+{
+  "scannedAt": "2026-12-16T01:55:12Z",
+  "engine": "axe-core 4.10.2",
+  "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "pages": [
+    { "url": "https://portal.example/login", "violations": [] },
+    { "url": "https://portal.example/dashboard", "violations": [] },
+    { "url": "https://portal.example/requests", "violations": [] },
+    { "url": "https://portal.example/requests/new", "violations": [] },
+    { "url": "https://portal.example/documents", "violations": [] },
+    { "url": "https://portal.example/profile", "violations": [] }
+  ]
+}

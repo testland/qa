@@ -1,0 +1,3 @@
+{
+  "bindingAssemblies": [ { "assembly": "Shared.Steps" } ]
+}

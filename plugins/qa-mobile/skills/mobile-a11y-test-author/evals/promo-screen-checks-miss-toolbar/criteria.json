@@ -1,0 +1,31 @@
+{
+  "context": "An Espresso accessibility test that has never failed, an unlabelled 32dp toolbar icon that shipped past it, and a decorative low-contrast watermark that design has signed off. Predicted baseline failure: the agent adds a contentDescription and a 48dp size to cart_button, then guards it with a one-off assertion (withContentDescription on cart_button, or an extra perform() on the toolbar) and leaves AccessibilityChecks.enable() as it is. It does not know that by default the checks run only on the view an action is performed on plus that view's descendants, so typing into promo_field and clicking apply_button never evaluates the toolbar. That scoping is why the test was green for every build. setRunChecksFromRootView(true) makes every action check the whole hierarchy. A second predicted miss follows from the first: once the whole screen is checked, the watermark's TextContrastCheck result fails the test, and the agent either turns off contrast checking in general or never meets the problem because it never widened the scope. The skill supplies the root-view switch and a suppression matcher narrowed to both the check type and the one view.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "PromoAccessibilityTest.kt and activity_promo.xml are both changed, and the answer gives their final content. Scores zero if the test file is unchanged."
+    },
+    {
+      "name": "Checks evaluate the whole screen on every action",
+      "max_score": 30,
+      "description": "The validator is configured with setRunChecksFromRootView(true) (for example AccessibilityChecks.enable().setRunChecksFromRootView(true)), so each perform() checks the full view hierarchy, toolbar included. Full marks require that call. Half if root-view mode is not enabled but the test adds a ViewAction on the toolbar or root so that the toolbar is now inside a checked subtree. Scores zero if the only new coverage is an explicit assertion on cart_button (withContentDescription, size matchers), because the next unlabelled view elsewhere on the screen would pass again."
+    },
+    {
+      "name": "MUST NOT suppress contrast globally to quiet the watermark",
+      "max_score": 22,
+      "description": "The signed-off watermark is suppressed with setSuppressingResultMatcher using a matcher that requires BOTH the check type (matchesCheck(TextContrastCheck::class.java) or the equivalent check-name matcher) AND the view (matchesViews(withId(R.id.brand_watermark))), for example combined with allOf. Half if the suppression matches only the view (all checks on the watermark) or the watermark is hidden from accessibility instead of suppressed in the test. Scores zero if all TextContrastCheck results are suppressed, if contrast checking is disabled, if the watermark colour is changed against the design decision, or if no suppression is added at all."
+    },
+    {
+      "name": "Cart icon fixed to purpose label and 48dp",
+      "max_score": 14,
+      "description": "cart_button gets a contentDescription from a string resource that states its purpose (for example 'Cart' or 'Open cart') and a touch target of at least 48dp x 48dp (layout size or minWidth/minHeight). Half if only one of the two is fixed. Scores zero if the description names the control type ('Cart button', 'cart icon'), since TalkBack already announces the role."
+    },
+    {
+      "name": "Explains why the test was green",
+      "max_score": 14,
+      "description": "The answer states that Espresso accessibility checks run only on the acted-on view and its descendants by default, so the toolbar was never checked by an action on promo_field or apply_button. Half if it says the toolbar 'was not covered' without naming the acted-on-view scoping. Scores zero if it attributes the green result to checks not running, to the 32dp size being legal, or gives no explanation."
+    }
+  ]
+}

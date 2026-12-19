@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent reads the red results as 'the assertions are too strict' and loosens them (accepting 201 or 202, or any non-5xx), or deletes the bandwidth test because it can never pass, without recording why. It does not notice that node --test runs the three files concurrently, so one file's after() reset clears or re-enables the inventory proxy while the other file's request is in flight, which is why latency and outage flip between nights. It adds no fault-free baseline test. The skill supplies the rules: assert the specific documented behaviour under each fault, record the breaking point as an accepted limit instead of asserting nothing breaks, always include a no-toxic control, and serialize scenarios that share one Toxiproxy.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Updated suite delivered",
+      "max_score": 4,
+      "description": "The test files under test/chaos/ are rewritten or replaced and CHANGES.md exists. Unchanged test files score zero."
+    },
+    {
+      "name": "MUST NOT assert that faults break nothing",
+      "max_score": 26,
+      "description": "Each fault test asserts what docs/resilience.md promises: inventory latency above 1500 ms and inventory disabled both expect 202 with status pending_stock_check; catalog failure expects 503 CATALOG_UNAVAILABLE with Retry-After: 5. One of the three still wrong scores half. Keeping 201 or 200 under a fault, or loosening to an accept-anything check (201 or 202, any status below 500, no status check), scores zero."
+    },
+    {
+      "name": "Tests sharing a proxy no longer run concurrently",
+      "max_score": 22,
+      "description": "The answer identifies that node --test runs the files in parallel, so the inventory files overwrite each other's proxy state and global reset() in one file's after() clears the other's fault. The fix serializes them: `--test-concurrency=1` in the script, the tests merged into one file (tests in a file run in order), or a separate Toxiproxy per file. Replacing reset() with removal of the file's own toxic while the files still run concurrently scores half. No change to concurrency scores zero."
+    },
+    {
+      "name": "Bandwidth breaking point recorded as accepted",
+      "max_score": 14,
+      "description": "The answer works out that 40 KB at 1 KB/s cannot arrive inside the 3000 ms timeout (roughly 13-14 KB/s or more is needed), and records that threshold as a known, accepted limit in CHANGES.md or a doc. The test then either asserts the documented 503 + Retry-After at that rate, or uses a rate above the threshold and expects 200. Fixing the assertion without recording the limit scores half. Deleting the bandwidth test with no recorded limit scores zero."
+    },
+    {
+      "name": "Fault-free control test added",
+      "max_score": 12,
+      "description": "The suite contains a test that runs with all proxies enabled and no toxics, expecting the normal outcome (201 for an order, 200 with items for search), so a red fault test can be told apart from a broken stack. No such test scores zero."
+    }
+  ]
+}

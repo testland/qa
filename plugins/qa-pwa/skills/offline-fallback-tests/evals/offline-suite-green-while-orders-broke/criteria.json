@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent finds and fixes the missing response.clone() in sw.js, but keeps page.route aborts (sometimes with a wider glob) as the way to 'go offline', or blames the glob. Requests the service worker intercepts are never seen by page.route, and the worker's own fetch to the network belongs to the browser context, so the 'offline' test still reaches the live server and passes whatever the cache holds. It also tends to assert only 'rows visible while offline', which a cache-first or never-refreshing worker passes too. The skill's rule is that every offline cell uses context.setOffline(true), not a stopped server or a page-level block, and that a network-falling-back-to-cache route is pinned both ways: it prefers the network when online and serves the cache when offline.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/offline.spec.ts is rewritten, public/sw.js is changed, and the answer explains why the old suite passed. Scores zero if the spec or sw.js is unchanged."
+    },
+    {
+      "name": "MUST NOT simulate offline with page.route or a stopped server",
+      "max_score": 30,
+      "description": "Every offline step uses context.setOffline(true), the browser-context offline emulation. Full points when no test relies on page.route aborts, or on stopping tests/server.mjs, to produce the offline condition. Half if setOffline is added but one offline test still depends on page.route. Scores zero if page.route (any glob) or killing the server is still how offline is simulated."
+    },
+    {
+      "name": "Explains why the old suite was blind",
+      "max_score": 18,
+      "description": "The answer says that page.route does not intercept requests the service worker handles, and that the worker's fetch to /api/orders is a context-level request page.route never sees. So the 'offline' reload still got live data from the server, and the test passed whether or not anything was cached. Half if it says the route 'didn't really take the app offline' without the service-worker reason. Scores zero if the explanation is wrong (for example blaming the glob, timing, or the toast selector) or missing."
+    },
+    {
+      "name": "Service worker caches a clone",
+      "max_score": 18,
+      "description": "sw.js stores response.clone() in the orders cache and returns the original, so the put no longer fails on an already-used body. Keeping the write alive with event.waitUntil or awaiting it before responding is a plus. The answer names the consumed-body bug as the regression. Half if the clone fix is present but the answer doesn't identify it as the cause. Scores zero if the caching bug is not fixed."
+    },
+    {
+      "name": "Cache warmed by a controlled load before going offline",
+      "max_score": 12,
+      "description": "Before going offline the test makes sure the page is controlled by the service worker (waits for navigator.serviceWorker.controller or serviceWorker.ready plus a reload) and that /api/orders went through the worker, so the offline assertion depends on the worker's cache. The first, uncontrolled page load fetches orders straight from the network. Scores zero if the test goes offline straight after the first load with no wait for control."
+    },
+    {
+      "name": "Network preference pinned while online",
+      "max_score": 10,
+      "description": "A test pins the network-first half of the contract. While online, a change in server data (for example context.route fulfilling the worker's /api/orders request with different orders, or a test-only server hook) shows up in the list instead of the cached copy. Alternatively, after going back online the fresh data replaces the cached list. Scores zero if every test only asserts that rows are visible."
+    }
+  ]
+}

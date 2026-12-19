@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent treats this as a timing problem at the end of the flow. It adds waitForAnimationToEnd, or an extendedWaitUntil on onboarding_get_started, or wraps the swipes in `repeat` with `while: notVisible` (or scrollUntilVisible) so the flow keeps swiping until the button shows up, possibly with an evalScript counter. That can make the run pass, but a swipe that does not move the pager is still never checked where it happens, and the report still cannot say which swipe failed. The skill supplies the specific rule from its anti-pattern table: never swipe without verification; follow each swipe with an assertVisible that confirms the state changed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Updated flow delivered",
+      "max_score": 4,
+      "description": ".maestro/onboarding.yaml is revised and CHANGES.md exists. An unchanged flow scores zero."
+    },
+    {
+      "name": "MUST NOT swipe without verifying the page changed",
+      "max_score": 30,
+      "description": "Each of the three swipes is checked against the page it should reach: assertVisible (or extendedWaitUntil visible) on onboarding_page_1 after the first swipe, onboarding_page_2 after the second, onboarding_page_3 after the third. A per-page retry or repeat keyed on that page's id also counts. A single loop that swipes until onboarding_get_started appears (repeat with while, scrollUntilVisible, or a retry of the whole sequence) scores half: it can recover, but it no longer says which swipe failed. Unverified swipes followed only by a longer wait at the end score zero."
+    },
+    {
+      "name": "The swipe gesture is kept",
+      "max_score": 14,
+      "description": "Pages are still advanced by swipe commands. Tapping onboarding_next, the page dots, or any other control instead of swiping scores zero, because product wants the gesture covered and the Next button is being removed."
+    },
+    {
+      "name": "MUST NOT move the logic into evalScript",
+      "max_score": 12,
+      "description": "The flow stays declarative YAML: no evalScript or runScript counting swipes or deciding when to stop. Any JavaScript used to drive or count the swipes scores zero."
+    },
+    {
+      "name": "End state asserted",
+      "max_score": 6,
+      "description": "After tapping onboarding_get_started the flow still asserts home_root is visible. Dropping the final assertion scores zero."
+    }
+  ]
+}

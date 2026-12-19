@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent does not know that RESTler's --time_budget is in hours, trusts the original author's arithmetic (300 minutes plus an hour of setup), and looks for the problem elsewhere: it raises timeout-minutes, wraps the fuzz step in `timeout 5h` or a step-level timeout-minutes so RESTler is killed mid-run, or concludes the run is hanging on token refresh. It also leaves the pull_request trigger in place, so every spec PR keeps starting a multi-hour deep fuzz. The skill supplies the unit (`--time_budget 8.0  # hours`) and the cadence rule that deep Fuzz is weekly or nightly only, never per PR, with Test as the per-PR stage.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fixed workflow delivered",
+      "max_score": 4,
+      "description": "A revised restler-weekly.yml and FIX.md exist. No revised workflow scores zero."
+    },
+    {
+      "name": "Time budget given in hours",
+      "max_score": 34,
+      "description": "--time_budget is set to about five hours in RESTler's unit, any value from 4 to 5.5, and FIX.md says the flag is in hours, so 300 asked for 300 hours of fuzzing. A correct value with no explanation of the unit scores half. Keeping 300 (or any value above 6) and stopping RESTler from outside instead, with `timeout 5h`, a step timeout-minutes, or a larger job timeout-minutes, scores zero: RESTler is killed mid-run rather than finishing its budget and writing its results."
+    },
+    {
+      "name": "MUST NOT run the deep fuzz on pull requests",
+      "max_score": 22,
+      "description": "The pull_request trigger is removed from the deep-fuzz workflow. If FIX.md keeps a PR check for spec changes, it runs RESTler's `test` mode only, in a separate job or workflow. Keeping `restler fuzz` reachable from pull_request scores zero, even with a smaller budget: per-PR deep fuzzing holds a PR for hours, as the Dec 2 row shows."
+    },
+    {
+      "name": "Results upload even when the fuzz step fails",
+      "max_score": 12,
+      "description": "The upload step runs on failure, with `if: always()` or `if: ${{ !cancelled() }}`, and uploads the Fuzz/ results directory. An unconditional upload that only runs when the fuzz step succeeds scores zero."
+    },
+    {
+      "name": "Smoke test before spending five hours",
+      "max_score": 10,
+      "description": "Before the deep run the job runs RESTler `test` mode against the same target and fails, or at least reports, when spec coverage is poor, so a broken token or drifted spec does not burn five hours. Mentioning it in FIX.md without adding it scores half. No Test stage scores zero."
+    },
+    {
+      "name": "Job timeout leaves headroom for the budget",
+      "max_score": 6,
+      "description": "timeout-minutes is at least the fuzz budget plus about 30 minutes for build, compile and upload (for example 360 with a 5-hour budget). A job timeout shorter than the budget plus setup scores zero."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "storefront-a11y",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "a11y:report": "node scripts/report.mjs scans/results.json"
+  }
+}

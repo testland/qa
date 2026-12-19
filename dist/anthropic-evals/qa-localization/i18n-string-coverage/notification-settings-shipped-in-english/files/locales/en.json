@@ -1,0 +1,5 @@
+{
+  "settings": { "title": "Settings", "save": "Save changes" },
+  "notifications": { "title": "Notifications", "intro": "Choose how we keep you posted." },
+  "profile": { "title": "Your profile", "name": "Name", "email": "Email address" }
+}

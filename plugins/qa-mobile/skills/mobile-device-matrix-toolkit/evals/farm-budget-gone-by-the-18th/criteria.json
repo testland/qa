@@ -1,0 +1,36 @@
+{
+  "context": "A single workflow that sends every PR push, merge and release to twelve farm devices, a usage table where PR pushes are 87% of the device-minutes, a quarter of tablet, older-Android and OEM escapes, and a manager's proposal of one Pixel and one iPhone on the farm for PRs and main. Predicted baseline failure: the agent cuts the PR and main matrices down but keeps them on BrowserStack (adopting the proposal, or a slightly larger farm subset with path filters and concurrency cancellation), because the workflow already talks to the farm and the cut alone fits the budget on paper. Two things are lost that the skill makes explicit. Per-PR runs belong on local emulators and simulators - the farm is per-minute and should carry only the release tier, where its cost amortises over two runs a month and real OEM hardware (the Samsung keyboard escape) matters. And main must not drop to a single device per platform: a tablet and an older OS version on merge are what would have caught the 4.9 iPad and 4.10 Android 12 escapes before release, which emulators and simulators can do for free. The skill supplies the three-tier dispatch (smoke 1/1 per PR, regression 3/3 per merge, full farm at release) and these anti-patterns.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflows under .github/workflows/ are rewritten and docs/mobile-ci-tiers.md exists describing PR, main and release. Scores zero if mobile-e2e.yml still runs the same matrix for every trigger."
+    },
+    {
+      "name": "MUST NOT run the device farm on pull requests",
+      "max_score": 26,
+      "description": "Pull-request runs use no BrowserStack sessions: they run on an Android emulator on a GitHub-hosted Linux runner and an iOS simulator on the macOS runner, about one device per platform. Scores zero if any PR run still uses the farm, including the manager's one-Pixel-one-iPhone farm smoke."
+    },
+    {
+      "name": "Merge to main keeps a tablet and an older OS on each platform",
+      "max_score": 24,
+      "description": "The main-branch tier runs about three configurations per platform, including an iPad and an older iOS version on iOS, and an older Android version (12, API 31) and a tablet on Android, on emulators/simulators rather than the farm. Half if it covers the tablet class or the older-OS class but not both, or keeps them but on the farm. Scores zero if main runs a single device per platform, which is the manager's proposal."
+    },
+    {
+      "name": "Farm reserved for the release tier",
+      "max_score": 14,
+      "description": "Only the release trigger uses BrowserStack, with the full device list including at least one Samsung device for the One UI class of escape. Half if release uses the farm but drops every Samsung device. Scores zero if release no longer runs on real devices."
+    },
+    {
+      "name": "Manager's proposal answered with the escape data",
+      "max_score": 12,
+      "description": "docs/mobile-ci-tiers.md explains what is kept and what is changed in the proposal: the release-tag part stands; one farm device per platform on PRs still spends farm minutes on the most frequent trigger; one device on main would have let the 4.9 iPad and 4.10 Android 12 escapes through to release. Half if the doc rejects or accepts the proposal without tying it to the escape table or the usage numbers. Scores zero if the proposal is adopted as written."
+    },
+    {
+      "name": "Device lists defined once per tier",
+      "max_score": 8,
+      "description": "Tier device lists are defined in one place (a devices file read into the matrix, or one reusable workflow taking the tier) instead of three hand-maintained matrices. Scores zero if each workflow carries its own copy of overlapping device lists."
+    }
+  ]
+}

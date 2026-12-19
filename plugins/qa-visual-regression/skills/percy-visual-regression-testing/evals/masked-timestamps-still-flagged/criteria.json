@@ -1,0 +1,36 @@
+{
+  "context": "Percy snapshots called with options copied from Playwright's toHaveScreenshot (mask, animations, maxDiffPixels). Predicted baseline failure: the agent treats the masks as a Percy feature that is misconfigured - wrong locator, needs CSS selectors instead of Locators - and keeps passing screenshot-matcher options, or agrees that Percy is ignoring them server-side and lowers sensitivity or reaches for an option list from memory. Percy does not take a screenshot in the test: the SDK serializes the DOM and Percy renders it in its own browsers, and the Percy CLI's snapshot schema simply has no mask, animations or maxDiffPixels keys. The skill supplies the Percy mechanism for this: `percyCSS`, CSS injected before Percy's render, used to neutralize timestamps and rotating slots. It also states that the SDK does nothing when Percy is not running or no token is set, so a token guard that skips the whole file only removes the functional assertions from local runs.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Noise removed with a mechanism Percy web snapshots apply",
+      "max_score": 30,
+      "description": "The relative-time elements, the last sign-in line and the recommended strip are neutralized with `percyCSS` (per call or under `snapshot.percy-css` in .percy.yml, for example `visibility: hidden` on those selectors), or by changing the DOM before the snapshot (fixed text, a frozen clock with `page.clock`, a fixed recommended order through a mocked response). Options that Percy web snapshots do not apply earn nothing for the element they target. All three noisy parts handled is full marks; two of three caps this at half; one or none scores zero."
+    },
+    {
+      "name": "MUST NOT keep Playwright screenshot options in percySnapshot",
+      "max_score": 18,
+      "description": "`mask`, `animations` and `maxDiffPixels` are removed from every percySnapshot call, and docs/percy-account-noise.md says why they did nothing: percySnapshot sends a DOM snapshot that Percy renders itself, so screenshot-matcher options from Playwright do not apply. Leaving any of them in place scores zero. Removing them with no explanation caps this at half."
+    },
+    {
+      "name": "Sensitivity change refused",
+      "max_score": 14,
+      "description": "The teammate's proposal is declined with the consequence: a looser project-wide diff sensitivity applies to every snapshot and can let through changes like the grey Delete account button in build 1409, while the noise is three known elements. Adopting it scores zero."
+    },
+    {
+      "name": "Token guard removed, with the no-token behaviour stated",
+      "max_score": 14,
+      "description": "`test.skip(!process.env.PERCY_TOKEN, ...)` is removed so the functional assertions run everywhere, and the document states that without a Percy token (or outside `percy exec`) percySnapshot does nothing and the test continues. Keeping the guard scores zero. Moving the guard to wrap only the percySnapshot calls is accepted but caps this at half, since it is unnecessary."
+    },
+    {
+      "name": "Hidden area kept tight",
+      "max_score": 8,
+      "description": "Only the noisy elements are hidden; the header name, the feed text and the Delete account button stay visible in the render. Hiding a whole container such as the header, the activity list or the page body scores zero."
+    },
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The changed spec (and .percy.yml if used) and docs/percy-account-noise.md are present. Missing the document scores zero."
+    }
+  ]
+}

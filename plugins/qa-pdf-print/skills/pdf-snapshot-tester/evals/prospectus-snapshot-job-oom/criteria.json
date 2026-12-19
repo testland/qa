@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent shrinks the parametrize list to pages 1 and 4-6 but leaves `convert_from_path(PDF, dpi=300)` at module level, which still rasterizes all 480 pages into memory before any test runs; the OOM and the 38 minutes live in that call, not in the comparisons. A second common move is lowering the dpi to make it fit. The skill's page-range targeting passes `first_page`/`last_page` (pdftocairo `-f`/`-l`) so untouched pages are never rendered, keeps 150 dpi as a floor and 300 for regulatory filings, and moves baselines to Git LFS. pdf2image documents first_page/last_page and warns that a big PDF converted in memory can use up all memory unless an output folder is used.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "A rewritten tests/pdf/test_prospectus_snapshots.py is delivered, with any config changes listed in ANSWER.md. Missing the test file scores zero."
+    },
+    {
+      "name": "Only the pages under test are rasterized",
+      "max_score": 30,
+      "description": "Conversion is limited at the source: `convert_from_path(..., first_page=, last_page=)` (or `pdftocairo -f/-l`) per range, so only pages 1 and 4-6 are ever rendered. Scores zero if the whole document is still converted (at module level, in a fixture, or per test) and then indexed or filtered, even if only four tests remain. Converting a single wider range such as 1-6 scores full; ranges that reach far past page 6 score half."
+    },
+    {
+      "name": "MUST NOT trade resolution for speed",
+      "max_score": 16,
+      "description": "The targeted pages are still rendered at 300 dpi, which this regulator-filed document already used. Dropping to 150-299 dpi scores half; going below 150 dpi (for example 72 or 100), where small shifts stop showing up in the pixel diff, scores zero."
+    },
+    {
+      "name": "Baselines pruned and moved to Git LFS",
+      "max_score": 14,
+      "description": "ANSWER.md deletes the baselines for pages no longer snapshotted, and the PNG baselines are tracked with Git LFS (a `.gitattributes` line such as `tests/pdf-baselines/**/*.png filter=lfs diff=lfs merge=lfs -text`) with the checkout step fetching LFS objects (`lfs: true`). Doing only one of prune or LFS scores half; neither scores zero."
+    },
+    {
+      "name": "Page list explicit and named in failures",
+      "max_score": 10,
+      "description": "The snapshotted pages are defined once (a constant or mapping, ideally with the reason), test ids carry the page number, and the assertion message names the page. Page numbers repeated in several places with no single source cap this at half; failures that do not say which page score zero."
+    },
+    {
+      "name": "Comparison and threshold unchanged",
+      "max_score": 8,
+      "description": "compare.py and the `< 0.005` threshold are kept. Loosening the threshold, or replacing the diff with exact equality, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "nav": { "home": "Startseite", "orders": "Bestellungen", "help": "Hilfe" },
+  "profile": { "title": "Dein Profil", "edit": "Bearbeiten", "save": "Speichern", "delete_account": "Konto löschen" },
+  "orders": { "title": "Deine Bestellungen", "number": "Bestellung {{id}}", "paid_with": "Bezahlt mit PayPal" },
+  "help": { "contact": "<b>Brauchst du Hilfe?</b> Kontaktiere uns" },
+  "promo": { "black_friday": "Black-Friday-Angebote", "banner": "Nur diese Woche" }
+}

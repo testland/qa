@@ -1,0 +1,33 @@
+{
+  "report": {
+    "buildInformation": {
+      "releaseDetails": [{ "id": "gui", "version": "1.30.2" }]
+    },
+    "jobs": [
+      {
+        "itemDetails": { "name": "out/statement-2026-11.pdf", "size": 184211 },
+        "validationResult": [
+          {
+            "profileName": "PDF/UA-1 validation profile",
+            "statement": "PDF file is not compliant with Validation Profile requirements.",
+            "compliant": false,
+            "details": {
+              "passedRules": 103,
+              "failedRules": 3,
+              "passedChecks": 4182,
+              "failedChecks": 21,
+              "ruleSummaries": [
+                { "specification": "ISO 14289-1:2014", "clause": "7.1", "testNumber": 3, "status": "failed", "failedChecks": 17,
+                  "description": "Content shall be marked as Artifact or tagged as real content" },
+                { "specification": "ISO 14289-1:2014", "clause": "7.3", "testNumber": 1, "status": "failed", "failedChecks": 3,
+                  "description": "Figure tags shall include an alternative representation or replacement text" },
+                { "specification": "ISO 14289-1:2014", "clause": "7.1", "testNumber": 10, "status": "failed", "failedChecks": 1,
+                  "description": "The document catalog dictionary shall include a ViewerPreferences dictionary containing a DisplayDocTitle key, whose value shall be true" }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

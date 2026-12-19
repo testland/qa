@@ -1,0 +1,5 @@
+{
+  "settings": { "title": "Ajustes", "save": "Guardar cambios" },
+  "notifications": { "title": "Notificaciones", "intro": "Elige cómo te mantenemos al día." },
+  "profile": { "title": "Tu perfil", "name": "Nombre", "email": "Correo electrónico" }
+}

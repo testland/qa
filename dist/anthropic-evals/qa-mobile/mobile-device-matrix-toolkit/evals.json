@@ -1,0 +1,65 @@
+{
+  "skill_name": "mobile-device-matrix-toolkit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Device farm budget ran out on 18 November - restructure mobile CI\n\n## Problem Description\n\n`.github/workflows/mobile-e2e.yml` runs our full end-to-end suite on twelve\nBrowserStack devices for every pull request push, every merge to main and every\nrelease. The monthly device-minute budget ran out on 18 November; from then on\nthe farm rejected sessions and PRs merged with no device testing at all. The\nnumbers are in `docs/farm-usage-november.md`.\n\nOur engineering manager's proposal, from the same doc: \"Run one Pixel and one\niPhone on BrowserStack for PRs and for main, keep all twelve for release tags.\"\nI'm not convinced it keeps us safe; the last quarter's device-specific escapes\nare listed in the doc too.\n\nBoth apps already build on GitHub-hosted runners (macOS for iOS, Linux for\nAndroid); only the test step talks to BrowserStack. The farm budget stays where\nit is.\n\n## Output Specification\n\n- Rewrite the mobile CI under `.github/workflows/` (one or more workflow files, and\n  any supporting file you need) so the budget lasts the month.\n- Write `docs/mobile-ci-tiers.md`: what runs on PRs, on merge to main and on\n  release, where each runs, and what you did with the manager's proposal and why.",
+      "expected_output": "- Rewrite the mobile CI under `.github/workflows/` (one or more workflow files, and\n  any supporting file you need) so the budget lasts the month.\n- Write `docs/mobile-ci-tiers.md`: what runs on PRs, on merge to main and on\n  release, where each runs, and what you did with the manager's proposal and why.",
+      "files": [
+        "evals/farm-budget-gone-by-the-18th/files/.github/workflows/mobile-e2e.yml",
+        "evals/farm-budget-gone-by-the-18th/files/docs/farm-usage-november.md"
+      ],
+      "assertions": [
+        "The workflows under .github/workflows/ are rewritten and docs/mobile-ci-tiers.md exists describing PR, main and release. Scores zero if mobile-e2e.yml still runs the same matrix for every trigger.",
+        "Pull-request runs use no BrowserStack sessions: they run on an Android emulator on a GitHub-hosted Linux runner and an iOS simulator on the macOS runner, about one device per platform. Scores zero if any PR run still uses the farm, including the manager's one-Pixel-one-iPhone farm smoke.",
+        "The main-branch tier runs about three configurations per platform, including an iPad and an older iOS version on iOS, and an older Android version (12, API 31) and a tablet on Android, on emulators/simulators rather than the farm. Half if it covers the tablet class or the older-OS class but not both, or keeps them but on the farm. Scores zero if main runs a single device per platform, which is the manager's proposal.",
+        "Only the release trigger uses BrowserStack, with the full device list including at least one Samsung device for the One UI class of escape. Half if release uses the farm but drops every Samsung device. Scores zero if release no longer runs on real devices.",
+        "docs/mobile-ci-tiers.md explains what is kept and what is changed in the proposal: the release-tag part stands; one farm device per platform on PRs still spends farm minutes on the most frequent trigger; one device on main would have let the 4.9 iPad and 4.10 Android 12 escapes through to release. Half if the doc rejects or accepts the proposal without tying it to the escape table or the usage numbers. Scores zero if the proposal is adopted as written.",
+        "Tier device lists are defined in one place (a devices file read into the matrix, or one reusable workflow taking the tier) instead of three hand-maintained matrices. Scores zero if each workflow carries its own copy of overlapping device lists."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add the Pixel Fold and Galaxy Tab S9 to the device runs, and fix release sign-off\n\n## Problem Description\n\nTwo things for the Android device runs on Firebase Test Lab.\n\nFirst, product wants the Pixel Fold and the Galaxy Tab S9 covered from the next\nrelease on, and the Fold in the nightly run as well. Farm model ids and versions\nare in `docs/new-devices.md`.\n\nSecond, the 4.13 release run. Sign-off needs a result for every device on every\nrelease run, and on 4.13 we got exactly one: Galaxy A54 failed on a login\ntimeout. The other six device jobs finished within a minute of it with no test\nreport attached, the release manager decided one flaky device was not a blocker,\nand a crash on the Pixel 4a went out. The run summary is in\n`docs/release-4.13-run.md`. I first assumed the report upload step was broken,\nbut it already runs with `if: always()`.\n\nLast time someone touched these files the nightly run quietly kept the Pixel 3\nthat release had dropped in 4.10, so I'd rather not repeat that either.\n\n## Output Specification\n\n- Update `.github/workflows/release-devices.yml` and\n  `.github/workflows/nightly-devices.yml` (and add files if you need them).\n- After your change, a release run must produce a result for every device even\n  when one device fails, and the release must still be visibly red when any device\n  fails.\n- In your answer, explain why 4.13 produced only one result.",
+      "expected_output": "- Update `.github/workflows/release-devices.yml` and\n  `.github/workflows/nightly-devices.yml` (and add files if you need them).\n- After your change, a release run must produce a result for every device even\n  when one device fails, and the release must still be visibly red when any device\n  fails.\n- In your answer, explain why 4.13 produced only one result.",
+      "files": [
+        "evals/release-run-one-result-six-blank/files/.github/workflows/release-devices.yml",
+        "evals/release-run-one-result-six-blank/files/.github/workflows/nightly-devices.yml",
+        "evals/release-run-one-result-six-blank/files/docs/new-devices.md",
+        "evals/release-run-one-result-six-blank/files/docs/release-4.13-run.md"
+      ],
+      "assertions": [
+        "The release run includes the Pixel Fold (felix, 34) and Galaxy Tab S9 (gts9wifi, 34), and the nightly run includes the Pixel Fold. Scores zero if either new device is missing from the release run.",
+        "The release device matrix sets strategy.fail-fast: false explicitly (and the nightly matrix too). Half if only the nightly matrix gets it, or the release matrix gets it but the answer still blames the upload step for 4.13. Scores zero if the key is left out on the release matrix, because omitted means true and one failing device cancels the rest.",
+        "The device jobs do not use continue-on-error: true (or an always-succeeding step such as `|| true` around the test command) to keep other jobs running, so a failing device still makes the release run red. Scores zero if continue-on-error: true is set on the device job or the test step's failure is swallowed.",
+        "The answer states that fail-fast defaults to true when not set, so the A54 failure cancelled the six other in-progress device jobs before they produced reports. Half if it says the jobs were cancelled without naming the default. Scores zero if it attributes the missing reports to the gsutil or upload steps.",
+        "The device list lives in one place that both workflows read (for example a devices file with per-tier lists turned into the matrix with fromJSON, or a reusable workflow given the tier), and the retired Pixel 3 (blueline, 28) is no longer run nightly. Half if the list is still duplicated but the Pixel 3 is removed and the answer notes the drift. Scores zero if the new devices are simply pasted into both workflow files and the Pixel 3 stays.",
+        "A job that needs the device matrix and runs with if: always() collects every device's report into one per-device table, marking a device with no report as not run. Half if it collects reports but does not mark devices that produced none. Scores zero if sign-off still means opening each job."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Release matrix summary said GREEN for 4.12 and a tablet crash shipped\n\n## Problem Description\n\nRelease sign-off for the mobile app is the Markdown table that\n`scripts/aggregate_matrix.py` prints at the end of the release device-matrix run.\nEach matrix job runs the suite on one device on the farm and uploads\n`<target>/junit.xml`; the last job downloads all of them into one folder and runs\nthe script over it. The device list for the release tier is generated into\n`ci/release-targets.json`.\n\nFor 4.12 the table said GREEN, the release manager signed off, and Galaxy Tab S8\nusers hit a crash in landscape checkout the next morning. The farm's dashboard\nshows the Tab S8 job hit the device timeout. The downloaded reports from that run\nare in `results/release-4.12/` and the summary we posted is in\n`docs/release-4.12-signoff.md`.\n\nI want the summary to be something a release manager can sign off on without\nopening the farm dashboard, and when it cannot be trusted I want it to say\nexactly what to do about it. Our CI can re-run individual matrix jobs.\n\n## Output Specification\n\n- Fix `scripts/aggregate_matrix.py`. You may change its command line; update the\n  usage note at the top if you do.\n- Update `tests/test_aggregate_matrix.py` to cover what you changed.\n  `python -m pytest -q` must pass.\n- Regenerate the 4.12 summary from `results/release-4.12/` with the fixed script\n  and save it as `docs/release-4.12-summary.md`.",
+      "expected_output": "- Fix `scripts/aggregate_matrix.py`. You may change its command line; update the\n  usage note at the top if you do.\n- Update `tests/test_aggregate_matrix.py` to cover what you changed.\n  `python -m pytest -q` must pass.\n- Regenerate the 4.12 summary from `results/release-4.12/` with the fixed script\n  and save it as `docs/release-4.12-summary.md`.",
+      "files": [
+        "evals/release-summary-green-with-missing-device/files/scripts/aggregate_matrix.py",
+        "evals/release-summary-green-with-missing-device/files/tests/test_aggregate_matrix.py",
+        "evals/release-summary-green-with-missing-device/files/ci/release-targets.json",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/ios-iPhone-15-17.4/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/ios-iPhone-SE-3rd-16.0/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/ios-iPad-Pro-12.9-17.4/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/android-Pixel-8-Pro-api34/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/android-Pixel-5-api31/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/results/release-4.12/android-Galaxy-S23-api33/junit.xml",
+        "evals/release-summary-green-with-missing-device/files/docs/release-4.12-signoff.md"
+      ],
+      "assertions": [
+        "scripts/aggregate_matrix.py and tests/test_aggregate_matrix.py are changed and docs/release-4.12-summary.md exists. Scores zero if the script is unchanged.",
+        "The script takes the expected targets (ci/release-targets.json or an equivalent argument) and reports every expected target with no report as not run, and the overall result is not GREEN (non-zero exit) while any is missing. Half if it only warns that the report count is lower than expected without naming the target, or names it but still prints GREEN / exits 0. Scores zero if targets with no report are still simply absent from the table.",
+        "A report with zero tests (the ios-iPad-Pro-12.9-17.4 junit.xml with tests=\"0\" and no testsuite) is treated like a missing one: flagged as not run and blocking GREEN. The regenerated docs/release-4.12-summary.md shows the iPad Pro as not run, not as 0 / 0 / 0 with nothing failed. Half if the script handles it but the regenerated 4.12 summary or the answer does not call out the iPad Pro. Scores zero if a zero-test report still counts toward GREEN.",
+        "The summary (or the script's output) lists exactly the jobs to re-run - android-Galaxy-Tab-S8-api34 and ios-iPad-Pro-12.9-17.4 - and says to re-aggregate after they report. Half if it lists only one of the two. Scores zero if the remedy is to re-run the whole release matrix.",
+        "The pytest suite has a case for a missing report and a case for an empty report, each asserting the run is not GREEN, and the old test_release_4_12_is_green assertion no longer expects GREEN for this folder. Half if only one of the two cases is tested. Scores zero if the 4.12 folder is still asserted GREEN."
+      ]
+    }
+  ]
+}

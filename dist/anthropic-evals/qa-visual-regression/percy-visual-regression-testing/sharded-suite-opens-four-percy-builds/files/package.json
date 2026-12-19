@@ -1,0 +1,13 @@
+{
+  "name": "billing-portal",
+  "version": "5.3.2",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@percy/cli": "^1.31.0",
+    "@percy/playwright": "^1.0.9",
+    "@playwright/test": "^1.56.0"
+  }
+}

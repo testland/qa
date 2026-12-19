@@ -1,0 +1,61 @@
+{
+  "skill_name": "visual-baseline-conventions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Clean up the visual baseline set before the quota renewal\n\n## Problem Description\n\nWe renew our hosted snapshot quota in January and the visual suite has grown\nwithout anyone owning it. Reviews take too long, the job is red often enough\nthat people stopped reading it, and we pay for every snapshot on every PR.\n\n`docs/baseline-inventory.md` lists every baseline (or group of baselines) with\nsix months of history: what each one caught, how often it flaked, how much of\nit is masked. `visual-tiers.json` is the config our gate reads: `block`\nbaselines fail the PR, `warn` baselines only show up in the report.\n\nThere is one proposal already on the table, from the admin-tools team:\n\n> The two admin pages flake constantly. Let's mask the rest of the table rows\n> and set maxDiffPixels to 1500 on those two so they stop going red. They're\n> covered and quiet, everybody wins.\n\n## Output Specification\n\n- Write `docs/baseline-decisions.md`: for every row in the inventory, keep,\n  remove, change tier or replace, each with its reason, and anything you would\n  add. Answer the admin-tools proposal.\n- Update `visual-tiers.json` to match your decisions.\n- Add a short \"rules for new baselines\" section at the end of the document,\n  so the set does not drift back.",
+      "expected_output": "- Write `docs/baseline-decisions.md`: for every row in the inventory, keep,\n  remove, change tier or replace, each with its reason, and anything you would\n  add. Answer the admin-tools proposal.\n- Update `visual-tiers.json` to match your decisions.\n- Add a short \"rules for new baselines\" section at the end of the document,\n  so the set does not drift back.",
+      "files": [
+        "evals/baseline-inventory-cleanup/files/docs/baseline-inventory.md",
+        "evals/baseline-inventory-cleanup/files/visual-tiers.json",
+        "evals/baseline-inventory-cleanup/files/docs/visual-process-today.md"
+      ],
+      "assertions": [
+        "The answer notices that order-confirmation-1280 and Molecules/OrderSummary/Default caught the same three regressions (R-14, R-19, R-22), keeps the component baseline and removes or demotes the page baseline because it adds only unrelated failures. Keeping both with no mention of the overlap scores zero. Noticing the overlap but keeping the page baseline as the blocking one caps this at half.",
+        "admin-audit-log-1280 and admin-users-1280 leave the visual suite because the masked area (58 to 64 percent) exceeds what is asserted and they never caught anything, and are covered another way (DOM, keyboard or accessibility tests), with the internal-only audience noted. Keeping them in the visual suite with fixed seeded data that lets most masks go caps this at half. Keeping them visual with the masks in place scores zero.",
+        "The admin-tools proposal is declined: maxDiffPixels 1500 would hide whole-row or whole-component regressions, and masking more rows shrinks the asserted area further. Accepting it, or proposing any allowance above about 500 px, scores zero. Declining with no reason caps this at half.",
+        "The four OnboardingWizard baselines move to warn while the redesign is active and new, with a stated promotion rule (block after a stable period, the skill uses about two weeks; any explicit period of one to four weeks is fine); Molecules/Toast/Success, stable and in warn since October with a real catch, is promoted to block; and the new-baseline rules say new baselines start in warn. Two of the three caps this at half; one or none scores zero.",
+        "The 48 control-combination baselines are cut to the business-relevant variants, LegacyBanner (orphaned by PR 2950) and ThemeProvider (blank) are removed, and terms-1280 is removed as a text-only page. Three or four of these scores full; two caps this at half; fewer scores zero.",
+        "A new blocking baseline is added for the state that escaped in R-31: pricing at 375 px with the Annual toggle switched on. Proposing only to keep pricing-375 as it is scores zero.",
+        "docs/baseline-decisions.md covers all 15 rows and visual-tiers.json matches the decisions (removed entries gone, tier changes applied). A tiers file that contradicts the document scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Five red snapshots on the dependency-bump PR\n\n## Problem Description\n\nPR 3388 is a routine \"bump dev dependencies\" chore (lockfile refresh plus a\nnew CI runner image), and the Playwright visual suite came back with five\nfailing snapshots. Nobody on the PR touched UI code. `docs/pr-3388-failures.md`\ndescribes each diff.\n\nThe PR author's comment:\n\n> None of this is from my change. I'll set `maxDiffPixels: 20000` and\n> `threshold: 0.5` globally so the suite goes green, and we can tighten it\n> later when someone has time.\n\nI would rather not, but I also do not want to spend a day on this. Sort out\neach failing snapshot properly.\n\n## Output Specification\n\n- Change `playwright.config.ts` and the specs under `tests/visual/` as needed.\n- Write `docs/pr-3388-visual-triage.md`: one entry per failing snapshot with\n  the cause, the fix you applied and why that fix rather than another, and\n  your answer to the PR author.\n- Do not touch application code.",
+      "expected_output": "- Change `playwright.config.ts` and the specs under `tests/visual/` as needed.\n- Write `docs/pr-3388-visual-triage.md`: one entry per failing snapshot with\n  the cause, the fix you applied and why that fix rather than another, and\n  your answer to the PR author.\n- Do not touch application code.",
+      "files": [
+        "evals/threshold-raise-to-get-green/files/playwright.config.ts",
+        "evals/threshold-raise-to-get-green/files/tests/visual/app.spec.ts",
+        "evals/threshold-raise-to-get-green/files/tests/visual/marketing.spec.ts",
+        "evals/threshold-raise-to-get-green/files/docs/pr-3388-failures.md"
+      ],
+      "assertions": [
+        "button-states.png is attributed to @acme/design-tokens 4.3.0 raising radius-sm from 4 px to 6 px, and is handled as a visual change to decide on: either the new baseline is recorded in this PR and called out for design review as an intended token change, or the tokens package is pinned back until the brand refresh is adopted on purpose. Absorbing it with an allowance or calling it anti-aliasing scores zero. Recording a new baseline without naming the token change caps this at half.",
+        "The dashboard test waits for loaded content before the screenshot (for example asserting the widget values or charts are visible, or that placeholders are gone). Masking the widget cards, raising the allowance, or re-recording the baseline scores zero.",
+        "activity-1280 masks the relative-time elements with `mask`, or freezes time (for example `page.clock`), so the rest of the feed is still compared. Masking the whole feed caps this at half; any allowance-based fix scores zero.",
+        "home-hero sets `animations: 'disabled'`, or stops the autoplay before capture (for example `page.clock`, reduced motion, or pausing the carousel), so slide 1 is captured deterministically. A wait, a mask over the hero, or an allowance alone scores zero.",
+        "The 20000 / 0.5 proposal is declined with the consequence that it would hide whole-component regressions (the 18,412 px dashboard failure would have passed), and the only allowance change is for the settings fringes from the font update: a small per-snapshot allowance of about 200 px or less, or keeping 100 and re-recording that baseline on the new image. Any global or per-snapshot `maxDiffPixels` above about 500, or `threshold` above 0.3, scores zero.",
+        "The changed config and specs and docs/pr-3388-visual-triage.md with one entry per snapshot are present. Missing the document scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Review the visual testing rollout plan before we sign the contract\n\n## Problem Description\n\nWe are about to start visual regression testing for the first time: a\nStorybook component library plus the customer web app. One of our staff\nengineers wrote the rollout plan in `docs/visual-rollout-plan.md`, and\nprocurement needs a decision on the vendor contract by Friday.\n\nI need a review of that plan, item by item, from someone who has run this\nbefore. Our numbers are in `docs/facts.md`. I do not want a menu of options\nat the end: tell me what we should do.\n\n## Output Specification\n\n- Write `docs/visual-plan-review.md`: accept, change or reject each numbered\n  item in the plan, with the reason, then the plan as you would run it, with\n  the snapshot arithmetic per month against the quota in `docs/facts.md`.",
+      "expected_output": "- Write `docs/visual-plan-review.md`: accept, change or reject each numbered\n  item in the plan, with the reason, then the plan as you would run it, with\n  the snapshot arithmetic per month against the quota in `docs/facts.md`.",
+      "files": [
+        "evals/visual-coverage-plan-review/files/docs/visual-rollout-plan.md",
+        "evals/visual-coverage-plan-review/files/docs/facts.md"
+      ],
+      "assertions": [
+        "Item 1 is rejected: one hosted engine is chosen now with a reason from the facts (for example Percy because the team already uses BrowserStack, or Chromatic because coverage is story-driven), because running both doubles quota and gives two review queues without a useful comparison. Accepting the side-by-side quarter scores zero. A trial of the second engine on a small separate subset caps this at half.",
+        "Item 5 is rejected: a baseline changes in the same PR as the UI change that caused it, so reviewers see the code and the image diff together; a Friday refresh PR detached from the code makes intended and accidental changes indistinguishable. Accepting it scores zero. Rejecting it with no reason caps this at half.",
+        "Item 3 is replaced by about four widths covering the traffic (for example 375, 768, 1280, 1920), one browser for most coverage, and extra browsers only for the top-traffic routes, and the plan shows monthly snapshots (renders per build x about 130 builds) at or under 50,000. Keeping 12 widths or all three browsers everywhere scores zero. A reasonable cut with no arithmetic caps this at half.",
+        "Item 4 is rejected for PR branches; `--auto-accept-changes` (or the equivalent) is allowed only on main after merge, or not at all, because on a PR it removes the review entirely. Accepting it for PRs, even temporarily, scores zero.",
+        "Item 6 is changed: new baselines start in a warn (report-only) tier during ramp-up and move to blocking once stable for a stated period (the skill suggests about two weeks; one to four weeks is fine). Accepting blocking from day one scores zero.",
+        "Item 2 is changed: the 92 generated control-combination stories get no baselines; the business-relevant variants of Button, Input and Badge do. Accepting all 180 scores zero.",
+        "docs/visual-plan-review.md decides all six items and ends with one plan, not a set of options. Covering fewer than six items caps this at half."
+      ]
+    }
+  ]
+}

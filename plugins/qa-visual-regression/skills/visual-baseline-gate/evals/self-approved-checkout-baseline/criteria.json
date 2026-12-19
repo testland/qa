@@ -1,0 +1,36 @@
+{
+  "context": "A visual gate whose author-cannot-self-approve check compares only the `accepted_by` field inside .visual-acceptance.yml with the PR author. Predicted baseline failure: the agent sees that the field can be typed by anyone and replaces or supplements it with 'accepted_by must have an APPROVED review on the PR' - which PR 2291 passes, because pixel-otter did approve the code without opening the screenshots - or tightens string matching on the field. Neither looks at who actually put the acceptance into the branch. The skill's rule is that the commit that adds the acceptance log must be authored by someone other than the PR author, compared through git history, and that the gate escalates to BLOCK on a match regardless of what the file claims; that requires the job to have the PR's history checked out.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT accept an acceptance file committed by the PR author",
+      "max_score": 30,
+      "description": "The gate determines who committed .visual-acceptance.yml on the PR (git log over the PR's commits for that path, or the PR commits API filtered to that file) and returns BLOCK when the PR author authored any of those commits, whatever `accepted_by` says. Relying on the `accepted_by` field alone scores zero. Replacing it with 'accepted_by has an approving review' alone scores zero, since that check passes PR 2291."
+    },
+    {
+      "name": "Author identity compared correctly",
+      "max_score": 14,
+      "description": "Commit identities are mapped to GitHub logins before comparing, for example by parsing the `<id>+<login>@users.noreply.github.com` address or using the API's `author.login`, with a stated rule for commits whose identity cannot be mapped (treated as not proven, so the gate blocks). Comparing a raw email or display name to a login with no mapping scores zero."
+    },
+    {
+      "name": "Job can see the PR's history",
+      "max_score": 12,
+      "description": "If git log is used, the checkout step gets the history it needs (`fetch-depth: 0`, or fetching the base branch) and the base ref is passed in; a default shallow checkout scores zero. If the GitHub API is used instead, the job gets a token with read access to pull requests and the call is shown."
+    },
+    {
+      "name": "Tests reproduce PR 2291",
+      "max_score": 14,
+      "description": "New tests show: acceptance committed by the PR author while `accepted_by` names a reviewer gives no-go; acceptance committed by a different person gives go; a reviewer's commit followed by an author commit that edits the file gives no-go. Testing only the first case caps this at half. No new test for the hole scores zero."
+    },
+    {
+      "name": "Incident explained from the evidence",
+      "max_score": 10,
+      "description": "docs/incident-2291-gate.md explains that cart-wright committed the acceptance file in 7c1e9a2 with pixel-otter's name in `accepted_by`, that pixel-otter's approval covered the code and not the screenshots, and that the old check compared only the field. Blaming the classifier or the reviewer alone scores zero."
+    },
+    {
+      "name": "Deliverables and tests pass",
+      "max_score": 4,
+      "description": "The fixed script, workflow, tests and incident note are present and the answer shows `python -m pytest` passing. Missing the note or the tests scores zero."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[
+  { "name": "card-gateway", "listen": "0.0.0.0:9101", "upstream": "card-gateway-sim:8080", "enabled": true },
+  { "name": "fraud-score", "listen": "0.0.0.0:9102", "upstream": "fraud-score:8080", "enabled": true }
+]

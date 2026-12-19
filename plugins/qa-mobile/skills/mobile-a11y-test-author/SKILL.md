@@ -3,7 +3,7 @@ name: mobile-a11y-test-author
 description: "Use when an iOS or Android app needs accessibility tests: XCUITest performAccessibilityAudit (iOS 17+), VoiceOver labels and traits, Espresso AccessibilityChecks, Accessibility Scanner and TalkBack order, plus WCAG checks for labels, 44pt and 48dp touch targets, contrast and focus order."
 metadata:
   keywords: "accessibility, a11y, VoiceOver, TalkBack, WCAG, iOS, Android, XCUITest, Espresso, screen reader"
-  version: "1.4.10"
+  version: "1.4.11"
 ---
 
 # mobile-a11y-test-author
@@ -35,6 +35,22 @@ Nearest neighbors and differentiation:
   focus order) on real or simulated devices.
 - A screen-reader regression (VoiceOver, TalkBack) has been reported and needs a
   test that guards against recurrence.
+
+## Workflow
+
+1. iOS: add a `performAccessibilityAudit()` test with `continueAfterFailure = true`
+   (iOS - core audit), so one run reports every issue on the screen.
+2. iOS: navigate to each distinct screen and call the audit again; one call sees
+   only the visible screen ([references/ios-audit.md](references/ios-audit.md)).
+3. Android: enable `AccessibilityChecks` with `setRunChecksFromRootView(true)`
+   (Android - core checks), so every `perform()` checks the whole hierarchy.
+4. Fix each finding in the app: labels state purpose, not the control type;
+   decorative images get `null`; list rows get distinct descriptions. Re-run the
+   tests and confirm the finding is gone before the next step.
+5. Suppress only a finding that was reviewed and accepted, matched on both the
+   check or audit type and the element, never a whole type.
+6. Run both suites in CI (CI integration), then do a manual VoiceOver or TalkBack
+   pass for announcement and focus order, which the audits cannot see.
 
 ---
 

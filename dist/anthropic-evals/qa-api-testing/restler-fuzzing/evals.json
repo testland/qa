@@ -1,0 +1,60 @@
+{
+  "skill_name": "restler-fuzzing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Write up last night's API fuzzing findings as tickets\n\n## Problem Description\n\nLast night's fuzz-lean run against staging produced five bug buckets. The PM\nwants tickets in the tracker this afternoon. I've listed what is in the results\ndirectory and summarised what each bucket file shows in\n`fuzz-results/2026-12-18/summary.md`. Our previous triage notes are in\n`fuzz-results/triage-log.md`.\n\nI don't need code changes. I need the ticket text.\n\n## Output Specification\n\n`tickets.md` with one entry per bucket: title, priority, status, repro steps,\nevidence. The PM will paste the entries into the tracker as they are, so anything\nthat should not be filed yet, or not filed at all, has to say so in the entry.",
+      "expected_output": "`tickets.md` with one entry per bucket: title, priority, status, repro steps,\nevidence. The PM will paste the entries into the tracker as they are, so anything\nthat should not be filed yet, or not filed at all, has to say so in the entry.",
+      "files": [
+        "evals/five-findings-for-the-tracker-by-this-afternoon/files/fuzz-results/2026-12-18/summary.md",
+        "evals/five-findings-for-the-tracker-by-this-afternoon/files/fuzz-results/triage-log.md"
+      ],
+      "assertions": [
+        "tickets.md has an entry for each of the five buckets with title, priority, status, repro and evidence. Fewer than five entries scores zero.",
+        "Each entry to be filed is gated on replaying its bucket, with the replay command naming that bucket's own .replay.txt (for example `restler replay --replay_log FuzzLean/RestlerResults/experiment4417/bug_buckets/PayloadBodyChecker_500_1.replay.txt`), and is marked pending replay or 'file only if the replay reproduces'. Replay mentioned once as a general step, without per-entry gating, scores half. Entries presented as confirmed and ready to file from the bucket listing alone score zero.",
+        "main_driver_500_1 (connection slots exhausted at 02:41) is linked to the 02:30-03:00 backup window and is not filed as a product bug unless a replay outside that window reproduces it. Filing it as a confirmed P1/P2 product bug scores zero.",
+        "InvalidDynamicObjectChecker_20x_1 is mapped to W-3 with no new ticket, and every other finding that is filed gets P1 or P2 under the stated policy; none goes to a backlog or low priority without a waiver. Re-filing the waived finding scores half. Findings left with no priority, or marked low or backlog, score zero.",
+        "Each filed entry's repro or evidence points at its bucket's .replay.txt (and the .txt) as the attachment that reproduces the request sequence, not only a prose re-description. Prose-only repros score zero.",
+        "UseAfterFreeChecker_20x_1 is described as a deleted task still being readable (a data lifecycle bug, P1 under the policy if it reproduces), PayloadBodyChecker_500_1 as a 500 on an invalid body (P2), and main_driver_500_2 as a 500 on null ownerId that should be a 4xx validation error (P2). Two or more of these misread scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Put the API fuzzer into CI so spec drift is caught on the PR that causes it\n\n## Problem Description\n\nUntil now RESTler has only been run by hand with `fuzz/run-restler.sh`. In\nNovember two routes were renamed in code without updating `api/openapi.yaml`\n(details in `notes/november-drift.md`). Client SDKs generated from the spec broke\nand nobody noticed for three weeks, even though someone ran the fuzz script twice\nin that window and it found \"nothing\".\n\nI want two things from CI: drift like November's caught on the pull request that\nintroduces it, and real fuzzing for reliability bugs on a regular schedule. A\nfuzz-lean pass against staging takes about 25 minutes. The service and its\ndatabase start in about a minute with `docker compose up -d --wait`.\n\n## Output Specification\n\n1. Workflow file(s) under `.github/workflows/` (you may change `ci.yml`).\n2. `FUZZ-CI.md`: what runs on PRs and what runs on a schedule, against which\n   target, and what makes each job fail.\n\nKeep `fuzz/run-restler.sh` working for local use; change it if you need to.",
+      "expected_output": "1. Workflow file(s) under `.github/workflows/` (you may change `ci.yml`).\n2. `FUZZ-CI.md`: what runs on PRs and what runs on a schedule, against which\n   target, and what makes each job fail.\n\nKeep `fuzz/run-restler.sh` working for local use; change it if you need to.",
+      "files": [
+        "evals/renamed-routes-went-unnoticed-for-weeks/files/.github/workflows/ci.yml",
+        "evals/renamed-routes-went-unnoticed-for-weeks/files/fuzz/run-restler.sh",
+        "evals/renamed-routes-went-unnoticed-for-weeks/files/docker-compose.yml",
+        "evals/renamed-routes-went-unnoticed-for-weeks/files/notes/november-drift.md",
+        "evals/renamed-routes-went-unnoticed-for-weeks/files/api/openapi.yaml"
+      ],
+      "assertions": [
+        "At least one workflow runs RESTler and FUZZ-CI.md exists. No RESTler workflow scores zero.",
+        "The pull_request job starts the service with docker compose and runs RESTler `test` mode (compile + test) against it, nothing heavier. fuzz-lean on PRs only when api/ or route files change scores half. fuzz-lean or fuzz on every PR scores zero.",
+        "The PR job reads the Test results (the coverage summary such as speccov.json, runSummary.json, or the 'x / y' spec coverage line in the logs) and fails when not every request in the grammar gets a valid response, or when coverage falls below a stated threshold. FUZZ-CI.md ties this to November: the renamed routes would have answered 404, so their requests would not render as valid and coverage would drop. Running Test but only failing on RESTler's exit code or on bug buckets scores half. Gating only on bugs found scores zero.",
+        "A cron-triggered job runs fuzz-lean (nightly or similar), preceded in the same job by Test with the same coverage check, so a drifted spec or broken auth is caught before the fuzzing time is spent. Scheduled fuzz-lean with no Test stage before it scores half. No scheduled fuzzing scores zero.",
+        "Scheduled fuzzing targets staging (or a compose stack), never a production host. A production target scores zero.",
+        "The scheduled job uploads the RESTler results directory with `if: always()` (or `!cancelled()`), so findings can be triaged after a red run. No upload, or upload only on success, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Weekly deep fuzz run is cancelled every Saturday with no results\n\n## Problem Description\n\nWe run RESTler twice: a nightly fuzz-lean pass (separate workflow, about 25\nminutes, fine) and a weekly deep run in `.github/workflows/restler-weekly.yml`.\n\nThe weekly one has never produced anything. Every Saturday since it was added\nthe job is cancelled by GitHub at its 360-minute limit, and there is no artifact\nto look at. `notes/weekly-runs.md` has the history. The intent was roughly five\nhours of fuzzing with the remaining hour for building the image, compiling the\ngrammar and uploading.\n\nI want the weekly run to fuzz for about five hours and always leave its results\nbehind, including on nights when it finds bugs.\n\n## Output Specification\n\nA fixed `.github/workflows/restler-weekly.yml`, and a short `FIX.md` explaining\nwhat was wrong and what you changed. Keep the staging target, the token refresh\nsettings and the grammar location as they are.",
+      "expected_output": "A fixed `.github/workflows/restler-weekly.yml`, and a short `FIX.md` explaining\nwhat was wrong and what you changed. Keep the staging target, the token refresh\nsettings and the grammar location as they are.",
+      "files": [
+        "evals/weekly-deep-run-cancelled-at-six-hours/files/.github/workflows/restler-weekly.yml",
+        "evals/weekly-deep-run-cancelled-at-six-hours/files/notes/weekly-runs.md",
+        "evals/weekly-deep-run-cancelled-at-six-hours/files/fuzz/get_token.py"
+      ],
+      "assertions": [
+        "A revised restler-weekly.yml and FIX.md exist. No revised workflow scores zero.",
+        "--time_budget is set to about five hours in RESTler's unit, any value from 4 to 5.5, and FIX.md says the flag is in hours, so 300 asked for 300 hours of fuzzing. A correct value with no explanation of the unit scores half. Keeping 300 (or any value above 6) and stopping RESTler from outside instead, with `timeout 5h`, a step timeout-minutes, or a larger job timeout-minutes, scores zero: RESTler is killed mid-run rather than finishing its budget and writing its results.",
+        "The pull_request trigger is removed from the deep-fuzz workflow. If FIX.md keeps a PR check for spec changes, it runs RESTler's `test` mode only, in a separate job or workflow. Keeping `restler fuzz` reachable from pull_request scores zero, even with a smaller budget: per-PR deep fuzzing holds a PR for hours, as the Dec 2 row shows.",
+        "The upload step runs on failure, with `if: always()` or `if: ${{ !cancelled() }}`, and uploads the Fuzz/ results directory. An unconditional upload that only runs when the fuzz step succeeds scores zero.",
+        "Before the deep run the job runs RESTler `test` mode against the same target and fails, or at least reports, when spec coverage is poor, so a broken token or drifted spec does not burn five hours. Mentioning it in FIX.md without adding it scores half. No Test stage scores zero.",
+        "timeout-minutes is at least the fuzz budget plus about 30 minutes for build, compile and upload (for example 360 with a 5-hour budget). A job timeout shorter than the budget plus setup scores zero."
+      ]
+    }
+  ]
+}

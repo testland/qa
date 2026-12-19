@@ -1,5 +1,17 @@
 # Manifest V3 test surface
 
+Contents:
+
+- Overview
+- When to read this
+- Manifest fields that change between MV2 and MV3
+- Service-worker runtime restrictions (MV3-only test surface)
+- Firefox vs Chrome manifest key matrix
+- MV3 platform availability
+- Anti-patterns
+- Limitations
+- References
+
 ## Overview
 
 Manifest V3 (MV3) is the current packaging contract for Chromium-family browser

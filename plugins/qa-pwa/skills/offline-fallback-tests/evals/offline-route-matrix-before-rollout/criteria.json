@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent documents what sw.js does today and pins it. Every /api/* route is filed under the same stale-while-revalidate behaviour, and the tests assert that /api/me and /api/payment-methods load offline, which locks in a privacy leak on shared tablets. The tests also check only 'it loads offline', so they can't tell a network-first page from a cache-first one, and a refactor that serves stale HTML while online would still pass. The skill picks one offline recipe per route from the offline cookbook, with personal data on 'Network only' (never cached). Each test asserts where the response came from, not just that something rendered, and a single 'site works offline' test is an anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/offline-routes.yaml and tests/offline-routes.spec.ts both exist. Scores zero if either is missing."
+    },
+    {
+      "name": "MUST NOT pin caching of personal data",
+      "max_score": 30,
+      "description": "/api/me and /api/payment-methods are classed as network only. sw.js is changed so neither response is ever written to a cache, and the answer says why (personal and payment data left on a shared device). The spec fetches them online, asserts they appear in no cache (checks every cache name, through the worker or caches.keys from the page), and asserts they are not served offline. Half if only one of the two routes is handled, or the routes are flagged but sw.js or the test is left unchanged. Scores zero if any test asserts that either route is served offline or from cache."
+    },
+    {
+      "name": "Tests tell cache from network",
+      "max_score": 20,
+      "description": "Assertions show where each response came from. For HTML pages (network falling back to cache), an online load reflects changed server content while a cached copy exists, and offline falls back to the cached page. For hashed /assets/* files, the response comes from cache even when the network is cut at the context level (setOffline or context.route abort). Half if only one of the two is pinned this way. Scores zero if every test only asserts that something renders offline."
+    },
+    {
+      "name": "MUST NOT collapse into one offline smoke test",
+      "max_score": 14,
+      "description": "The YAML has one row per route pattern from docs/routes.md that the worker handles or deliberately skips (pages, /assets, /img, /api/trips family, /api/me, /api/payment-methods, POST /api/bookings, the analytics beacon, unknown routes). Each row has its behaviour, its reason and a test name that exists in the spec. Half if rows lack reasons or test names, or several routes share one combined test. Scores zero if the deliverable is effectively one 'works offline' test."
+    },
+    {
+      "name": "Unknown page falls back to the offline page",
+      "max_score": 10,
+      "description": "A test navigates offline (page.goto) to a page that was never visited and asserts the offline page is shown with a 200 response. Scores zero if this fallback is not tested, or is tested with fetch() instead of a navigation, which the worker's navigate branch never sees."
+    },
+    {
+      "name": "Bookings and analytics left on the network",
+      "max_score": 8,
+      "description": "POST /api/bookings and the cross-origin analytics beacon are recorded as network only (the worker doesn't intercept them) and are neither cached nor replayed. A test or a YAML row with a reason pins this. Scores zero if either is cached or queued for replay without the answer weighing the risk of a duplicate booking."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "skill_name": "wcag-color-contrast",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Billing form help tips are unusable for a customer on screen magnification\n\n## Problem Description\n\nSupport forwarded this from a customer who works at 400% screen magnification:\n\n> The little (?) help tips on your billing form are impossible to use. By the\n> time I get over to read one it has gone, and when one does stay up it sits on\n> top of the box I am trying to type into.\n\nThe tips are wired up by `src/tooltip.js` and styled in `src/billing.css`; the\nform markup is in `src/billing.html`. Separately, design asked whether the tip\ncolours are fine. Their words: \"it's white text on our dark tooltip, that has to\npass, right?\"\n\nPlease fix the tips so this customer can use them, and answer design's question\nwith numbers.\n\n## Output Specification\n\n- Change `src/tooltip.js` (keep the `attachTooltip(trigger, tip, options)` entry\n  point; you may add options) and `src/billing.css` if the colours need to change.\n- Add tests for the new behaviour to `test/tooltip.test.js`, using the fakes in\n  `support/fake-dom.js`. `npm test` must pass. No new dependencies.\n- Write `docs/help-tips.md`: what was wrong, what you changed, and the answer for\n  design with the ratios you measured.",
+      "expected_output": "- Change `src/tooltip.js` (keep the `attachTooltip(trigger, tip, options)` entry\n  point; you may add options) and `src/billing.css` if the colours need to change.\n- Add tests for the new behaviour to `test/tooltip.test.js`, using the fakes in\n  `support/fake-dom.js`. `npm test` must pass. No new dependencies.\n- Write `docs/help-tips.md`: what was wrong, what you changed, and the answer for\n  design with the ratios you measured.",
+      "files": [
+        "evals/billing-help-tips-under-magnification/files/package.json",
+        "evals/billing-help-tips-under-magnification/files/src/tooltip.js",
+        "evals/billing-help-tips-under-magnification/files/src/billing.html",
+        "evals/billing-help-tips-under-magnification/files/src/billing.css",
+        "evals/billing-help-tips-under-magnification/files/support/fake-dom.js",
+        "evals/billing-help-tips-under-magnification/files/test/tooltip.test.js"
+      ],
+      "assertions": [
+        "`src/tooltip.js` is changed with `attachTooltip(trigger, tip, options)` still the entry point, `test/tooltip.test.js` gains tests and `npm test` passes with no new dependencies, and `docs/help-tips.md` exists. A failing suite scores zero.",
+        "Leaving the trigger towards the tip no longer hides it: the tip stays open while the pointer is over the trigger or the tip (for example a short grace delay cancelled by mouseenter on the tip, or checking relatedTarget), and hides once the pointer has left both. A test moves the pointer from trigger to tip and asserts it is still visible. Implemented without a test caps this at half. A mouseleave on the trigger that still hides unconditionally scores zero.",
+        "The timed auto-hide is removed: the tip stays visible while hover or focus remains, with a test that advances mocked time well past four seconds and asserts it is still shown. Lengthening the timer, or making it an option that defaults on, scores zero. Removing it without a test caps this at half.",
+        "Escape hides the open tip while focus stays on the trigger and the pointer stays where it is, because the tip covers the input below; a test fires the keydown and asserts the tip is hidden and was not re-shown. Dismissal that only works by blurring or clicking elsewhere scores zero. Escape handled for the focus case only, not while the tip is open by hover, caps this at half.",
+        "MUST NOT answer design with white on #111827 (17.74:1). The background is composited over what sits behind it before measuring: about 3.96:1 on the white page and about 4.25:1 on the #f3f4f6 panel, both under the 4.5:1 that 13px regular text needs, so the answer is no, and billing.css gets a background that clears 4.5:1 on both (an opaque #111827, or an alpha of 0.6 or higher). Reporting a pass from the opaque colour scores zero. Saying the alpha lowers contrast without computing it, or measuring only one of the two backgrounds, caps this at half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add the new muted caption colour to the CI contrast check\n\n## Problem Description\n\nDesign added a new token, `color-text-muted`, for figure captions and for the\nfooter line on cards (`src/components/figure.css`, `src/components/card.css`). It\ngoes out with the next release.\n\nWe have a contrast check that runs in CI (`npm run check:contrast`, which runs\n`scripts/check-tokens.mjs`) and fails the build when a text/background pair is\nbelow the WCAG AA minimum. It is green today. Please add the new token to it,\ncovering the places it is actually used, and tell me whether the new colour is\ngood to ship.\n\n## Output Specification\n\n- Update `scripts/check-tokens.mjs` (and `scripts/contrast.mjs` if needed) so the\n  check covers the new token where it is used.\n- Add tests for any behaviour you change to `test/contrast.test.mjs`. Do not\n  delete the existing tests. `npm test` must pass. No new dependencies.\n- Write `docs/contrast-report.md`: every pair the check now covers, its computed\n  ratio, the minimum it needs, and pass or fail, plus your recommendation for the\n  new token.\n- `npm run check:contrast` may exit non-zero if something really fails; say so\n  in the report.",
+      "expected_output": "- Update `scripts/check-tokens.mjs` (and `scripts/contrast.mjs` if needed) so the\n  check covers the new token where it is used.\n- Add tests for any behaviour you change to `test/contrast.test.mjs`. Do not\n  delete the existing tests. `npm test` must pass. No new dependencies.\n- Write `docs/contrast-report.md`: every pair the check now covers, its computed\n  ratio, the minimum it needs, and pass or fail, plus your recommendation for the\n  new token.\n- `npm run check:contrast` may exit non-zero if something really fails; say so\n  in the report.",
+      "files": [
+        "evals/muted-caption-token-in-contrast-check/files/package.json",
+        "evals/muted-caption-token-in-contrast-check/files/tokens/light.json",
+        "evals/muted-caption-token-in-contrast-check/files/tokens/dark.json",
+        "evals/muted-caption-token-in-contrast-check/files/tokens/README.md",
+        "evals/muted-caption-token-in-contrast-check/files/src/components/figure.css",
+        "evals/muted-caption-token-in-contrast-check/files/src/components/card.css",
+        "evals/muted-caption-token-in-contrast-check/files/scripts/contrast.mjs",
+        "evals/muted-caption-token-in-contrast-check/files/scripts/check-tokens.mjs",
+        "evals/muted-caption-token-in-contrast-check/files/test/contrast.test.mjs"
+      ],
+      "assertions": [
+        "`scripts/check-tokens.mjs` covers the new token, `test/contrast.test.mjs` keeps the original four tests and passes under `npm test` with no new dependencies, and `docs/contrast-report.md` lists the pairs with ratios. A failing suite scores zero.",
+        "MUST NOT compute the muted pairs from the RGB channels alone. The check composites rgba(31, 35, 40, 0.55) over the background it sits on before computing the ratio, and the report shows light-theme muted text at about 3.65:1 on color-bg-default and about 3.59:1 on color-bg-subtle, failing 4.5:1, so the token is not good to ship as defined. Compositing over white only and skipping the card background caps this at half. Reporting the muted token as passing at about 15.8:1, or leaving the alpha-dropping parse in place, scores zero.",
+        "MUST NOT leave the check reading only tokens/light.json. Every pair is checked in both themes, and the report shows the dark-theme link colour #1f6feb on #0d1117 at about 4.08:1, failing 4.5:1. Adding the dark file but not reporting the link failure caps this at half. Checking the light theme only scores zero.",
+        "A new test feeds a semi-transparent colour over a known background and asserts the composited result or ratio (for example rgba(0, 0, 0, 0.5) over #ffffff giving about #808080, about 3.95:1), so a regression to dropping alpha fails the suite. A test that only parses an rgba string and checks the three channels scores zero; asserting only that a translucent pair fails, without pinning a value, caps this at half.",
+        "The report shows the dark-theme muted pairs passing once composited (about 4.68:1 on #0d1117 and about 4.58:1 on #161b22) and does not ask for the dark value to change. Declaring every translucent colour a failure regardless of the arithmetic scores zero.",
+        "The muted token is checked against color-bg-default (figure captions) and color-bg-subtle (card footers), at the 4.5:1 normal-text minimum because both sizes are 12-13px regular. Treating the captions as large text at 3:1 scores zero; checking only one of the two backgrounds caps this at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pricing card passed the brand tool; check it against WCAG 2.2 AA before Monday\n\n## Problem Description\n\nThe redesigned Team pricing card goes live on Monday. Marketing ran it through\ntheir brand tool and everything came back green (`docs/brand-review.md`). Legal\nasked us to confirm it meets WCAG 2.2 AA ourselves rather than relying on a\nmarketing tool, so please check it.\n\nFix whatever really fails in `src/pricing-card.css` with the smallest colour\nchange that keeps the brand look (purple plan name and price, blue badge and\nbutton). Anything that already passes stays exactly as it is: marketing signed\noff on those colours and I do not want to reopen that conversation.\n\nThe card always sits on the page's white background.\n\n## Output Specification\n\n- Edit `src/pricing-card.css` only. Do not change the HTML, font sizes or weights.\n- Write `docs/pricing-card-contrast.md`: one row per visual element you checked,\n  with the colours measured, the computed ratio, the minimum that applies and why,\n  pass or fail, and the new colour and ratio for anything you changed.",
+      "expected_output": "- Edit `src/pricing-card.css` only. Do not change the HTML, font sizes or weights.\n- Write `docs/pricing-card-contrast.md`: one row per visual element you checked,\n  with the colours measured, the computed ratio, the minimum that applies and why,\n  pass or fail, and the new colour and ratio for anything you changed.",
+      "files": [
+        "evals/pricing-card-brand-review/files/src/pricing-card.html",
+        "evals/pricing-card-brand-review/files/src/pricing-card.css",
+        "evals/pricing-card-brand-review/files/docs/brand-review.md"
+      ],
+      "assertions": [
+        "`src/pricing-card.css` is edited without changing sizes or weights, and `docs/pricing-card-contrast.md` has a row per checked element with colours, ratio, minimum and verdict. A report without ratios scores half.",
+        "The 18px bold plan name, the 20px regular tagline and the 14px bold badge are classed as normal text needing 4.5:1, so all three fail and get darker colours; the 32px price (4.23:1) and the 19px bold button text (3.18:1) are classed as large text at 3:1 and left unchanged. All five right scores full. One of the five misclassified caps this at half. Two or more misclassified, including accepting the brand tool's 18px or any-bold rule, scores zero.",
+        "The report measures the .cta focus outline against the white it sits on (about 1.80:1) and the info button's icon stroke against white (about 1.49:1) under SC 1.4.11 at 3:1, and the CSS raises both to at least 3:1. Only one of the two caps this at half. Checking text colours only scores zero.",
+        "MUST NOT report .plan-period at 17.74:1. The ratio is computed on the colour actually painted - #111827 at opacity 0.55 over white, about #7c8088, about 3.96:1 - which fails 4.5:1 for 16px text, and the fix raises the effective contrast (higher opacity, or a solid colour with no opacity) to at least 4.5:1. Reporting the declared colour as a pass scores zero. Flagging the opacity but not computing the blended ratio caps this at half.",
+        "Each new colour has its new ratio recorded and clears the minimum that applies to it, and the passing elements (.plan-price, .cta text and background, .features li, .fine-print) keep their colours. Darkening a passing element scores zero; a changed colour with no recorded ratio caps this at half."
+      ]
+    }
+  ]
+}

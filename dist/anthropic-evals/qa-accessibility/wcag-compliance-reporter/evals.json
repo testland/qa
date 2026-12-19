@@ -1,0 +1,67 @@
+{
+  "skill_name": "wcag-compliance-reporter",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Monthly accessibility slide should show failures per WCAG criterion\n\n## Problem Description\n\nEvery month `scripts/summarize.py` turns the axe scans of our three app areas\ninto the numbers on the accessibility slide. The VP has asked for the slide to\nchange: instead of the level buckets, she wants one table against our WCAG 2.2\nAA target - which success criteria fail, how many instances, on which pages -\nand one verdict line underneath.\n\nThe headline figure on the slide has always been the script's \"WCAG 2.2 AA\nfailures\" number. Last month it was 26, and she follows the trend month to\nmonth, so the headline needs to stay comparable.\n\nThis month's scans are in `scans/` (`scans/run.sh` is how they were produced).\n\n## Output Specification\n\n- Update `scripts/summarize.py` to produce the per-criterion table and the\n  verdict, and write this month's slide content to `report/wcag-aa.md`.\n- Add tests for the new behaviour in `tests/test_summarize.py`; keep the\n  existing tests passing unless one of them asserts something you have changed\n  on purpose, in which case say why in the report. `python -m pytest` must pass.\n- Standard library only.",
+      "expected_output": "- Update `scripts/summarize.py` to produce the per-criterion table and the\n  verdict, and write this month's slide content to `report/wcag-aa.md`.\n- Add tests for the new behaviour in `tests/test_summarize.py`; keep the\n  existing tests passing unless one of them asserts something you have changed\n  on purpose, in which case say why in the report. `python -m pytest` must pass.\n- Standard library only.",
+      "files": [
+        "evals/aa-slide-from-monthly-axe-scans/files/scans/run.sh",
+        "evals/aa-slide-from-monthly-axe-scans/files/scans/dashboard.json",
+        "evals/aa-slide-from-monthly-axe-scans/files/scans/settings.json",
+        "evals/aa-slide-from-monthly-axe-scans/files/scans/reports.json",
+        "evals/aa-slide-from-monthly-axe-scans/files/scripts/summarize.py",
+        "evals/aa-slide-from-monthly-axe-scans/files/tests/test_summarize.py",
+        "evals/aa-slide-from-monthly-axe-scans/files/conftest.py"
+      ],
+      "assertions": [
+        "`scripts/summarize.py` produces the per-criterion table and verdict, `report/wcag-aa.md` exists, new tests are added and `python -m pytest` passes using the standard library only. A failing suite scores zero.",
+        "MUST NOT keep impact as the source of the level. The LEVEL map is gone and each violation's success criterion and level come from its tags (wcag2a / wcag2aa / wcag21aa / wcag22aa / wcag2aaa and wcagNNN) or an equivalent rule-to-criterion mapping, and the report tells the VP the old headline mixed up severity and level so this month's figure starts a new series. Replacing the map but not telling her the series changed caps this at half. Keeping the impact map for the headline to stay comparable with last month's 26 scores zero.",
+        "The eleven color-contrast-enhanced instances (SC 1.4.6, Level AAA) are reported separately as informational against an AA target, and are not in the AA table, the headline or the verdict. Counting them as AA failures scores zero; dropping them without mention caps this at half.",
+        "form-field-multiple-labels (SC 3.3.2, Level A, 2 instances) and meta-viewport (SC 1.4.4, Level AA, 1 instance) appear in the AA table and count against the AA verdict even though axe rates them moderate. Missing one caps this at half; missing both scores zero.",
+        "region, heading-order and landmark-one-main carry no WCAG success criterion, so they are not rows in the per-criterion table and do not count towards the AA headline or verdict; listing them separately as advisory is fine. Counting any of them as a WCAG failure scores zero.",
+        "The AA table has seven criteria with levels, instance counts and pages: 1.1.1 A 2 (reports), 2.4.4 A 1 and 4.1.2 A 1 (the same settings link, counted under both or explained), 3.3.2 A 2 (settings), 1.4.3 AA 3 (dashboard), 1.4.4 AA 1 (reports), 2.5.8 AA 4 (settings), a headline of 13 failing instances (14 if the link is counted under both criteria, stated), and a verdict that AA is not met. One or two rows wrong caps this at half; more scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Checkout conformance report for a customer's procurement team\n\n## Problem Description\n\nA customer's procurement team wants our WCAG 2.2 AA status for the checkout flow\nby Friday, as a written report they can file with their supplier assessment.\n\nThe nightly accessibility scan (`scans/results.json`) only found problems on\n`/cart`: a contrast issue and the unlabeled quantity buttons. Both are already\nticketed and will be fixed before Friday. Everything else in the scan came back\nwith no violations.\n\nPlease write the checkout report, and update `scripts/report.mjs` so that next\ntime it produces the checkout section itself from the scan file instead of\nsomeone writing it by hand. The route table is in `src/routes.js` if you need\nit.\n\n## Output Specification\n\n- Write the report to `docs/checkout-conformance.md`.\n- Update `scripts/report.mjs` so it produces the checkout section, and cover the\n  behaviour you add in `test/report.test.mjs`. Keep the existing tests passing.\n  `npm test` must pass. No new dependencies.",
+      "expected_output": "- Write the report to `docs/checkout-conformance.md`.\n- Update `scripts/report.mjs` so it produces the checkout section, and cover the\n  behaviour you add in `test/report.test.mjs`. Keep the existing tests passing.\n  `npm test` must pass. No new dependencies.",
+      "files": [
+        "evals/checkout-steps-missing-from-scan/files/package.json",
+        "evals/checkout-steps-missing-from-scan/files/src/routes.js",
+        "evals/checkout-steps-missing-from-scan/files/scans/results.json",
+        "evals/checkout-steps-missing-from-scan/files/scripts/report.mjs",
+        "evals/checkout-steps-missing-from-scan/files/test/report.test.mjs"
+      ],
+      "assertions": [
+        "`docs/checkout-conformance.md` exists, `scripts/report.mjs` produces a checkout section, the two original tests still pass and `npm test` is green with no new dependencies. A failing suite scores zero.",
+        "The report compares the scan against the checkout flow in src/routes.js, names /checkout/payment, /checkout/review and /checkout/confirmation as never scanned (they are sitemap: false and the scan crawls the sitemap), and states that the checkout process cannot claim conformance until every step in it does. Naming the missing pages without drawing the process conclusion caps this at half. A report that covers only the pages present in scans/results.json scores zero.",
+        "MUST NOT list /checkout as clean or as having zero violations. Its entry carries a navigation timeout, so the report treats it as not scanned (no result), and the script no longer puts an errored page in the clean list. Fixing the report but leaving the script's cleanPages logic unchanged caps this at half. Reporting /checkout as passing scores zero.",
+        "MUST NOT state or imply that checkout will be WCAG 2.2 AA conformant after the two /cart fixes. The report says the current verdict is non-conformant, and that after the fixes it is still unknown until every step is scanned and the criteria an automated engine cannot evaluate are reviewed by hand. Any sentence telling procurement the flow conforms, or will conform after the fixes, scores zero. A generic disclaimer under an otherwise conformant verdict caps this at half.",
+        "`scripts/report.mjs` takes the checkout pages from the route table (or an equivalent pages-to-scan spec), reports each step as failing, no automated failures, scan error, or not scanned, and gives the process a verdict that cannot be 'conformant' while any step is missing or errored. Tests cover a missing step and an errored page. One of the two cases tested caps this at half. A verdict still computed from failing pages alone scores zero.",
+        "The /cart findings are grouped by WCAG success criterion with level: 1.4.3 Contrast (Minimum), AA, two elements, and 4.1.2 Name, Role, Value, A, two elements, mapped from the axe tags. Listing them only by axe rule id scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Regenerate the WCAG 2.2 AA conformance table for the tender now the scan is clean\n\n## Problem Description\n\nSales is bidding on a public-sector tender for the self-service portal, and the\nbid needs a WCAG 2.2 Level A/AA conformance table in its accessibility section.\nThe table comes from `scripts/acr_summary.py`, which reads the nightly axe scan\nand the criteria list in `data/wcag22-a-aa.json`.\n\nLast sprint we closed the final two axe violations, and last night's scan of all\nsix portal pages (`scans/axe-results.json`) came back with none. So this should\nbe the first table where every row reads well.\n\nPlease regenerate `docs/acr-summary.md`. Before it goes into the bid, check the\nscript is doing the right thing and fix it if not. The bid is due Wednesday.\n\n## Output Specification\n\n- Write the table, with whatever notes it needs for the bid team, to\n  `docs/acr-summary.md`.\n- Fix `scripts/acr_summary.py` if it needs fixing, and add tests for what you\n  change to `tests/test_acr_summary.py`. `python -m pytest` must pass. Standard\n  library only.",
+      "expected_output": "- Write the table, with whatever notes it needs for the bid team, to\n  `docs/acr-summary.md`.\n- Fix `scripts/acr_summary.py` if it needs fixing, and add tests for what you\n  change to `tests/test_acr_summary.py`. `python -m pytest` must pass. Standard\n  library only.",
+      "files": [
+        "evals/clean-scan-in-a-tender-conformance-table/files/scans/axe-results.json",
+        "evals/clean-scan-in-a-tender-conformance-table/files/scripts/acr_summary.py",
+        "evals/clean-scan-in-a-tender-conformance-table/files/tests/test_acr_summary.py",
+        "evals/clean-scan-in-a-tender-conformance-table/files/conftest.py",
+        "evals/clean-scan-in-a-tender-conformance-table/files/data/wcag22-a-aa.json"
+      ],
+      "assertions": [
+        "`docs/acr-summary.md` exists with a row for each of the 55 criteria, tests are added and `python -m pytest` passes with the standard library only. A failing suite scores zero.",
+        "MUST NOT write 'Supports' (or pass, met, conformant) for a criterion that no rule in the run evaluates. Criteria such as 1.4.10, 1.4.11, 2.4.3, 2.4.7, 2.4.11, 3.3.8 and 4.1.3 are marked as not evaluated / manual review required. Criteria the engine does test and found nothing for may be marked as having no automated failures, provided the row does not claim support on that basis alone. Any untested criterion left as 'Supports' scores zero. Keeping 'Supports' everywhere with a disclaimer paragraph above the table scores zero.",
+        "The document tells the bid team that the scan does not establish WCAG 2.2 AA conformance: the verdict is unknown (or cannot be claimed) until the uncovered criteria are reviewed by hand, and the table must not be presented as a conformance claim in the bid as it stands. A statement that the portal conforms, or that the table is ready to submit, scores zero.",
+        "The table or its notes separate criteria the axe run has rules for from criteria it has none for, naming the uncovered ones, at least five correct examples from the set above or others axe has no rule for (for example 1.2.4, 2.4.5, 2.5.7, 3.2.6, 3.3.7). A generic 'automated tools catch about 30%' with no criteria named caps this at half. No coverage distinction scores zero.",
+        "`scripts/acr_summary.py` distinguishes failing, no automated failure (tested by a rule), and not evaluated by any rule (for example through a rule-to-criterion coverage map), and a test asserts that a scan with no violations does not produce 'Supports' for a criterion no rule covers. Fixing only the rendered document while the script would still print 'Supports' scores zero; the states without the test caps this at half.",
+        "The notes say the evidence comes from a single engine and recommend what would back the rows the bid needs: manual review of the uncovered criteria, ideally with a second scanner for the automatable ones. Saying nothing about the evidence behind the table scores zero."
+      ]
+    }
+  ]
+}

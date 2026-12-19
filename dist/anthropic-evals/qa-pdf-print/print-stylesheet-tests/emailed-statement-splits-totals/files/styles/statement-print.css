@@ -1,0 +1,12 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm 22mm;
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); }
+}
+
+@media print {
+  .app-nav, .toolbar { display: none; }
+  body { font-family: 'Source Sans 3', sans-serif; font-size: 10.5pt; }
+  table.transactions tr { break-inside: avoid; }
+  .totals { border-top: 1px solid #000; padding-top: 4mm; }
+}

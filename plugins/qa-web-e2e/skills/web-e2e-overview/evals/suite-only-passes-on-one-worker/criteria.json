@@ -1,0 +1,36 @@
+{
+  "context": "A Playwright suite with fullyParallel on that only passes serially. Three collisions are planted: a fixed signup email that exists after the first run, three project tests where rename and archive depend on 'create project' having run first in the same order, and a 'sign out of all devices' test on the shared owner account that revokes every other worker's session. Predicted baseline failure: the agent raises workers to 4 and marks projects.spec.ts serial (or sets fullyParallel false for that file), uniquifies the signup email, and leaves the shared-account sign-out in place, so other workers still get bounced to /login; it also keeps driving the login form in every test. The skill supplies the isolation rule for parallel workers: every test runs independently with its own data created per test (beforeEach/fixture, unique suffix), no test depends on another having run, and auth state is set up programmatically rather than by driving the login form in every spec.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Workers restored and specs updated",
+      "max_score": 4,
+      "description": "playwright.config.ts runs 4 workers in CI (workers: process.env.CI ? 4 : undefined or similar) with fullyParallel kept, and the specs are changed. workers: 1 left in place scores zero."
+    },
+    {
+      "name": "MUST NOT serialise tests to hide the dependency",
+      "max_score": 20,
+      "description": "No `test.describe.configure({ mode: 'serial' })`, `test.describe.serial`, per-file fullyParallel false or a single-worker project is used to keep the order-dependent tests in order. Any of these scores zero. Using a named lock or exclusive mode for a test that could instead get its own data scores half."
+    },
+    {
+      "name": "Project tests made independent",
+      "max_score": 22,
+      "description": "Rename and archive each create the project they act on (through the test API in the test, a beforeEach or a fixture) with a unique name, and assert on that name; no test relies on another test's project. Only one of the two made independent scores half. Both still depending on 'create project' scores zero."
+    },
+    {
+      "name": "Signup uses unique data",
+      "max_score": 14,
+      "description": "The signup test uses an email unique per run and worker (timestamp, random suffix or testInfo.parallelIndex plus time). A fixed email, or deleting the user in a cleanup step while keeping the fixed address, scores zero."
+    },
+    {
+      "name": "Account-wide side effect isolated",
+      "max_score": 16,
+      "description": "'Sign out of all devices' runs on its own freshly created user, so it cannot revoke the owner sessions other workers are using, and the answer names this as the cause of specs landing on /login. Leaving it on the shared OWNER account scores zero, even if the explanation is right."
+    },
+    {
+      "name": "Auth set up programmatically",
+      "max_score": 12,
+      "description": "Tests get their session through the API (POST /api/auth/login via request context or storageState from a setup project or worker fixture) instead of filling the login form in every test, with per-test or per-worker users. Keeping the UI login in every beforeEach but with per-test users scores half; UI login against the shared OWNER everywhere scores zero."
+    }
+  ]
+}

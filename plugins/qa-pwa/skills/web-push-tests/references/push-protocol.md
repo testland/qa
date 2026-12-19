@@ -5,22 +5,25 @@ Companion detail for `web-push-tests`. The browser-side subscription lifecycle
 is the runnable core in SKILL.md; this file holds the server-side protocol
 tests those steps reference.
 
-## Server-side: handle `410 Gone` for expired endpoints
+## Server-side: handle `404` and `410` for dead endpoints
 
-Per [rfc8030], `410 Gone` is "Returned when the push service ceases retry
-delivery before advertised expiration." In practice it means the subscription
-is no longer valid - the application server must delete the endpoint from its
-store. Test the cleanup path:
+Per [rfc8030] section 7.3, a push service "MUST return a 404 (Not Found)
+status code if an application server attempts to send a push message" to an
+expired subscription. Push services also answer `410 Gone` when "The
+subscription is no longer valid and should be removed from application
+server", for example after `unsubscribe()` ([web-push-protocol]). On either
+code the application server deletes the endpoint from its store (both sources
+accessed 2026-12-19). Test the cleanup path for both:
 
 ```ts
 import { describe, it, expect, vi } from 'vitest';
 import webpush from 'web-push';
 
 describe('subscription cleanup', () => {
-  it('deletes the subscription record on 410 Gone', async () => {
+  it.each([404, 410])('deletes the subscription record on %i', async (statusCode) => {
     vi.spyOn(webpush, 'sendNotification').mockRejectedValue({
-      statusCode: 410,
-      body: 'Gone',
+      statusCode,
+      body: statusCode === 410 ? 'Gone' : 'Not Found',
     } as any);
 
     const db = { delete: vi.fn() };
@@ -36,10 +39,11 @@ The relevant push-service responses per [rfc8030]:
 
 | Code | Per [rfc8030] |
 |---|---|
-| `201 Created` | "Indicates accepted push messages without delivery confirmation requests" |
-| `410 Gone` | "Returned when the push service ceases retry delivery before advertised expiration" - delete endpoint |
-| `413 Payload Too Large` | "may be returned for entity bodies exceeding size limits (though not for bodies ≤ 4096 bytes)" - split or shrink payload |
-| `429 Too Many Requests` | "Used to reject requests exceeding rate limits" - back off |
+| `201 Created` | "indicates that the push message was accepted" (section 5) |
+| `404 Not Found` | Expired subscription (section 7.3) - delete endpoint |
+| `410 Gone` | Not a section 7.3 answer; push services use it for a subscription that is "no longer valid" ([web-push-protocol]) - delete endpoint |
+| `413 Payload Too Large` | "Push services MUST NOT return a 413 status code in responses to an entity body that is 4096 bytes or less in size" (section 7.2) - shrink the payload and resend |
+| `429 Too Many Requests` | "when an application server has exceeded its rate limit"; "The push service SHOULD also include a Retry-After header" (section 8.4) - wait for `Retry-After`, then retry |
 
 ## VAPID JWT shape
 
@@ -78,6 +82,11 @@ it('VAPID JWT has aud, exp ≤ 24h, mailto sub', () => {
 
 Source references:
 
-- rfc8030: https://datatracker.ietf.org/doc/html/rfc8030
+- rfc8030: https://datatracker.ietf.org/doc/html/rfc8030 (accessed 2026-12-19)
+- web-push-protocol: https://web.dev/articles/push-notifications-web-push-protocol (accessed 2026-12-19)
 - rfc8292: https://datatracker.ietf.org/doc/html/rfc8292
 - w3c-push: https://www.w3.org/TR/push-api/
+
+[rfc8030]: https://datatracker.ietf.org/doc/html/rfc8030
+[rfc8292]: https://datatracker.ietf.org/doc/html/rfc8292
+[web-push-protocol]: https://web.dev/articles/push-notifications-web-push-protocol

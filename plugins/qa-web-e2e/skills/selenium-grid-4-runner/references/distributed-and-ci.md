@@ -41,7 +41,11 @@ java -jar selenium-server.jar node \
 
 ## CI integration (GitHub Actions)
 
-Boot the grid, gate on `/status` ready before running tests, and always tear down:
+Boot the grid, gate on `/status` ready before running tests, and always tear down.
+The wait step polls the local Grid (`localhost:4444`) and sends nothing. It reads
+`value.ready` with `jq` because Grid writes `"ready": true` with a space, and
+`/status` answers HTTP 200 even while no Node is ready. When the 60-second
+ceiling is hit, the step fails, so the tests never start:
 
 ```yaml
 on: pull_request
@@ -51,16 +55,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Start Selenium Grid
-        run: docker-compose -f selenium-grid.yml up -d
+        run: docker compose -f selenium-grid.yml up -d
       - name: Wait for Grid ready
         run: |
           for i in {1..30}; do
-            curl -s http://localhost:4444/wd/hub/status | grep -q '"ready":true' && break
+            curl -s http://localhost:4444/status | jq -e '.value.ready == true' >/dev/null && exit 0
             sleep 2
           done
+          echo "Selenium Grid not ready after 60 s"
+          docker compose -f selenium-grid.yml ps
+          exit 1
       - name: Run E2E tests
         run: pytest tests/e2e/ --grid-url=http://localhost:4444/wd/hub
       - name: Tear down Grid
         if: always()
-        run: docker-compose -f selenium-grid.yml down
+        run: docker compose -f selenium-grid.yml down
 ```
+
+Sources, accessed 2026-12-19: the ready flag and HTTP status come from
+[GridStatusHandler.java](https://github.com/SeleniumHQ/selenium/blob/trunk/java/src/org/openqa/selenium/grid/router/GridStatusHandler.java);
+docker-selenium's own wait script reads `.value.ready` with `jq` and exits 1 on
+timeout ([docker-selenium README](https://github.com/SeleniumHQ/docker-selenium#using-a-bash-script-to-wait-for-the-grid));
+the `ubuntu-latest` image ships Docker Compose v2 (`docker compose`) and `jq`
+([Ubuntu 24.04 runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)).

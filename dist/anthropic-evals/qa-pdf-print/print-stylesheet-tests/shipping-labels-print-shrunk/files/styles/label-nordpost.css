@@ -1,0 +1,5 @@
+@page { size: 100mm 150mm; margin: 0; }
+body { margin: 0; font-family: 'Inter', sans-serif; }
+.label { width: 100mm; height: 150mm; box-sizing: border-box; padding: 4mm; }
+.to { font-size: 12pt; line-height: 1.25; }
+.barcode { height: 40mm; background: #000; }

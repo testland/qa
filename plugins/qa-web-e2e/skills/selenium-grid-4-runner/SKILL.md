@@ -169,7 +169,7 @@ Key knobs:
 | Setting | Effect |
 |---|---|
 | `--session-request-timeout` | How long a queued session waits before failing (default 300s) |
-| `--session-retry-interval` | Polling interval for matching capabilities (default 5s) |
+| `--session-retry-interval` | How often a queued request is retried while all slots are busy, in milliseconds (default 15 ms since Grid 4.6.0; earlier 4.x releases counted seconds) |
 | `SE_NODE_MAX_SESSIONS` | Max concurrent sessions per Node (default 1) |
 | `SE_NODE_SESSION_TIMEOUT` | Inactive session cleanup (default 300s) |
 
@@ -180,12 +180,16 @@ typical: 2 Chrome / 1 Firefox per 2-core / 4 GB Node.
 
 Grid 4 exposes:
 
-- **GraphQL endpoint** at `/graphql` for session inspection
-- **Status endpoint** at `/status` for ready-check
-- **Prometheus metrics** at `/wd/hub/status` (Grid health, session
-  counts)
+- **GraphQL endpoint** at `/graphql` for session inspection and Grid
+  counters (`grid { maxSession, sessionCount, sessionQueueSize }`)
+- **Status endpoint** at `/status` (also served under the legacy `/wd/hub`
+  prefix) for the ready check. It answers HTTP 200 either way; only
+  `value.ready` turns true, once a Node is UP with a free slot.
+- **OpenTelemetry tracing** and event logs for every request
 
-For production add a Grafana dashboard polling Prometheus.
+Grid has no Prometheus endpoint. For a Grafana dashboard, poll the GraphQL
+counters with an exporter of your own or send the traces to an OTLP backend
+such as Jaeger.
 
 ## Parsing results
 
@@ -198,8 +202,15 @@ via volume mount.
 
 ## CI integration
 
-Boot the grid, gate on `/status` ready before running tests, and always tear
-down. Full GitHub Actions workflow:
+1. Boot the grid: `docker compose -f selenium-grid.yml up -d`.
+2. Poll `/status` until `value.ready` is true, with a ceiling of a few
+   minutes. An HTTP 200 alone proves nothing (see Observability). When the
+   ceiling is hit, print `docker compose ps` and fail the job, so the tests
+   never start.
+3. Run the tests against `http://localhost:4444/wd/hub`.
+4. Tear the grid down in a step that always runs (`if: always()`).
+
+Full GitHub Actions workflow:
 [references/distributed-and-ci.md](references/distributed-and-ci.md).
 
 ## Anti-patterns
@@ -234,6 +245,18 @@ down. Full GitHub Actions workflow:
   [github.com/SeleniumHQ/docker-selenium](https://github.com/SeleniumHQ/docker-selenium).
 - W3C WebDriver specification - 
   [w3.org/TR/webdriver2/](https://www.w3.org/TR/webdriver2/).
+- Session-queue defaults - Grid CLI options,
+  [selenium.dev/documentation/grid/configuration/cli_options](https://www.selenium.dev/documentation/grid/configuration/cli_options/),
+  and the source of `--session-retry-interval`,
+  [NewSessionQueueOptions.java](https://github.com/SeleniumHQ/selenium/blob/trunk/java/src/org/openqa/selenium/grid/sessionqueue/config/NewSessionQueueOptions.java)
+  (milliseconds from the `selenium-4.6.0` tag on), accessed 2026-12-19.
+- Grid status, GraphQL and tracing -
+  [endpoints](https://www.selenium.dev/documentation/grid/advanced_features/endpoints/),
+  [GraphQL support](https://www.selenium.dev/documentation/grid/advanced_features/graphql_support/),
+  [observability](https://www.selenium.dev/documentation/grid/advanced_features/observability/)
+  and
+  [GridStatusHandler.java](https://github.com/SeleniumHQ/selenium/blob/trunk/java/src/org/openqa/selenium/grid/router/GridStatusHandler.java),
+  accessed 2026-12-19.
 - Composes:
   `browser-matrix-strategy-reference`.
 - Cloud-grid alternatives:

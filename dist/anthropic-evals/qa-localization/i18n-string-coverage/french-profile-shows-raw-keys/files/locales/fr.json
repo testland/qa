@@ -1,0 +1,6 @@
+{
+  "nav": { "home": "Accueil", "orders": "Commandes", "help": "Aide" },
+  "account": { "title": "Votre profil", "edit": "Modifier", "save": "Enregistrer", "delete_account": "Supprimer le compte" },
+  "orders": { "title": "Vos commandes", "number": "Commande {{id}}", "paid_with": "Payé avec PayPal" },
+  "help": { "contact": "<b>Besoin d'aide ?</b> Contactez-nous", "hours": "Horaires d'ouverture" }
+}

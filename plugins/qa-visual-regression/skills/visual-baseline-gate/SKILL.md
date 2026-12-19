@@ -153,10 +153,11 @@ binding output files the pipeline acts on:
 
 1. **Fail closed on a missing classifier run.** Read
    `visual-classifications.json` (written by the classification step, e.g.
-   `visual-diff-classifier`). If the file is absent or empty, emit `BLOCK`
-   with reason `classifier-output-missing` and stop - a missing classifier
-   run is itself a gate failure. Do not attempt to reconstruct
-   classifications.
+   `visual-diff-classifier`). If the file is absent, unparseable or an
+   empty list, emit `BLOCK` with reason `classifier-output-missing` and
+   stop - the classifier writes one record per compared snapshot, so a
+   missing or empty output means it did not run, which is itself a gate
+   failure. Do not attempt to reconstruct classifications.
 2. **Read the acceptance log.** Look for `.visual-acceptance.yml` in the
    branch root; if absent, treat all `intentional` diffs as unaccepted.
 3. **Apply the decision rule** (previous section). Verdict precedence is
@@ -215,9 +216,11 @@ non-zero and the merge is held. The gate prints:
 - percy :: pricing-tablet-768 :: intentional - missing reviewer acceptance
 ```
 
-To turn this build green, a non-author reviewer either fixes the
-`dashboard-mobile-375` regression or, if the diff is actually intended,
-adds both snapshots to `.visual-acceptance.yml` and re-runs the gate.
+To turn this build green, the author fixes the `dashboard-mobile-375`
+regression (a `regression` row blocks whatever the acceptance log says;
+if the diff was in fact intended, it has to be re-classified as
+`intentional` first), and a reviewer who is not the PR author adds
+`pricing-tablet-768` to `.visual-acceptance.yml`; then the gate re-runs.
 The full markdown + JSON artifact and the CI wiring that surfaces this
 output are in
 [references/artifact-and-ci-wiring.md](references/artifact-and-ci-wiring.md).

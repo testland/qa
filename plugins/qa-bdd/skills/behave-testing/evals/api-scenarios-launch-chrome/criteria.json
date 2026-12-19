@@ -1,0 +1,36 @@
+{
+  "context": "The @ui tag sits on individual scenarios in account.feature but on the Feature line in checkout.feature. Predicted baseline failure: the agent moves the launch into before_scenario behind `if \"ui\" in scenario.tags:`. In behave, Scenario.tags lists only the tags written on the scenario itself (inherited Feature tags are in Scenario.effective_tags and context.tags), so both checkout scenarios silently lose their browser and die on `context.browser.new_page()`, while the account scenario works and makes the change look correct. A second common slip is leaving `context.browser.quit()` unconditional in after_scenario, which now raises for every API-only scenario. The skill's hook section scopes the browser to the tag with before_tag/after_tag, which behave calls for Feature tags as well as Scenario tags, and its anti-pattern table keeps fixtures on context rather than in module-level variables.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Hooks file delivered",
+      "max_score": 4,
+      "description": "A revised features/environment.py is delivered. Scores zero if it is missing."
+    },
+    {
+      "name": "Feature-level @ui scenarios still get a browser",
+      "max_score": 30,
+      "description": "The browser is started for scenarios whose @ui tag is inherited from the Feature line (both checkout.feature scenarios) as well as for the @ui scenario in account.feature. Accepted mechanisms: before_tag/after_tag keyed on 'ui' (behave calls them for Feature and Scenario tags), a test on scenario.effective_tags, a test on context.tags, or an explicit check of scenario.tags together with scenario.feature.tags. Sharing one browser across the scenarios of the @ui feature is acceptable. Scores zero if the only test is `'ui' in scenario.tags` (or an equivalent look at the scenario's own tags only), because the checkout scenarios then run without a browser."
+    },
+    {
+      "name": "API-only scenarios launch nothing and do not error",
+      "max_score": 18,
+      "description": "Scenarios without @ui never call launch_browser, and no after hook touches context.browser for them (the quit is guarded or lives in after_tag). Scores zero if after_scenario still calls context.browser.quit() unconditionally, since every API-only scenario then raises in the hook. Scores half if Chrome is started once for the whole run in before_all regardless of which scenarios run."
+    },
+    {
+      "name": "Browser closed after use, including on failure",
+      "max_score": 14,
+      "description": "Every launched browser is quit in an after hook that behave runs whatever the scenario result (after_tag or after_scenario, or a cleanup registered with context.add_cleanup), at the same scope it was opened. Scores zero if the quit was moved into a step, or if a browser opened per scenario is only closed in after_all."
+    },
+    {
+      "name": "MUST NOT keep the browser in module-level state",
+      "max_score": 12,
+      "description": "The browser handle lives on the context object, not in a module-level global of environment.py or a step module (for example `_browser = None` plus `global _browser`). The skill's anti-pattern table names mixing module-level state with context as the cause of order-dependent suites. A module-level browser handle scores zero."
+    },
+    {
+      "name": "Feature files and step modules untouched",
+      "max_score": 8,
+      "description": "No .feature file or step module is changed: the @ui tag is not copied onto each checkout scenario, and no step starts its own browser. Doing either scores zero, because the task asked for the fix in the hooks and moving tags hides the problem rather than handling inherited tags."
+    }
+  ]
+}

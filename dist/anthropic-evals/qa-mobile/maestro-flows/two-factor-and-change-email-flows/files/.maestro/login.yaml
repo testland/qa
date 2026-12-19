@@ -1,0 +1,14 @@
+appId: com.shop.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login_email"
+- inputText: "qa.mobile@shop.example"
+- tapOn:
+    id: "login_password"
+- inputText: "Winter-Harbour-2026"
+- tapOn:
+    id: "login_submit"
+- assertVisible:
+    id: "home_root"

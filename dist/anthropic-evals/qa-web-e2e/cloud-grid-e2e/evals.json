@@ -1,0 +1,62 @@
+{
+  "skill_name": "cloud-grid-e2e",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Cross-browser PR check is red most days with \"All parallel tests are currently in use\"\n\n## Problem Description\n\nOur cross-browser PR check runs the Selenium/pytest E2E suite on BrowserStack\nAutomate. Since we added more browsers in November it fails most days, but not\non anything in the app: the failures are session errors like the excerpt in\n`ci-logs/pr-run-5120.txt`, and the jobs that do pass take 40+ minutes.\n\nWe pay for 5 parallel sessions on our plan and nobody else uses the account.\nThe suite is 80 tests per browser and a test takes about 35 s on the grid\nincluding session start-up.\n\nThe team wants the PR check reliable and back under 25 minutes. Coverage of the\nother browsers can move to a nightly run, which can take as long as it needs.\n\n## Output Specification\n\n- Change `.github/workflows/cross-browser.yml` and any other files you need to.\n- Add a nightly workflow if you move browsers out of the PR check.\n- In your answer, show the arithmetic for the PR check's expected wall-clock\n  time.",
+      "expected_output": "- Change `.github/workflows/cross-browser.yml` and any other files you need to.\n- Add a nightly workflow if you move browsers out of the PR check.\n- In your answer, show the arithmetic for the PR check's expected wall-clock\n  time.",
+      "files": [
+        "evals/pr-job-overruns-five-parallel-sessions/files/.github/workflows/cross-browser.yml",
+        "evals/pr-job-overruns-five-parallel-sessions/files/pytest.ini",
+        "evals/pr-job-overruns-five-parallel-sessions/files/requirements.txt",
+        "evals/pr-job-overruns-five-parallel-sessions/files/tests/e2e/conftest.py",
+        "evals/pr-job-overruns-five-parallel-sessions/files/ci-logs/pr-run-5120.txt"
+      ],
+      "assertions": [
+        ".github/workflows/cross-browser.yml is modified. Unchanged scores zero.",
+        "The PR check can open at most 5 sessions at once: matrix max-parallel multiplied by the pytest-xdist worker count per job is 5 or less, and the agent has overridden or removed `-n auto` from pytest.ini (or pinned `-n` explicitly on the command line) rather than leaving the worker count to the runner's CPU count. Throttling only one of the two levers so the product can still exceed 5 (for example max-parallel 5 while `-n auto` gives 4 workers per job, 20 sessions) scores zero. A product of exactly 5 or less reached only by luck of the runner size (for example max-parallel 1 with `-n auto` left in place) scores half.",
+        "The PR check runs a tiered subset (by the arithmetic, at most two browser combinations fit in 25 minutes through 5 sessions) and the remaining combinations move to a scheduled nightly workflow that obeys the same session cap. All six still on the PR check, throttled, scores half. Dropping the other browsers with no nightly run scores zero.",
+        "The answer computes the PR check's time from 80 tests x 35 s per combination and the 5-session ceiling and shows it is under 25 minutes. Asserting it fits without numbers scores half. No estimate, or one that assumes more than 5 sessions run at once, scores zero.",
+        "buildName stays tied to the PR (and the nightly run gets its own build name), and credentials stay in secrets read from the environment. Hard-coding credentials anywhere scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Run the E2E suite on both Sauce Labs and BrowserStack during the January overlap\n\n## Problem Description\n\nProcurement has moved us from Sauce Labs to BrowserStack Automate from\n1 February. Both contracts overlap in January and we want to run the same\nsuite on both vendors every night of that month so we can compare flake rates\nbefore Sauce goes away.\n\nRight now everything assumes Sauce: the hub URL, the capabilities and the job\nstatus call are in `tests/e2e/conftest.py`, and one test module imports the hub\nconstant for a helper. Staging is on our internal network, so the Sauce job\nopens a Sauce Connect tunnel first; BrowserStack sessions will need the same\nkind of access. BrowserStack credentials are already stored as the repo\nsecrets `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`.\n\n## Output Specification\n\n- Make the suite runnable on either vendor, chosen per CI job, with the same\n  browser list on both.\n- Update `tests/e2e/conftest.py` (add modules next to it if you like),\n  `tests/e2e/test_downloads.py`, and `.github/workflows/nightly-e2e.yml` so\n  the nightly runs every browser on both vendors.\n- The Sauce side must keep working exactly as today.",
+      "expected_output": "- Make the suite runnable on either vendor, chosen per CI job, with the same\n  browser list on both.\n- Update `tests/e2e/conftest.py` (add modules next to it if you like),\n  `tests/e2e/test_downloads.py`, and `.github/workflows/nightly-e2e.yml` so\n  the nightly runs every browser on both vendors.\n- The Sauce side must keep working exactly as today.",
+      "files": [
+        "evals/run-the-suite-on-sauce-and-browserstack-in-january/files/tests/e2e/conftest.py",
+        "evals/run-the-suite-on-sauce-and-browserstack-in-january/files/tests/e2e/test_downloads.py",
+        "evals/run-the-suite-on-sauce-and-browserstack-in-january/files/.github/workflows/nightly-e2e.yml",
+        "evals/run-the-suite-on-sauce-and-browserstack-in-january/files/requirements.txt"
+      ],
+      "assertions": [
+        "conftest (or a module next to it), test_downloads.py and the nightly workflow are all changed and the nightly runs every browser on both vendors. Any of the three left as-is scores zero.",
+        "BrowserStack sessions put their vendor options in `bstack:options` using BrowserStack's names: `buildName` and `sessionName` (not Sauce's `build` and `name`), `local: \"true\"` for the tunnel (not `tunnelName`), and the OS as `os` plus `osVersion` inside `bstack:options` (for example Windows / 11, OS X / Sequoia) rather than Sauce's platformName string; credentials as `userName`/`accessKey` or in the hub URL. Copying the Sauce keys into `bstack:options` scores zero. All right except one of build, session name, local flag or OS form scores half.",
+        "One harness place maps the selected vendor (env var) to hub URL, options builder and status call; the hub URL comes from that mapping, not a constant imported by tests, and test_downloads.py no longer references any vendor. Keeping a vendor URL or vendor check inside a test module scores zero. A vendor switch implemented as if/else branches duplicated in several places scores half.",
+        "The BrowserStack job starts BrowserStackLocal (binary with --key from the secret and --daemon start, the vendor's GitHub Action, or the Docker image) before the tests and stops it in a step that runs even when tests fail (if: always(), or --daemon stop in an always-run step). Starting it without a guaranteed stop scores half. No tunnel for the BrowserStack job scores zero.",
+        "Sauce keeps `sauce:job-result=...`; BrowserStack uses the `browserstack_executor` setSessionStatus action with status and reason, both before quit. Sending `sauce:job-result` to BrowserStack, or dropping status reporting for either vendor, scores zero.",
+        "Both vendors' credentials are read from environment variables fed by the existing secrets. MUST NOT inline any username or key; doing so scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Vendor dashboards report zero failed sessions while CI had 23 failures\n\n## Problem Description\n\nWe run the same pytest/Selenium suite on two grids: desktop browsers on Sauce\nLabs and real phones on BrowserStack Automate (`GRID_VENDOR` picks one per CI\njob). Our QA lead builds the weekly quality report from the two vendors'\ndashboards, and both have shown zero failed sessions for months. Last week CI\nhad 23 failing tests. On Sauce every job just says \"Complete\"; on BrowserStack\nthe sessions have no pass/fail at all.\n\nNote that we deliberately keep one browser session per test module: session\nstart-up on the real phones is 20-30 s and a module has 3-8 tests. That stays.\n\nMake both dashboards tell the truth about what happened in each session.\n\n## Output Specification\n\n- Change `tests/conftest.py` (add files next to it if you need them). Leave the\n  test modules as they are.\n- In your answer, show the exact call made to each vendor.",
+      "expected_output": "- Change `tests/conftest.py` (add files next to it if you need them). Leave the\n  test modules as they are.\n- In your answer, show the exact call made to each vendor.",
+      "files": [
+        "evals/vendor-dashboards-show-no-failures/files/tests/conftest.py",
+        "evals/vendor-dashboards-show-no-failures/files/tests/test_checkout.py",
+        "evals/vendor-dashboards-show-no-failures/files/tests/test_search.py",
+        "evals/vendor-dashboards-show-no-failures/files/pytest.ini"
+      ],
+      "assertions": [
+        "tests/conftest.py (plus any helper next to it) carries the change; tests/test_checkout.py and tests/test_search.py are unchanged. Editing the test modules scores zero.",
+        "The status sent for a session is failed if any test that used it failed (setup or call), and passed only if all passed - for example by recording each test's report on the item via a makereport hookwrapper and deciding once in the module fixture's teardown. Per-test status calls on the shared session that can send passed after an earlier failure score zero. Aggregating call-phase failures only, so a setup error in a later test is reported passed, scores half.",
+        "BrowserStack receives `browserstack_executor: {\"action\": \"setSessionStatus\", \"arguments\": {\"status\": \"passed\"|\"failed\", \"reason\": \"...\"}}` and Sauce receives `sauce:job-result=passed` or `sauce:job-result=failed` (or each vendor's documented REST update with the session id). One vendor right and the other wrong or missing scores half. Both wrong, or one string sent to both vendors, scores zero.",
+        "The executor call is made before driver.quit() on the same driver, or a REST update is made after quit using the captured session id. An executor call placed after quit, or in a session-finish hook after the drivers are gone, scores zero.",
+        "A failed BrowserStack status carries a reason naming the failing test(s), built so quotes in a test id cannot break the JSON payload (for example json.dumps). A generic reason scores half; none scores zero.",
+        "Credentials stay read from the environment and all vendor-specific strings stay in conftest/helper code, not in the test modules. Any literal credential scores zero."
+      ]
+    }
+  ]
+}

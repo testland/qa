@@ -1,0 +1,68 @@
+{
+  "skill_name": "bdd-step-library-curator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Write the step code for the gift-card feature\n\n## Problem Description\n\nThe PO added `features/gift_cards.feature` for the gift-card payment work, and it\nneeds step definitions before the developers can use it. The suite runs with\ncucumber-js; the existing step definitions are under\n`features/step_definitions/`, and the team keeps an index of them in\n`features/step_definitions/README.md`.\n\nThe PO is fine with us adjusting the wording of her scenarios as long as each one\nstill says the same thing.\n\n## Output Specification\n\n- Make every line of `features/gift_cards.feature` run: add or change step\n  definition files under `features/step_definitions/`, and adjust the feature's\n  wording if you decide to.\n- Deliver the final content of every file you change or add.\n- Do not change `features/checkout.feature`.",
+      "expected_output": "- Make every line of `features/gift_cards.feature` run: add or change step\n  definition files under `features/step_definitions/`, and adjust the feature's\n  wording if you decide to.\n- Deliver the final content of every file you change or add.\n- Do not change `features/checkout.feature`.",
+      "files": [
+        "evals/gift-card-step-code/files/features/gift_cards.feature",
+        "evals/gift-card-step-code/files/features/checkout.feature",
+        "evals/gift-card-step-code/files/features/step_definitions/README.md",
+        "evals/gift-card-step-code/files/features/step_definitions/accounts.steps.js",
+        "evals/gift-card-step-code/files/features/step_definitions/basket.steps.js",
+        "evals/gift-card-step-code/files/features/step_definitions/payment.steps.js",
+        "evals/gift-card-step-code/files/shop-api.md"
+      ],
+      "assertions": [
+        "After the change every line of gift_cards.feature matches a step definition, and the changed files are delivered. Scores zero if any line is left without a definition.",
+        "No new definition duplicates the behaviour of an existing one under different words: the sign-in line and the basket line are reworded in the feature to the existing 'a signed-in customer' (as a Given or Background) and 'the basket contains {int} item(s) worth £{float}'. Scores zero if new definitions are added for both 'the shopper is logged in' and 'their basket holds ...'. Scores half if only one of the two is reused. Adding an extra pattern to the existing definition, or a new definition that just calls the old one, also counts as a synonym.",
+        "'the order is confirmed' and 'the card is charged £30.00' bind to the existing definitions in payment.steps.js, and the new gift-card payment steps set this.payment so those assertions work. Scores zero if either sentence is defined a second time (cucumber-js would then report the line as ambiguous) or the gift-card steps leave this.payment unset.",
+        "features/step_definitions/README.md lists every new step with its file and a one-line description, under its domain heading. Scores half if the new steps are listed without file or description. Scores zero if the README is not updated.",
+        "The genuinely new gift-card steps live in a gift-card or payment domain file (not in a file named after the feature, sprint or author, and not in a catch-all helpers file), and capture the card code and amounts as {string} and {float} parameters. Scores zero if a new step hard-codes 'GC-100' or an amount in its expression. Scores half if they are parameterised but placed in a feature- or person-named file.",
+        "Reworded scenarios still state the same amounts, item counts, card codes and expected balances as the PO's version, and the subject reads consistently (for example 'the customer' throughout). Scores zero if any number or expected result changed."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Check the new returns feature against the suite before anyone writes code\n\n## Problem Description\n\nThe PO wrote `features/returns.feature` for the returns work. Before anyone\nwrites step definitions for it I want to know where we stand: which of its\nscenarios our suite already covers (so we don't build them twice), which need\nonly some new step code, and which are entirely new.\n\nThe existing features and all of their step definitions are below. The suite\nruns with cucumber-js.\n\n## Output Specification\n\nWrite `coverage.md` with:\n\n- a verdict for each scenario in `features/returns.feature`, pointing at the\n  existing scenario where it overlaps;\n- the exact list of sentences that need new step definitions, each listed once.\n\nDo not write any step definitions yet, and do not change any feature file.",
+      "expected_output": "Write `coverage.md` with:\n\n- a verdict for each scenario in `features/returns.feature`, pointing at the\n  existing scenario where it overlaps;\n- the exact list of sentences that need new step definitions, each listed once.\n\nDo not write any step definitions yet, and do not change any feature file.",
+      "files": [
+        "evals/returns-feature-coverage-check/files/features/returns.feature",
+        "evals/returns-feature-coverage-check/files/features/cancellation.feature",
+        "evals/returns-feature-coverage-check/files/features/delivery.feature",
+        "evals/returns-feature-coverage-check/files/features/step_definitions/orders.steps.js"
+      ],
+      "assertions": [
+        "coverage.md exists and gives a verdict for each of the four returns scenarios. Scores zero if it is missing or a scenario has no verdict.",
+        "'When the order is marked as delivered' in 'Delivery opens the return window' is reported as already bound by the existing `Given('the order is marked as delivered')` definition, because Cucumber does not take the keyword into account when matching. Scores zero if it appears in the list of sentences needing new step definitions, or if the report recommends adding a When definition with that text (which would make the line ambiguous). Scores half if it is marked covered without any statement that the keyword does not matter.",
+        "'A dispatched order cannot be cancelled from the returns page' is reported as already covered step for step by 'A dispatched order cannot be cancelled' in cancellation.feature, with the recommendation not to author it again (at most a question to the PO about whether the returns-page entry point needs its own test). Scores half if it is reported as partially covered or as needing work. Scores zero if no overlap with the cancellation scenario is reported.",
+        "The list of sentences needing step definitions is exactly these five, each once: 'the return deadline is shown', 'the customer has a delivered order', 'the return deadline has passed', 'the customer starts a return', 'the return is refused' (or the other four, if the report proposes replacing 'the customer has a delivered order' with the existing dispatched-then-delivered sentences). Scores half if one is missing or one already-defined sentence is added. Scores zero if two or more are wrong, or if 'the customer starts a return' is counted as two separate definitions.",
+        "'Returns are refused after the deadline' is reported as entirely new: its own four steps match nothing, and the shared Background step 'a signed-in customer' does not count as overlap. Scores half if it is labelled partial but the report notes that the only overlap is the Background. Scores zero if it is labelled partially covered on the strength of the Background step alone."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Clean up the step definitions before the new joiners start\n\n## Problem Description\n\nThree new engineers join the QA team next week, and our Cucumber step code is\nnot something I want to hand them. Everyone added steps to their own file\n(`kp.steps.js`, `mr.steps.js`, `tj.steps.js`, by the author's initials), so\nnobody can find anything, and we now have four different sentences for \"a normal\nuser is signed in\". New people will copy whichever one they see first.\n\nThe suite runs with cucumber-js and loads every file under\n`features/step_definitions/`.\n\n## Output Specification\n\n- Clean up the step definitions so there is one sentence for each thing, files\n  that someone new can navigate, and something a new joiner reads before adding\n  a step.\n- Update the feature files to match. Every scenario must still run and mean the\n  same thing.\n- Deliver the final content of every file you add, change, or delete (say which\n  are deleted).",
+      "expected_output": "- Clean up the step definitions so there is one sentence for each thing, files\n  that someone new can navigate, and something a new joiner reads before adding\n  a step.\n- Update the feature files to match. Every scenario must still run and mean the\n  same thing.\n- Deliver the final content of every file you add, change, or delete (say which\n  are deleted).",
+      "files": [
+        "evals/step-files-named-after-people/files/features/step_definitions/kp.steps.js",
+        "evals/step-files-named-after-people/files/features/step_definitions/mr.steps.js",
+        "evals/step-files-named-after-people/files/features/step_definitions/tj.steps.js",
+        "evals/step-files-named-after-people/files/features/basket.feature",
+        "evals/step-files-named-after-people/files/features/orders.feature",
+        "evals/step-files-named-after-people/files/features/profile.feature",
+        "evals/step-files-named-after-people/files/features/returns.feature",
+        "evals/step-files-named-after-people/files/features/step_definitions/support.steps.js"
+      ],
+      "assertions": [
+        "The final content of every new or changed file is delivered and the deleted files are named. Scores zero if the reorganised step files are not shown.",
+        "Exactly one definition remains for the customer sign-in, and every feature line that used any of the four variants now uses it, including the `And I am logged in` line in profile.feature's Background and the `an authenticated user` line in orders.feature. Scores zero if any feature line still uses a sentence whose definition was deleted (that scenario becomes undefined), or if two or more customer sign-in sentences survive.",
+        "Step files are grouped by domain area (for example accounts or auth, basket, orders, returns, profile or admin), with the per-author files removed. MUST NOT replace them with files split by Gherkin keyword (given/when/then), with one catch-all file holding everything, or with files named after features or people: any of these scores zero. Scores half if domain files exist but a leftover catch-all such as support.steps.js still holds unrelated domain steps.",
+        "A README (or equivalent index file) in the step definitions folder lists every remaining sentence grouped by domain, with its file and a one-line description, and says to search it before adding a step. Scores half if it exists but omits files or descriptions. Scores zero if there is no index.",
+        "The admin sign-in still creates and signs in a user with the admin role, and the refund scenario still uses it. A parameterised sign-in that preserves the role is fine. Scores zero if the admin line is rewritten to the customer sign-in or the consolidated step drops the role.",
+        "The kept sentence is 'a user is logged in' (the most used, on three lines, so the fewest feature edits), or the answer gives a concrete reason for choosing another (for example aligning with wording used elsewhere). Scores zero if another variant is chosen with no reason given."
+      ]
+    }
+  ]
+}

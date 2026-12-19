@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Clipkeep",
+  "version": "2.4.0",
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "permissions": ["storage", "contextMenus"],
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["src/content.js"] }
+  ]
+}

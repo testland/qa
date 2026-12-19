@@ -91,8 +91,13 @@ to run it under:
 | Order create          | timeout            | 504; circuit-breaker opens after 3rd        |
 
 Per [toxiproxy-readme][toxiproxy], the canonical toxic types include
-**latency**, **down** (forced failure), **bandwidth**, **slow_close**,
-**timeout**, **slicer**, **limit_data**, **reset_peer**.
+**latency**, **bandwidth**, **slow_close**, **timeout**, **slicer**,
+**limit_data**, **reset_peer**. **down** is not a toxic: it disables the
+proxy (`enabled: false` via `POST /proxies/{proxy}`, or
+`toxiproxy-cli toggle <proxy>`), so connections to it are refused at the
+TCP level. Toxiproxy never returns an HTTP status itself; any 5xx comes
+from the app reacting to the TCP fault (README "down" and "Proxy fields",
+accessed 2026-12-19).
 
 The matrix is the load-bearing artifact: what the team **expects**
 under each condition is what differentiates resilience verification
@@ -142,10 +147,10 @@ Match toxics to documented resilience requirements:
 
 | Resilience pattern documented            | Toxic to inject                        |
 |------------------------------------------|----------------------------------------|
-| Retry on 5xx                              | `down` (forced 5xx) or `reset_peer`   |
+| Retry on a failed upstream call           | `reset_peer`, or proxy disabled (`down`) |
 | Timeout after Nms                         | `latency=N+500` (force the timeout)    |
-| Circuit-breaker after 3 failures          | `down` for ≥3 requests                  |
-| Fallback to cache when upstream unreachable | `down` indefinitely                  |
+| Circuit-breaker after 3 failures          | proxy disabled (`down`) for ≥3 requests |
+| Fallback to cache when upstream unreachable | proxy disabled (`down`) indefinitely |
 | Bulkhead under load                       | `bandwidth=very-low`                    |
 | Slow-loris client                         | `slow_close` on response                |
 
@@ -177,7 +182,7 @@ exists to surface.
 | Chaos in production                                           | Real users observe; oncall pages.                                 | CI / staging only. Production chaos requires the team's full chaos engineering practice (Gremlin / Litmus + approval flow). |
 | Per-PR chaos matrix                                            | Adds 10+ minutes; team disables.                                  | Nightly chaos runs; PR runs only the control row. |
 | Asserting "chaos must not break anything"                     | Every system has a breaking point; the test trivially fails.    | Assert specific resilience behavior under specific conditions; document the breaking point as accepted. |
-| Using `down` for everything                                    | `down` forces 5xx; doesn't model real-world latency / bandwidth. | Mix `latency`, `bandwidth`, `timeout`, `reset_peer` for realistic mixes. |
+| Using `down` for everything                                    | `down` (proxy disabled) refuses every connection; doesn't model real-world latency / bandwidth. | Mix `latency`, `bandwidth`, `timeout`, `reset_peer` for realistic mixes. |
 | Skipping the control row                                      | Without control, the matrix can't distinguish chaos failures from test bugs. | Always run a no-toxic scenario as the baseline. |
 
 ## Limitations

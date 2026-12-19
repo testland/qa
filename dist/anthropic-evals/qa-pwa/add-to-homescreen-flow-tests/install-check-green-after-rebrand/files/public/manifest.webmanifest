@@ -1,0 +1,22 @@
+{
+  "name": "Harbor Notes",
+  "short_name": "Harbor",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1d2a",
+  "theme_color": "#0b1d2a",
+  "icons": [
+    { "src": "/icons/harbor-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/harbor-384.png", "sizes": "384x384", "type": "image/png" },
+    { "src": "/icons/harbor-1024-maskable.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
+  ],
+  "prefer_related_applications": true,
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=com.example.harbor",
+      "id": "com.example.harbor"
+    }
+  ]
+}

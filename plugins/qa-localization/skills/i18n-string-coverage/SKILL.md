@@ -63,7 +63,7 @@ For more comprehensive detection, language-specific tooling:
 |------------------------|----------------------------------------------------|
 | `i18n-extract` (npm)    | JS/TS - extracts keys + finds missing             |
 | `eslint-plugin-i18next` | JS/TS - ESLint rule for unwrapped strings         |
-| `pylint-django-i18n`    | Django - pylint plugin                              |
+| `django-admin makemessages` | Django - extracts marked strings into `.po` files |
 | `i18nspector` (Debian)   | Lints `.po` files                                   |
 | `xgettext`              | Cross-language: extracts strings from source       |
 
@@ -172,6 +172,9 @@ re-runs. The scan reports zero new untranslated strings and the gate passes.
 ## References
 
 - [w3rtl][w3rtl] - W3C on `dir` attribute + RTL languages.
+- Django `makemessages` ("pulls out all strings marked for translation"):
+  https://github.com/django/django/blob/main/django/core/management/commands/makemessages.py
+  (accessed 2026-12-19).
 - `pseudo-localization-runner` - sibling: layout-level i18n testing.
 - `rtl-rendering-tester` - RTL-specific rendering verification.
 - `locale-format-validator` - date / number / currency format verification.

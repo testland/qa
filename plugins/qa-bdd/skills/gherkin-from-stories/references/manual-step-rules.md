@@ -1,5 +1,15 @@
 # Manual test steps to declarative Gherkin - classification and rewrite rules
 
+Contents:
+
+- Step 1 - Classify each manual step
+- Step 2 - Declarative-rewrite rules (R1-R5)
+- Step 3 - Emit a side-by-side rewrite table
+- Step 4 - Validate against project conventions
+- Migration-specific anti-patterns
+- Migration-specific limitations
+- Sources
+
 Deep reference for `gherkin-from-stories` ("from manual test steps" input
 shape). Consult when migrating manual scripts (TestRail / Qase / Xray
 exports) to BDD or handing a manual script to an automation engineer.

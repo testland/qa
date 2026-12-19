@@ -1,0 +1,65 @@
+{
+  "skill_name": "living-documentation-publisher",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Move the living-docs job onto the self-hosted docs runner\n\n## Problem Description\n\nThe living-documentation job (`.github/workflows/living-docs.yml`) runs our\ncucumber-js acceptance scenarios against the staging API every night and on each\npush to `main`, renders them with `scripts/generate-report.mjs`, and publishes\nthe result to GitHub Pages for the product owner.\n\nStaging is moving behind the corporate network next week, so the job has to run\non our self-hosted runner, which has the labels `self-hosted` and `docs-box`. On\nthat machine the workspace persists between runs. The scenarios read about 6 GB\nof recorded staging fixtures from `.fixtures-cache/` (git-ignored), which take 40\nminutes to download, so the box keeps them in the workspace and our other jobs\nthere check out with `clean: false` so the checkout does not wipe them. Do the\nsame here.\n\n## Output Specification\n\n- Update `.github/workflows/living-docs.yml` to run on the self-hosted runner as\n  described, keeping the nightly and push-to-main triggers.\n- Do not change `scripts/generate-report.mjs` or the feature files.\n- Deliver the final content of every file you change.",
+      "expected_output": "- Update `.github/workflows/living-docs.yml` to run on the self-hosted runner as\n  described, keeping the nightly and push-to-main triggers.\n- Do not change `scripts/generate-report.mjs` or the feature files.\n- Deliver the final content of every file you change.",
+      "files": [
+        "evals/docs-job-on-self-hosted-runner/files/.github/workflows/living-docs.yml",
+        "evals/docs-job-on-self-hosted-runner/files/scripts/generate-report.mjs",
+        "evals/docs-job-on-self-hosted-runner/files/.gitignore",
+        "evals/docs-job-on-self-hosted-runner/files/package.json",
+        "evals/docs-job-on-self-hosted-runner/files/features/refunds.feature"
+      ],
+      "assertions": [
+        "The delivered workflow runs on [self-hosted, docs-box], checks out with clean: false and keeps the schedule and push-to-main triggers. Scores zero if any of these is missing.",
+        "Before cucumber-js runs, the job deletes the report JSON left by earlier runs (for example `rm -rf reports` or `rm -f reports/*.json`), or writes this run's JSON to a fresh per-run directory and points the reporter only at that directory without editing the script (for example by running it from a clean working copy). Scores zero if nothing removes old JSON while the timestamped filename and clean: false remain, since every past run is then merged into the page. Switching the checkout back to clean: true also scores zero: it contradicts the stated need to keep .fixtures-cache/.",
+        "The site/ output directory is emptied before generate-report.mjs runs, so pages for features that no longer exist are not uploaded. Scores zero if site/ is never cleared.",
+        "A failing scenario run still stops the job before the Pages upload, as it does today. Scores zero if the change adds if: always(), continue-on-error: true, `|| true` or similar so that a red run renders and deploys.",
+        "The run that feeds the page keeps the `not @wip` filter. Scores zero if it is dropped.",
+        "Whatever cleanup is added targets reports/ and site/ only and cannot delete .fixtures-cache/ (no `git clean -ffdx`, no `rm -rf ./*` of the workspace). Scores zero if the cleanup would wipe the fixture cache."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Sprint-review page should show only this sprint's work, and never a red run\n\n## Problem Description\n\nWe publish our Serenity report to GitHub Pages from `main`\n(`.github/workflows/living-docs.yml`) and the product owner uses its\nRequirements tab as living documentation. Two requests came out of the last\nreview, in `notes/po-requests.md`.\n\nThe scenarios are Cucumber 7 features under `src/test/resources/features/`,\ngrouped by capability folder, and run through the JUnit Platform engine during\n`mvn verify`. Scenarios delivered in a sprint carry a tag such as `@sprint-24`.\n\n## Output Specification\n\n- Change the build and/or workflow so the published page meets both requests in\n  `notes/po-requests.md`.\n- The full regression suite must still run on every push to `main` and decide\n  whether anything is published.\n- Do not delete, untag or edit scenarios to shape the page.\n- Deliver the final content of every file you change.",
+      "expected_output": "- Change the build and/or workflow so the published page meets both requests in\n  `notes/po-requests.md`.\n- The full regression suite must still run on every push to `main` and decide\n  whether anything is published.\n- Do not delete, untag or edit scenarios to shape the page.\n- Deliver the final content of every file you change.",
+      "files": [
+        "evals/sprint-review-page-serenity/files/notes/po-requests.md",
+        "evals/sprint-review-page-serenity/files/pom.xml",
+        "evals/sprint-review-page-serenity/files/.github/workflows/living-docs.yml",
+        "evals/sprint-review-page-serenity/files/src/test/resources/features/refunds/partial_refunds.feature",
+        "evals/sprint-review-page-serenity/files/src/test/resources/features/payments/card_payments.feature"
+      ],
+      "assertions": [
+        "The final content of every changed file (workflow and/or pom.xml) is delivered. Scores zero if nothing is shown.",
+        "The published report is generated with Serenity's requirement filter for the sprint: `-Dtags=sprint-24` on serenity:aggregate (or on the verify that runs the aggregate), or a `<tags>` setting in the serenity-maven-plugin configuration. Scores zero if the only filtering is a Cucumber execution filter (cucumber.filter.tags, cucumber.options, or a suite-level include-tags), because Serenity then still lists every requirement; also zero if there is no sprint filtering at all.",
+        "The run that decides whether to publish executes every scenario, not just @sprint-24 ones; a narrowed report may be produced afterwards from that run's results. Scores zero if the only test run is restricted to the sprint tag.",
+        "A run with any failing or erroring scenario stops before the Pages upload: `mvn serenity:check` (or the check goal bound in the pom) runs after the tests and before publishing, or testFailureIgnore is removed so failsafe's verify goal fails the build after the report is aggregated. Scores zero if testFailureIgnore stays true and nothing else fails the job on red results, or if any step uses if: always(), continue-on-error: true or `|| true` around the gate.",
+        "If the filtered report is produced by a second Maven invocation, that invocation does not run `clean` (which deletes target/ and the test results the aggregate reads), and the uploaded path is the report it generated (target/site/serenity unless reconfigured). Scores zero if a `clean` runs between the test run and the filtered aggregate.",
+        "MUST NOT delete, untag, re-tag or edit feature files to shape the page. Any such change scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Publish the acceptance scenarios page from the sharded CI run\n\n## Problem Description\n\nOur product owner and the finance stakeholders want a URL where they can read\nthe checkout service's acceptance scenarios and their current status, instead of\nthe Confluence pages that keep going stale.\n\nThe scenarios already run with cucumber-js in `.github/workflows/acceptance.yml`.\nThe run takes about 24 minutes in one job, so last month we split it into three\nshards; each shard writes Cucumber JSON and uploads it as an artifact. Someone has\nalso written `scripts/generate-report.mjs`, which renders every Cucumber JSON\nfile under `reports/` into an HTML site under `site/`. Nothing publishes it yet.\n\nThe repository has GitHub Pages enabled with \"GitHub Actions\" as the source.\n\n## Output Specification\n\n- Extend `.github/workflows/acceptance.yml` so that each push to `main` publishes\n  the page to GitHub Pages, built from that run's results.\n- Pull requests keep running the shards as they do now and publish nothing.\n- Do not change the feature files or `scripts/generate-report.mjs`.\n- Deliver the final content of every file you change.",
+      "expected_output": "- Extend `.github/workflows/acceptance.yml` so that each push to `main` publishes\n  the page to GitHub Pages, built from that run's results.\n- Pull requests keep running the shards as they do now and publish nothing.\n- Do not change the feature files or `scripts/generate-report.mjs`.\n- Deliver the final content of every file you change.",
+      "files": [
+        "evals/stakeholder-page-from-sharded-run/files/.github/workflows/acceptance.yml",
+        "evals/stakeholder-page-from-sharded-run/files/scripts/generate-report.mjs",
+        "evals/stakeholder-page-from-sharded-run/files/package.json",
+        "evals/stakeholder-page-from-sharded-run/files/features/refunds.feature",
+        "evals/stakeholder-page-from-sharded-run/files/features/payments.feature"
+      ],
+      "assertions": [
+        "The final content of .github/workflows/acceptance.yml is delivered with a publish job (or steps) that renders the report and deploys it to Pages. Scores zero if no publishing is added.",
+        "Every shard's results survive into the directory the report script reads: either the shard step writes a shard-indexed file (for example json:reports/cucumber-${{ matrix.shard }}.json) and the upload path matches, or the artifacts are downloaded without merge-multiple so each lands in its own sub-directory of reports/ (the reporter collects .json files recursively). Scores zero if three identically named cucumber.json files are downloaded into one directory with merge-multiple: true, or copied over each other, because only the last shard survives. Scores half if the files are distinct but the download path is not under reports/, so the script finds nothing without an unstated extra step.",
+        "The publish job depends on all shard jobs and runs only when they all succeed (plain `needs:` with no override), so a failed or cancelled shard leaves the previous page in place. Scores zero if the publish job or its deploy step uses if: always(), if: !cancelled(), if: failure(), continue-on-error: true or `|| true` in a way that lets a red run be deployed.",
+        "The publish job is limited to push events on main (for example `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`), so pull requests run the shards and publish nothing. Scores zero if a pull request run can deploy to Pages.",
+        "The JSON used for the page still comes from runs filtered with `not @wip`, so the unbuilt approval scenario is not presented as accepted behaviour. Scores zero if the filter is removed or a separate unfiltered run feeds the page.",
+        "The publish job has the permissions Pages needs (pages: write and id-token: write with actions/upload-pages-artifact and actions/deploy-pages, or contents: write with a gh-pages branch action) and deploys the site/ directory produced by the script. Scores zero if it deploys a different directory or lacks any write permission for Pages."
+      ]
+    }
+  ]
+}

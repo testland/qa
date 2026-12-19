@@ -1,0 +1,17 @@
+name: visual
+
+on:
+  pull_request:
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+      # ... screenshot checks and classifier steps produce visual-classifications.json ...
+      - name: Visual gate
+        run: python scripts/visual_gate.py --pr-author "${{ github.event.pull_request.user.login }}"

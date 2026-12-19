@@ -27,7 +27,7 @@ mechanics of running and gating multiple engines together.
 | Application UI, page-driven full-flow coverage              | **Playwright snapshots** or **Percy + Playwright SDK** | Page-level pixel diffs; full-page scroll capture. |
 | Already on BrowserStack; want hosted UI + cross-browser     | **Percy** | First-party BrowserStack integration; AI noise-filtering review mode. |
 | Free / no SaaS dependency; OK with diff-image artifacts in CI | **Playwright snapshots** | Self-hosted; baselines committed to repo. |
-| Storybook + free / self-hosted                               | **@storybook/test-runner postVisit + Playwright snapshots** | Per-story coverage with the Playwright snapshot mechanics. |
+| Storybook + free / self-hosted                               | **@storybook/test-runner postVisit + jest-image-snapshot** | Per-story coverage, baselines in the repo; the test-runner supports Storybook up to 10 ([test-runner docs]). |
 
 **Anti-pattern:** running both Percy and Chromatic on the same project
 "to compare" - duplicate snapshot quota cost without a useful signal.
@@ -81,15 +81,34 @@ A snapshot can become noisy in three ways. The fix differs:
 
 | Source of noise                                | Right tool                                     |
 |------------------------------------------------|------------------------------------------------|
-| Animated GIF / SVG / video                     | `freezeAnimatedImage` (Percy) or Playwright `animations: 'disabled'`. |
+| CSS animations / transitions, carousels        | Playwright `animations: 'disabled'` (the `toHaveScreenshot` default); it stops only CSS animations, CSS transitions and Web Animations ([Playwright screenshot options]). |
+| Animated GIF, video, JS-driven canvas motion   | Pause or replace it in test mode, or mask it. Percy's `freezeAnimatedImage` works only for Percy on Automate ([Percy snapshot schema]). |
 | Caret blink, focus rings, hover states         | `caret: 'hide'` (Playwright); avoid `:hover` in story render. |
-| Live data (timestamps, counters, A/B variants)  | **Mask** the element (`mask` / `ignoreRegionSelectors`). |
+| Live data (timestamps, counters, A/B variants)  | **Mask** the element (Playwright `mask`). Percy web snapshots have no mask: hide it with `percyCSS` (`ignoreRegionSelectors` is Percy on Automate only). |
 | Anti-aliasing, sub-pixel font rendering        | **Threshold** - bump `maxDiffPixels` (50 - 200) or `threshold` (0.2 default → 0.3 max). |
 | Async content that hasn't loaded               | **Wait** before snapshot (`page.waitForSelector`, `await expect(loc).toBeVisible()`). |
 
-Order of preference: **wait → mask → threshold**. Reaching for
-threshold first hides real regressions; waiting / masking surgically
-removes the *known* noise without inflating tolerance.
+Order of preference:
+
+1. **Wait** for the content the snapshot is about.
+2. **Mask** (or freeze) only what changes on every render.
+3. **Threshold** last, and only for anti-aliasing.
+
+Reaching for threshold first hides real regressions; waiting / masking
+surgically removes the *known* noise without inflating tolerance. In
+Playwright:
+
+```ts
+test('invoices page', async ({ page }) => {
+  await page.goto('/invoices');
+  // 1. Wait: rows loaded, skeleton gone
+  await expect(page.getByRole('row', { name: /INV-/ }).first()).toBeVisible();
+  await expect(page).toHaveScreenshot('invoices-1280.png', {
+    mask: [page.getByTestId('last-synced')], // 2. Mask: live timestamp
+    maxDiffPixels: 100,                      // 3. Threshold: anti-aliasing only
+  });
+});
+```
 
 **Anti-pattern:** `maxDiffPixels: 5000` "to make the build green". A
 five-thousand-pixel tolerance hides whole component regressions; the
@@ -167,3 +186,18 @@ A few projects do not benefit from visual regression testing:
 If you find yourself retiring more than ~20 % of your baselines as
 "chronically flaky" - the project is in this category. Switch
 strategies rather than fight the tool.
+
+## Sources
+
+Accessed 2026-12-19.
+
+- [Playwright screenshot options] - `animations` (default `"disabled"`
+  in `toHaveScreenshot`), `mask`, `caret` (default `"hide"`),
+  `threshold` (default `0.2`).
+- [Percy snapshot schema] - `fullPage`, `freezeAnimatedImage` and
+  `ignoreRegions` are marked `onlyAutomate`; `percyCSS` is a web option.
+- [test-runner docs] - incompatible with Storybook 11.
+
+[Playwright screenshot options]: https://playwright.dev/docs/api/class-pageassertions#page-assertions-to-have-screenshot-1
+[Percy snapshot schema]: https://github.com/percy/cli/blob/master/packages/core/src/config.js
+[test-runner docs]: https://storybook.js.org/docs/writing-tests/integrations/test-runner

@@ -3,7 +3,7 @@ name: add-to-homescreen-flow-tests
 description: "Use when a PWA's manifest, icons or install handler change, install conversions drop, or an install test is flaky. Builds Playwright tests for the install flow: installability criteria, the beforeinstallprompt and userChoice chain, the iOS Safari path and display-mode standalone after install."
 metadata:
   keywords: "add-to-homescreen, beforeinstallprompt, appinstalled, display-mode, apple-touch-icon"
-  version: "1.2.8"
+  version: "1.2.9"
 ---
 
 # add-to-homescreen-flow-tests
@@ -29,6 +29,7 @@ the workflow consumes it by emitting verification cells.
 [install-criteria]: https://web.dev/articles/install-criteria
 [learn-pwa]: https://web.dev/learn/pwa/installation
 [customize-install]: https://web.dev/articles/customize-install
+[chrome-install-update]: https://developer.chrome.com/blog/update-install-criteria
 
 This builder generates the *per-PWA* suite from the project's
 actual manifest + SW + page handler - the artifact you check into
@@ -39,7 +40,9 @@ validation, prompt capture, iOS metadata, `display-mode` MQ) are in
 Composes with:
 
 - [references/install-flow-reference.md](references/install-flow-reference.md) - the four-stage timeline this builder follows step-by-step.
-- `service-worker-lifecycle-tests` - Stage 1 of the install gate requires an active SW; pair this
+- `service-worker-lifecycle-tests` - [install-criteria] lists no service worker, so the
+  install gate does not need one (Chrome dropped the requirement in 108 on mobile and 112 on
+  desktop, per [chrome-install-update], accessed 2026-12-19); when the PWA ships one, pair this
   builder's output with the lifecycle spec for full coverage.
 
 ## When to use
@@ -137,7 +140,8 @@ test.describe('PWA install gate (per web.dev/articles/install-criteria)', () => 
     expect(url.startsWith('https://') || url.startsWith('http://localhost')).toBe(true);
   });
 
-  test('service worker is registered (install prerequisite)', async ({ page, context }) => {
+  test('service worker is registered (offline support, not an install criterion)', async ({ page, context }) => {
+    // web.dev/articles/install-criteria lists no service worker: keep this cell only when the PWA ships one.
     await page.goto('https://localhost:3000/');
     let [sw] = context.serviceWorkers();
     if (!sw) sw = await context.waitForEvent('serviceworker');
@@ -156,8 +160,8 @@ Per [customize-install], the canonical lifecycle is
 test('beforeinstallprompt: deferred prompt + click → userChoice resolves', async ({ page }) => {
   await page.goto('https://localhost:3000/');
 
-  // Simulate engagement gate - per install-criteria, "Users must click/tap the page
-  // at least once and spend minimum 30 seconds viewing it"
+  // Simulate engagement gate - per install-criteria, "The user needs to have clicked or
+  // tapped on the page at least once" and "spent at least 30 seconds viewing the page"
   await page.click('body');
   await page.waitForTimeout(31_000);
 
@@ -323,7 +327,7 @@ matrix:
 
 CI gates on every matrix cell having a passing spec.
 
-## Worked example: a 14-cell install suite
+## Worked example: a 16-cell install suite
 
 For a PWA with manifest `{ name, short_name, display: 'standalone',
 start_url: '/', icons: [192, 512] }`, SW at `/sw.js`, install button
@@ -362,8 +366,9 @@ the four classes of install regression most teams hit:
 ## Limitations
 
 - **The 31-second engagement wait is real.** Per [install-criteria]
-  "Users must click/tap the page at least once and spend minimum 30
-  seconds viewing it." The test cell from Step 3 sleeps the wait
+  "The user needs to have clicked or tapped on the page at least once"
+  and "The user needs to have spent at least 30 seconds viewing the
+  page" (accessed 2026-12-19). The test cell from Step 3 sleeps the wait
   literally - slow tests by ~30s. Run only on release branches if
   PR-CI time pressure is high.
 - **Headless WebAPK minting can't be asserted.** Step 4's
@@ -388,9 +393,12 @@ the four classes of install regression most teams hit:
 
 ## References
 
-- web.dev - Install criteria (every gate cell, including HTTPS, SW,
-  manifest fields, and the 30s engagement requirement) - 
-  [install-criteria].
+- web.dev - Install criteria (every gate cell, including HTTPS,
+  manifest fields, and the 30s engagement requirement; no service
+  worker) - [install-criteria], accessed 2026-12-19.
+- Chrome for Developers - Changes to installability criteria (service
+  worker requirement removed in Chrome 108 mobile, 112 desktop) -
+  [chrome-install-update], accessed 2026-12-19.
 - web.dev - Learn PWA: Installation (per-platform flow, iOS Share
   menu path, `apple-touch-icon` requirement) - [learn-pwa].
 - web.dev - Customize the install experience (`beforeinstallprompt`

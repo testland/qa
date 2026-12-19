@@ -1,0 +1,16 @@
+<button id="share-trigger" type="button">Share</button>
+
+<div id="share-dialog" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
+  <h2 id="share-title"></h2>
+
+  <label for="share-email">Email address</label>
+  <input id="share-email" type="email" autocomplete="email">
+
+  <div id="share-can-edit" role="checkbox" aria-checked="false" tabindex="0">Can edit</div>
+
+  <div class="share-footer">
+    <button id="share-send" type="button">Send invite</button>
+  </div>
+
+  <button id="share-close" type="button" aria-label="Close">×</button>
+</div>

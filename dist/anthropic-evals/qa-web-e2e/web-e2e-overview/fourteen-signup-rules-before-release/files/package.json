@@ -1,0 +1,9 @@
+{
+  "name": "signup-web",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "e2e": "playwright test"
+  },
+  "devDependencies": { "@playwright/test": "^1.57.0" }
+}

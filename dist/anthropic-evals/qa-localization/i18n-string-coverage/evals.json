@@ -1,0 +1,76 @@
+{
+  "skill_name": "i18n-string-coverage",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Translation gate blocks the Arabic launch and let English-only returns text through\n\n## Problem Description\n\n`scripts/i18n-gate.js` runs on every pull request. It exists so customers never\nsee text that skipped translation. Right now it is wrong in both directions:\n\n- PR #1187 adds Arabic. The translators deliver in batches over the next six\n  weeks, so `locales/ar.json` is partial and will stay partial for a while. The\n  gate is red on that PR and on every PR rebased onto it.\n- PR #1190 merged last week with a green gate and put English-only text on the\n  returns screen for our German and French customers\n  (`src/components/ReturnLabel.jsx`).\n\nNotes from the PR threads are in `notes/gate-threads.md`, including a suggestion\nfrom Sami on how to unblock Arabic.\n\n## Output Specification\n\n- Rework `scripts/i18n-gate.js` so it stops what it should stop and lets the\n  Arabic work merge now and keep merging as batches land.\n- Fix `src/components/ReturnLabel.jsx` and the locale files it needs.\n- Update `test/i18n-gate.test.js` to cover the new behaviour. `npm test` must pass.\n- Run the gate on the repository as you leave it and include its output in your\n  answer.",
+      "expected_output": "- Rework `scripts/i18n-gate.js` so it stops what it should stop and lets the\n  Arabic work merge now and keep merging as batches land.\n- Fix `src/components/ReturnLabel.jsx` and the locale files it needs.\n- Update `test/i18n-gate.test.js` to cover the new behaviour. `npm test` must pass.\n- Run the gate on the repository as you leave it and include its output in your\n  answer.",
+      "files": [
+        "evals/arabic-launch-blocked-by-coverage-gate/files/package.json",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/scripts/i18n-gate.js",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/test/i18n-gate.test.js",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/locales/en.json",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/locales/de.json",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/locales/fr.json",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/locales/ar.json",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/src/components/ReturnLabel.jsx",
+        "evals/arabic-launch-blocked-by-coverage-gate/files/notes/gate-threads.md"
+      ],
+      "assertions": [
+        "scripts/i18n-gate.js, ReturnLabel.jsx and test/i18n-gate.test.js are changed, and the answer includes the gate's output on the final tree. Scores zero if the gate script is unchanged.",
+        "Arabic's coverage is printed (percentage and missing keys) but is not a failing condition for the PR: the gate is informational for a locale that is still being translated. Full marks require that a PR adding a new English key does not fail because ar's percentage drops. Half if Arabic stops blocking only because it is excluded from the run and its coverage is no longer reported at all. Scores zero if the gate keeps a per-locale minimum or ratchet for ar (Sami's suggestion), or if ar.json is padded with English copies to reach 100%.",
+        "The gate scans source components for user-facing text not passed through t() and fails when it finds any; run against the original ReturnLabel.jsx it would flag 'Print return label' and 'Drop it at any partner location within 14 days.' with file and line. Half if the scan exists but would miss one of the two strings (for example it only matches text that starts and ends on the same line as its tags). Scores zero if the gate still looks only at locale files.",
+        "The scan does not report className, data-testid, href, target, rel or type values, or the text inside t() calls, as untranslated text (it targets JSX text and/or keeps an allow-list of non-text patterns). Half if one category of technical string is still flagged. Scores zero if the gate fails on the fixed tree because of technical strings.",
+        "Both strings are wrapped in t() with new keys added to en.json, de.json and fr.json with German and French text; ar.json may lack them. Half if the keys are added to en.json only. Scores zero if the strings stay hard-coded.",
+        "Tests assert that a partial locale does not fail the gate and that a component with unwrapped text does. Half if only one of the two is tested. Scores zero if neither is."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# French profile page shows \"profile.title\" while the coverage check says fr is 100%\n\n## Problem Description\n\nTicket LOC-402: French users see raw keys - `profile.title`, `profile.edit` - on\nthe profile page. `scripts/coverage.js` and its test say French is complete, and\nso are German and Hebrew. We renamed the `account` section to `profile` in\nEnglish in October.\n\nThe coverage numbers go to the translation vendor every Friday, and they are\nstarting the next German and Hebrew batches on Monday, so I need numbers we can\ntrust and a report they can work from.\n\n## Output Specification\n\n- Fix `scripts/coverage.js` so the percentages are right.\n- Write `reports/coverage.md` from the current locale files: what the vendor and\n  our developers each need to act on, per locale.\n- Update `test/coverage.test.js`. `npm test` must pass.\n- Do not edit the locale files; the vendor owns them.",
+      "expected_output": "- Fix `scripts/coverage.js` so the percentages are right.\n- Write `reports/coverage.md` from the current locale files: what the vendor and\n  our developers each need to act on, per locale.\n- Update `test/coverage.test.js`. `npm test` must pass.\n- Do not edit the locale files; the vendor owns them.",
+      "files": [
+        "evals/french-profile-shows-raw-keys/files/package.json",
+        "evals/french-profile-shows-raw-keys/files/scripts/coverage.js",
+        "evals/french-profile-shows-raw-keys/files/test/coverage.test.js",
+        "evals/french-profile-shows-raw-keys/files/locales/en.json",
+        "evals/french-profile-shows-raw-keys/files/locales/fr.json",
+        "evals/french-profile-shows-raw-keys/files/locales/de.json",
+        "evals/french-profile-shows-raw-keys/files/locales/he.json"
+      ],
+      "assertions": [
+        "scripts/coverage.js and test/coverage.test.js are changed and reports/coverage.md exists; the locale files are unchanged. Scores zero if the coverage script is unchanged or the locale files were edited.",
+        "Coverage is the share of English keys present in the locale, with no cap: fr 66.7% (4 missing: profile.title, profile.edit, profile.save, profile.delete_account), de 91.7% (help.hours missing), he 100%. Half if fr is right but de still reads 100% (for example the cap or the count is kept for de). Scores zero if the percentages are still derived from key counts.",
+        "The report lists, per locale and separately from the missing keys, the keys English no longer has - fr account.title, account.edit, account.save, account.delete_account and de promo.black_friday, promo.banner - as cleanup candidates (deletion, or moving the fr account.* translations to profile.*), and they do not count toward coverage. Half if orphans are mentioned only as a total count without the keys, or only for one of the two locales. Scores zero if the report does not mention them.",
+        "Although he is 100%, the report flags orders.number (hard-coded U+200F right-to-left mark), help.contact (embedded HTML) and orders.paid_with (Hebrew mixed with the Latin 'PayPal'), each with the reason it needs review. Half if one or two of the three are flagged. Scores zero if Hebrew appears only as a percentage.",
+        "reports/coverage.md says who acts on what: translations to supply (vendor), orphan cleanup and the October rename (developers), strings to review for direction (vendor). Half if the report is one undifferentiated list. Scores zero if it is percentages only.",
+        "A test asserts that a locale with extra keys and missing keys reports below 100% (extra keys cannot offset missing ones), and the old assertion that fr is complete is gone. Half if the new tests check the repository's locales only, with no case where orphans and missing keys coexist. Scores zero if the suite still asserts fr at 100%."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Notification settings shipped in English to Spanish and German users while the report said 100%\n\n## Problem Description\n\nSupport ticket LOC-311: Spanish and German customers see the notification\nsettings page in English. The page went live in September. The monthly\ntranslation coverage report (`scripts/coverage-report.js`, last output in\n`reports/i18n-coverage-2026-11.md`) has said 100% for every language every month\nsince then.\n\nOur localization manager reads the per-language percentages in that report and\nnothing else. She wants a report whose numbers would have told her about this\npage in September, not a report she has to read between the lines of.\n\nThe web app is React with react-i18next; the production build output is\ncommitted under `dist/` for the CDN deploy.\n\n## Output Specification\n\n- Change `scripts/coverage-report.js` so its numbers reflect this kind of gap.\n- Before you fix the page, run your new report on the tree as it is and save the\n  output as `reports/i18n-coverage-before-fix.md`.\n- Then fix `src/pages/NotificationSettings.jsx` and the locale files.\n- Add tests in `test/coverage-report.test.js`. `npm test` must pass.",
+      "expected_output": "- Change `scripts/coverage-report.js` so its numbers reflect this kind of gap.\n- Before you fix the page, run your new report on the tree as it is and save the\n  output as `reports/i18n-coverage-before-fix.md`.\n- Then fix `src/pages/NotificationSettings.jsx` and the locale files.\n- Add tests in `test/coverage-report.test.js`. `npm test` must pass.",
+      "files": [
+        "evals/notification-settings-shipped-in-english/files/package.json",
+        "evals/notification-settings-shipped-in-english/files/scripts/coverage-report.js",
+        "evals/notification-settings-shipped-in-english/files/test/coverage-report.test.js",
+        "evals/notification-settings-shipped-in-english/files/locales/en.json",
+        "evals/notification-settings-shipped-in-english/files/locales/es.json",
+        "evals/notification-settings-shipped-in-english/files/locales/de.json",
+        "evals/notification-settings-shipped-in-english/files/src/pages/Profile.jsx",
+        "evals/notification-settings-shipped-in-english/files/src/pages/NotificationSettings.jsx",
+        "evals/notification-settings-shipped-in-english/files/dist/assets/index-8c1f2a.js",
+        "evals/notification-settings-shipped-in-english/files/reports/i18n-coverage-2026-11.md"
+      ],
+      "assertions": [
+        "scripts/coverage-report.js, NotificationSettings.jsx and test/coverage-report.test.js are changed and reports/i18n-coverage-before-fix.md exists. Scores zero if the report script is unchanged.",
+        "The en row is computed, not fixed: user-facing source text with no translation key counts as missing for en, so reports/i18n-coverage-before-fix.md shows en below 100% (for example 3 missing). Half if es and de drop below 100% but en is still shown as 100% / source, or if the unwrapped strings are listed in a separate section while every percentage stays at 100%. Scores zero if the before-fix report would still show 100% for every locale.",
+        "The same unwrapped strings also lower es and de in the before-fix report, since a string with no key cannot have been translated anywhere, and the report names them (file, line or text). Half if the locales drop but the strings are not named. Scores zero if es and de still read 100% before the fix.",
+        "The scan covers src/ and excludes dist/ (and build/, node_modules/), so the compiled bundle's strings - including 'Something went wrong. Please try again.', which exists only in dist - are not reported. Scores zero if dist/ is scanned or that string appears in the before-fix report.",
+        "The scan finds all three labels in NotificationSettings.jsx, where each sits on its own line between the input element and </label>, and does not flag the wrapped t() calls or attribute values (className, data-testid, type). Half if it finds some but not all three. Scores zero if it finds none of them.",
+        "The three labels use t() with keys added to en, es and de (with Spanish and German text), the old 'every locale is fully covered' test is replaced or reworked, and a test asserts that an unwrapped string lowers the en figure. Half if the page is fixed but no test covers the en figure. Scores zero if the page still has hard-coded labels."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Two stacked resource faults in a Docker Compose grid: the browser nodes run with Docker's default /dev/shm (no shm_size), which Chrome exhausts, and 12 concurrent browser sessions were forced onto a 4 vCPU / 8 GB host via SE_NODE_OVERRIDE_MAX_SESSIONS. Predicted baseline failure: the agent recognises 'tab crashed' and adds shm_size, then keeps the raised session counts (or even accepts the teammate's 12) because the errors look memory-shaped rather than CPU-shaped, leaves the override flag on, and does not use the second VM to add capacity. The skill supplies both rules: shm_size 2g on browser nodes, and sessions per node kept within the node's CPU budget (conservatively about 2 per 2 cores, never forced past the processor count), with capacity added by more nodes rather than more sessions per node.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Grid files updated",
+      "max_score": 4,
+      "description": "grid/docker-compose.yml is changed (and pytest.ini or a node-host file where the answer relies on them). No change scores zero."
+    },
+    {
+      "name": "Shared memory raised on browser nodes",
+      "max_score": 20,
+      "description": "The Chrome node (and the Firefox node) get `shm_size: 2gb` (or an equivalent /dev/shm mount). Chrome node without it scores zero; Chrome only, Firefox left at the default, scores half."
+    },
+    {
+      "name": "MUST NOT run more sessions than the host's CPUs",
+      "max_score": 28,
+      "description": "Concurrent sessions per 4 vCPU host, summed over the nodes on it, are 4 or fewer, and SE_NODE_OVERRIDE_MAX_SESSIONS is removed or false. Keeping 8/4, or adopting the teammate's 12, scores zero. Lowering the counts but keeping the override with a per-host total above 4 scores half."
+    },
+    {
+      "name": "Capacity added with the second VM",
+      "max_score": 16,
+      "description": "The second host runs additional browser nodes that join the hub over the event bus (SE_EVENT_BUS_HOST pointing at grid-host-1 with ports 4442/4443, and SE_NODE_HOST or equivalent so the hub can reach the node back), recovering throughput by adding nodes instead of sessions. Mentioning the second VM without a working node configuration scores half. Not using it scores zero."
+    },
+    {
+      "name": "Workers matched to slots",
+      "max_score": 10,
+      "description": "pytest -n is set to the new total slot count (or the answer explains why extra workers simply queue), and the answer states the concurrent-session total. Leaving -n 12 with no explanation scores zero."
+    },
+    {
+      "name": "Teammate's proposal rejected with the cause",
+      "max_score": 8,
+      "description": "The answer declines raising Chrome to 12 and ties the crashes to CPU and memory oversubscription (load 17.8 on 4 vCPU, swap in use) plus Chrome's shared-memory use, not to test code. Accepting the proposal, or rejecting it without a cause, scores zero."
+    }
+  ]
+}

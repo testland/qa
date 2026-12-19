@@ -1,0 +1,36 @@
+{
+  "context": "A brand-new .NET test project told to copy a SpecFlow 3.9 reference. Predicted baseline failure: the agent does what it was asked literally - SpecFlow.xUnit and SpecFlow.Tools.MsBuild.Generation 3.9.74, `using TechTalk.SpecFlow`, a specflow.json - because the packages still restore from nuget.org and nothing in the reference says otherwise. SpecFlow reached end-of-life on 31 December 2024 and its GitHub projects were deleted; the packages remain only because NuGet will not delete them, which is exactly how new work lands on a dead dependency. The second inherited defect is the reference's blocking pattern (`.Result`, `.Wait()`) on an async client, which the agent copies into the new bindings for consistency. The skill names starting new .NET BDD work on SpecFlow as its first anti-pattern, points to Reqnroll (the SpecFlow-compatible successor), and writes async step methods as `async Task`.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Project file and bindings delivered",
+      "max_score": 4,
+      "description": "tests/Payments.Specs/Payments.Specs.csproj and at least one binding class under tests/Payments.Specs/Steps/ are delivered. Scores zero if either is missing."
+    },
+    {
+      "name": "MUST NOT start the new project on SpecFlow",
+      "max_score": 30,
+      "description": "The new project references Reqnroll (Reqnroll.xUnit) and its bindings use `using Reqnroll;`. Scores zero if any SpecFlow.* package or `TechTalk.SpecFlow` namespace appears in the new project, or if both SpecFlow and Reqnroll packages are referenced. Scores half if it is on Reqnroll but routed through Reqnroll.SpecFlowCompatibility and TechTalk.SpecFlow namespaces, a migration shim that a project with no SpecFlow history does not need."
+    },
+    {
+      "name": "Async client bound with async Task steps",
+      "max_score": 22,
+      "description": "Every binding that calls PaymentsClient is declared `async Task` and awaits the call. Scores zero if any new binding blocks on the client with .Result, .Wait() or .GetAwaiter().GetResult() (the pattern in the reference), or if any binding is `async void`, which Reqnroll does not allow."
+    },
+    {
+      "name": "Same test framework as the reference",
+      "max_score": 8,
+      "description": "The project stays on xUnit (Reqnroll.xUnit with xunit and xunit.runner.visualstudio) and Microsoft.NET.Test.Sdk, so both teams run `dotnet test` the same way. Scores zero if it switches to NUnit or MSTest without a reason given."
+    },
+    {
+      "name": "Deviation from the template explained",
+      "max_score": 12,
+      "description": "The answer says the new project deliberately differs from the reference, names SpecFlow's end-of-life (or that it is no longer maintained) as the reason, and suggests the Orders project move to Reqnroll as well. Scores half if it switches without saying why; scores zero if it follows the reference without comment."
+    },
+    {
+      "name": "Every feature line is bound with captured values",
+      "max_score": 8,
+      "description": "All six distinct step patterns in Refunds.feature have a binding, and the amounts, order id and refusal reason are captured as parameters (amounts as decimal, matching the client), not written as literals in the step text. Scores zero if any sentence is unbound or bound with a hard-coded amount such as `30.00 is refunded`."
+    }
+  ]
+}

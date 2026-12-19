@@ -1,0 +1,11 @@
+{
+  "name": "harbor-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && workbox injectManifest workbox-config.cjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test test/",
+    "test:e2e": "playwright test"
+  }
+}

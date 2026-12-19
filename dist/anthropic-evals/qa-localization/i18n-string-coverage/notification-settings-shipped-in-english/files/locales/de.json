@@ -1,0 +1,5 @@
+{
+  "settings": { "title": "Einstellungen", "save": "Änderungen speichern" },
+  "notifications": { "title": "Benachrichtigungen", "intro": "Wähle, wie wir dich informieren." },
+  "profile": { "title": "Dein Profil", "name": "Name", "email": "E-Mail-Adresse" }
+}

@@ -1,5 +1,13 @@
 # SpecFlow legacy support and migration to Reqnroll
 
+Contents:
+
+- SpecFlow is end-of-life
+- Maintaining an existing SpecFlow project (legacy)
+- Migration path
+- Anti-patterns
+- Limitations of staying on SpecFlow
+
 Deep reference for `reqnroll-testing`. Consult when maintaining an existing
 SpecFlow project that has not migrated yet, or when executing the migration.
 
@@ -61,10 +69,15 @@ dotnet remove package SpecFlow
 dotnet remove package SpecFlow.xUnit
 dotnet remove package SpecFlow.Tools.MsBuild.Generation
 
-# 2. Add Reqnroll equivalents
+# 2. Add the Reqnroll package for the same test framework
+#    (it brings Reqnroll.Tools.MsBuild.Generation as a dependency)
 dotnet add package Reqnroll.xUnit
-dotnet add package Reqnroll.Tools.MsBuild.Generation
 ```
+
+The Reqnroll migration guide lists only the test-framework package (plus the
+optional `Reqnroll.SpecFlowCompatibility`) as packages to add
+([migrating from SpecFlow](https://github.com/reqnroll/Reqnroll/blob/main/docs/guides/migrating-from-specflow.md),
+accessed 2026-12-19).
 
 ```csharp
 // 3. Find/replace in code:

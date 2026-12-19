@@ -1,5 +1,16 @@
 # Android accessibility test detail
 
+Contents:
+
+- [Add the dependency](#add-the-dependency)
+- [Enable checks from the root view](#enable-checks-from-the-root-view)
+- [Suppress known issues](#suppress-known-issues)
+- [Touch target size (48dp minimum)](#touch-target-size-48dp-minimum)
+- [Contrast thresholds](#contrast-thresholds)
+- [contentDescription labelling](#contentdescription-labelling)
+- [TalkBack manual workflow](#talkback-manual-workflow)
+- [References](#references)
+
 Extends the core `AccessibilityChecks.enable()` example in
 [../SKILL.md](../SKILL.md). Checks run automatically on any `ViewActions` action
 and cover the acted-on view plus all descendant views ([atf][atf]).

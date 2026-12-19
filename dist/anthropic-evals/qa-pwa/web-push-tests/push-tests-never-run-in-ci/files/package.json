@@ -1,0 +1,11 @@
+{
+  "name": "harbor-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "test:e2e": "playwright test",
+    "push:smoke": "node scripts/live-push-smoke.mjs"
+  },
+  "devDependencies": { "@playwright/test": "^1.57.0", "web-push": "^3.6.7" }
+}

@@ -1,0 +1,17 @@
+name: prospectus-pdf
+on:
+  pull_request:
+    paths: ["templates/prospectus/**", "tests/pdf/**"]
+
+jobs:
+  snapshots:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: pip install -r requirements-test.txt
+      - run: python -m scripts.build_prospectus --out build/prospectus.pdf
+      - run: python -m pytest tests/pdf -q

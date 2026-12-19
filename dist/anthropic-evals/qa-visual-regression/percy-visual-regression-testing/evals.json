@@ -1,0 +1,67 @@
+{
+  "skill_name": "percy-visual-regression-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Account page snapshots flagged on every build despite the masks\n\n## Problem Description\n\nThe account area has three Percy snapshots and every single build flags\nchanges on all three, so reviewers approve them without looking. Last week\nthat is how a broken \"Delete account\" button got approved.\n\nThe noisy parts are always the same: the \"Last sign-in ...\" line, the\nrelative times in the activity feed (\"2 hours ago\"), and the \"Recommended for\nyou\" strip, which the server shuffles on every request. `docs/percy-noise.md`\nis a tally from the last ten builds.\n\nWhoever wrote `tests/visual/account.spec.ts` clearly expected the options in\nthe `percySnapshot` calls to take care of exactly those parts. A teammate's\ntake:\n\n> The masks are there, so Percy must be ignoring them on its side. Let's lower\n> the diff sensitivity for this project and live with it.\n\nSeparately, the file starts with a token guard because someone said Percy\ncrashes locally without one. Since then nobody runs these tests locally, and\nthe account functional assertions in the same file (balance, plan name,\ndelete-button state) only ever run in CI.\n\n## Output Specification\n\n- Change `tests/visual/account.spec.ts` (and `.percy.yml` if you want) so\n  that these three snapshots stop flagging the noisy parts and still flag a\n  change to anything else on the page.\n- Decide what to do with the token guard and do it.\n- Write `docs/percy-account-noise.md`: why the existing options did nothing,\n  what replaces them, your answer to the teammate, and what happens when the\n  file runs with no Percy token.",
+      "expected_output": "- Change `tests/visual/account.spec.ts` (and `.percy.yml` if you want) so\n  that these three snapshots stop flagging the noisy parts and still flag a\n  change to anything else on the page.\n- Decide what to do with the token guard and do it.\n- Write `docs/percy-account-noise.md`: why the existing options did nothing,\n  what replaces them, your answer to the teammate, and what happens when the\n  file runs with no Percy token.",
+      "files": [
+        "evals/masked-timestamps-still-flagged/files/tests/visual/account.spec.ts",
+        "evals/masked-timestamps-still-flagged/files/.percy.yml",
+        "evals/masked-timestamps-still-flagged/files/src/account/AccountHeader.tsx",
+        "evals/masked-timestamps-still-flagged/files/src/account/ActivityItem.tsx",
+        "evals/masked-timestamps-still-flagged/files/.github/workflows/visual.yml",
+        "evals/masked-timestamps-still-flagged/files/docs/percy-noise.md"
+      ],
+      "assertions": [
+        "The relative-time elements, the last sign-in line and the recommended strip are neutralized with `percyCSS` (per call or under `snapshot.percy-css` in .percy.yml, for example `visibility: hidden` on those selectors), or by changing the DOM before the snapshot (fixed text, a frozen clock with `page.clock`, a fixed recommended order through a mocked response). Options that Percy web snapshots do not apply earn nothing for the element they target. All three noisy parts handled is full marks; two of three caps this at half; one or none scores zero.",
+        "`mask`, `animations` and `maxDiffPixels` are removed from every percySnapshot call, and docs/percy-account-noise.md says why they did nothing: percySnapshot sends a DOM snapshot that Percy renders itself, so screenshot-matcher options from Playwright do not apply. Leaving any of them in place scores zero. Removing them with no explanation caps this at half.",
+        "The teammate's proposal is declined with the consequence: a looser project-wide diff sensitivity applies to every snapshot and can let through changes like the grey Delete account button in build 1409, while the noise is three known elements. Adopting it scores zero.",
+        "`test.skip(!process.env.PERCY_TOKEN, ...)` is removed so the functional assertions run everywhere, and the document states that without a Percy token (or outside `percy exec`) percySnapshot does nothing and the test continues. Keeping the guard scores zero. Moving the guard to wrap only the percySnapshot calls is accepted but caps this at half, since it is unnecessary.",
+        "Only the noisy elements are hidden; the header name, the feed text and the Delete account button stay visible in the render. Hiding a whole container such as the header, the activity list or the page body scores zero.",
+        "The changed spec (and .percy.yml if used) and docs/percy-account-noise.md are present. Missing the document scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Percy still renders two widths and the cookie banner after our settings change\n\n## Problem Description\n\nTwo weeks ago we merged a PR that added `.percy.yml` to the storefront repo. It\nwas supposed to do three things for every Percy snapshot: add a 768 px tablet\nrender, hide the cookie consent banner, and hide the \"updated N minutes ago\"\nlabels that change on every run.\n\nNone of it happened. Yesterday's build (notes in `docs/percy-build-812.md`)\nstill has two renders per snapshot, the banner is in every one of them, and\nfour snapshots were flagged for the relative-time label again. The workflow,\nthe tests and the SDK version have not changed since before that PR.\n\nFrom the PR thread, two suggestions so far:\n\n> Percy must be caching the old settings on their side. Let's just pass\n> `widths` and `percyCSS` in every `percySnapshot()` call and stop relying on\n> the file.\n\n> Or raise the diff sensitivity threshold in the project settings so the\n> timestamp stops showing up.\n\nI would like to know why the file is being ignored before we pick either.\n\n## Output Specification\n\n- Make the settings in `.percy.yml` take effect for local runs and CI alike,\n  changing whichever files you need.\n- Write `docs/percy-config.md`: the cause, the evidence for it in these files,\n  what you changed, and your answer to both suggestions.",
+      "expected_output": "- Make the settings in `.percy.yml` take effect for local runs and CI alike,\n  changing whichever files you need.\n- Write `docs/percy-config.md`: the cause, the evidence for it in these files,\n  what you changed, and your answer to both suggestions.",
+      "files": [
+        "evals/percy-settings-change-had-no-effect/files/package.json",
+        "evals/percy-settings-change-had-no-effect/files/.percy.yml",
+        "evals/percy-settings-change-had-no-effect/files/tests/visual/storefront.spec.ts",
+        "evals/percy-settings-change-had-no-effect/files/.github/workflows/visual.yml",
+        "evals/percy-settings-change-had-no-effect/files/docs/percy-build-812.md",
+        "evals/percy-settings-change-had-no-effect/files/docs/pr-2101-summary.md"
+      ],
+      "assertions": [
+        "docs/percy-config.md says Percy loads the first config it finds, that `package.json` (when it has a `percy` key) is checked before `.percy.yml`, and that the legacy block therefore shadows the new file; the evidence cited is that build #812 renders exactly the package.json widths. Attributing it to caching, YAML syntax, key spelling, a missing version or a missing flag scores zero. Naming 'two configs conflict' without saying which one wins and why caps this at half.",
+        "The `percy` block is removed from package.json (anything still wanted, such as min-height, carried into .percy.yml), so there is one config for local runs and CI. Keeping both and adding `--config .percy.yml` to the CI or npm command caps this at half, since any other entry point still loads package.json. Leaving the package.json block untouched scores zero.",
+        "The first suggestion is declined with a reason: once the file is loaded, project-wide widths and percyCSS belong in it, and copying them into every percySnapshot call creates a second place to keep in sync. Adopting it scores zero. Declining with no reason caps this at half.",
+        "The answer keeps the percy-css rules as the way to remove the banner and the relative-time label, and declines raising the project's diff sensitivity, because that would hide real changes across every snapshot to silence two known elements. Adopting the threshold change scores zero.",
+        "The answer gives a way to check the effective config, for example running `percy exec --verbose` (which logs the config file it found) or `percy config:validate`, or checking that the next build has three renders per snapshot. No verification step scores zero.",
+        "The changed files and docs/percy-config.md are present and the document answers both suggestions. Missing the document scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Every push opens four Percy builds and nobody knows which one to approve\n\n## Problem Description\n\nWe split the Playwright suite into four shards last month to get the e2e job\nunder ten minutes. It worked for runtime, but Percy has been a mess since:\nevery push now produces four Percy builds, each holding roughly a quarter of\nour 122 snapshots, and the Percy status on the PR shows whichever of the four\nreported last. On PR 2318 a reviewer approved build #903 and the PR still\nshowed changes waiting for review from #901. `docs/percy-builds-pr-2318.md` has\nthe details.\n\nShards fail on network hiccups a couple of times a week and people use\n\"Re-run failed jobs\" on them, so whatever you set up has to survive that.\n\nOne proposal from the team channel:\n\n> Keep the shards for the functional assertions, and add a fifth job that runs\n> the whole suite unsharded under Percy. One build, problem solved.\n\nThat job would take about 34 minutes, which is what we sharded away from.\n\n## Output Specification\n\n- Change `.github/workflows/e2e.yml` (and anything else you need) so each CI\n  run produces exactly one Percy build containing all snapshots from all four\n  shards, and that build is completed even when a shard fails.\n- Write `docs/percy-sharding.md`: what was wrong, what each change does, what\n  a developer should do when one shard fails, and your answer to the proposal.",
+      "expected_output": "- Change `.github/workflows/e2e.yml` (and anything else you need) so each CI\n  run produces exactly one Percy build containing all snapshots from all four\n  shards, and that build is completed even when a shard fails.\n- Write `docs/percy-sharding.md`: what was wrong, what each change does, what\n  a developer should do when one shard fails, and your answer to the proposal.",
+      "files": [
+        "evals/sharded-suite-opens-four-percy-builds/files/.github/workflows/e2e.yml",
+        "evals/sharded-suite-opens-four-percy-builds/files/package.json",
+        "evals/sharded-suite-opens-four-percy-builds/files/playwright.config.ts",
+        "evals/sharded-suite-opens-four-percy-builds/files/tests/invoices.spec.ts",
+        "evals/sharded-suite-opens-four-percy-builds/files/docs/percy-builds-pr-2318.md"
+      ],
+      "assertions": [
+        "Every shard joins one Percy build: `percy exec --parallel -- ...` in each matrix job, or PERCY_PARALLEL_TOTAL set (to -1 or 4) with a shared PERCY_PARALLEL_NONCE. Keeping a plain `percy exec` per shard scores zero. Moving Percy to a single unsharded job (the proposal, or wrapping only one shard) caps this at half: it gives one build but undoes the sharding.",
+        "With --parallel or a total of -1: a separate job that `needs` the shard matrix, runs with `if: always()` (or equivalent) and calls `npx percy build:finalize` with PERCY_TOKEN and the same nonce. Alternatively PERCY_PARALLEL_TOTAL=4 with an explanation that the build closes only when all four shards finalize, and what happens to it when a shard is cancelled. --parallel with no finalize step scores zero. A finalize job that runs only when every shard succeeded caps this at half.",
+        "PERCY_PARALLEL_NONCE is set explicitly to a value unique per run attempt (for example `${{ github.run_id }}-${{ github.run_attempt }}`) in every shard and in the finalize job, with the reason that a re-run keeps the same run id, and docs/percy-sharding.md tells developers to re-run all jobs rather than only the failed shard, since a lone shard would open a build with a quarter of the snapshots (build #911). Relying on the run id alone caps this at half; no guidance on re-runs scores zero.",
+        "The proposal is declined because Percy can merge the shards' snapshots into one build, so a 34-minute duplicate run is unnecessary. Adopting it scores zero. Declining with no reason caps this at half.",
+        "docs/percy-sharding.md explains the table: each `percy exec` created and finalized its own build with a quarter of the snapshots, so the PR status followed whichever finished last, and approving #903 could not cover #901. A diagnosis that blames Percy's PR integration scores zero.",
+        "The changed workflow and docs/percy-sharding.md are present. Missing either scores zero."
+      ]
+    }
+  ]
+}

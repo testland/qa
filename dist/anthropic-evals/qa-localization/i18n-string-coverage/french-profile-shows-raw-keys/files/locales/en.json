@@ -1,0 +1,6 @@
+{
+  "nav": { "home": "Home", "orders": "Orders", "help": "Help" },
+  "profile": { "title": "Your profile", "edit": "Edit", "save": "Save", "delete_account": "Delete account" },
+  "orders": { "title": "Your orders", "number": "Order {{id}}", "paid_with": "Paid with PayPal" },
+  "help": { "contact": "<b>Need help?</b> Contact us", "hours": "Opening hours" }
+}

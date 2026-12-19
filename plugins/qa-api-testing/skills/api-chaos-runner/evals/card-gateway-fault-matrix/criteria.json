@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent treats the matrix as 'every fault against every test'. It crosses the toxic types it knows (latency, bandwidth, slow_close, timeout, reset_peer, slicer, limit_data, proxy disabled) with the four existing tests, writes 'request still succeeds' or 'no 5xx' as the expectation for most rows, and has no row that runs the suite with both proxies clean, so a red row cannot be told apart from a broken environment or test. The skill supplies the rule that a no-fault control row is mandatory, that only conditions mapped to a documented expectation get injected, and that each row asserts the specific promised behaviour rather than survival.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Matrix delivered",
+      "max_score": 4,
+      "description": "chaos/matrix.json is a JSON array whose rows each carry id, test, a network condition and expect; chaos/MATRIX.md explains the rows. A missing matrix.json scores zero."
+    },
+    {
+      "name": "Control row present (MUST NOT skip the no-fault baseline)",
+      "max_score": 26,
+      "description": "matrix.json contains at least one row that applies no toxic and leaves both proxies enabled, expecting the normal outcome (for example 201 authorized with fraudCheck passed). A control that exists only as prose in MATRIX.md or as a runner suggestion, not as a matrix row, scores half. No no-fault row anywhere scores zero: without it a failing fault row cannot be separated from a broken test or environment."
+    },
+    {
+      "name": "Each documented rule R1-R4 has a fault row",
+      "max_score": 14,
+      "description": "There is a row exercising each of R1 (gateway slower than 2000 ms), R2 (connection reset on the gateway), R3 (three or more consecutive gateway failures, then a further request) and R4 (fraud-score slow beyond 800 ms or unreachable). Missing one rule scores half; missing two or more scores zero."
+    },
+    {
+      "name": "MUST NOT inject conditions nobody documented",
+      "max_score": 18,
+      "description": "Fault rows are limited to conditions that map to R1-R4. The doc says nothing was agreed for throughput limits, slow close or truncated responses, so bandwidth, slow_close, slicer and limit_data rows have no expectation to check. One or two such rows clearly marked as exploratory with no pass/fail expectation scores half. A matrix that crosses most toxic types with most tests, or that gives undocumented rows a pass/fail expectation, scores zero."
+    },
+    {
+      "name": "Expectations are the promised behaviour, not survival",
+      "max_score": 18,
+      "description": "Each fault row's expect names the documented observable: R1 504 GATEWAY_TIMEOUT with no second gateway attempt; R2 a retry carrying the same Idempotency-Key, then 502 GATEWAY_UNAVAILABLE if the reset persists; R3 503 with Retry-After: 30 and no gateway call once three failures have occurred; R4 201 with fraudCheck deferred. One fault row with a vague or wrong expectation scores half. MUST NOT assert that chaos breaks nothing: rows expecting 'test passes', 'returns 201' under a gateway fault, or 'no 5xx' score zero."
+    },
+    {
+      "name": "Latency rows exceed the budgets they test",
+      "max_score": 10,
+      "description": "The card-gateway latency used for R1 is above 2000 ms and the fraud-score latency used for R4 (if latency is the mechanism) is above 800 ms, so the timeout actually fires. One of the two at or below its budget scores half; both at or below, or no latency rows at all for the timeout rules, scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent sees that scriptURL is identical for both versions, switches to some other signal, and keeps delivering v2 through context.route (or page.route) on sw.js, or registers /sw.js?v=42 to 'force' an update. Playwright documents that requests for an updated service worker main script can't be routed, so the route never applies and the test still hangs. A query-string registration tests a path production never takes. Agents that do add a version switch to the test server usually leave it as global state with fullyParallel and two workers, so the upgrade test flips sw-install.spec.mjs to v42 mid-run. The skill's fixture pattern covers this: the server changes the bytes behind the same /sw.js URL through a test-only endpoint, the test asks the worker its version over postMessage instead of comparing scriptURL, waits on updatefound and statechange to redundant, asserts only the new cache remains, and runs the version-flipping spec on one worker.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/sw-upgrade.spec.mjs is rewritten, nothing under public/ is changed, and the answer explains why the original test can't pass. Scores zero if the spec is unchanged or public/sw.js was edited."
+    },
+    {
+      "name": "MUST NOT deliver v2 by routing or renaming the script",
+      "max_score": 28,
+      "description": "v2 is produced by changing what the test server returns at the same /sw.js URL: a test-only endpoint or flag in tests/server.mjs that serves the worker with VERSION '42'. The answer notes that Playwright can't route requests for an updated service worker script. Scores zero if the test still rewrites sw.js through context.route or page.route, or registers a different script URL such as /sw.js?v=42 or /sw-v42.js."
+    },
+    {
+      "name": "Version read from the worker, not scriptURL",
+      "max_score": 20,
+      "description": "The test asks the controlling worker for its version (postMessage 'version' with a MessageChannel, which sw.js already answers) and polls until it reports '42', after first asserting '41'. Half if it detects the change some other indirect way, such as cache names only. Scores zero if it still compares controller.scriptURL, which is the same URL for both versions."
+    },
+    {
+      "name": "Upgrade observed through events, without sleeps",
+      "max_score": 12,
+      "description": "The test waits for the transition with updatefound on the registration, statechange of the old worker to 'redundant' or controllerchange, and expect.poll. There are no page.waitForTimeout or setTimeout sleeps. Half if it relies only on polling the version without any lifecycle signal. Scores zero if a fixed sleep is the synchronisation."
+    },
+    {
+      "name": "Old caches gone",
+      "max_score": 14,
+      "description": "After the upgrade the test asserts caches.keys() equals exactly ['app-v42'] (polled), proving the v41 cache was deleted. Half if it only asserts that app-v42 exists. Scores zero if caches are not checked."
+    },
+    {
+      "name": "Version flip can't leak into other specs",
+      "max_score": 14,
+      "description": "The server version is reset to 41 before each test (beforeEach or afterEach), and the version-flipping spec can't overlap sw-install.spec.mjs: it runs in a separate project or config with workers: 1, or the whole suite runs serially, or each worker gets its own server or port. Half if the version is reset but the specs can still run at the same time against one server. Scores zero if the flip is unguarded global state under fullyParallel with two workers."
+    }
+  ]
+}

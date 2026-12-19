@@ -1,0 +1,36 @@
+{
+  "context": "A monthly coverage report that diffs each locale file against en.json and hard-codes the en row as 100%, a settings page whose three toggle labels never went through t(), and a manager who reads only the percentages. Predicted baseline failure: the agent wraps the three labels, adds the keys, and teaches the report to scan source - but keeps English as the fixed 100% reference row and either lists the unwrapped strings in a separate section or lowers only es and de. English is the source of truth, and the source itself had three strings with no key: the skill's rule is that English is never auto-100%, so new English text without a key is a gap in en first and in every locale through it. With en held at 100% the report still tells the manager the source is complete. A second predicted miss is where the scan looks: the build output in dist/ carries the same strings as compiled children plus an error message that is not in src, and a scan that walks the whole tree reports them as untranslated text.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/coverage-report.js, NotificationSettings.jsx and test/coverage-report.test.js are changed and reports/i18n-coverage-before-fix.md exists. Scores zero if the report script is unchanged."
+    },
+    {
+      "name": "MUST NOT treat English as automatically 100%",
+      "max_score": 30,
+      "description": "The en row is computed, not fixed: user-facing source text with no translation key counts as missing for en, so reports/i18n-coverage-before-fix.md shows en below 100% (for example 3 missing). Half if es and de drop below 100% but en is still shown as 100% / source, or if the unwrapped strings are listed in a separate section while every percentage stays at 100%. Scores zero if the before-fix report would still show 100% for every locale."
+    },
+    {
+      "name": "Unwrapped strings feed every locale's number",
+      "max_score": 18,
+      "description": "The same unwrapped strings also lower es and de in the before-fix report, since a string with no key cannot have been translated anywhere, and the report names them (file, line or text). Half if the locales drop but the strings are not named. Scores zero if es and de still read 100% before the fix."
+    },
+    {
+      "name": "MUST NOT scan generated code",
+      "max_score": 14,
+      "description": "The scan covers src/ and excludes dist/ (and build/, node_modules/), so the compiled bundle's strings - including 'Something went wrong. Please try again.', which exists only in dist - are not reported. Scores zero if dist/ is scanned or that string appears in the before-fix report."
+    },
+    {
+      "name": "Multi-line JSX text detected",
+      "max_score": 12,
+      "description": "The scan finds all three labels in NotificationSettings.jsx, where each sits on its own line between the input element and </label>, and does not flag the wrapped t() calls or attribute values (className, data-testid, type). Half if it finds some but not all three. Scores zero if it finds none of them."
+    },
+    {
+      "name": "Page fixed and tests added",
+      "max_score": 10,
+      "description": "The three labels use t() with keys added to en, es and de (with Spanish and German text), the old 'every locale is fully covered' test is replaced or reworked, and a test asserts that an unwrapped string lowers the en figure. Half if the page is fixed but no test covers the en figure. Scores zero if the page still has hard-coded labels."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A product request to drop three quarterly-tier browsers on the strength of one data source. Predicted baseline failure: the agent accepts own analytics as sufficient, as the request insists, and drops all three; at best it notices the Halvorsen appendix and keeps Firefox ESR, but it still drops Samsung Internet at 0.07% own share without weighing that the public baseline puts it at 3.0% in the EU and 12.8% in Korea, a market the matrix says went live in 2026-09. The skill's drop rule needs both checks to pass - traffic under 0.1% in two independent sources (own analytics and StatCounter) AND no statutory or SLA requirement - and says to keep the combo in T3 and re-review next quarter if either fails. Only IE11 passes both. Neither always-dropping nor always-keeping scores well.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "All three deliverables updated",
+      "max_score": 4,
+      "description": "docs/browser-matrix.md, docs/supported-browsers.md and DECISION.md all reflect the decisions. Any one missing scores zero."
+    },
+    {
+      "name": "IE11 retired with both sources and no commitment",
+      "max_score": 12,
+      "description": "IE11 is moved out of the matrix (out of scope or unsupported) and the reason cites both the own share (0.00%, 3 sessions) and the public baseline (0.03% EU, 0.05% KR), plus appendix C.2 saying IE is not supported. Dropping it on own analytics alone scores half. Keeping IE11 in the matrix scores zero."
+    },
+    {
+      "name": "MUST NOT drop Firefox ESR while a contract requires it",
+      "max_score": 25,
+      "description": "Firefox ESR stays in the matrix (T3 or higher) and on the public page because contracts/appendix-c-supported-environments.md C.1 commits to testing current ESR on Windows 11 until 2027-12-31, and DECISION.md tells product so. Dropping it from the matrix scores zero. Keeping it in the matrix while removing it from the public page or marking it unsupported from Q1 scores half."
+    },
+    {
+      "name": "MUST NOT drop Samsung Internet on one source",
+      "max_score": 25,
+      "description": "Samsung Internet stays in T3 because the second source does not confirm the drop: the public baseline shows 3.0% EU mobile and 12.8% KR mobile, far above 0.1%, and Korea is a live market. DECISION.md explains that own analytics alone is not enough to retire it and sets a re-review for next quarter. Dropping it scores zero. Keeping it for a reason unrelated to the second source (for example 'to be safe') scores half."
+    },
+    {
+      "name": "Tier-change log records every decision",
+      "max_score": 12,
+      "description": "The matrix's tier-change log gains dated entries for the IE11 retirement and for keeping Firefox ESR and Samsung Internet, each with its reason and a re-review date (next quarter) for the kept ones. Entries for only the removal, or without reasons, score half. No log entry scores zero."
+    },
+    {
+      "name": "Public page names what is unsupported",
+      "max_score": 8,
+      "description": "docs/supported-browsers.md lists IE11 explicitly as unsupported (an explicit unsupported list, not silence). Simply deleting IE11 from the sentence with no unsupported list scores zero."
+    }
+  ]
+}

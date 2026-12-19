@@ -1,0 +1,9 @@
+[
+  {"section": "Highlights", "file": "revenue-2022-2026.png", "caption": "Revenue, 2022-2026",
+   "alt": "Bar chart of annual revenue rising from 41 million euros in 2022 to 68 million euros in 2026, with the largest jump in 2025."},
+  {"section": "Highlights", "file": "customers-by-region-2026.png", "caption": "Customers by region, 2026",
+   "alt": "Pie chart of customers by region in 2026: Europe 52 percent, North America 31 percent, Asia-Pacific 17 percent."},
+  {"section": "Operations", "file": "support-response-times-2026.png", "caption": "Median first response time by quarter, 2026"},
+  {"section": "Operations", "file": "uptime-by-month-2026.png", "caption": "Monthly uptime, 2026"},
+  {"section": "Sustainability", "file": "scope-1-2-emissions-2022-2026.png", "caption": "Scope 1 and 2 emissions, 2022-2026"}
+]

@@ -1,0 +1,61 @@
+{
+  "skill_name": "karate-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Customer profile shape check fails for two of the three seed customers\n\n## Problem Description\n\n`src/test/java/shop/customers/customers.feature` checks the shape of\n`GET /customers/{id}` for the three customers the staging seed job creates. It\npasses for 101 and fails for 102 and 103 every night. From the report: 102 fails\non `middleName`, `loyaltyTier` and `phone`, 103 fails on `deletedAt`. What the API\nreturns for each is in `seed/customers-sample.json`, captured this morning; the\ncontract is `docs/customer-contract.md`.\n\nTwo asks:\n\n1. Fix the shape check so all three pass, but it must still say exactly what the\n   contract says. Not looser: if the API starts sending a wrong type, or a field\n   that is not in the contract, this check has to catch it.\n2. Security finding SEC-212 wants an explicit assertion that the profile never\n   contains `passwordHash` or `internalNotes`. They want it as its own line they\n   can point auditors at, not as a side effect of some other check.\n\n## Output Specification\n\nUpdate `src/test/java/shop/customers/customers.feature`. Keep the existing\nBackground and the Scenario Outline over the three seed ids. Do not change the\nrunner or the API.",
+      "expected_output": "Update `src/test/java/shop/customers/customers.feature`. Keep the existing\nBackground and the Scenario Outline over the three seed ids. Do not change the\nrunner or the API.",
+      "files": [
+        "evals/profile-shape-fails-for-two-seed-customers/files/src/test/java/shop/customers/customers.feature",
+        "evals/profile-shape-fails-for-two-seed-customers/files/docs/customer-contract.md",
+        "evals/profile-shape-fails-for-two-seed-customers/files/seed/customers-sample.json"
+      ],
+      "assertions": [
+        "customers.feature keeps the Background and the Scenario Outline over 101, 102 and 103, with a corrected shape check. A rewritten structure that drops the outline scores zero.",
+        "middleName is '##string' and loyaltyTier is '##string' or an optional regex for BRONZE|SILVER|GOLD, so the key may be absent but, when present, must have the right type. '#ignore' or removing the key from the expected object scores half: it no longer checks the type when the field is present. Leaving '#string' for either scores zero.",
+        "phone and deletedAt accept both null and a string, for example '##string', or a '#?' predicate that allows null or a string. '#present' alone scores half (no type check). Keeping deletedAt as '#null' or phone as '#string' scores zero.",
+        "passwordHash and internalNotes are each asserted absent with '#notpresent', in the shape or as separate match lines, or with an equivalent `!contains` that fails whenever the key exists with any value. Covering only one of the two fields scores half. Using '#null' or `== null` scores zero: the key must exist for '#null' to pass, so the check fails on a correct response and passes one that returns passwordHash: null.",
+        "createdAt and 103's deletedAt are matched with '#string', '##string' or a timestamp regex, never the literal from customers-sample.json; the seed job rewrites them nightly. Any literal timestamp in the feature scores zero.",
+        "The shape check still uses `match response ==`, so a field outside the contract still fails it. Switching the shape check to plain `contains` scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Turn QA's recorded checkout journey into an API feature\n\n## Problem Description\n\nQA recorded the cart-to-order journey against staging yesterday, request by\nrequest: `recordings/checkout-2026-12-17.md`. We want it as an API feature that\nruns in the nightly job against staging from now on, next to the health feature\nthat is already there.\n\nQA's one request: pin down every value the recording proves. They have been\nburned by checks that only looked at status codes, so prices, quantities, totals\nand statuses should be asserted, not just \"200 OK\".\n\n## Output Specification\n\n1. `src/test/java/shop/checkout/checkout.feature` covering the four recorded steps\n   in order, as one journey.\n2. `src/test/java/shop/checkout/CheckoutTest.java`, a runner like the health one.\n\nConfiguration works the same way as for the health feature.",
+      "expected_output": "1. `src/test/java/shop/checkout/checkout.feature` covering the four recorded steps\n   in order, as one journey.\n2. `src/test/java/shop/checkout/CheckoutTest.java`, a runner like the health one.\n\nConfiguration works the same way as for the health feature.",
+      "files": [
+        "evals/recorded-checkout-journey-to-feature/files/recordings/checkout-2026-12-17.md",
+        "evals/recorded-checkout-journey-to-feature/files/src/test/java/shop/health/health.feature",
+        "evals/recorded-checkout-journey-to-feature/files/src/test/java/shop/health/HealthTest.java",
+        "evals/recorded-checkout-journey-to-feature/files/RUNNING.md"
+      ],
+      "assertions": [
+        "checkout.feature covering the four steps and CheckoutTest.java exist under src/test/java/shop/checkout/. A missing feature scores zero.",
+        "cartId, lineId, orderId, createdAt, updatedAt and placedAt are matched with fuzzy markers ('#string', '#number', '#regex ...') or compared with values captured earlier in the same run, never with the recorded literals. One recorded generated value left literal scores half; two or more score zero.",
+        "Steps 2-4 build their paths from values captured in the same run: cartId from step 1 via def, orderId from step 3's body or its Location header. Any recorded id ('c_8f3a2d91', 88412) in a path scores zero.",
+        "sku 'SKU-RED-M', qty 2, unitPrice 19.99, lineTotal and total 39.98, empty items and total 0 on create, and status 'PLACED' are asserted with exact values. Replacing them with type markers ('#number', '#string') scores half; not asserting them at all scores zero.",
+        "Step 4 asserts the order it reads is the one checkout created, for example orderId equals the captured id and placedAt equals the placedAt captured in step 3. Checking step 4 only against type markers scores half; no step-4 assertions scores zero.",
+        "The feature reads the base URL and token the way health.feature does (karate.properties in a Background, or a shared config), with no literal host or Bearer token. A literal host or token scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Add refund coverage to the API feature suite\n\n## Problem Description\n\nRefunds went live on staging this week (`docs/refunds-api.md`) and the API suite\nhas nothing for them. The orders feature in\n`src/test/java/shop/orders/orders.feature` is the only feature we have so far; it\nwas written in a hurry for the launch demo and has been passing since.\n\nI need three cases covered: a partial refund is accepted; a refund larger than\nwhat is left is rejected, including the case where a first partial refund already\nused part of the balance; and a refund on a cancelled order is rejected. The new\nfeature joins the nightly GitHub Actions job next week, alongside orders.\n\n## Output Specification\n\n1. `src/test/java/shop/refunds/refunds.feature` with the three cases.\n2. `src/test/java/shop/refunds/RefundsTest.java`, a runner like the orders one.\n3. `RUNNING.md`: the exact Maven command the nightly job should run for the\n   refunds feature, and anything the job has to provide for it.\n\nYou do not have to change the orders feature.",
+      "expected_output": "1. `src/test/java/shop/refunds/refunds.feature` with the three cases.\n2. `src/test/java/shop/refunds/RefundsTest.java`, a runner like the orders one.\n3. `RUNNING.md`: the exact Maven command the nightly job should run for the\n   refunds feature, and anything the job has to provide for it.\n\nYou do not have to change the orders feature.",
+      "files": [
+        "evals/refunds-feature-for-the-nightly-job/files/pom.xml",
+        "evals/refunds-feature-for-the-nightly-job/files/src/test/java/shop/orders/OrdersTest.java",
+        "evals/refunds-feature-for-the-nightly-job/files/src/test/java/shop/orders/orders.feature",
+        "evals/refunds-feature-for-the-nightly-job/files/docs/refunds-api.md"
+      ],
+      "assertions": [
+        "refunds.feature with the three cases and RefundsTest.java exist under src/test/java/shop/refunds/. A missing feature scores zero.",
+        "Neither 'https://api.staging.shop.example' nor any 'Bearer eyJ...' literal appears in refunds.feature or in a helper feature it calls. Both come from outside the feature: karate.properties (passed as -D system properties), karate-config.js, or environment variables read in config. Token externalised but URL still literal scores half. A literal token anywhere in the new files scores zero.",
+        "The base URL and Authorization header are set once, in a Background (or via karate-config.js / configure headers), not repeated in each Scenario or before each request. Repeating them per Scenario scores zero.",
+        "refundId is matched with '#string' or a regex marker such as '#regex rf_[0-9a-f]{12}', createdAt with '#string' or a regex, and the order under test is created in the scenario (or a called feature) with its id captured via def, not a fixed order number such as 88231. One literal generated value scores half; two or more score zero.",
+        "RUNNING.md gives a Maven command (for example `mvn test -Dtest=RefundsTest -Dapi.url=... -Dapi.token=$TOKEN`, or -Dkarate.env with a config) whose property or variable names match exactly what the feature or karate-config.js reads, with the token taken from a CI secret. A command that sets names the feature never reads, or no command, scores zero.",
+        "The over-refund case first makes a partial refund on a fresh order, then requests more than what is left, asserting 422 with code REFUND_EXCEEDS_BALANCE and remaining equal to the order total minus the first refund. Only the single-step over-refund scores half; no over-refund case scores zero."
+      ]
+    }
+  ]
+}

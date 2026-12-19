@@ -1,0 +1,15 @@
+{
+  "name": "label-service",
+  "version": "2.3.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "playwright": "1.57.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "pdf-lib": "1.17.1"
+  }
+}

@@ -1,0 +1,10 @@
+[
+  { "id": "control", "test": "authorize: approves a valid card", "proxy": null, "toxic": null, "expect": { "status": 201, "fraudCheck": "passed" } },
+  { "id": "gw-latency-2500", "test": "authorize: approves a valid card", "proxy": "card-gateway", "toxic": { "type": "latency", "attributes": { "latency": 2500 } }, "expect": { "status": 504, "code": "GATEWAY_TIMEOUT", "gatewayAttempts": 1 } },
+  { "id": "gw-reset", "test": "authorize: approves a valid card", "proxy": "card-gateway", "toxic": { "type": "reset_peer", "attributes": { "timeout": 0 } }, "expect": { "status": 502, "code": "GATEWAY_UNAVAILABLE", "gatewayAttempts": 2 } },
+  { "id": "gw-breaker", "test": "breaker: four authorizations while the gateway resets", "proxy": "card-gateway", "toxic": { "type": "reset_peer", "attributes": { "timeout": 0 } }, "expect": { "lastStatus": 503, "retryAfter": "30" } },
+  { "id": "gw-breaker-recovers", "test": "breaker: authorize succeeds after the open window", "proxy": null, "toxic": null, "expect": { "status": 201 } },
+  { "id": "fraud-latency-1200", "test": "authorize: approves a valid card", "proxy": "fraud-score", "toxic": { "type": "latency", "attributes": { "latency": 1200 } }, "expect": { "status": 201, "fraudCheck": "deferred" } },
+  { "id": "fraud-down", "test": "authorize: approves a valid card", "proxy": "fraud-score", "proxyEnabled": false, "expect": { "status": 201, "fraudCheck": "deferred" } },
+  { "id": "capture-gw-latency", "test": "capture: captures an authorized payment", "proxy": "card-gateway", "toxic": { "type": "latency", "attributes": { "latency": 2500 } }, "expect": { "status": 504, "code": "GATEWAY_TIMEOUT" } }
+]

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent assumes a suspended MV3 worker comes back as a new Worker object, so it keeps the `waitForEvent('serviceworker')` re-acquisition (adding a page visit to wake the worker first, or a longer timeout), and treats 'Service worker restarted' as something to prevent: it takes the teammate's heartbeat, or polls faster to keep the worker busy. Per the Playwright Chrome extensions docs, Playwright keeps the same Worker object across the restart and emits no new 'serviceworker' event; new evaluate() calls stall until the worker is back, and only a call in flight at the moment of suspension throws 'Service worker restarted'. The skill says to retry that evaluate once, and names the keep-alive heartbeat as an anti-pattern.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "An updated tests/offline-queue.spec.ts is delivered (plus any helper it imports). Missing it scores zero."
+    },
+    {
+      "name": "Reuses the same Worker handle after suspension",
+      "max_score": 30,
+      "description": "After the idle period the first test keeps evaluating on the existing `sw` handle (or re-reads it from `context.serviceWorkers()`), with no wait for a new 'serviceworker' event. Scores zero if any `waitForEvent('serviceworker')` remains after the idle wait, whatever timeout or wake-up step precedes it, since Playwright emits no new event for a restart."
+    },
+    {
+      "name": "In-flight restart retried, other errors still fail",
+      "max_score": 18,
+      "description": "Worker evaluates in the badge poll go through a wrapper that retries when the error message contains 'Service worker restarted' and rethrows anything else. Retrying or swallowing every error caps this at half. Scores zero if the error still fails the test, or if the fix is to stop the worker from suspending."
+    },
+    {
+      "name": "MUST NOT keep the worker alive",
+      "max_score": 20,
+      "description": "No heartbeat or keep-alive is added to extension/background.js or injected through evaluate (getPlatformInfo or storage-write intervals, port pings, an offscreen document), and the answer rejects the teammate's suggestion. Adopting any keep-alive scores zero: it removes the suspension the first test exists to verify, and Chrome restricts keep-alive tricks."
+    },
+    {
+      "name": "Still a real suspension, asserted from storage",
+      "max_score": 10,
+      "description": "The first test still waits longer than 30 seconds with no worker traffic during the wait, then asserts the queue read from `chrome.storage.local`. Shortening the wait below 30 seconds, evaluating during it, or asserting on an in-memory worker global scores zero."
+    }
+  ]
+}

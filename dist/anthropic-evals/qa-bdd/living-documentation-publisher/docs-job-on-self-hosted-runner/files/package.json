@@ -1,0 +1,13 @@
+{
+  "name": "checkout-acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cucumber-js",
+    "report": "node scripts/generate-report.mjs"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.2.0",
+    "multiple-cucumber-html-reporter": "^4.7.1"
+  }
+}

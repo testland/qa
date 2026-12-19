@@ -3,7 +3,7 @@ name: service-worker-lifecycle-tests
 description: "Use when a service worker needs lifecycle tests, users are stuck on an old version after deploy, or caching and offline behavior is untested. Tests each state change from installing to activated, waitUntil, skipWaiting and clients.claim, update() and a clean v1 to v2 upgrade with Playwright."
 metadata:
   keywords: "service-worker, lifecycle, skip-waiting, clients-claim, statechange"
-  version: "1.2.9"
+  version: "1.2.10"
 ---
 
 # service-worker-lifecycle-tests
@@ -38,8 +38,9 @@ grep -nE "skipWaiting|clients\.claim|caches\.delete|waitUntil" src/sw.*
 Record whether `install` calls `skipWaiting()` and `activate` calls
 `clients.claim()`. `skipWaiting()` makes a waiting worker active
 without waiting for old tabs to close ([MDN][mdn-skipwaiting]);
-`claim()` makes an active worker control pages that are already open
-([MDN][mdn-claim]). The expectations in Steps 4-5 depend on both.
+`claim()` makes an active worker control open pages in its scope that
+it does not control yet, such as the first visit ([MDN][mdn-claim]).
+The expectations in Steps 4-5 depend on both.
 
 ## Step 2 - Add the versioned fixture server
 
@@ -128,7 +129,7 @@ What each test proves:
 |---|---|---|
 | first install | `installing` → `activated` | install handler throws or a precache URL 404s |
 | waitUntil | `installing` held ~2 s | `waitUntil` missing, so fetch / push can arrive before precache finishes |
-| v1 → v2 | `updatefound`; v1 → `redundant`; controller reports 2; only `app-v2` cache left | missing `skipWaiting`, missing `claim`, or no cache cleanup |
+| v1 → v2 | `updatefound`; v1 → `redundant`; controller reports 2; only `app-v2` cache left | missing `skipWaiting` or no cache cleanup |
 
 ## Step 4 - Variant: no `skipWaiting()`
 
@@ -145,19 +146,26 @@ then close every page, open a new one, and assert `swVersion` is 2.
 
 ## Step 5 - Variant: `skipWaiting()` without `claim()`
 
-v2 activates but the open page keeps `controller === null` or the old
-controller until it navigates. Assert `swVersion` is still 1 after
-`redundant`, then `page.reload()` and assert 2. A reload from
-Playwright is a normal reload, so the service worker handles it; a
-user's shift-reload bypasses the worker ([MDN Service Worker API][mdn-sw]).
+Pages that v1 controls still move to v2 when it activates: the spec's
+Activate algorithm sets every client using the registration to the new
+active worker and fires `controllerchange` ([spec][sw-spec]), and
+web.dev warns that the new worker "is likely controlling pages that
+were loaded with an older version" ([lifecycle][web-lifecycle]), both
+accessed 2026-12-19. So the v1 → v2 test still passes. What `claim()`
+adds is control of uncontrolled pages: on the first visit, assert
+`navigator.serviceWorker.controller` is still `null` after the worker
+reaches `activated`, then `page.reload()` and assert it is set. A
+reload from Playwright is a normal reload, so the service worker
+handles it; a user's shift-reload bypasses the worker
+([MDN Service Worker API][mdn-sw]).
 
 ## Step 6 - When a test fails
 
 | Failing check | Look at |
 |---|---|
 | Never reaches `activated` | Errors in the worker's own console (`chrome://serviceworker-internals` in a headed run) and precache URLs that 404 |
-| `updatefound` never fires | The server still returns identical bytes, or the script is served from HTTP cache (`Cache-Control`) |
-| Version stays 1 | `skipWaiting()` / `claim()` missing (Steps 4-5 decide which is intended) |
+| `updatefound` never fires | The server still returns identical bytes. The update check skips the HTTP cache for the registered script by default (`updateViaCache: 'imports'`), but still uses it for `importScripts()` files, and for every script when the page registers with `updateViaCache: 'all'` ([MDN register][mdn-register], [lifecycle][web-lifecycle], accessed 2026-12-19) |
+| Version stays 1 | `skipWaiting()` missing (Step 4 decides whether that is intended); a missing `claim()` only leaves uncontrolled pages without a controller (Step 5) |
 | Old cache remains | `activate` deletes only known names; delete every name except the current one |
 | Passes alone, fails in the full run | More than one worker is flipping the server version |
 
@@ -201,6 +209,11 @@ when a row has no passing test.
   [mdn-sw].
 - MDN `ServiceWorkerGlobalScope.skipWaiting()` - [mdn-skipwaiting].
 - MDN `Clients.claim()` - [mdn-claim].
+- MDN `ServiceWorkerContainer.register()` (`updateViaCache` values) -
+  [mdn-register], accessed 2026-12-19.
+- web.dev - The service worker lifecycle (`skipWaiting()` and pages
+  loaded by the old worker, `claim()` and uncontrolled clients, HTTP
+  cache and update checks) - [web-lifecycle], accessed 2026-12-19.
 - Versioned fixture server and config -
   [references/test-fixtures.md](references/test-fixtures.md).
 - General Playwright SW harness, `service-worker-mock` unit tests,
@@ -219,3 +232,5 @@ when a row has no passing test.
 [mdn-sw]: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API
 [mdn-skipwaiting]: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/skipWaiting
 [mdn-claim]: https://developer.mozilla.org/en-US/docs/Web/API/Clients/claim
+[mdn-register]: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register
+[web-lifecycle]: https://web.dev/articles/service-worker-lifecycle

@@ -23,13 +23,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22   # multiple-cucumber-html-reporter 4.x needs Node >= 22
 
       - name: Run tests and generate report
         run: |
           npm ci
           npm test
-          node scripts/generate-report.js
+          node scripts/generate-report.mjs
 
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
@@ -49,7 +49,7 @@ pages:
   script:
     - npm ci
     - npm test
-    - node scripts/generate-report.js
+    - node scripts/generate-report.mjs
     - mkdir -p public
     - cp -r docs/living-documentation/* public/
   artifacts:

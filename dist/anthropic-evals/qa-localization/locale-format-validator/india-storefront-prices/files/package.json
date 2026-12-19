@@ -1,0 +1,5 @@
+{
+  "name": "storefront-format",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

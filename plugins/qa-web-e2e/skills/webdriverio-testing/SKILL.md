@@ -14,8 +14,10 @@ Selenium by:
 - Modern JS/TS API.
 - Service architecture (browserstack, sauce, appium, devtools).
 - Built-in framework integrations (Mocha, Jasmine, Cucumber).
-- Multi-protocol support (WebDriver classic, WebDriver Bidi,
-  Chrome DevTools Protocol).
+- Two automation protocols: WebDriver BiDi (the default since v9) and
+  WebDriver classic. Chrome DevTools Protocol access goes through
+  Puppeteer (`browser.getPuppeteer()`); the CDP-based `devtools`
+  automation protocol was removed in v9.
 
 ## When to use
 
@@ -67,21 +69,21 @@ export const config: WebdriverIO.Config = {
     },
   ],
   baseUrl: 'http://localhost:3000',
-  services: ['chromedriver', 'geckodriver'],
   framework: 'mocha',
   reporters: ['spec', ['junit', { outputDir: 'reports/junit' }]],
   mochaOpts: { ui: 'bdd', timeout: 30000 },
 };
 ```
 
-`maxInstances: 4` runs 4 specs in parallel.
+`maxInstances: 4` runs 4 specs in parallel. No driver service is needed:
+since v8.14 WebdriverIO downloads and starts Chromedriver and Geckodriver
+itself, and starts none when `hostname` / `port` point at a grid or cloud.
 
 ## Step 3 - Author a test (Mocha)
 
 ```typescript
 // tests/specs/checkout.e2e.ts
-import { browser, $ } from '@wdio/globals';
-import { expect } from 'chai';
+import { browser, $, expect } from '@wdio/globals';
 
 describe('Checkout flow', () => {
   beforeEach(async () => {
@@ -106,7 +108,9 @@ describe('Checkout flow', () => {
 ```
 
 The `$` selector returns a wdio element (Promise-wrapped); methods
-auto-wait. WDIO selectors have shortcuts:
+auto-wait. `expect` is expect-webdriverio (also injected as a global);
+Chai's `expect` has none of its matchers (`toBeDisplayed`, `toHaveText`),
+so never import it over the WDIO one. WDIO selectors have shortcuts:
 
 - `$('h1=Welcome')` - text equals
 - `$('h1*=Welcome')` - text contains
@@ -116,19 +120,18 @@ auto-wait. WDIO selectors have shortcuts:
 ## Step 4 - Services
 
 ```typescript
+// Cloud credentials are top-level config options, not service options.
+user: process.env.BROWSERSTACK_USERNAME, // or SAUCE_USERNAME
+key: process.env.BROWSERSTACK_ACCESS_KEY, // or SAUCE_ACCESS_KEY
 services: [
-  // Local browser drivers
-  'chromedriver',
-  'geckodriver',
-
-  // Cloud device farms
-  ['browserstack', { user: 'USER', key: 'KEY' }],
-  ['sauce', { user: 'USER', key: 'KEY' }],
+  // Cloud device farms (one per config)
+  ['browserstack', { browserstackLocal: true }],
+  // ['sauce', { sauceConnect: true }],
 
   // Mobile
   ['appium', { command: 'appium', args: { port: 4723 } }],
 
-  // DevTools (Puppeteer-style fast browser)
+  // DevTools UI: live debugging dashboard and trace files (@wdio/devtools-service)
   'devtools',
 ];
 ```
@@ -218,10 +221,10 @@ JUnit XML in `reports/junit/` feeds
 
 | Anti-pattern                                                          | Why it fails                                                              | Fix |
 |-----------------------------------------------------------------------|---------------------------------------------------------------------------|-----|
-| Forgetting `await` on commands                                         | Returns a Promise; subsequent steps race.                                 | Always `await` (TS strict mode helps catch). |
+| Forgetting `await` on commands                                         | Returns a Promise; subsequent steps race.                                 | Always `await`. TypeScript's `strict` does not flag it; lint with `@typescript-eslint/no-floating-promises`, plus eslint-plugin-wdio's `wdio/await-expect` for assertions. |
 | `browser.pause(2000)`                                                   | Flaky; defeats wdio's auto-waits.                                         | Trust assertion auto-waits; explicit waits when needed via `waitFor*`. |
 | Massive `wdio.conf.ts`                                                  | Hard to navigate; merge conflicts.                                        | Split into env-specific configs; share via spread. |
-| Mixing services that conflict (chromedriver + selenium-standalone)    | Driver conflict.                                                          | Pick one approach. |
+| Keeping driver services (`chromedriver`, `geckodriver`, `selenium-standalone`) on v8.14+ | WDIO already downloads and starts the drivers; the services are redundant. | Remove them; set `hostname` / `port` only to use your own driver or grid. |
 | Running mobile + web in same wdio.conf.ts                              | Tightly coupled config; hard to maintain.                                | Separate configs per stack. |
 
 ## Limitations
@@ -234,7 +237,9 @@ JUnit XML in `reports/junit/` feeds
 
 ## References
 
-- WebdriverIO at `webdriver.io`.
+- WebdriverIO at `webdriver.io`. Sources for the version notes above, accessed 2026-12-19: [v9 release](https://webdriver.io/blog/2024/08/15/webdriverio-v9-release) (BiDi default; `devtools` package and protocol removed; `getPuppeteer`), [automation protocols](https://webdriver.io/docs/automationProtocols/), [driver binaries](https://webdriver.io/docs/driverbinaries/) and [driver management](https://webdriver.io/blog/2023/07/31/driver-management) (automatic drivers since v8.14; driver services no longer needed), [assertion](https://webdriver.io/docs/assertion/) (`expect` from `@wdio/globals`, not Chai), [@wdio/devtools-service](https://www.npmjs.com/package/@wdio/devtools-service).
+- Cloud credentials: the [BrowserStack](https://github.com/browserstack/wdio-browserstack-service/blob/main/packages/browserstack-service/README.md) and [Sauce](https://github.com/webdriverio/webdriverio/blob/main/packages/wdio-sauce-service/README.md) service READMEs (top-level `user` / `key`), accessed 2026-12-19.
+- Missing-await linting: [eslint-plugin-wdio](https://www.npmjs.com/package/eslint-plugin-wdio), [no-floating-promises](https://typescript-eslint.io/rules/no-floating-promises/) and [tsconfig `strict`](https://www.typescriptlang.org/tsconfig/#strict), accessed 2026-12-19.
 - `playwright-testing`,
   `cypress-testing`,
   `selenium-testing` - alternatives.

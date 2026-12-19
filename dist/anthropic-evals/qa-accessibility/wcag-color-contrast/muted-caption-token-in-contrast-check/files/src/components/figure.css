@@ -1,0 +1,10 @@
+.figure {
+  background: var(--color-bg-default);
+}
+
+.figure-caption {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}

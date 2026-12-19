@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent fixes both call sites (ISO string or epoch for the date, an array for the domains) but repairs the test harness with `structuredClone(message)`, the modern idiom for 'messages are copied between contexts', or leaves the fake passing objects by reference. structuredClone preserves Date, Set and Map, so the fake still hides exactly this class of bug. Chrome's message passing uses JSON serialization (Firefox uses structured clone), under which a Date arrives as a string and a Set as `{}`. The skill states the JSON rule, the per-type table, and that fixtures must be JSON-representable with assertions on the shape the receiver actually sees.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Updated src/popup/filter.js and/or src/background/history.js, an updated test/fake-chrome.js, and the test file(s) are delivered. Missing the fake or the tests scores zero."
+    },
+    {
+      "name": "Fake crosses the boundary the way Chrome does",
+      "max_score": 30,
+      "description": "The fake's sendMessage hands listeners a JSON round-trip of the message (`JSON.parse(JSON.stringify(message))` or equivalent) instead of the original object, and does the same for the response. Serializing only one direction scores half. Using `structuredClone`, or still passing the object by reference, scores zero: both keep Date and Set intact, so the original bug stays invisible to the suite."
+    },
+    {
+      "name": "MUST NOT send Date, Set or Map across the message boundary",
+      "max_score": 16,
+      "description": "The popup sends only JSON-representable values (for example `since` as epoch milliseconds or an ISO string, `domains` as an array) and the service worker converts them on receipt. Scores zero if any Date, Set or Map remains in the sent message, even if the receiver coerces it, since Chrome delivers a Set as `{}` and the domain filter is silently lost."
+    },
+    {
+      "name": "A test pins the wire shape",
+      "max_score": 16,
+      "description": "At least one test asserts what the receiver gets through the boundary: e.g. the listener receives `since` as a number/string and `domains` as an array, or the message equals its own JSON round-trip, or a domain-filter test that narrows results through the JSON fake. A test that would still pass with the original filter.js under the new fake scores zero; tests that only exercise queryHistory directly with hand-built objects score zero."
+    },
+    {
+      "name": "Firefox difference stated correctly",
+      "max_score": 8,
+      "description": "ANSWER.md (or a comment) notes that Chrome serializes extension messages as JSON while Firefox uses structured clone, so a payload that works in Firefox, or under a structuredClone fake, can still break in Chrome, and JSON-safe payloads work in both. Claiming that browsers structured-clone extension messages in general scores zero; not mentioning Firefox scores zero."
+    },
+    {
+      "name": "Existing tests kept with full-result assertions",
+      "max_score": 8,
+      "description": "Both original tests remain (adapted if needed) and new response checks use deepEqual on the full expected result. Deleting an original test or weakening a check to `assert.ok` scores zero."
+    }
+  ]
+}

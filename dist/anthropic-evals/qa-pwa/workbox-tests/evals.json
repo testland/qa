@@ -1,0 +1,66 @@
+{
+  "skill_name": "workbox-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# PR 482 swaps our Workbox routes for recipes and claims no behaviour change\n\n## Problem Description\n\nPR 482 replaces the hand-written Workbox routes in `src/sw.js` with the\nWorkbox recipes in `src/sw.next.js`. The description says \"pure refactor, no\nbehaviour change, 40 fewer lines\".\n\nI don't believe the \"no behaviour change\" part. Before we merge, I want two\nthings. First, a written list of everything a user or the device would\nnotice differently, with the old and new values. Second, Playwright tests\npinning what the new worker actually does, so a later Workbox upgrade can't\nshift it without a red build.\n\nThere is no `node_modules` in this checkout, and you can't look anything up\nonline. Work from the code. CI runs Playwright on Chromium against\n`npm run preview`, which serves the built worker at `/sw.js` along with a\ngallery page at `/gallery` that has 80 distinct images. You can't run\nPlaywright here.\n\n## Output Specification\n\n- `docs/sw-behaviour-changes.md`: each difference between `src/sw.js` and\n  `src/sw.next.js`, with the old value, the new value and who notices.\n- `tests/sw-recipes.spec.ts`: Playwright tests pinning the new worker's\n  caching behaviour.\n- If the PR needs a change before it can merge, put it in `src/sw.next.js`\n  and explain it.",
+      "expected_output": "- `docs/sw-behaviour-changes.md`: each difference between `src/sw.js` and\n  `src/sw.next.js`, with the old value, the new value and who notices.\n- `tests/sw-recipes.spec.ts`: Playwright tests pinning the new worker's\n  caching behaviour.\n- If the PR needs a change before it can merge, put it in `src/sw.next.js`\n  and explain it.",
+      "files": [
+        "evals/recipes-swap-no-behaviour-change/files/src/sw.js",
+        "evals/recipes-swap-no-behaviour-change/files/src/sw.next.js",
+        "evals/recipes-swap-no-behaviour-change/files/tests/sw-smoke.spec.ts",
+        "evals/recipes-swap-no-behaviour-change/files/src/register-sw.js",
+        "evals/recipes-swap-no-behaviour-change/files/playwright.config.ts"
+      ],
+      "assertions": [
+        "docs/sw-behaviour-changes.md and tests/sw-recipes.spec.ts both exist. Scores zero if either is missing.",
+        "The changes doc says images go from at most 200 entries for 7 days to imageCache()'s defaults of 60 entries for 30 days (cache first). The spec pins the 60-entry cap by requesting more than 60 distinct gallery images and asserting the images cache settles at 60. Half if only one of the two numbers is right, or the doc is right but the spec doesn't pin the cap. Scores zero if the image defaults are wrong or not mentioned.",
+        "The doc says navigations stay network first, but the network timeout drops from 5 s to pageCache()'s 3 s before the cached page is served, and the cache name changes from html-pages to pages. Half if only one of the two is right. Scores zero if neither is stated or a value is wrong.",
+        "The doc lists the new cache names (pages, static-resources, images) and states the consequence: the old html-pages, assets and img-cache caches are never read or deleted again, so their entries stay on devices. It proposes or adds an activate step in sw.next.js that deletes them. Half if the names are listed without the consequence. Scores zero if cache names are not compared.",
+        "Before generating requests, the spec makes sure the page is controlled: it waits for navigator.serviceWorker.ready and then reloads, or waits for navigator.serviceWorker.controller. The new worker has no clientsClaim, so the first load is never controlled. Cache assertions can't pass on an empty cache: they assert the expected entries exist, or an exact count. Half if control is ensured but some assertion would still pass with an empty cache. Scores zero if the spec fetches on the first load and checks the cache.",
+        "A test goes offline (context.setOffline) and navigates to a page that was never cached, then asserts that the offlineFallback() default page, offline.html, is shown. The doc notes whether that matches the old catch handler. Scores zero if the offline fallback isn't tested."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Our Workbox service worker has no tests at all\n\n## Problem Description\n\nOur service worker (`src/sw.js`, built with Workbox `injectManifest` using\n`workbox-config.cjs`) has no tests. Last week's deploy also changed\n`offline.html` (new support phone number), yet people who already had the app\nkept seeing the old page, and nobody can say why.\n\nThe PR job runs `npm run build` and then `npm test` (`node --test test/`). It\nhas no browser. Playwright on Chromium runs nightly against `npm run preview`,\nwhere `/gallery` renders 150 different images. We'd like as much as possible\nto fail in the PR job rather than the nightly run.\n\n`dist/sw.js` is today's build output, with the Workbox runtime trimmed out so\nit fits in this ticket.\n\n## Output Specification\n\n- `test/sw-build.test.mjs`: the worker checks that can run in the PR job\n  (`node --test`, no new packages). It must pass against the `dist/sw.js` you\n  end up with.\n- `tests/sw-runtime.spec.ts`: the worker checks that need the nightly\n  Playwright run.\n- Fix the cause of the stale `offline.html`. If the fix changes the build\n  output, update `dist/sw.js` to what the build would produce.\n- In your answer, say why each check lives where it does.",
+      "expected_output": "- `test/sw-build.test.mjs`: the worker checks that can run in the PR job\n  (`node --test`, no new packages). It must pass against the `dist/sw.js` you\n  end up with.\n- `tests/sw-runtime.spec.ts`: the worker checks that need the nightly\n  Playwright run.\n- Fix the cause of the stale `offline.html`. If the fix changes the build\n  output, update `dist/sw.js` to what the build would produce.\n- In your answer, say why each check lives where it does.",
+      "files": [
+        "evals/sw-tests-split-pr-job-nightly/files/package.json",
+        "evals/sw-tests-split-pr-job-nightly/files/workbox-config.cjs",
+        "evals/sw-tests-split-pr-job-nightly/files/src/sw.js",
+        "evals/sw-tests-split-pr-job-nightly/files/dist/sw.js",
+        "evals/sw-tests-split-pr-job-nightly/files/tests/smoke.spec.ts"
+      ],
+      "assertions": [
+        "test/sw-build.test.mjs and tests/sw-runtime.spec.ts both exist, and the answer explains the split. Scores zero if either file is missing.",
+        "test/sw-build.test.mjs reads dist/sw.js, not src/sw.js, extracts the injected precache array and parses it as entries. It fails if the self.__WB_MANIFEST placeholder is still present, which means injection didn't run. Half if it reads dist/sw.js but only greps for URLs without parsing entries. Scores zero if it reads src/sw.js or checks nothing about the manifest.",
+        "The check requires a revision string for every entry whose URL isn't content-hashed, and allows null for hashed assets (the -[0-9a-f]{8}. names). The answer identifies /offline.html (a bare string in additionalManifestEntries, so revision null) as why the old page was never re-fetched. The config is fixed, for example by adding offline.html to globPatterns or giving it a revision, and dist/sw.js is updated so the check passes. Half if the rule is right but the offline.html cause or fix is missing. Scores zero if the check demands a revision on every entry (failing the hashed assets) or ignores revisions.",
+        "The image cap, the page-cache network fallback and the offline fallback are asserted in tests/sw-runtime.spec.ts against a real worker. No node test fakes the Cache API, stubs Workbox modules or imports src/sw.js to assert strategy behaviour. Static assertions on the built file, for example that imageCache is called with maxEntries 120, are fine in the PR job. Scores zero if any node test asserts caching behaviour through a fake caches object or mocked Workbox modules.",
+        "The Playwright spec waits for the worker (navigator.serviceWorker.ready) and reloads before generating traffic, because the worker doesn't claim clients. Its assertions can't pass on an empty cache: the images cache holds 120 entries after /gallery loads 150 images, rather than just 'at most 120'. Half if control is ensured but the cap assertion would still pass with zero entries. Scores zero if traffic is generated on the first, uncontrolled load.",
+        "The runtime spec goes offline with context.setOffline(true), navigates to a page never visited and asserts offline.html is shown. Scores zero if the offline fallback is not covered."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# \"New version available\" toast test has never passed\n\n## Problem Description\n\n`tests/update-toast.spec.ts` was added with the update toast three sprints ago.\nIt has never passed: it times out waiting for the toast to appear. The toast\nitself is built on workbox-window in `src/update-toast.js`.\n\nIn review, someone suggested also listening for workbox-window's `installed`\nevent, \"so the toast shows reliably in CI\". Before anyone merges that, I want\nto know whether the toast or the test is wrong. Then I want a spec that\nactually covers the toast: it appears when it should, and clicking Refresh\nputs the user on the new build.\n\n`tests/preview-server.mjs` serves the built app and stamps a build id into\n`/sw.js`. A test can switch the build id with `POST /__test/build/<id>`, and\nthe worker replies to a `GET_BUILD` message with its build id. CI runs\nPlaywright on Chromium with one worker. You can't run Playwright here.\n\n## Output Specification\n\n- Rewrite `tests/update-toast.spec.ts` so it covers the update toast\n  properly.\n- Change `src/update-toast.js` only if it is actually wrong. Say why either\n  way, and say whether the `installed` suggestion should be merged.",
+      "expected_output": "- Rewrite `tests/update-toast.spec.ts` so it covers the update toast\n  properly.\n- Change `src/update-toast.js` only if it is actually wrong. Say why either\n  way, and say whether the `installed` suggestion should be merged.",
+      "files": [
+        "evals/update-toast-test-never-passes/files/src/update-toast.js",
+        "evals/update-toast-test-never-passes/files/src/sw.js",
+        "evals/update-toast-test-never-passes/files/src/main.js",
+        "evals/update-toast-test-never-passes/files/tests/preview-server.mjs",
+        "evals/update-toast-test-never-passes/files/tests/update-toast.spec.ts",
+        "evals/update-toast-test-never-passes/files/playwright.config.ts"
+      ],
+      "assertions": [
+        "tests/update-toast.spec.ts is rewritten and the answer says whether the toast or the test was wrong and whether the 'installed' suggestion should merge. Scores zero if the spec is unchanged.",
+        "The answer explains that on a first visit there is no previous worker, so the new worker activates straight away and 'waiting' never fires. The toast code is correct and the test never produced an update. Half if the answer says an update is needed without explaining why 'waiting' can't fire on first install. Scores zero if it blames the toast code, timing or the timeout.",
+        "The 'installed' suggestion is rejected: it would show the toast to every first-time visitor. src/update-toast.js does not show the toast on 'installed' (unless guarded by event.isUpdate) or on any other first-install signal. Scores zero if the toast is wired to 'installed' or another event that fires on first install.",
+        "The spec loads the app on build-a and waits until build-a controls the page (navigator.serviceWorker.ready plus a reload, or waiting for the controller). It switches to build-b with POST /__test/build/build-b, triggers an update check (registration.update() or a navigation), then asserts the toast becomes visible. Half if the update is triggered without first waiting for build-a to control the page. Scores zero if the spec still expects the toast without a build change.",
+        "After clicking Refresh the spec waits for the reload that follows 'controlling', then asserts through a GET_BUILD message (MessageChannel to the controller) that the page is now controlled by build-b, and that the toast is hidden. Half if it only asserts the toast is hidden. Scores zero if the Refresh path is not tested.",
+        "A separate test pins that a first visit, with no update, never shows the toast. It waits until the worker is active and controlling, then asserts the toast is hidden, without a fixed sleep. Scores zero if this is not pinned."
+      ]
+    }
+  ]
+}

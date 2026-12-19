@@ -1,0 +1,30 @@
+body {
+  background: #ffffff;
+  color: #111827;
+  font: 16px/24px Inter, system-ui, sans-serif;
+}
+
+.panel {
+  background: #f3f4f6;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.field {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.help-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 10;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(17, 24, 39, 0.55);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 18px;
+}

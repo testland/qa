@@ -1,0 +1,6 @@
+[
+  { "id": "u-104", "locale": "ja-JP", "timeZone": "Asia/Tokyo" },
+  { "id": "u-221", "locale": "en-US", "timeZone": "America/New_York" },
+  { "id": "u-317", "locale": "de-DE", "timeZone": "Europe/Berlin" },
+  { "id": "u-009", "locale": "en-GB", "timeZone": null }
+]

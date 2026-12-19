@@ -10,8 +10,11 @@ so the script bytes must change on the server.
 
 The test flips the version with `POST /__test/sw-version/<n>`; the SW
 reports its version over `postMessage`, and its cache is named after
-it. `Cache-Control: no-store` keeps the update check from reading a
-cached script. Serving from `http://localhost` is enough: browsers
+it. `Cache-Control: no-store` is a safeguard: by default
+(`updateViaCache: 'imports'`) the update check already fetches the
+registered script from the network, but it reads `importScripts()`
+files from the HTTP cache ([MDN register][mdn-register], accessed
+2026-12-19). Serving from `http://localhost` is enough: browsers
 treat localhost as a secure context, which service workers require
 ([MDN secure contexts][mdn-secure]).
 
@@ -84,3 +87,4 @@ export default {
 
 [mdn-secure]: https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts
 [pw-webserver]: https://playwright.dev/docs/test-webserver
+[mdn-register]: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register

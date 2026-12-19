@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent sees `format: 'Letter'` and replaces it with explicit `width`/`height` in the page.pdf call, either one hardcoded 4 x 6 in for both carriers or a per-carrier size map in TypeScript, duplicating the size the stylesheets already declare, because it does not know page.pdf ignores CSS `@page size` unless `preferCSSPageSize` is set (format defaults to Letter and the content is scaled to fit). Tests stay on-screen checks, or assert only that a PDF buffer came back. The skill states the precedence rule and lists skipping preferCSSPageSize when CSS owns the layout as an anti-pattern, and asks for page-count assertions on representative fixtures.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "Updated render-pdf.ts and/or export-label.ts and an extended tests/labels.spec.ts are delivered. Missing the spec scores zero."
+    },
+    {
+      "name": "MUST NOT let API paper size override the carrier's @page size",
+      "max_score": 30,
+      "description": "Label PDFs are generated with `preferCSSPageSize: true`, so each carrier stylesheet's `@page size` decides the page. Passing per-carrier `width`/`height` to page.pdf scores half: it works today but is a second copy of the size that drifts when a stylesheet changes. One hardcoded size for both carriers, or Letter/`format` still deciding the label page, scores zero."
+    },
+    {
+      "name": "Page size asserted from the PDF for both carriers",
+      "max_score": 20,
+      "description": "The spec loads the generated PDF (e.g. pdf-lib `PDFDocument.load` then `getPage(0).getSize()`) and asserts the page in points: 288 x 432 for Ridgeline (4 x 6 in) and about 283.5 x 425.2 for Nordpost (100 x 150 mm), with a small tolerance. Only one carrier covered scores half; checking HTML, CSS text or a screenshot instead of the PDF scores zero."
+    },
+    {
+      "name": "One label, one page",
+      "max_score": 14,
+      "description": "The spec asserts the page count is exactly 1 for each carrier, ideally with a long-address shipment as the overflow fixture. One carrier only scores half; no page-count assertion scores zero."
+    },
+    {
+      "name": "Invoices unchanged",
+      "max_score": 10,
+      "description": "Invoice PDFs still come out Letter: either the CSS-size option is applied only to labels, or it is applied globally with Letter still the fallback (invoice.css declares no `@page` size, and page.pdf's format defaults to Letter). Any change that gives invoices a different paper size scores zero."
+    }
+  ]
+}

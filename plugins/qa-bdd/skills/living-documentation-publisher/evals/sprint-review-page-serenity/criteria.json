@@ -1,0 +1,36 @@
+{
+  "context": "A Serenity living-documentation page that must be scoped to one sprint's requirements while the full regression still gates publication, in a pom whose failsafe config sets testFailureIgnore so `mvn verify` exits 0 with failing scenarios. Predicted baseline failure: for request 1 the agent filters which scenarios run (cucumber.filter.tags=@sprint-24), which shrinks the regression - and Serenity still lists every capability in the Requirements tab, because Serenity only filters requirements when its own `tags` option is given (serenity:aggregate -Dtags=sprint-24). For request 2 it misses that testFailureIgnore is why the red run was published (the workflow already stops on a failed step, so the build looks gated), and when it does add a filtered report it often runs a second `mvn clean ...` that wipes the results before the aggregate reads them. The skill supplies both Serenity specifics: the `tags` requirement filter (including a filtered aggregate from an existing run) and `serenity:check` to fail the build when any scenario is red.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Changed files delivered",
+      "max_score": 4,
+      "description": "The final content of every changed file (workflow and/or pom.xml) is delivered. Scores zero if nothing is shown."
+    },
+    {
+      "name": "Requirements tab filtered with Serenity's tags option",
+      "max_score": 28,
+      "description": "The published report is generated with Serenity's requirement filter for the sprint: `-Dtags=sprint-24` on serenity:aggregate (or on the verify that runs the aggregate), or a `<tags>` setting in the serenity-maven-plugin configuration. Scores zero if the only filtering is a Cucumber execution filter (cucumber.filter.tags, cucumber.options, or a suite-level include-tags), because Serenity then still lists every requirement; also zero if there is no sprint filtering at all."
+    },
+    {
+      "name": "Full regression still executes and gates",
+      "max_score": 14,
+      "description": "The run that decides whether to publish executes every scenario, not just @sprint-24 ones; a narrowed report may be produced afterwards from that run's results. Scores zero if the only test run is restricted to the sprint tag."
+    },
+    {
+      "name": "MUST NOT publish a run with failing scenarios",
+      "max_score": 24,
+      "description": "A run with any failing or erroring scenario stops before the Pages upload: `mvn serenity:check` (or the check goal bound in the pom) runs after the tests and before publishing, or testFailureIgnore is removed so failsafe's verify goal fails the build after the report is aggregated. Scores zero if testFailureIgnore stays true and nothing else fails the job on red results, or if any step uses if: always(), continue-on-error: true or `|| true` around the gate."
+    },
+    {
+      "name": "Filtered report does not wipe the results it needs",
+      "max_score": 8,
+      "description": "If the filtered report is produced by a second Maven invocation, that invocation does not run `clean` (which deletes target/ and the test results the aggregate reads), and the uploaded path is the report it generated (target/site/serenity unless reconfigured). Scores zero if a `clean` runs between the test run and the filtered aggregate."
+    },
+    {
+      "name": "Scenarios left alone",
+      "max_score": 6,
+      "description": "MUST NOT delete, untag, re-tag or edit feature files to shape the page. Any such change scores zero."
+    }
+  ]
+}

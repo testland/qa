@@ -48,12 +48,22 @@ toxiproxy-cli toxic add -t bandwidth -a rate=10 orders-api
 # Forced timeout
 toxiproxy-cli toxic add -t timeout -a timeout=5000 orders-api
 
-# Remove all toxics
-toxiproxy-cli toxic remove orders-api -n <toxic-name>
+# Remove one toxic by name (order as in the README: flags, then the proxy)
+toxiproxy-cli toxic remove -n latency_downstream orders-api
+
+# Take the upstream "down": not a toxic, it disables the proxy
+toxiproxy-cli toggle orders-api
 ```
 
+A toxic added without `-n` is named `<type>_<stream>`, for example
+`latency_downstream`, so `toxic remove -n latency` matches nothing and
+fails. Name the toxic yourself (`toxic add -n chaos ...`) or remove it by
+its default name. `POST /reset` on the control API re-enables every proxy
+and removes every toxic (README "Toxic fields", "Endpoints" and "CLI
+Example", accessed 2026-12-19).
+
 For a stateless add-test-remove cycle, the language-native client
-libraries (`toxiproxy-python`, `toxiproxy-node`, `toxiproxy-ruby`,
+libraries (`toxiproxy-python`, `toxiproxy-node-client`, `toxiproxy-ruby`,
 `toxiproxy-go`) wrap the HTTP API.
 
 ## Run the matrix
@@ -66,27 +76,30 @@ A minimal runner shell script:
 set -e
 
 PROXY=orders-api
-TEST_CMD="npx newman run collections/orders.postman_collection.json -e environments/chaos.json -r cli,junit --reporter-junit-export results-$1.xml"
+mkdir -p results
 
 run_with_toxic() {
   local label="$1"; local type="$2"; local args="$3"
   echo "=== $label ==="
-  toxiproxy-cli toxic remove "$PROXY" -n latency 2>/dev/null || true
-  toxiproxy-cli toxic remove "$PROXY" -n bandwidth 2>/dev/null || true
-  toxiproxy-cli toxic remove "$PROXY" -n timeout 2>/dev/null || true
+  # The runner names its toxic "chaos", so removal never misses it
+  toxiproxy-cli toxic remove -n chaos "$PROXY" 2>/dev/null || true
   if [ -n "$type" ]; then
-    toxiproxy-cli toxic add -t "$type" $args "$PROXY"
+    toxiproxy-cli toxic add -n chaos -t "$type" $args "$PROXY"
   fi
-  $TEST_CMD "$label" || true   # don't bail; we want the matrix
+  npx newman run collections/orders.postman_collection.json \
+    -e environments/chaos.json -r cli,junit \
+    --reporter-junit-export "results/chaos-$label.xml" || true   # don't bail; we want the matrix
 }
 
 run_with_toxic 'control'   ''        ''
 run_with_toxic 'latency-1s' latency  '-a latency=1000'
 run_with_toxic 'bandwidth' bandwidth '-a rate=10'
 run_with_toxic 'timeout'   timeout   '-a timeout=5000'
+toxiproxy-cli toxic remove -n chaos "$PROXY" 2>/dev/null || true
 ```
 
-The matrix produces one JUnit XML per scenario. Aggregate them in
-the report stage.
+The rows run one after another against the one Toxiproxy, and each
+writes its own `results/chaos-<label>.xml`. Aggregate them in the
+report stage.
 
 [toxiproxy]: https://github.com/Shopify/toxiproxy

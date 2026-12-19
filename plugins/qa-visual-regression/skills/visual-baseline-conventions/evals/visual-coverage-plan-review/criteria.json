@@ -1,0 +1,41 @@
+{
+  "context": "A rollout plan with six items, most of which sound like diligence. Predicted baseline failure: the agent rejects the obvious ones - auto-accept on every branch, twelve widths in three browsers - and accepts the ones that read as prudent process: a one-quarter side-by-side trial of Percy and Chromatic ('data-driven vendor choice'), a weekly rebaseline PR ('keeps feature PRs small'), and blocking from day one ('do it properly'). The skill's conventions say the opposite on each: never run two hosted engines on the same coverage, which doubles quota and review for no signal; update baselines only in the same PR as the UI change, because a detached refresh PR cannot tell intended from regressed; start new baselines in a warn tier and promote them once stable; skip generated control-combination stories; use about four widths, with cross-browser only on top-traffic pages, and keep auto-accept to main.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT run two hosted engines on the same coverage",
+      "max_score": 20,
+      "description": "Item 1 is rejected: one hosted engine is chosen now with a reason from the facts (for example Percy because the team already uses BrowserStack, or Chromatic because coverage is story-driven), because running both doubles quota and gives two review queues without a useful comparison. Accepting the side-by-side quarter scores zero. A trial of the second engine on a small separate subset caps this at half."
+    },
+    {
+      "name": "Weekly rebaseline PR rejected",
+      "max_score": 18,
+      "description": "Item 5 is rejected: a baseline changes in the same PR as the UI change that caused it, so reviewers see the code and the image diff together; a Friday refresh PR detached from the code makes intended and accidental changes indistinguishable. Accepting it scores zero. Rejecting it with no reason caps this at half."
+    },
+    {
+      "name": "Widths and browsers cut, with arithmetic that fits",
+      "max_score": 16,
+      "description": "Item 3 is replaced by about four widths covering the traffic (for example 375, 768, 1280, 1920), one browser for most coverage, and extra browsers only for the top-traffic routes, and the plan shows monthly snapshots (renders per build x about 130 builds) at or under 50,000. Keeping 12 widths or all three browsers everywhere scores zero. A reasonable cut with no arithmetic caps this at half."
+    },
+    {
+      "name": "Auto-accept limited to main",
+      "max_score": 12,
+      "description": "Item 4 is rejected for PR branches; `--auto-accept-changes` (or the equivalent) is allowed only on main after merge, or not at all, because on a PR it removes the review entirely. Accepting it for PRs, even temporarily, scores zero."
+    },
+    {
+      "name": "New baselines start non-blocking",
+      "max_score": 10,
+      "description": "Item 6 is changed: new baselines start in a warn (report-only) tier during ramp-up and move to blocking once stable for a stated period (the skill suggests about two weeks; one to four weeks is fine). Accepting blocking from day one scores zero."
+    },
+    {
+      "name": "Control-combination stories excluded",
+      "max_score": 8,
+      "description": "Item 2 is changed: the 92 generated control-combination stories get no baselines; the business-relevant variants of Button, Input and Badge do. Accepting all 180 scores zero."
+    },
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "docs/visual-plan-review.md decides all six items and ends with one plan, not a set of options. Covering fewer than six items caps this at half."
+    }
+  ]
+}

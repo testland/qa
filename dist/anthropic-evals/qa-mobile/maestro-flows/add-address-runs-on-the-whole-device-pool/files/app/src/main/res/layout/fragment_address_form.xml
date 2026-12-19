@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+    <EditText android:id="@+id/address_name" android:hint="@string/address_name" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <EditText android:id="@+id/address_street" android:hint="@string/address_street" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <EditText android:id="@+id/address_postcode" android:hint="@string/address_postcode" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <EditText android:id="@+id/address_city" android:hint="@string/address_city" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <Button android:id="@+id/address_save" android:text="@string/address_save" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>

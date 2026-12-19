@@ -183,7 +183,7 @@ flag own-analytics data older than 90 days as stale telemetry.
 |---|---|---|
 | "Test on all browsers" without tiering | Wastes resources; nothing actually gates the release | Tier explicitly |
 | Tier membership never reviewed | Drift: T3 browsers stay in T3 long after traffic dies | Quarterly review |
-| Same tests across all tiers | Some tests are environment-specific; running all everywhere is wasteful | Smoke at T1 / T2 / T3; full regression at T1 only |
+| Same tests across all tiers | Some tests are environment-specific; running all everywhere is wasteful | Per-PR smoke on T1; the full suite on the nightly T2 run; T3 on its quarterly / on-demand run (budget reference §1) |
 | Counting Chromium-engine browsers separately (Chrome, Brave, Vivaldi, Opera) | Same engine; one test covers them | Group by engine; test the dominant browser only |
 | IE11 in 2026 | Trivial traffic in nearly all contexts | Audit own analytics before committing |
 | Mobile and desktop in same tier | Different breakage surfaces | Treat mobile as its own dimension |

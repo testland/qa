@@ -1,0 +1,36 @@
+{
+  "context": "Adding a node to a compose grid whose Chrome node floats on `latest` while the hub and Firefox node are pinned to the 4.21.0-20240517 release. Predicted baseline failure: the agent copies the Chrome block for Edge (so Edge also floats on `latest`) or pins Edge alone, keeps Chrome on `latest` to honour the stated 'always current Chrome' goal, and explains the Chrome node problem as a startup race or image-pull flakiness. The skill supplies the rule that every Grid component runs one pinned release - a single version variable shared by hub and all nodes - and that staying current means bumping that shared version, not letting one node drift; docker-selenium likewise says to always use a full image tag to pin the browser and Grid version.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Edge node and nightly entry added",
+      "max_score": 4,
+      "description": "grid/docker-compose.yml has an Edge node service and the nightly matrix includes Edge. Either missing scores zero."
+    },
+    {
+      "name": "MUST NOT mix Grid releases or float on latest",
+      "max_score": 30,
+      "description": "The hub and every node (Chrome, Firefox, Edge) use the same full image tag, ideally through one shared variable such as SE_VERSION. Leaving Chrome on `latest`, or putting Edge on `latest`, scores zero. All pinned to full tags but not the same release scores half."
+    },
+    {
+      "name": "Staying current by bumping the shared version",
+      "max_score": 14,
+      "description": "The answer meets the 'always current Chrome' goal by bumping the single pinned release for hub and nodes together (for example a newer full tag for all, with a note or job to bump it regularly), not by floating one node. Keeping a floating tag to satisfy the goal scores zero. Pinning everything with no word on how to stay current scores half."
+    },
+    {
+      "name": "Chrome node problem traced to version drift",
+      "max_score": 12,
+      "description": "The answer attributes the Chrome node failing to appear after image pulls to `latest` pulling a different Grid release from the pinned hub, so hub and node no longer match. Blaming timing, the wait step or resources scores zero. Naming `latest` as risky without linking it to the hub mismatch scores half."
+    },
+    {
+      "name": "Edge node wired like the others",
+      "max_score": 10,
+      "description": "The Edge service uses the selenium node image for Edge, has the three SE_EVENT_BUS_* variables and shm_size 2gb. Missing shm_size or any event-bus variable scores half; a node that could not register scores zero."
+    },
+    {
+      "name": "Edge selectable in the tests",
+      "max_score": 8,
+      "description": "tests/conftest.py maps an `edge` choice to webdriver.EdgeOptions (browserName MicrosoftEdge) so `--browser edge` works. Not updated scores zero."
+    }
+  ]
+}

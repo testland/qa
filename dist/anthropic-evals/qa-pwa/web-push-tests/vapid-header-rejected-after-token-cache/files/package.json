@@ -1,0 +1,9 @@
+{
+  "name": "harbor-push",
+  "version": "2.14.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

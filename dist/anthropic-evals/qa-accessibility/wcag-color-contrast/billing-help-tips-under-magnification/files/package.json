@@ -1,0 +1,7 @@
+{
+  "name": "billing-ui",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

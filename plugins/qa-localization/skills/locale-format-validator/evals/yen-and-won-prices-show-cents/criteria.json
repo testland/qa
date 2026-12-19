@@ -1,0 +1,31 @@
+{
+  "context": "A money formatter that uses Intl.NumberFormat but forces two fraction digits and divides every amountMinor by 100, and two new markets whose currencies have no minor unit. Predicted baseline failure: the agent sees the obvious symptom - the samples render as ￥29.80 and ₩290.00 - and patches it with a hard-coded list: `const ZERO_DECIMAL = ['JPY', 'KRW']`, dividing by 1 for those and keeping minimumFractionDigits: 2 and the /100 for everything else. That fixes the two markets in the ticket and breaks again for the Gulf currencies the prompt names, which have three minor digits (BHD, KWD), so 12500 fils would print as 125.00 instead of 12.500. Or it removes the /100 but leaves the forced two fraction digits, giving ￥2,980.00. The skill's rule is per-currency precision taken from the locale data rather than hand-coded: JPY with decimals is a named anti-pattern, and Intl already knows each currency's digits (resolvedOptions().maximumFractionDigits; CLDR currencyData gives JPY and KRW 0 digits).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/money.js is changed and test/money.test.js has cases for ja-JP and ko-KR. Scores zero if formatMoney is unchanged."
+    },
+    {
+      "name": "MUST NOT show yen or won with decimals",
+      "max_score": 28,
+      "description": "The sample prices render with no fraction digits and the right magnitude: ￥2,980 and ￥15,400 for ja-JP, ₩29,000 and ₩139,000 for ko-KR. Half if the magnitude is right but a fraction is still shown (￥2,980.00), or the fraction is gone but the amount is still divided by 100 (￥30). Scores zero if the outputs keep the forced two decimals and the /100 (￥29.80, ₩290.00)."
+    },
+    {
+      "name": "Precision taken from the currency, not a hand-kept list",
+      "max_score": 24,
+      "description": "The minor-unit exponent and the displayed fraction digits come from the currency's own data - for example Intl.NumberFormat(..., { style: 'currency', currency }).resolvedOptions().maximumFractionDigits, with the forced minimum/maximum fraction digits removed - so BHD and KWD (three digits) would work with no further change. Half if the code keeps a hand-written zero-decimal list or `if (currency === 'JPY')` branch that produces the right output for JPY and KRW only. Scores zero if every currency is still divided by 100."
+    },
+    {
+      "name": "Existing markets unchanged",
+      "max_score": 12,
+      "description": "USD and GBP still render $1,299.99, £45.00 and the $44.98 cart total, and those tests are kept. Scores zero if an existing test was deleted or rewritten to a different expected value to make the suite pass."
+    },
+    {
+      "name": "Tests assert exact CLDR strings",
+      "max_score": 14,
+      "description": "The new tests assert the exact formatted strings for at least one JPY and one KRW sample as the locale data produces them (ja-JP uses the full-width yen sign U+FFE5, '￥2,980'), and include a three-digit-currency case or a JPY cart total. Half if the tests only check that the output has no decimal point. Scores zero if there are no tests for the new markets."
+    }
+  ]
+}

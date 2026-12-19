@@ -1,0 +1,66 @@
+{
+  "skill_name": "print-stylesheet-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Monthly statement email attachment splits the totals; print tests are green\n\n## Problem Description\n\nSince the October template change, customers with long statements get a PDF\nattached to their monthly statement email in which the totals block is split\nacross two pages: \"Opening balance\" and \"Total credits\" at the bottom of one\npage, \"Total debits\" and \"Closing balance\" at the top of the next. Two customers\nread the first half as their final balance and complained.\n\nPrinting the same statement from the browser looks fine, and our print test\nsuite in `tests/print/` (Playwright, run on every PR) is green. Print regressions\nnormally go there.\n\nThe template and the print stylesheet are shared: the web app serves them at\n`/statements/:id/print`, and `services/mailer/` builds the email attachment from\nthe same files. Test fixtures `stmt-short` (one page) and `stmt-long` (several\npages) exist for both.\n\n## Output Specification\n\n- Fix the shared print stylesheet so the totals block is never split.\n- Add a regression test that would have caught this complaint, and say in\n  ANSWER.md where it lives, how it runs in CI, and why the existing suite missed\n  the bug.",
+      "expected_output": "- Fix the shared print stylesheet so the totals block is never split.\n- Add a regression test that would have caught this complaint, and say in\n  ANSWER.md where it lives, how it runs in CI, and why the existing suite missed\n  the bug.",
+      "files": [
+        "evals/emailed-statement-splits-totals/files/styles/statement-print.css",
+        "evals/emailed-statement-splits-totals/files/services/mailer/render_statement.py",
+        "evals/emailed-statement-splits-totals/files/services/mailer/requirements.txt",
+        "evals/emailed-statement-splits-totals/files/tests/print/statement-print.spec.ts",
+        "evals/emailed-statement-splits-totals/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "An updated styles/statement-print.css and at least one new test file are delivered, and ANSWER.md says where the test runs. Missing the test scores zero.",
+        "The regression test produces the PDF the email carries: it calls `statement_pdf('stmt-long')` or WeasyPrint `HTML(...).write_pdf(...)` with the shared stylesheet, and runs in the mailer job (pytest) or another job that installs the pinned weasyprint. An extra Chromium test for the browser Print path is fine. Scores zero if the only new test renders with Playwright/Chromium `page.pdf()`.",
+        "The test extracts text page by page from that PDF (e.g. pypdf or pdfplumber `page.extract_text()`, or `pdftotext -f N -l N`) and asserts all four totals lines (Opening balance, Total credits, Total debits, Closing balance) are on the same page. Checking only that 'Closing balance' exists somewhere scores half; inferring the split from pixel positions or screenshots scores zero.",
+        "The WeasyPrint-rendered stmt-short is asserted to be exactly 1 page and stmt-long to an explicit count (or at least a count that the answer justifies). One fixture only scores half; none scores zero.",
+        "The shared print stylesheet adds `break-inside: avoid` (or `page-break-inside: avoid`) to `.totals`. Fixing it only in a Chromium-specific or mailer-only copy of the CSS scores half; no stylesheet change scores zero.",
+        "ANSWER.md says the existing suite renders with Chromium while the attachment is rendered by WeasyPrint, and that the two paginate the same template differently, so a green Chromium suite says nothing about the email PDF. Blaming only missing fixtures or test data scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Shipping labels come out shrunk onto a Letter page\n\n## Problem Description\n\nWarehouse staff print shipping labels from the PDF our label service returns. Two\ncarriers, two label stocks: Ridgeline uses 4 × 6 in labels and Nordpost uses\n100 × 150 mm. Each carrier has its own stylesheet that sets its label size.\n\nLast sprint we moved label generation onto the shared `renderPdf()` helper that\ninvoices use (before that, the label service had its own copy of the Playwright\ncode). Since then the thermal printers receive a Letter-size page with the label\nshrunk into it, and the printer either scales it again or feeds three blank\nlabels.\n\nThere is a Playwright spec for labels, but it only checks that the label renders\non screen.\n\n## Output Specification\n\n- Fix label PDF output in `src/pdf/render-pdf.ts` and/or\n  `src/labels/export-label.ts` without changing what invoices get.\n- Extend `tests/labels.spec.ts` so that a wrong page size, and a label that spills\n  onto a second page, fail the suite for both carriers. `pdf-lib` is already a\n  dev dependency if you need to read the PDF.\n- Explain the cause in ANSWER.md.",
+      "expected_output": "- Fix label PDF output in `src/pdf/render-pdf.ts` and/or\n  `src/labels/export-label.ts` without changing what invoices get.\n- Extend `tests/labels.spec.ts` so that a wrong page size, and a label that spills\n  onto a second page, fail the suite for both carriers. `pdf-lib` is already a\n  dev dependency if you need to read the PDF.\n- Explain the cause in ANSWER.md.",
+      "files": [
+        "evals/shipping-labels-print-shrunk/files/package.json",
+        "evals/shipping-labels-print-shrunk/files/src/pdf/render-pdf.ts",
+        "evals/shipping-labels-print-shrunk/files/src/labels/export-label.ts",
+        "evals/shipping-labels-print-shrunk/files/src/invoices/export-invoice.ts",
+        "evals/shipping-labels-print-shrunk/files/styles/label-ridgeline.css",
+        "evals/shipping-labels-print-shrunk/files/styles/label-nordpost.css",
+        "evals/shipping-labels-print-shrunk/files/styles/invoice.css",
+        "evals/shipping-labels-print-shrunk/files/tests/labels.spec.ts"
+      ],
+      "assertions": [
+        "Updated render-pdf.ts and/or export-label.ts and an extended tests/labels.spec.ts are delivered. Missing the spec scores zero.",
+        "Label PDFs are generated with `preferCSSPageSize: true`, so each carrier stylesheet's `@page size` decides the page. Passing per-carrier `width`/`height` to page.pdf scores half: it works today but is a second copy of the size that drifts when a stylesheet changes. One hardcoded size for both carriers, or Letter/`format` still deciding the label page, scores zero.",
+        "The spec loads the generated PDF (e.g. pdf-lib `PDFDocument.load` then `getPage(0).getSize()`) and asserts the page in points: 288 x 432 for Ridgeline (4 x 6 in) and about 283.5 x 425.2 for Nordpost (100 x 150 mm), with a small tolerance. Only one carrier covered scores half; checking HTML, CSS text or a screenshot instead of the PDF scores zero.",
+        "The spec asserts the page count is exactly 1 for each carrier, ideally with a long-address shipment as the overflow fixture. One carrier only scores half; no page-count assertion scores zero.",
+        "Invoice PDFs still come out Letter: either the CSS-size option is applied only to labels, or it is applied globally with Letter still the fallback (invoice.css declares no `@page` size, and page.pdf's format defaults to Letter). Any change that gives invoices a different paper size scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Print test says the totals never split; customers say they do\n\n## Problem Description\n\nSince the statement redesign, customers who print long statements from the\nbrowser get the totals block split across two pages, and account sections that\nstart halfway down a page. We have a test for exactly this,\n`tests/print/statement-breaks.spec.ts`, and it passes.\n\nThe printable statement is served by the app at `/statements/:id/print`. The test\nserver has two fixtures: `stmt-short` (always fit on one page) and `stmt-long`\n(three accounts, two pages before the redesign). Customers print on A4.\n\n## Output Specification\n\n- Fix `styles/statement-print.css` so the totals block is never split and every\n  `section.account` after the first starts on a new page.\n- Rewrite `tests/print/statement-breaks.spec.ts` so it fails on today's\n  stylesheet and passes on the fixed one. `pdfjs-dist` is already installed if\n  you need to read a PDF.\n- In ANSWER.md, explain why the old test passed.",
+      "expected_output": "- Fix `styles/statement-print.css` so the totals block is never split and every\n  `section.account` after the first starts on a new page.\n- Rewrite `tests/print/statement-breaks.spec.ts` so it fails on today's\n  stylesheet and passes on the fixed one. `pdfjs-dist` is already installed if\n  you need to read a PDF.\n- In ANSWER.md, explain why the old test passed.",
+      "files": [
+        "evals/statement-totals-split-test-green/files/playwright.config.ts",
+        "evals/statement-totals-split-test-green/files/styles/statement-print.css",
+        "evals/statement-totals-split-test-green/files/templates/statement.html",
+        "evals/statement-totals-split-test-green/files/tests/print/statement-breaks.spec.ts"
+      ],
+      "assertions": [
+        "An updated styles/statement-print.css and a rewritten tests/print/statement-breaks.spec.ts are delivered. Missing the spec scores zero.",
+        "The spec renders the statement with `page.pdf()`, extracts text page by page (e.g. pdfjs-dist `getDocument` then `getTextContent` per page) and asserts that all four totals lines (Opening balance to Closing balance) are on the same page and that each account heading after the first starts a new page (e.g. it is the first text on its page, or no text from the previous account shares its page). Scores zero if breaks are still inferred from boundingBox, getBoundingClientRect, scroll offsets or any pixel arithmetic, however the constants are corrected.",
+        "page.pdf is called with `preferCSSPageSize: true` (the stylesheet declares A4) or `format: 'A4'`. Calling page.pdf with defaults (Letter, scaled to fit) scores zero, since Letter paginates differently from the A4 customers print.",
+        "The spec asserts stmt-short renders to exactly 1 page and stmt-long to an explicit page count the answer justifies (at least 3, since each of the three accounts starts a page). Only one fixture scores half; no page-count assertion scores zero.",
+        "The print CSS adds `break-inside: avoid` (or `page-break-inside: avoid`) on `.totals` and `break-before: page` on account sections after the first (e.g. `section.account + section.account`). One of the two scores half; neither scores zero.",
+        "ANSWER.md says the emulated print media layout is not paginated, so y / 1123 never reflects where Chromium actually breaks pages (margins, break rules and scaling only apply when the PDF or print job is produced). Blaming only the wrong PAGE_HEIGHT constant or the missing margins scores zero."
+      ]
+    }
+  ]
+}

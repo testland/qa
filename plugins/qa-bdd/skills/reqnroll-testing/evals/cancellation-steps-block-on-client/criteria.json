@@ -1,0 +1,36 @@
+{
+  "context": "An existing Reqnroll step class carries a comment claiming the runner calls bindings synchronously, and every binding blocks on the async client with GetAwaiter().GetResult(). Predicted baseline failure: the agent treats the comment and the file as the house convention and writes the five new cancellation bindings the same way - synchronous methods blocking on CancelOrderAsync and GetStoreCreditAsync - or, trying to be modern without contradicting the note, declares them `async void`. Reqnroll awaits step methods that return Task, requires async methods to return Task, and does not allow async void bindings, so the note is simply wrong and sync-over-async is the defect the skill's anti-pattern table names. The skill states that `async Task` step methods work with no configuration and prefers Cucumber expressions over regex for ordinary step text.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Bindings delivered",
+      "max_score": 4,
+      "description": "The final content of the changed or added binding class(es) under tests/ is delivered. Scores zero if no binding code is shown."
+    },
+    {
+      "name": "New bindings are async Task and await the client",
+      "max_score": 30,
+      "description": "Every new binding that calls OrdersClient (cancel, dispatch precondition, store credit, any status re-read) returns Task (normally `async Task`) and awaits the call. Scores zero if any new binding blocks with .Result, .Wait() or .GetAwaiter().GetResult(), or if any binding is `async void`."
+    },
+    {
+      "name": "The wrong note is corrected rather than followed",
+      "max_score": 14,
+      "description": "The comment claiming bindings must be synchronous is removed or corrected, and the existing blocking bindings in OrderSteps.cs are converted to async Task as well. Scores half if the answer flags the note as wrong but leaves the existing bindings blocking, or converts them but keeps the comment. Scores zero if the new code repeats or relies on the claim."
+    },
+    {
+      "name": "Cucumber expressions for the new step text",
+      "max_score": 10,
+      "description": "The new bindings use Cucumber expressions such as `the customer cancels the order because {string}` and `the cancellation is refused with {string}` rather than regex patterns; the skill lists regex-only steps where an expression would do as an anti-pattern, and Reqnroll generates expression-style skeletons by default. Scores half if the new bindings copy the regex style of the existing file."
+    },
+    {
+      "name": "Every line bound exactly once",
+      "max_score": 12,
+      "description": "All five unbound sentences of Cancellation.feature have a binding, and the lines shared with PlaceOrder.feature reuse the existing bindings. Scores zero if any line is left unbound or if a second binding is added for an already-bound sentence such as `the order status is \"...\"`."
+    },
+    {
+      "name": "MUST NOT change the client",
+      "max_score": 8,
+      "description": "Nothing under src/ is modified; in particular no synchronous wrapper methods (Cancel(), GetStoreCredit()) are added to OrdersClient to fit the synchronous convention. Any change under src/ scores zero."
+    }
+  ]
+}

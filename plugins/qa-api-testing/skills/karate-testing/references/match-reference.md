@@ -40,11 +40,14 @@ And match response.items == '#array'
 And match response.items[0] == { sku: '#string', qty: '#number' }
 
 # Optional / nullable fields
-And match response == { id: '#number', deletedAt: '##string' }   # ## = optional
+And match response == { id: '#number', deletedAt: '##string' }   # ## = key optional or value null
 ```
 
 ## Match modifiers
 
 `#number`, `#string`, `#boolean`, `#array`, `#object`, `#null`, `#notnull`,
-`#present`, `#notpresent`, `#regex <pattern>`, and `##<type>` for optional
-compose into a small but expressive matcher language ([karate-docs](https://docs.karatelabs.io/)).
+`#present`, `#notpresent`, `#regex <pattern>`, and `##<type>` for "key
+optional or value null" compose into a small but expressive matcher language
+([karate-docs](https://docs.karatelabs.io/); fuzzy-marker table in the
+[Karate 1.x README](https://github.com/karatelabs/karate/tree/v1.5.2.RC2),
+accessed 2026-12-19).

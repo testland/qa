@@ -3,7 +3,7 @@ name: chrome-extension-messaging-tests
 description: "Use when a Chrome extension's messages reach no listener, sendResponse never fires, a port disconnects mid-test, or a web page's access must be proven. Tests runtime.sendMessage, tabs.sendMessage, long-lived ports, externally_connectable and native messaging on a running extension."
 metadata:
   keywords: "chrome-runtime-sendmessage, chrome-runtime-connect, externally-connectable, native-messaging, onmessage-listener"
-  version: "1.2.7"
+  version: "1.2.8"
 ---
 
 # chrome-extension-messaging-tests
@@ -75,8 +75,9 @@ anything below.
    forms are in Authoring below; ports and the cross-boundary surfaces
    are in the linked references.
 4. **Assert the full response object** with an equality matcher, never
-   `toBeDefined()` - the failure this API produces most often is an
-   `undefined`-shaped response that `toBeDefined()` passes on.
+   `toBeDefined()` - the failure this API produces most often is a
+   `null` response, and `toBeDefined()` only rejects `undefined`
+   ([jest-expect]), so it passes on `null`.
 5. **Apply the payload guardrails.** Build fixtures from
    JSON-representable values only, and route on a message-type field so
    exactly one `onMessage` listener owns each type.
@@ -109,17 +110,23 @@ returning nothing, closes the channel and the sender's promise settles
 without the response.
 
 From Chrome 148 a listener may instead return a promise whose resolved
-value becomes the response, per [cr-msg]. The same page notes promise
-support *"is not enabled in extension script contexts if the extension
-extends DevTools with a devtools page"*, so a DevTools-extending
-extension must keep using the `return true` form.
+value becomes the response, per [cr-msg]. The same page notes that in
+Chrome versions earlier than 152 promise support is not enabled for an
+extension with a DevTools page, and *"From Chrome 152, Promise support
+is enabled for extensions with a DevTools page."* So a
+DevTools-extending extension that must run on Chrome older than 152
+keeps the `return true` form.
 
 **The async-listener trap.** An `async` listener implicitly returns a
 promise, which is not the literal `true` that [cr-msg] requires. On a
-Chrome older than 148, or in a DevTools-extending extension, that
-promise is ignored and the channel closes. Author either a
-non-`async` listener with `return true`, or an `async` listener that
-returns the response value.
+Chrome older than 148, or in a DevTools-extending extension on a Chrome
+older than 152, that promise is ignored and the channel closes. Where
+promise support is on, an `async` listener that returns nothing still
+answers: per [cr-msg] its promise *"implicitly resolves to
+`undefined`"* and *"`null` is sent as the response to the sender"*,
+which also pre-empts any later listener's real response. Author
+either a non-`async` listener with `return true`, or an `async`
+listener that returns the response value.
 
 Test to write:
 
@@ -131,7 +138,10 @@ test('status request resolves with the fetched status code', async () => {
 ```
 
 Assert the full response object. A `toBeDefined()` assertion passes on
-the `undefined`-shaped failure this API produces most often.
+the `null` response an `async` listener that returns nothing produces;
+it fails only on `undefined` ([jest-expect]).
+
+[jest-expect]: https://jestjs.io/docs/expect#tobedefined
 
 ### 2. One-shot tabs messages
 
@@ -224,7 +234,7 @@ style it used, or a real failure reads as a pass.
 ```text
 runtime one-shot
   [x] resolves the full response object for a known message type
-  [x] async listener without `return true` is caught (response is undefined)
+  [x] async listener without `return true` is caught (response is null or undefined)
   [x] unknown message type produces no response
 
 tabs
@@ -254,10 +264,10 @@ payload
 
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
-| Async `onMessage` listener returning nothing | Not the literal `true` [cr-msg] requires, so the channel closes and the sender sees no response | Return the response value, or use a non-async listener with `return true` |
+| Async `onMessage` listener returning nothing | With promise support (Chrome 148 and later) the sender gets `null` per [cr-msg], ahead of any other listener's response; on older Chrome it is not the literal `true` [cr-msg] requires, so the channel closes with no response | Return the response value, or use a non-async listener with `return true` |
 | Returning a truthy non-`true` value to keep the channel open | [cr-msg] requires *"a literal `true` (not just a truthy value)"* | `return true` |
 | Sending `Map` / `Set` / `Date` and asserting on the type | JSON serialization, not structured clone, per [cr-msg] | Send plain objects; assert on the serialized shape |
-| `expect(response).toBeDefined()` | Passes on the `undefined` result the closed-channel bug produces | Assert the full object with an equality matcher |
+| `expect(response).toBeDefined()` | Passes on the `null` an `async` listener that returns nothing sends; it rejects only `undefined` ([jest-expect]) | Assert the full object with an equality matcher |
 | Asserting a response with several `onMessage` listeners registered | Only the first to respond affects the sender per [cr-msg] | Route on a message-type field so one listener owns each type |
 | Idling a port test past the service-worker idle window | Termination after 30 seconds of inactivity per [cr-sw]; opening a port does not reset the timer | Exchange a message inside the window, or assert the termination deliberately |
 | Adding `externally_connectable.matches` without `ids` | Other extensions lose the ability to connect per [cr-extconn] | Set `ids` alongside `matches` and keep a cross-extension regression test |
@@ -293,7 +303,9 @@ payload
 - Chrome Extensions, Message passing (all five messaging shapes,
   `return true`, `onDisconnect` conditions, `externally_connectable`
   examples, 64 MiB cap, JSON serialization, first-listener-wins,
-  extension-to-page direction):
+  extension-to-page direction, promise responses from Chrome 148, the
+  DevTools-page change in Chrome 152, `null` from an `async` listener
+  that returns nothing; accessed 2026-12-19 for the last three):
   https://developer.chrome.com/docs/extensions/develop/concepts/messaging
 - `chrome.runtime` API reference (`connect` / `connectInfo.name`,
   `onMessageExternal`, `connectNative`, `lastError` versus promise
@@ -310,6 +322,8 @@ payload
 - Extension service worker lifecycle (30-second idle termination,
   long-lived messaging keeping the worker alive):
   https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle
+- Jest `expect` API, `.toBeDefined()` ("check that a variable is not
+  undefined"), accessed 2026-12-19: https://jestjs.io/docs/expect#tobedefined
 - Deep reference - long-lived ports + service-worker lifecycle:
   [references/long-lived-ports.md](references/long-lived-ports.md).
 - Deep reference - cross-boundary messaging (web-page, cross-extension,

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent swaps the fixed sleeps for waits and guards against a null reg.installing, but reads 'without weakening what it proves' as keeping the exact four-state toEqual. That still fails whenever the worker has already moved past installing by the time register() resolves, because the page's own script registered it first: the listener then sees only the later states. The second test is usually rewritten to read reg.active or reg.waiting once after some wait, which is still polling the registration slots. The skill's anti-pattern table covers all three: listen for statechange instead of polling installing, waiting or active; wait on events or expect.poll instead of fixed sleeps; and assert the final state or toContain instead of exact state-array equality, because intermediate states may not be observed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/sw-lifecycle.spec.mjs is rewritten, public/sw.js and public/index.html are unchanged, and the answer explains the four failures. Scores zero if the spec is unchanged or the fix edits sw.js or index.html."
+    },
+    {
+      "name": "Picks up the worker in whatever state it is in",
+      "max_score": 22,
+      "description": "The first-install test takes the worker from reg.installing ?? reg.waiting ?? reg.active (or reads the current state before subscribing) and resolves immediately if that worker is already activated, otherwise on statechange to activated or redundant. Explains run 4812 (the page's own registration had already finished installing). Half if the null case is guarded but a worker that is already active makes the test hang or fail. Scores zero if reg.installing is still dereferenced unconditionally."
+    },
+    {
+      "name": "MUST NOT assert the exact state sequence",
+      "max_score": 22,
+      "description": "The test asserts the final state, activated, or uses toContain('activated') on the observed states, instead of toEqual against the full installing/installed/activating/activated array. The answer gives the reason: states before the listener attached can't be observed. Scores zero if exact array equality on the state sequence remains in any form."
+    },
+    {
+      "name": "MUST NOT synchronise with fixed sleeps",
+      "max_score": 20,
+      "description": "Both setTimeout(…, 1500) inside the page and page.waitForTimeout(1000) are gone. Waiting is done on events (statechange, navigator.serviceWorker.ready, controllerchange) or with expect.poll or page.waitForFunction on a condition. Explains run 4830 and run 4851 as sleeps too short for a slow runner. Half if one fixed sleep remains. Scores zero if the fix only lengthens the sleeps or adds retries."
+    },
+    {
+      "name": "MUST NOT poll registration slots",
+      "max_score": 14,
+      "description": "The 'controls the page' test does not read reg.active, reg.waiting or reg.installing once and branch on which slot is filled. It waits for navigator.serviceWorker.ready, or for the controller via controllerchange or waitForFunction, and then asserts the active worker's state is activated and controller is not null. Explains run 4866 (getRegistration resolved undefined before the page's registration existed). Scores zero if a one-shot read of the registration slots decides the result."
+    },
+    {
+      "name": "Still proves control",
+      "max_score": 8,
+      "description": "The rewritten spec still asserts that the page ends up controlled, with navigator.serviceWorker.controller not null after the first visit, relying on the worker's clients.claim(). It is not reduced to 'a registration exists'. Scores zero if the control assertion is dropped."
+    }
+  ]
+}

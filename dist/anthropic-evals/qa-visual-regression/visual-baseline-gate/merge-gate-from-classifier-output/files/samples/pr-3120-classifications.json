@@ -1,0 +1,7 @@
+[
+  {"snapshot": "checkout-desktop-1280", "engine": "playwright", "category": "intentional", "pattern": null, "diff_url": "playwright-report/data/checkout-desktop-1280-diff.png"},
+  {"snapshot": "checkout-mobile-375", "engine": "playwright", "category": "intentional", "pattern": null, "diff_url": "playwright-report/data/checkout-mobile-375-diff.png"},
+  {"snapshot": "cart-desktop-1280", "engine": "playwright", "category": "incidental", "pattern": "anti-aliasing", "diff_url": "playwright-report/data/cart-desktop-1280-diff.png"},
+  {"snapshot": "account-desktop-1280", "engine": "playwright", "category": "regression", "pattern": "text-truncation", "diff_url": "playwright-report/data/account-desktop-1280-diff.png"},
+  {"snapshot": "home-desktop-1280", "engine": "playwright", "category": "unchanged", "pattern": null, "diff_url": null}
+]

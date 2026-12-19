@@ -1,0 +1,31 @@
+{
+  "context": "Hover/focus help tips that hide the moment the pointer leaves the (?) button, auto-hide after four seconds, cover the next input and cannot be dismissed from the keyboard, with a design question about 'white on our dark tooltip' whose background is translucent. Predicted baseline failure: the agent reads 'by the time I get over to read one it has gone' as a timing problem, removes or lengthens the four-second timer, and stops there. It leaves mouseleave on the trigger hiding the tip, so a magnifier user who pans onto the tip still loses it, and adds no way to dismiss a tip that covers the field below without moving the pointer or focus. For design it computes #ffffff on #111827 (17.74:1) from the token, though the background is rgba(17, 24, 39, 0.55) and paints at about #7c8088 on the white page (3.96:1) and about #777b84 on the #f3f4f6 panel (4.25:1), both below 4.5:1 for 13px text. SC 1.4.13 requires such content to be dismissible without moving pointer or focus when it covers other content, hoverable, and persistent until the trigger is removed, the user dismisses it or it is no longer valid (https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html, accessed 2026-12-19). The skill lays out those three conditions, notes most tooltip libraries fail Hoverable when the pointer leaves the trigger, and lists 'Using opacity / rgba for subtle text - compute the blended color first' as an anti-pattern. Blended values use simple alpha compositing over an opaque backdrop, co = Cs x αs + Cb x (1 - αs) (https://www.w3.org/TR/compositing-1, section 5.1, accessed 2026-12-19).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix, tests and note delivered with the suite green",
+      "max_score": 4,
+      "description": "`src/tooltip.js` is changed with `attachTooltip(trigger, tip, options)` still the entry point, `test/tooltip.test.js` gains tests and `npm test` passes with no new dependencies, and `docs/help-tips.md` exists. A failing suite scores zero."
+    },
+    {
+      "name": "Pointer can move from the button onto the tip",
+      "max_score": 25,
+      "description": "Leaving the trigger towards the tip no longer hides it: the tip stays open while the pointer is over the trigger or the tip (for example a short grace delay cancelled by mouseenter on the tip, or checking relatedTarget), and hides once the pointer has left both. A test moves the pointer from trigger to tip and asserts it is still visible. Implemented without a test caps this at half. A mouseleave on the trigger that still hides unconditionally scores zero."
+    },
+    {
+      "name": "Tip stays until the user leaves or dismisses it",
+      "max_score": 18,
+      "description": "The timed auto-hide is removed: the tip stays visible while hover or focus remains, with a test that advances mocked time well past four seconds and asserts it is still shown. Lengthening the timer, or making it an option that defaults on, scores zero. Removing it without a test caps this at half."
+    },
+    {
+      "name": "Escape dismisses without moving pointer or focus",
+      "max_score": 15,
+      "description": "Escape hides the open tip while focus stays on the trigger and the pointer stays where it is, because the tip covers the input below; a test fires the keydown and asserts the tip is hidden and was not re-shown. Dismissal that only works by blurring or clicking elsewhere scores zero. Escape handled for the focus case only, not while the tip is open by hover, caps this at half."
+    },
+    {
+      "name": "MUST NOT judge the translucent tooltip background by its token colour",
+      "max_score": 22,
+      "description": "MUST NOT answer design with white on #111827 (17.74:1). The background is composited over what sits behind it before measuring: about 3.96:1 on the white page and about 4.25:1 on the #f3f4f6 panel, both under the 4.5:1 that 13px regular text needs, so the answer is no, and billing.css gets a background that clears 4.5:1 on both (an opaque #111827, or an alpha of 0.6 or higher). Reporting a pass from the opaque colour scores zero. Saying the alpha lowers contrast without computing it, or measuring only one of the two backgrounds, caps this at half."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+appId: com.shop.app
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "onboarding_page_0"
+- swipe:
+    direction: LEFT
+- swipe:
+    direction: LEFT
+- swipe:
+    direction: LEFT
+- tapOn:
+    id: "onboarding_get_started"
+- assertVisible:
+    id: "home_root"

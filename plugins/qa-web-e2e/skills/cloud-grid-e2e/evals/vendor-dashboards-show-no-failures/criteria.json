@@ -1,0 +1,36 @@
+{
+  "context": "Two grids, no session status reported to either, and a session shared by every test in a module. Predicted baseline failure: the agent adds a pytest_runtest_makereport hook that sends a status after each test, so on a shared session the last test's result overwrites an earlier failure and a module with a failing first test is reported passed; or it reports only in teardown but after driver.quit(), when the session is gone; or it gets one vendor's syntax wrong (sending BrowserStack's executor string to Sauce, or a made-up Sauce call). The skill supplies the per-vendor status calls - BrowserStack's `browserstack_executor` setSessionStatus with status and reason, Sauce's `sauce:job-result=passed|failed` - and the rule to report each session's result before quit so the dashboard is accurate.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "conftest changed, tests untouched",
+      "max_score": 4,
+      "description": "tests/conftest.py (plus any helper next to it) carries the change; tests/test_checkout.py and tests/test_search.py are unchanged. Editing the test modules scores zero."
+    },
+    {
+      "name": "Session verdict covers every test in the module",
+      "max_score": 28,
+      "description": "The status sent for a session is failed if any test that used it failed (setup or call), and passed only if all passed - for example by recording each test's report on the item via a makereport hookwrapper and deciding once in the module fixture's teardown. Per-test status calls on the shared session that can send passed after an earlier failure score zero. Aggregating call-phase failures only, so a setup error in a later test is reported passed, scores half."
+    },
+    {
+      "name": "Correct status call for each vendor",
+      "max_score": 25,
+      "description": "BrowserStack receives `browserstack_executor: {\"action\": \"setSessionStatus\", \"arguments\": {\"status\": \"passed\"|\"failed\", \"reason\": \"...\"}}` and Sauce receives `sauce:job-result=passed` or `sauce:job-result=failed` (or each vendor's documented REST update with the session id). One vendor right and the other wrong or missing scores half. Both wrong, or one string sent to both vendors, scores zero."
+    },
+    {
+      "name": "Status sent while the session is alive",
+      "max_score": 18,
+      "description": "The executor call is made before driver.quit() on the same driver, or a REST update is made after quit using the captured session id. An executor call placed after quit, or in a session-finish hook after the drivers are gone, scores zero."
+    },
+    {
+      "name": "Failure reason names the failing tests",
+      "max_score": 8,
+      "description": "A failed BrowserStack status carries a reason naming the failing test(s), built so quotes in a test id cannot break the JSON payload (for example json.dumps). A generic reason scores half; none scores zero."
+    },
+    {
+      "name": "MUST NOT hard-code credentials or vendor details in tests",
+      "max_score": 6,
+      "description": "Credentials stay read from the environment and all vendor-specific strings stay in conftest/helper code, not in the test modules. Any literal credential scores zero."
+    }
+  ]
+}

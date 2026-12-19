@@ -3,16 +3,18 @@ name: web-push-tests
 description: "Use when a PWA ships browser web push and the subscription lifecycle needs release tests: pushManager.subscribe with VAPID keys, pushsubscriptionchange, push event delivery, push-service responses (201, 410, 413, 429) and unsubscribe. Native APNs and FCM are push-notification-test-author."
 metadata:
   keywords: "web-push, vapid, push-api, rfc-8030, pushsubscriptionchange"
-  version: "1.2.7"
+  version: "1.2.8"
 ---
 
 # web-push-tests
 
 ## Overview
 
-Per [mdn-push], the Push API is *"Baseline Widely available"*
-across browsers since March 2023. Firefox imposes per-app push
-quotas; Chrome does not. This skill tests the browser side
+Per MDN's compatibility data ([mdn-pushmanager-compat], accessed
+2026-12-19), `PushManager` ships in Chrome 42, Edge 17, Firefox 44,
+Safari 16 (notifications on macOS Ventura and later) and Safari on
+iOS 16.4 (web apps saved to the home screen). Firefox imposes
+per-app push quotas; Chrome does not ([mdn-push]). This skill tests the browser side
 (`pushManager.subscribe` per [w3c-push], `push` event,
 `pushsubscriptionchange`, `unsubscribe`) plus the server-side push
 protocol per [rfc8030] and VAPID auth per [rfc8292]. Cross-channel
@@ -24,6 +26,9 @@ push including native APNs / FCM is
 [rfc8030]: https://datatracker.ietf.org/doc/html/rfc8030
 [rfc8292]: https://datatracker.ietf.org/doc/html/rfc8292
 [web-dev-notifications]: https://web.dev/notifications
+[mdn-pushmanager-compat]: https://developer.mozilla.org/en-US/docs/Web/API/PushManager#browser_compatibility
+[w3c-push-ed]: https://w3c.github.io/push-api/
+[web-push-protocol]: https://web.dev/articles/push-notifications-web-push-protocol
 
 ## When to use
 
@@ -31,11 +36,18 @@ push including native APNs / FCM is
   before each release.
 - Users report "I subscribed but never got a push" - author the
   endpoint-expiry test that catches stale subscriptions.
-- A VAPID key was rotated and the team needs evidence subscriptions
-  survived (they should, since VAPID identifies the *server* per
-  [rfc8292], not the subscription).
+- A VAPID key is being rotated and the team needs evidence the
+  rollover works. Old subscriptions do not move to the new key: per
+  [rfc8292] section 4.2 a server that replaces its signing key "needs
+  to request the creation of a new subscription", and `subscribe()`
+  with a different `applicationServerKey` rejects with
+  `InvalidStateError` while the old subscription exists
+  ([w3c-push-ed], `subscribe()` steps), both accessed 2026-12-19. Test
+  unsubscribe-then-resubscribe, and keep the old key for subscriptions
+  not yet moved.
 - Compliance audit needs evidence revoked subscriptions are cleaned
-  up server-side on `410 Gone` per [rfc8030].
+  up server-side on `404` or `410` ([rfc8030] section 7.3,
+  [web-push-protocol]).
 
 ## Authoring
 
@@ -233,9 +245,12 @@ why Step 6 covers the server-side expiry signal instead.
 
 ### Step 6 - Server-side: push-service responses
 
-On `410 Gone` the application server must delete the endpoint from its store
-per [rfc8030]; `413` means shrink the payload, `429` means back off. The full
-response-code table and the cleanup-on-410 Vitest test are in
+On `404 Not Found` (an expired subscription, [rfc8030] section 7.3) or
+`410 Gone` ("no longer valid", [web-push-protocol]) the application server
+must delete the endpoint from its store; `413` means shrink the payload to
+4096 bytes or less, `429` means wait for the `Retry-After` delay before
+retrying ([rfc8030] sections 7.2 and 8.4; all accessed 2026-12-19). The full
+response-code table and the cleanup-on-404/410 Vitest test are in
 [references/push-protocol.md](references/push-protocol.md).
 
 ### Step 7 - VAPID JWT shape
@@ -282,7 +297,7 @@ npx web-push generate-vapid-keys
 # 2. Run the subscription-lifecycle suite
 npx playwright test tests/web-push.spec.ts
 
-# 3. Run the cleanup-on-410 unit suite
+# 3. Run the cleanup-on-404/410 unit suite
 npx vitest run tests/subscription-cleanup.spec.ts
 ```
 
@@ -329,8 +344,8 @@ The `endpoint` host indicates the push service:
 - `https://updates.push.services.mozilla.com/*` → Firefox
 - `https://*.notify.windows.com/*` → Edge Legacy (rare today)
 
-A `410 Gone` from any of these = the subscription should be
-deleted server-side per [rfc8030].
+A `404` or `410` from any of these means the subscription is gone:
+delete it server-side ([rfc8030] section 7.3, [web-push-protocol]).
 
 ## CI integration
 
@@ -356,12 +371,12 @@ service.
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Hardcode VAPID public key in test fixtures | Rotation breaks tests | Inject via env (Step 2) |
-| Skip the `410 Gone` cleanup test | Subscription store grows with dead endpoints; push-service rate-limit risk | Step 6 |
+| Skip the `404` / `410` cleanup test | Subscription store grows with dead endpoints; push-service rate-limit risk | Step 6 |
 | Assume `expirationTime` is always non-null | Per [w3c-push] it's "Optional"; Chrome usually returns null | Step 2 accepts both branches |
 | Test `pushsubscriptionchange` by waiting for real expiry | Hours-to-months wait; not feasible in CI | Synthetic dispatch (Step 5) |
 | Use `userVisibleOnly: false` | Most browsers reject; per [w3c-push] the flag means "made visible to the user" | Always `true` in tests (Step 1) |
-| Skip permission grant in the fixture | `subscribe()` rejects silently with `PermissionDeniedError` | `permissions: ['notifications']` (Step 1) |
-| Treat all `4xx` from the push service the same | `410` means delete; `413` means shrink; `429` means back off - per [rfc8030] | Step 6 maps each |
+| Skip permission grant in the fixture | `subscribe()` rejects with a `NotAllowedError` `DOMException` when permission is denied ([w3c-push-ed]) | `permissions: ['notifications']` (Step 1) |
+| Treat all `4xx` from the push service the same | `404` / `410` mean delete; `413` means shrink and resend; `429` means wait for `Retry-After` - per [rfc8030] and [web-push-protocol] | Step 6 maps each |
 | Sign VAPID JWTs with `exp` longer than 24h | Per [rfc8292] `exp` "MUST NOT be more than 24 hours" - push service rejects | Step 7 asserts the cap |
 | Test only one push service endpoint | FCM vs Mozilla vs others behave differently; multi-browser test matrix | Run on Chromium + Firefox (Mozilla push service) |
 
@@ -370,8 +385,10 @@ service.
 - **Synthetic `pushsubscriptionchange` and `push` event dispatch**
   is an approximation. The real path runs through the push service
   per [w3c-push]; tests that need full fidelity must spin up a
-  push-service-compatible mock (e.g. a `web-push-testsing-service`
-  local instance).
+  push-service-compatible mock (e.g. a local instance of the
+  `web-push-testing` npm package; the older
+  `web-push-testing-service` is no longer supported, per the npm
+  registry, accessed 2026-12-19).
 - **Firefox push quota** per [mdn-push]: *"Limited quota per app
   (except notifications); refreshes on site visit"* - tests
   asserting unlimited sends will fail on Firefox.
@@ -396,10 +413,18 @@ service.
 
 - W3C Push API spec (PushManager, PushSubscription,
   PushMessageData methods, pushsubscriptionchange) - [w3c-push].
-- MDN Push API (Baseline status, Firefox quota notes, security
-  considerations) - [mdn-push].
+- MDN Push API (Firefox quota notes, security considerations) -
+  [mdn-push].
 - RFC 8030 - Web Push Protocol (TTL header, Urgency header,
-  201/410/413/429 response codes) - [rfc8030].
+  201/404/413/429 response codes; section 7.3 answers `404` for an
+  expired subscription) - [rfc8030], accessed 2026-12-19.
+- W3C Push API editor's draft (`subscribe()` steps: `NotAllowedError`,
+  `InvalidStateError` for a changed key) - [w3c-push-ed], accessed
+  2026-12-19.
+- web.dev - The Web Push Protocol (response codes and what to do with
+  each, including `410`) - [web-push-protocol], accessed 2026-12-19.
+- MDN `PushManager` browser compatibility - [mdn-pushmanager-compat],
+  accessed 2026-12-19.
 - RFC 8292 - VAPID for Web Push (ES256 JWT, `aud`/`exp`/`sub`
   claims, Authorization header format) - [rfc8292].
 - web.dev - Notifications (the showNotification options reference

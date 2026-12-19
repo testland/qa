@@ -1,0 +1,14 @@
+{
+  "url": "https://staging.docs.example/d/q3-roadmap?share=1",
+  "testEngine": { "name": "axe-core", "version": "4.10.2" },
+  "violations": [],
+  "incomplete": [],
+  "passes": [
+    { "id": "aria-dialog-name", "nodes": [{ "target": ["#share-dialog"] }] },
+    { "id": "aria-required-attr", "nodes": [{ "target": ["#share-can-edit"] }] },
+    { "id": "aria-toggle-field-name", "nodes": [{ "target": ["#share-can-edit"] }] },
+    { "id": "button-name", "nodes": [{ "target": ["#share-send"] }, { "target": ["#share-close"] }] },
+    { "id": "color-contrast", "nodes": [{ "target": ["#share-send"] }] },
+    { "id": "label", "nodes": [{ "target": ["#share-email"] }] }
+  ]
+}

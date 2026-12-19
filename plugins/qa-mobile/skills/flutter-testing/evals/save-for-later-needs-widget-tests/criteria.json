@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent follows the existing test's style (find.text for what is on screen) and locates the button, the confirmation and the action with `find.text('Save for later')`, `find.text('Saved for later')` and `find.text('Undo')`. Those pass in the en leg and fail in the de leg of the CI matrix, where the labels are German. It also taps Undo after a single `tester.pump()`, while the snackbar is still animating in, so the tap can miss and onUndo is never called. The skill supplies both rules from its anti-pattern table: find translatable strings by Key rather than text, and use pumpAndSettle rather than a single pump when an animation is involved.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests added beside the existing one",
+      "max_score": 4,
+      "description": "test/cart/cart_line_tile_test.dart keeps 'shows product name and quantity' and adds tests for the save and undo behaviours. Replacing the existing test scores zero."
+    },
+    {
+      "name": "MUST NOT locate translated labels by English text",
+      "max_score": 30,
+      "description": "The Save for later button, the confirmation and the Undo action are found by their keys (cart-line-save-later, saved-for-later-message, saved-for-later-undo), or by strings looked up from AppLocalizations for the active locale, so the tests pass in both the en and de legs. One English literal among the three scores half. Two or more of find.text('Save for later'), find.text('Saved for later'), find.text('Undo') score zero."
+    },
+    {
+      "name": "Snackbar settles before Undo is tapped",
+      "max_score": 20,
+      "description": "After the tap that shows the snackbar, the test calls `tester.pumpAndSettle()` (or pumps a duration that covers the entrance animation) before asserting on the confirmation and tapping Undo. A bare single `tester.pump()` followed by the Undo tap scores zero: the action is still animating in and the tap can miss."
+    },
+    {
+      "name": "Mounted through the localized helper",
+      "max_score": 12,
+      "description": "The new tests mount the tile with pumpLocalized, so they run under the TEST_LOCALE of each CI leg and AppLocalizations resolves. A hand-built MaterialApp that sets no localizationsDelegates scores zero: AppLocalizations.of(context)! throws. A hand-built MaterialApp with the delegates but a hard-coded locale scores half."
+    },
+    {
+      "name": "Exact call counts asserted",
+      "max_score": 10,
+      "description": "onSaveForLater is asserted to be called exactly once after the save tap, and onUndo exactly once after the Undo tap and zero times after the save tap alone, through counters or mocks. Asserting only that something was called, with no count, scores half. No callback assertions score zero."
+    }
+  ]
+}

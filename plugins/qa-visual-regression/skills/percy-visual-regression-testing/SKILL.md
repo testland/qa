@@ -19,6 +19,11 @@ a custom SDK option).
 [percy-playwright]: https://github.com/percy/percy-playwright
 [percy-exec]: https://github.com/percy/cli/tree/master/packages/cli-exec
 [percy-config]: https://github.com/percy/cli/tree/master/packages/config
+[percy-core-config]: https://github.com/percy/cli/blob/master/packages/core/src/config.js
+[percy-snapshot-validate]: https://github.com/percy/cli/blob/master/packages/core/src/snapshot.js
+[percy-build]: https://github.com/percy/cli/tree/master/packages/cli-build
+[percy-env]: https://github.com/percy/cli/blob/master/packages/env/src/environment.js
+[gh-run-id]: https://github.com/github/docs/blob/main/content/actions/reference/workflows-and-actions/contexts.md
 
 The CLI starts a local snapshot server, the SDK calls
 `percySnapshot(page, name)` from inside your tests, and the build appears
@@ -68,15 +73,25 @@ const percySnapshot = require('@percy/playwright');
 
 ### Options to `percySnapshot(page, name, options)`
 
-Per the [percy-playwright README][percy-playwright]:
+`percySnapshot` sends a DOM snapshot that Percy renders in its own
+browsers, so it takes Percy's per-snapshot options, not Playwright
+screenshot options. Common ones, from the snapshot schema in
+[percy-core-config][percy-core-config] (accessed 2026-12-19):
 
 | Option                    | Effect                                                |
 |---------------------------|-------------------------------------------------------|
-| `percyCSS`                | CSS injected immediately before the screenshot. Use this to neutralize timestamps, ad slots, or animations. |
-| `fullPage`                | Capture the entire scrollable page rather than the viewport. |
-| `freezeAnimatedImage`     | Freeze animated images (GIF / APNG) so the diff is deterministic. |
-| `ignoreRegionSelectors`   | CSS selectors whose bounding boxes are excluded from the diff. |
-| `customIgnoreRegions`     | Coordinate-based exclusion zones for ad-hoc cases.   |
+| `percyCSS`                | CSS added to the snapshot before Percy renders it. Use this to neutralize timestamps, ad slots, or animations. |
+| `widths`                  | Viewport widths to render (default `[375, 1280]`).    |
+| `minHeight`               | Minimum render height in px (default `1024`).         |
+| `enableJavaScript`        | Run the page's JavaScript when Percy renders (default `false`). |
+| `scope`                   | CSS selector: snapshot only this element.             |
+
+`fullPage`, `freezeAnimatedImage`, `ignoreRegionSelectors` and
+`customIgnoreRegions` are `percyScreenshot()` options for Percy on
+Automate ([percy-playwright][percy-playwright]). The CLI marks them
+"only valid with Automate integration", and with a web project token
+it warns and drops them, as it does any option outside the schema
+([percy-snapshot-validate][percy-snapshot-validate], accessed 2026-12-19).
 
 Other SDKs (`@percy/cypress`, `@percy/selenium`, `@percy/storybook`)
 expose the same shape with framework-specific calling conventions - 
@@ -124,11 +139,12 @@ Per [percy-exec][percy-exec]:
 | `--parallel`                  | Mark the build as part of a parallel CI matrix.           |
 | `--partial`                   | Allow the build to be marked partial (e.g. early exit).   |
 | `-P`, `--port <n>`            | Override the local server port (default `5338`).          |
-| `-d`, `--dry-run`             | Capture snapshots locally without uploading.              |
-| `-h`, `--allowed-hostname`    | Restrict asset discovery to specific hostnames.           |
-| `--disallowed-hostname`       | Inverse of allowed; useful for blocking analytics URLs.   |
+| `-d`, `--dry-run`             | Print snapshot names only.                                 |
+| `-h`, `--allowed-hostname`    | Extra hostnames whose assets asset discovery may capture.  |
+| `--disallowed-hostname`       | Hostnames whose requests asset discovery aborts (e.g. analytics). |
 | `-t`, `--network-idle-timeout <ms>` | Tune asset-discovery timing for slow apps.          |
-| `--debug`                     | Verbose logging for troubleshooting.                       |
+| `--debug`                     | Debug asset discovery and do **not** upload snapshots.     |
+| `-v`, `--verbose`             | Log everything (shows the config file loaded).             |
 
 `PERCY_TOKEN` is the only required env var ([percy-cli][percy-cli]); the
 SDK no-ops when the token is absent (so tests stay green locally without
@@ -186,8 +202,17 @@ jobs:
 ```
 
 For a parallel CI matrix (e.g. sharded Playwright tests), add `--parallel`
-to `percy exec` and use Percy's parallel-build coordinator
-([percy-exec][percy-exec]).
+to every shard's `percy exec` so all shards join one build. `--parallel`
+sets `PERCY_PARALLEL_TOTAL=-1` (an unknown shard count), so the build
+stays open until `npx percy build:finalize` runs: put it in a job that
+`needs` the shard matrix and runs `if: always()`, with the same
+`PERCY_TOKEN` ([percy-exec][percy-exec], [percy-build][percy-build]).
+Shards find the shared build through `PERCY_PARALLEL_NONCE`, which on
+GitHub Actions defaults to `GITHUB_RUN_ID` ([percy-env][percy-env]);
+a re-run keeps that id while `github.run_attempt` increments
+([GitHub contexts][gh-run-id]), so set the nonce to
+`${{ github.run_id }}-${{ github.run_attempt }}` in every shard and in
+the finalize job. All sources accessed 2026-12-19.
 
 ## References
 
@@ -195,7 +220,14 @@ to `percy exec` and use Percy's parallel-build coordinator
   supported SDKs.
 - [percy-playwright][percy-playwright] - Playwright SDK with
   `percySnapshot` options.
-- [percy-exec][percy-exec] - `percy exec` flags and behavior.
+- [percy-exec][percy-exec] - `percy exec` flags and behavior; `--parallel`
+  sets `PERCY_PARALLEL_TOTAL=-1`.
+- [percy-build][percy-build] - `percy build:finalize` for parallel builds.
+- [percy-core-config][percy-core-config] - per-snapshot option schema
+  (`onlyAutomate` marks Automate-only options).
+- [percy-env][percy-env] - default parallel nonce per CI provider.
+- [GitHub contexts][gh-run-id] - `github.run_id` does not change on
+  re-run; `github.run_attempt` does.
 - [percy-config][percy-config] - config file resolution order.
 - [percy-overview][percy-overview] - Percy product overview, build review
   flow, AI Agents mode.

@@ -1,0 +1,6 @@
+run 4812  sw-lifecycle.spec.mjs:8   TypeError: Cannot read properties of null (reading 'state')
+run 4830  sw-lifecycle.spec.mjs:13  Expected: ["installing", "installed", "activating", "activated"]
+                                    Received: ["installing", "installed", "activating"]
+run 4851  sw-lifecycle.spec.mjs:25  Expected: "activated"
+                                    Received: "installing"
+run 4866  sw-lifecycle.spec.mjs:21  TypeError: Cannot read properties of undefined (reading 'active')

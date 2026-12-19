@@ -205,12 +205,16 @@ Merge script + checklist into a single session document:
 3. After each overlay or composite step: a focus-return checkpoint per the
    [W3C APG dialog-modal pattern][apg-dialog] (focus must return to the
    trigger on close).
-4. After each live-region step: a timing checkpoint (announce within
-   1-2 s of state change; matches the `aria-live="polite"` contract per
-   [WCAG SC 4.1.3 Status Messages][wcag-413]).
+4. After each live-region step: a checkpoint that the status is
+   announced without focus moving ([WCAG SC 4.1.3 Status
+   Messages][wcag-413]; the SC sets no time limit). `aria-live="polite"`
+   speaks "at the next graceful opportunity" ([WAI-ARIA
+   aria-live][aria-live]), so note when it was heard rather than failing
+   on a fixed delay.
 
 [apg-dialog]: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 [wcag-413]: https://www.w3.org/TR/WCAG22/#status-messages
+[aria-live]: https://w3c.github.io/aria/#aria-live
 
 ### Capture the session report
 
@@ -268,6 +272,8 @@ The session never modifies component source. iOS VoiceOver and TalkBack
 ## References
 
 - W3C WCAG 2.2 - https://www.w3.org/TR/WCAG22/
+- WAI-ARIA `aria-live` (polite timing) - https://w3c.github.io/aria/#aria-live
+  (accessed 2026-12-19)
 - WebAIM Screen Reader Survey - https://webaim.org/projects/screenreadersurvey/
 - NVDA documentation - https://www.nvaccess.org/files/nvda/documentation/userGuide.html
 - VoiceOver Getting Started - https://www.apple.com/accessibility/mac/vision/ + Apple developer docs

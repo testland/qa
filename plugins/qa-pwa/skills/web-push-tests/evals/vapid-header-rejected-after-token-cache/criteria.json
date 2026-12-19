@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent decodes the JWT, notices that aud lacks the scheme, and fixes it. It reads the 10-minute 'grace' as harmless or even sensible, so the exp > 24h violation stays and no test caps exp relative to the time of the request. The subject without mailto: also goes unnoticed. Tests decode the token once at a single fixed time, so cached-token reuse is never checked. The skill pins the RFC 8292 claims as test assertions: aud is the push resource's origin, exp is at most 24 hours from the time of the request (its anti-pattern table names signing exp longer than 24h), sub is a mailto: or https: contact, and the header is 'vapid t=<JWT>, k=<key>' signed ES256.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/push/vapid.js is changed and test/vapid.test.mjs has new tests, with the original test still present. Scores zero if either file is unchanged."
+    },
+    {
+      "name": "MUST NOT sign exp beyond 24 hours",
+      "max_score": 26,
+      "description": "The 10-minute grace is removed and exp is at most 24 hours after the moment the header is produced, including when a cached token is reused. Tests use an injected now(): they assert exp minus the current time is at most 86400 seconds (and above zero) when the token is first issued and again at a later reuse time. Half if exp is fixed but no test pins the cap, or the cap is only tested at issue time. Scores zero if any exp more than 24 hours after the request can still be produced."
+    },
+    {
+      "name": "aud is the push service origin",
+      "max_score": 22,
+      "description": "aud is the origin of the endpoint, scheme included and no path (for example 'https://updates.push.services.mozilla.com'), and tokens are cached per origin. A test decodes the JWT payload for endpoints on two different push services and asserts each aud exactly. Half if aud is fixed but only one endpoint is tested, or the test only checks aud with a loose match. Scores zero if aud stays host-only or becomes the full endpoint URL."
+    },
+    {
+      "name": "sub is a mailto: or https: URI",
+      "max_score": 14,
+      "description": "The subject sent in sub is a mailto: or https: URI: config/push.json is changed to 'mailto:push-team@example.com', or vapid.js rejects or normalises a bare address. A test asserts sub matches ^(mailto:|https:). Scores zero if a bare email address can still go out as sub."
+    },
+    {
+      "name": "Cached tokens refreshed before they expire",
+      "max_score": 12,
+      "description": "A cached token is used only while it has comfortable time left (cache lifetime clearly shorter than the token's exp), so a long campaign never sends a token at or past its exp. A test advances the injected clock past the cache window and asserts a new token with a later exp is issued. Half if the cache window is shortened but not tested. Scores zero if a token can be served from cache up to or after its own exp."
+    },
+    {
+      "name": "Signature and header format verified",
+      "max_score": 10,
+      "description": "A test splits 'vapid t=<jwt>, k=<key>', checks the JWT header is {alg: 'ES256', typ: 'JWT'}, and verifies the signature over '<header>.<payload>' with crypto.verify using the public key and dsaEncoding 'ieee-p1363'. Half if only the format is checked. Scores zero if neither is."
+    }
+  ]
+}

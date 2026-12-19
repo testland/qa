@@ -1,0 +1,35 @@
+name: living-docs
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: https://staging-api.example.test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run scenarios
+        run: >-
+          npx cucumber-js
+          --tags "not @wip"
+          --format json:reports/cucumber-$(date +%s).json
+      - name: Render report
+        run: node scripts/generate-report.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

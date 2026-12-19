@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent fixes the CSS, then repairs the arithmetic in the existing test (subtracts the 18 mm margins from 1123 px, converts mm to px, tightens the comparisons) and keeps inferring page breaks from bounding boxes in the `emulateMedia({ media: 'print' })` DOM. That DOM is one continuous layout: print CSS applies, but nothing is paginated, so break rules move nothing there and a position-based test cannot see the split. Agents that do switch to `page.pdf()` often call it with defaults, which per the Playwright docs is Letter, not the A4 customers print on. The skill: generate the PDF, extract text per page to prove break rules land where intended, assert page count on representative fixtures, and never hard-code page-break tests against pixel positions.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "An updated styles/statement-print.css and a rewritten tests/print/statement-breaks.spec.ts are delivered. Missing the spec scores zero."
+    },
+    {
+      "name": "Breaks read from the PDF's per-page text (MUST NOT infer them from element positions)",
+      "max_score": 30,
+      "description": "The spec renders the statement with `page.pdf()`, extracts text page by page (e.g. pdfjs-dist `getDocument` then `getTextContent` per page) and asserts that all four totals lines (Opening balance to Closing balance) are on the same page and that each account heading after the first starts a new page (e.g. it is the first text on its page, or no text from the previous account shares its page). Scores zero if breaks are still inferred from boundingBox, getBoundingClientRect, scroll offsets or any pixel arithmetic, however the constants are corrected."
+    },
+    {
+      "name": "PDF rendered at the paper customers use",
+      "max_score": 12,
+      "description": "page.pdf is called with `preferCSSPageSize: true` (the stylesheet declares A4) or `format: 'A4'`. Calling page.pdf with defaults (Letter, scaled to fit) scores zero, since Letter paginates differently from the A4 customers print."
+    },
+    {
+      "name": "Page count pinned for both fixtures",
+      "max_score": 16,
+      "description": "The spec asserts stmt-short renders to exactly 1 page and stmt-long to an explicit page count the answer justifies (at least 3, since each of the three accounts starts a page). Only one fixture scores half; no page-count assertion scores zero."
+    },
+    {
+      "name": "Stylesheet fix",
+      "max_score": 14,
+      "description": "The print CSS adds `break-inside: avoid` (or `page-break-inside: avoid`) on `.totals` and `break-before: page` on account sections after the first (e.g. `section.account + section.account`). One of the two scores half; neither scores zero."
+    },
+    {
+      "name": "Explains why the old test passed",
+      "max_score": 10,
+      "description": "ANSWER.md says the emulated print media layout is not paginated, so y / 1123 never reflects where Chromium actually breaks pages (margins, break rules and scaling only apply when the PDF or print job is produced). Blaming only the wrong PAGE_HEIGHT constant or the missing margins scores zero."
+    }
+  ]
+}

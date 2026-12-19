@@ -1,0 +1,5 @@
+{
+  "name": "receipts",
+  "private": true,
+  "scripts": { "test": "TZ=UTC node --test" }
+}

@@ -1,0 +1,15 @@
+<main class="statement">
+  <header class="statement-head">…customer, period…</header>
+  {{#each accounts}}
+  <section class="account">
+    <h2>{{name}} · {{number}}</h2>
+    <table class="transactions">…one row per transaction…</table>
+  </section>
+  {{/each}}
+  <div class="totals">
+    <p>Opening balance <span>{{opening}}</span></p>
+    <p>Total credits <span>{{credits}}</span></p>
+    <p>Total debits <span>{{debits}}</span></p>
+    <p>Closing balance <span>{{closing}}</span></p>
+  </div>
+</main>

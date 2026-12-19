@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: postgres://tasks:tasks@db:5432/tasks
+      AUTH_MODE: static-test-token
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tasks
+      POSTGRES_PASSWORD: tasks
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tasks"]

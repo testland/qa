@@ -1,0 +1,29 @@
+{
+  "name": "storefront-web",
+  "version": "7.14.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "test:e2e": "playwright test",
+    "test:visual": "percy exec -- playwright test tests/visual"
+  },
+  "percy": {
+    "version": 2,
+    "snapshot": {
+      "widths": [375, 1280],
+      "min-height": 1024
+    }
+  },
+  "dependencies": {
+    "next": "15.5.4",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@percy/cli": "^1.31.0",
+    "@percy/playwright": "^1.0.9",
+    "@playwright/test": "^1.56.0"
+  }
+}

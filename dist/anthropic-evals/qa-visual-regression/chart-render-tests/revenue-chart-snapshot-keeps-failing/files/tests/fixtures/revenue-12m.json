@@ -1,0 +1,14 @@
+[
+  { "month": "Jan", "revenue": 182000, "refunds": 9100 },
+  { "month": "Feb", "revenue": 171500, "refunds": 8800 },
+  { "month": "Mar", "revenue": 199200, "refunds": 10400 },
+  { "month": "Apr", "revenue": 204800, "refunds": 9900 },
+  { "month": "May", "revenue": 211300, "refunds": 11200 },
+  { "month": "Jun", "revenue": 198700, "refunds": 10100 },
+  { "month": "Jul", "revenue": 187400, "refunds": 9600 },
+  { "month": "Aug", "revenue": 192900, "refunds": 9700 },
+  { "month": "Sep", "revenue": 215600, "refunds": 12300 },
+  { "month": "Oct", "revenue": 224100, "refunds": 11800 },
+  { "month": "Nov", "revenue": 238900, "refunds": 13100 },
+  { "month": "Dec", "revenue": 251200, "refunds": 14600 }
+]

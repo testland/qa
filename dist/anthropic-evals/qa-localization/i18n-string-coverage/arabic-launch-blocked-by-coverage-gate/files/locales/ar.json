@@ -1,0 +1,8 @@
+{
+  "nav.home": "الرئيسية",
+  "nav.orders": "الطلبات",
+  "orders.title": "طلباتك",
+  "orders.empty": "لا توجد طلبات بعد",
+  "checkout.pay": "ادفع الآن",
+  "checkout.total": "المجموع"
+}

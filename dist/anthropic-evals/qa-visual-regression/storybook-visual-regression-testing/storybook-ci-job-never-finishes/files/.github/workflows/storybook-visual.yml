@@ -1,0 +1,27 @@
+name: storybook-visual
+
+on:
+  pull_request:
+
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build-storybook -- --quiet
+      - name: Serve and test
+        run: >
+          npx concurrently -n "SB,TEST"
+          "npx http-server storybook-static --port 6006 --silent"
+          "npm run test-storybook"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-diffs
+          path: __snapshots__/__diff_output__/
+          retention-days: 14

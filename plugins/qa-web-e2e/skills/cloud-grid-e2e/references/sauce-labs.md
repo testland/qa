@@ -1,5 +1,17 @@
 # Sauce Labs - vendor detail
 
+Contents:
+
+- Auth + hub URLs (regional)
+- Capabilities (W3C)
+- Python example
+- Session status
+- Sauce Connect Proxy
+- Parsing results
+- CI integration
+- Vendor-specific anti-patterns
+- Vendor-specific limitations
+
 Deep reference for `cloud-grid-e2e`. Sauce Labs is one of the original
 cloud-grid providers, with a W3C-compliant WebDriver endpoint covering
 desktop + mobile browser combinations and strong Cypress / Playwright /

@@ -1,0 +1,22 @@
+name: nightly-e2e
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: [self-hosted, linux, e2e]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start grid
+        run: docker compose -f grid/docker-compose.yml up -d
+      - name: Wait for grid
+        run: |
+          until curl -sf http://localhost:4444/status > /dev/null; do
+            sleep 2
+          done
+          echo "Grid is up"
+      - name: Run E2E
+        run: python -m pytest -n 4 tests/e2e --grid-url http://localhost:4444
+      - name: Stop grid
+        run: docker compose -f grid/docker-compose.yml down

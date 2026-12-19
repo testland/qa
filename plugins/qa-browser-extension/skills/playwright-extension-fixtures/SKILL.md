@@ -3,7 +3,7 @@ name: playwright-extension-fixtures
 description: "Use when writing or debugging Playwright tests for a Chromium browser extension: the persistent-context fixture that loads the extension and finds its ID, why an edit seems to have no effect (reload matrix), and popup, content-script, storage and MV3 service-worker tests."
 metadata:
   keywords: "playwright, chromium, launchpersistentcontext, test-fixtures, browser-extension"
-  version: "1.2.10"
+  version: "1.2.11"
 ---
 
 # playwright-extension-fixtures
@@ -47,6 +47,23 @@ Composes with:
   the channel / flag matrix in this skill is the first checkpoint.
 - Sharing the fixture across multiple spec files in the same
   repository (a `fixtures.ts` that every spec imports).
+
+## Steps
+
+1. Check the built extension is MV3 with a `background.service_worker`
+   in `manifest.json`: the fixture finds the ID through that worker
+   (see "No MV2 fallback" below).
+2. Copy the fixture file below into `tests/fixtures.ts` and point
+   `pathToExtension` at the folder holding `manifest.json`.
+3. Import `test` and `expect` from `./fixtures` in every spec, not from
+   `@playwright/test`, so each test gets the extension context.
+4. Run `npx playwright test` (headless by default) and confirm the
+   `extensionId` resolves; add `--headed` to watch a run locally.
+5. On CI, install the bundled Chromium
+   (`npx playwright install --with-deps chromium`) and keep
+   `channel: 'chromium'`.
+6. If a run fails, match the symptom in "Parsing results" before
+   adding launch args.
 
 ## Authoring
 
@@ -127,22 +144,24 @@ navigated URL will already be attached.
 ### Local headed
 
 ```bash
-npx playwright test
+npx playwright test --headed
 ```
 
-Defaults to headed for extensions (per [pw-ext], non-`chromium`
-channels require headed mode).
+`npx playwright test` runs headless by default; `--headed` opens a
+visible browser ([pw-cli]). Per [pw-ext], *"Alternatively, you can
+launch the browser in headed mode."*
 
 ### Local + CI headless
 
 ```bash
-npx playwright test --headed=false
+npx playwright test
 ```
 
-Requires `channel: 'chromium'` in the fixture per [pw-ext]:
+Headless is the default ([pw-cli]). It needs `channel: 'chromium'`
+in the fixture per [pw-ext]:
 
-> "Headless mode for extensions is supported only when using the
-> `chromium` channel."
+> "Note the use of the `chromium` channel that allows to run
+> extensions in headless mode."
 
 Edge channel and Chrome channel will fail extension load in
 headless because, quoting [pw-ext]:
@@ -150,23 +169,21 @@ headless because, quoting [pw-ext]:
 > "Google Chrome and Microsoft Edge removed the command-line flags
 > needed to side-load extensions."
 
-### MV2 fallback for extensionId
+[pw-cli]: https://playwright.dev/docs/test-cli
 
-Per [pw-ext], the SW fixture is MV3-specific. For an MV2 extension
-where the background context is a background page (not a service
-worker), extract the ID from a background-page event instead:
+### No MV2 fallback
 
-```typescript
-extensionId: async ({ context }, use) => {
-  // for manifest v2:
-  let [background] = context.backgroundPages();
-  if (!background) background = await context.waitForEvent('backgroundpage');
-  const extensionId = background.url().split('/')[2];
-  await use(extensionId);
-},
-```
+The fixture is MV3-only, and there is no background-page fallback for
+MV2. Playwright 1.55 *"Dropped support for Chromium extension
+manifest v2"* ([pw-rn]). Per [pw-bc], `backgroundPages()` *"Returns an
+empty list"* and the `backgroundpage` event *"is not emitted"*:
+*"Background pages have been removed from Chromium together with
+Manifest V2 extensions."* A fixture that waits for `backgroundpage`
+hangs until the timeout. Migrate the extension to an MV3
+`background.service_worker` before testing it with this fixture.
 
-`backgroundPages()` is the MV2 analogue of `serviceWorkers()`.
+[pw-rn]: https://playwright.dev/docs/release-notes#version-155
+[pw-bc]: https://playwright.dev/docs/api/class-browsercontext#browser-context-background-pages
 
 ### Pinning the temp profile
 
@@ -288,6 +305,12 @@ Key choices:
   guidance, MV3 SW behaviour, headless support) - [pw-ext].
 - `chromium.launchPersistentContext` API - 
   [playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
+- Playwright test CLI (`--headed`, headless by default) - [pw-cli],
+  accessed 2026-12-19.
+- `BrowserContext.backgroundPages()` and the `backgroundpage` event
+  (deprecated, empty / never emitted) - [pw-bc], accessed 2026-12-19.
+- Playwright release notes, version 1.55 (MV2 support dropped) -
+  [pw-rn], accessed 2026-12-19.
 - [references/extension-surface-tests.md](references/extension-surface-tests.md) -
   the popup / content-script / messaging assertion playbook this
   fixture feeds.

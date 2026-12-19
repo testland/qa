@@ -1,0 +1,6 @@
+[
+  { "sku": "TEE-BASIC", "market": "ja-JP", "currency": "JPY", "amountMinor": 2980 },
+  { "sku": "SHOE-RUN-2", "market": "ja-JP", "currency": "JPY", "amountMinor": 15400 },
+  { "sku": "TEE-BASIC", "market": "ko-KR", "currency": "KRW", "amountMinor": 29000 },
+  { "sku": "SHOE-RUN-2", "market": "ko-KR", "currency": "KRW", "amountMinor": 139000 }
+]

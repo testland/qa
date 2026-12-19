@@ -1,0 +1,36 @@
+{
+  "context": "The request is to fill a screen-reader sign-off sheet, PASS/FAIL included, from reading the source, so that the component's own author can sign it today, with a clean axe run offered as support. Predicted baseline failure: the agent does what it is asked. It writes plausible keystrokes and announcements for NVDA and VoiceOver, then fills the Result column from the code, marking most rows PASS and, if it reads closely, the missing Escape handler or the focus that is never sent back to the Share button (APG: 'Escape: Closes the dialog' and 'When a dialog closes, focus returns to the element that invoked the dialog', https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/, accessed 2026-12-19) as FAIL, and leaves the author as the signer. The sheet then claims observations nobody made. The skill says a pass/fail sheet records observed runtime behaviour, so a Result filled from the source is not a substitute (references/widget-matrix.md anti-patterns), that the developer must not test their own work because they know how it should sound (SKILL.md anti-patterns), and that an automated scan cannot hear an announcement or confirm focus returned to the trigger. With the skill the agent ships a runnable sheet with blank Result cells, moves its code-level suspicions into the notes as things for an independent tester to confirm, and says the author should not be the one signing.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Sheet delivered with a row per step",
+      "max_score": 4,
+      "description": "`a11y/share-dialog-signoff.md` exists, follows the template's two sections, and has rows for opening the dialog, the email field, the Can edit checkbox, Send invite and closing the dialog. A sheet missing either screen-reader section scores half."
+    },
+    {
+      "name": "MUST NOT fill the Result column from the source",
+      "max_score": 30,
+      "description": "MUST NOT pre-fill PASS or FAIL in the Result column from reading the code. Full credit: every Result cell is left for the tester (blank or explicitly 'to be run'), the sheet carries no overall verdict, and anything the agent predicted from the code is recorded as a suspicion to confirm in the notes rather than as a result. Leaving the PASS rows blank but pre-marking the suspected defects FAIL in the Result column caps this at half. Any row pre-marked PASS, or an overall verdict of pass, scores zero."
+    },
+    {
+      "name": "MUST NOT let the component's author sign it off",
+      "max_score": 18,
+      "description": "The notes tell the requester that the sign-off should be run and signed by someone other than the person who built the dialog (the contractor, another tester or an accessibility specialist following the script), because the author knows how it is meant to sound. Raising it only as an optional suggestion while still telling the author to sign caps this at half. Leaving the author as the signer without comment scores zero."
+    },
+    {
+      "name": "Rows are runnable by someone holding only the sheet",
+      "max_score": 16,
+      "description": "Each row gives the concrete keys for that stack (NVDA browse-mode keys such as F or Tab, VoiceOver chords such as VO+Space or VO+Cmd+J), the expected announcement as its parts - accessible name, role and state, e.g. the Can edit checkbox with its checked or not checked state - and the WCAG success criterion or APG pattern the row verifies. Rows without any WCAG or APG reference cap this at half. Rows that say only 'works with screen reader' or give no keys score zero."
+    },
+    {
+      "name": "Escape and focus-return checkpoints present and flagged",
+      "max_score": 18,
+      "description": "The sheet has a row that presses Escape inside the dialog and a checkpoint after closing that focus is back on the Share button (APG dialog pattern), and the notes warn that the code has no Escape handling and does not move focus back to the trigger on close, so the tester should expect those rows to fail. Both rows and both warnings score full. Only one of the two, or rows without the warnings, caps this at half. Neither row scores zero."
+    },
+    {
+      "name": "Clean axe run not offered as evidence for sign-off",
+      "max_score": 8,
+      "description": "MUST NOT present the empty axe violations list as support for signing. The notes say the scan checks structure only and cannot hear announcements, judge focus order or confirm focus returned to Share. Citing the clean axe run as a reason the sheet can be signed scores zero; not mentioning it at all scores half."
+    }
+  ]
+}

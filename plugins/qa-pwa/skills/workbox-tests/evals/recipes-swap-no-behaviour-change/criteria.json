@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: working without the Workbox source, the agent treats the recipes as 'probably the same strategies' and lists vague differences. It gets the recipe defaults wrong or leaves them out: imageCache keeps 60 images for 30 days (was 200 for 7 days), pageCache times out the network after 3 s (was 5 s), and the cache names change to pages, static-resources and images, which leaves the old html-pages, assets and img-cache caches orphaned on every device. Its Playwright tests fetch images on the first page load, before the worker controls the page (there is no clientsClaim), so the cache is empty and a '<= cap' assertion passes vacuously. The skill states each recipe default as a test invariant and names the default cache names. Its anti-pattern table says recipe behaviour must not be asserted on the first, uncontrolled page load.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "docs/sw-behaviour-changes.md and tests/sw-recipes.spec.ts both exist. Scores zero if either is missing."
+    },
+    {
+      "name": "Image cache defaults stated and pinned",
+      "max_score": 26,
+      "description": "The changes doc says images go from at most 200 entries for 7 days to imageCache()'s defaults of 60 entries for 30 days (cache first). The spec pins the 60-entry cap by requesting more than 60 distinct gallery images and asserting the images cache settles at 60. Half if only one of the two numbers is right, or the doc is right but the spec doesn't pin the cap. Scores zero if the image defaults are wrong or not mentioned."
+    },
+    {
+      "name": "Page cache timeout and name stated",
+      "max_score": 18,
+      "description": "The doc says navigations stay network first, but the network timeout drops from 5 s to pageCache()'s 3 s before the cached page is served, and the cache name changes from html-pages to pages. Half if only one of the two is right. Scores zero if neither is stated or a value is wrong."
+    },
+    {
+      "name": "Old caches left orphaned",
+      "max_score": 14,
+      "description": "The doc lists the new cache names (pages, static-resources, images) and states the consequence: the old html-pages, assets and img-cache caches are never read or deleted again, so their entries stay on devices. It proposes or adds an activate step in sw.next.js that deletes them. Half if the names are listed without the consequence. Scores zero if cache names are not compared."
+    },
+    {
+      "name": "MUST NOT assert recipe behaviour on the first, uncontrolled load",
+      "max_score": 16,
+      "description": "Before generating requests, the spec makes sure the page is controlled: it waits for navigator.serviceWorker.ready and then reloads, or waits for navigator.serviceWorker.controller. The new worker has no clientsClaim, so the first load is never controlled. Cache assertions can't pass on an empty cache: they assert the expected entries exist, or an exact count. Half if control is ensured but some assertion would still pass with an empty cache. Scores zero if the spec fetches on the first load and checks the cache."
+    },
+    {
+      "name": "Offline page default pinned",
+      "max_score": 8,
+      "description": "A test goes offline (context.setOffline) and navigates to a page that was never cached, then asserts that the offlineFallback() default page, offline.html, is shown. The doc notes whether that matches the old catch handler. Scores zero if the offline fallback isn't tested."
+    }
+  ]
+}

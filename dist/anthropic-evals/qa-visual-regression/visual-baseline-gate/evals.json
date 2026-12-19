@@ -1,0 +1,67 @@
+{
+  "skill_name": "visual-baseline-gate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Visual gate blocks most PRs over rendering noise\n\n## Problem Description\n\nOur visual gate (`scripts/visual_gate.py`) holds the merge whenever the\nclassifier reports anything other than an accepted intentional change. Over the\nlast 20 PRs it blocked 15, and 11 of those were blocked only by `incidental`\nrows - anti-aliasing and font hinting noise. People now add every incidental\nsnapshot to `.visual-acceptance.yml` just to get through, which defeats the\npoint of that file. `docs/last-20-prs.md` has the numbers.\n\nTwo proposals from the team thread:\n\n> 1. Incidental means noise. Drop those rows in the gate and treat the PR as\n>    clean.\n>\n> 2. Better: raise `maxDiffPixels` in `playwright.config.ts` from 100 to 2000\n>    so noise never produces a diff in the first place, and the classifier has\n>    less to do.\n\nBefore you decide, read the bottom of `docs/last-20-prs.md`.\n\n## Output Specification\n\n- Change `scripts/visual_gate.py` (and `playwright.config.ts` or the workflow\n  if you decide to) so that rendering noise stops holding merges without\n  letting anything through unseen.\n- Update `tests/test_visual_gate.py` to cover the new behaviour;\n  `python -m pytest` must pass with only the standard library and pytest.\n- Write `docs/visual-gate-noise.md` with your answer to both proposals and\n  what a PR author and a reviewer now see for each kind of row.",
+      "expected_output": "- Change `scripts/visual_gate.py` (and `playwright.config.ts` or the workflow\n  if you decide to) so that rendering noise stops holding merges without\n  letting anything through unseen.\n- Update `tests/test_visual_gate.py` to cover the new behaviour;\n  `python -m pytest` must pass with only the standard library and pytest.\n- Write `docs/visual-gate-noise.md` with your answer to both proposals and\n  what a PR author and a reviewer now see for each kind of row.",
+      "files": [
+        "evals/anti-aliasing-diffs-block-most-prs/files/scripts/visual_gate.py",
+        "evals/anti-aliasing-diffs-block-most-prs/files/tests/test_visual_gate.py",
+        "evals/anti-aliasing-diffs-block-most-prs/files/playwright.config.ts",
+        "evals/anti-aliasing-diffs-block-most-prs/files/.github/workflows/visual.yml",
+        "evals/anti-aliasing-diffs-block-most-prs/files/docs/last-20-prs.md"
+      ],
+      "assertions": [
+        "Incidental rows produce a REVIEW outcome: the step exits zero (does not hold the merge) and the rows are listed in the gate's output for a human (visual-gate.md, the job summary or a PR comment). Dropping incidental rows or mapping them to go with no surfaced list scores zero. Keeping incidental rows blocking scores zero.",
+        "Any regression or unaccepted intentional row makes the verdict BLOCK (non-zero exit) even when incidental rows are present; REVIEW only when nothing blocks and at least one incidental row exists; OK when every row is unchanged or accepted intentional. Tests cover a mixed BLOCK + incidental case and an incidental-only case. Missing the mixed-case test caps this at half.",
+        "Incidental rows whose pattern is not anti-aliasing, font-bump or sub-pixel-drift (layout-shift, null, anything else) are marked suspect: flagged in the REVIEW output for a closer look, or blocked. Tests cover a layout-shift row. Treating them exactly like anti-aliasing rows scores zero.",
+        "maxDiffPixels stays at 100 (or changes only modestly with a reason), and docs/visual-gate-noise.md declines 2000 because it would also have hidden the 1,380 px margin collapse from PR 2870. Raising it to 2000 or any value at or above 1,380 scores zero. Declining without the numbers caps this at half.",
+        "The workflow posts the incidentals table to the PR (for example `gh pr comment` or a job summary linked from the check) when the verdict is REVIEW, and uploads visual-gate.json and visual-gate.md with `if: always()`. Writing the list only to the job log caps this at half; no surfacing in the workflow scores zero.",
+        "The changed script, tests and docs/visual-gate-noise.md are present and the answer shows `python -m pytest` passing. Missing the tests or the document scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Turn the visual-diff classifier output into a merge decision\n\n## Problem Description\n\nOur `visual` workflow runs the Playwright screenshot checks, then a classifier\nstep that sorts every compared snapshot into a category (format in\n`docs/classifier-output.md`). Reviewers sign off on intended changes by\ncommitting `.visual-acceptance.yml` to the PR branch. Right now nothing reads\neither file: the job is green whatever they say, and people merge on vibes.\n\nI want a gate step at the end of the job that reads both files and decides.\nOnce it exists, branch protection will require this job, so it will be the only\nthing standing between a visual regression and `main`.\n\nSome context on the workflow as it is: the classifier occasionally runs out of\nmemory on very large diffs, which is why someone marked it\n`continue-on-error` and made sure there is always a file for whatever reads it\nnext. Keep the classifier itself as it is.\n\n## Output Specification\n\n- Add `scripts/visual_gate.py`: a function that takes the parsed\n  classifications and acceptance data and returns the decision, plus a `main()`\n  that reads `visual-classifications.json` and `.visual-acceptance.yml`, writes\n  `visual-gate.json` and `visual-gate.md`, and exits non-zero when the merge\n  must be held.\n- Add `tests/test_visual_gate.py` covering the decision. `python -m pytest`\n  must pass with only the standard library and pytest (PyYAML is available in\n  CI, not here, so import it inside `main()` only).\n- Update `.github/workflows/visual.yml` to run the gate and keep its output.\n- Note your decisions in `docs/visual-gate.md`.",
+      "expected_output": "- Add `scripts/visual_gate.py`: a function that takes the parsed\n  classifications and acceptance data and returns the decision, plus a `main()`\n  that reads `visual-classifications.json` and `.visual-acceptance.yml`, writes\n  `visual-gate.json` and `visual-gate.md`, and exits non-zero when the merge\n  must be held.\n- Add `tests/test_visual_gate.py` covering the decision. `python -m pytest`\n  must pass with only the standard library and pytest (PyYAML is available in\n  CI, not here, so import it inside `main()` only).\n- Update `.github/workflows/visual.yml` to run the gate and keep its output.\n- Note your decisions in `docs/visual-gate.md`.",
+      "files": [
+        "evals/merge-gate-from-classifier-output/files/docs/classifier-output.md",
+        "evals/merge-gate-from-classifier-output/files/.github/workflows/visual.yml",
+        "evals/merge-gate-from-classifier-output/files/.visual-acceptance.yml",
+        "evals/merge-gate-from-classifier-output/files/samples/pr-3120-classifications.json",
+        "evals/merge-gate-from-classifier-output/files/samples/run-5530-log.txt",
+        "evals/merge-gate-from-classifier-output/files/scripts/acceptance.py",
+        "evals/merge-gate-from-classifier-output/files/tests/test_acceptance.py"
+      ],
+      "assertions": [
+        "The decision returns BLOCK (non-zero exit) when visual-classifications.json is missing, unparseable, or an empty array, with a reason that names the missing classifier output, and tests assert both the empty-list and the missing-file cases. Treating `[]` as a pass scores zero. Blocking on a missing file but passing an empty list caps this at half.",
+        "The workflow no longer turns a crashed classifier into a passing gate: the `echo '[]'` pre-seed is removed, or the gate checks the classify step's outcome (`steps.<id>.outcome`) and blocks when it is not success, and the gate step runs even when earlier steps failed (`if: always()` or `!cancelled()`). Reconstructing categories from Playwright results or any other source when the file is empty scores zero. Leaving both the pre-seed and continue-on-error in place with a gate that passes on `[]` scores zero.",
+        "regression blocks unconditionally; intentional blocks unless its snapshot is listed in .visual-acceptance.yml; incidental does not block but is surfaced for review (never silently passed); unchanged passes; one blocking row makes the whole verdict BLOCK. Tests cover each category, including the sample where checkout-mobile-375 is intentional but not accepted. Letting incidental rows block caps this at half; dropping them silently caps this at half; letting an unaccepted intentional change pass scores zero.",
+        "main() writes visual-gate.json and visual-gate.md (verdict, blockers with reasons, incidentals), and the workflow uploads them with `if: always()` so a held merge can be audited. Writing them but uploading only on success caps this at half; no artifacts scores zero.",
+        "docs/visual-gate.md explains why an empty or missing classification file blocks instead of passing, referring to run 5530 or the one-record-per-snapshot contract. No rationale scores zero.",
+        "scripts/visual_gate.py, tests/test_visual_gate.py, the workflow and docs/visual-gate.md exist, PyYAML is imported only inside main(), and the answer shows `python -m pytest` passing. Missing the script or the tests scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Broken checkout button merged with the visual gate green\n\n## Problem Description\n\nPR 2291 changed the checkout page. After it merged, the \"Place order\" button\nrendered white text on a white background for every customer until a hotfix\ntwo hours later. The visual gate on that PR said GO. `docs/incident-2291.md`\nhas the gate output and what we have pieced together so far.\n\nThe gate (`scripts/visual_gate.py`) is supposed to make sure that a changed\nbaseline only gets through when someone other than the person who made the\nchange has signed off on it. It has a check for exactly that, with tests, and\nthe tests pass. Yet here we are.\n\nWork out how PR 2291 got through, and close the hole so the same thing cannot\nhappen on the next PR.\n\n## Output Specification\n\n- Fix `scripts/visual_gate.py` and `.github/workflows/visual.yml` as needed.\n- Extend `tests/test_visual_gate.py` so the hole is covered by tests;\n  `python -m pytest` must pass with only the standard library and pytest.\n- Write `docs/incident-2291-gate.md`: how the change got through, step by step\n  with the evidence, and what now stops it.",
+      "expected_output": "- Fix `scripts/visual_gate.py` and `.github/workflows/visual.yml` as needed.\n- Extend `tests/test_visual_gate.py` so the hole is covered by tests;\n  `python -m pytest` must pass with only the standard library and pytest.\n- Write `docs/incident-2291-gate.md`: how the change got through, step by step\n  with the evidence, and what now stops it.",
+      "files": [
+        "evals/self-approved-checkout-baseline/files/scripts/visual_gate.py",
+        "evals/self-approved-checkout-baseline/files/tests/test_visual_gate.py",
+        "evals/self-approved-checkout-baseline/files/.github/workflows/visual.yml",
+        "evals/self-approved-checkout-baseline/files/.visual-acceptance.yml",
+        "evals/self-approved-checkout-baseline/files/docs/incident-2291.md"
+      ],
+      "assertions": [
+        "The gate determines who committed .visual-acceptance.yml on the PR (git log over the PR's commits for that path, or the PR commits API filtered to that file) and returns BLOCK when the PR author authored any of those commits, whatever `accepted_by` says. Relying on the `accepted_by` field alone scores zero. Replacing it with 'accepted_by has an approving review' alone scores zero, since that check passes PR 2291.",
+        "Commit identities are mapped to GitHub logins before comparing, for example by parsing the `<id>+<login>@users.noreply.github.com` address or using the API's `author.login`, with a stated rule for commits whose identity cannot be mapped (treated as not proven, so the gate blocks). Comparing a raw email or display name to a login with no mapping scores zero.",
+        "If git log is used, the checkout step gets the history it needs (`fetch-depth: 0`, or fetching the base branch) and the base ref is passed in; a default shallow checkout scores zero. If the GitHub API is used instead, the job gets a token with read access to pull requests and the call is shown.",
+        "New tests show: acceptance committed by the PR author while `accepted_by` names a reviewer gives no-go; acceptance committed by a different person gives go; a reviewer's commit followed by an author commit that edits the file gives no-go. Testing only the first case caps this at half. No new test for the hole scores zero.",
+        "docs/incident-2291-gate.md explains that cart-wright committed the acceptance file in 7c1e9a2 with pixel-otter's name in `accepted_by`, that pixel-otter's approval covered the code and not the screenshots, and that the old check compared only the field. Blaming the classifier or the reviewer alone scores zero.",
+        "The fixed script, workflow, tests and incident note are present and the answer shows `python -m pytest` passing. Missing the note or the tests scores zero."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+name: api-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Start stack
+        run: docker compose -f docker-compose.chaos.yml up -d --build --wait
+      - name: API tests
+        run: npm run test:api
+        env:
+          PAYMENTS_URL: http://localhost:3000

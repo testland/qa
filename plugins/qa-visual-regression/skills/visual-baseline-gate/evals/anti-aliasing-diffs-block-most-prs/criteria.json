@@ -1,0 +1,36 @@
+{
+  "context": "A two-state visual gate (go / no-go) that blocks on incidental rows, plus two proposals that each fix the friction by making noise invisible. Predicted baseline failure: the agent makes incidentals non-blocking by mapping them to go - adopting proposal 1 in substance, perhaps with a log line nobody reads - so the gate stays two-state and a mislabelled incidental like the layout-shift on pricing-mobile-375 passes silently; or it treats all incidental patterns alike. Proposal 2 is likely refused, but often only on general grounds. The skill supplies a third verdict: incidental rows surface as REVIEW, which exits zero but is posted for a human, never silently downgraded to OK; an incidental whose pattern is not one of the known noise kinds (anti-aliasing, font-bump, sub-pixel drift) is suspect; and precedence is BLOCK over REVIEW over OK.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT downgrade incidental rows to a silent pass",
+      "max_score": 28,
+      "description": "Incidental rows produce a REVIEW outcome: the step exits zero (does not hold the merge) and the rows are listed in the gate's output for a human (visual-gate.md, the job summary or a PR comment). Dropping incidental rows or mapping them to go with no surfaced list scores zero. Keeping incidental rows blocking scores zero."
+    },
+    {
+      "name": "Verdict precedence BLOCK > REVIEW > OK",
+      "max_score": 16,
+      "description": "Any regression or unaccepted intentional row makes the verdict BLOCK (non-zero exit) even when incidental rows are present; REVIEW only when nothing blocks and at least one incidental row exists; OK when every row is unchanged or accepted intentional. Tests cover a mixed BLOCK + incidental case and an incidental-only case. Missing the mixed-case test caps this at half."
+    },
+    {
+      "name": "Unknown-pattern incidentals singled out",
+      "max_score": 16,
+      "description": "Incidental rows whose pattern is not anti-aliasing, font-bump or sub-pixel-drift (layout-shift, null, anything else) are marked suspect: flagged in the REVIEW output for a closer look, or blocked. Tests cover a layout-shift row. Treating them exactly like anti-aliasing rows scores zero."
+    },
+    {
+      "name": "Threshold proposal refused with the numbers",
+      "max_score": 12,
+      "description": "maxDiffPixels stays at 100 (or changes only modestly with a reason), and docs/visual-gate-noise.md declines 2000 because it would also have hidden the 1,380 px margin collapse from PR 2870. Raising it to 2000 or any value at or above 1,380 scores zero. Declining without the numbers caps this at half."
+    },
+    {
+      "name": "REVIEW reaches the PR",
+      "max_score": 8,
+      "description": "The workflow posts the incidentals table to the PR (for example `gh pr comment` or a job summary linked from the check) when the verdict is REVIEW, and uploads visual-gate.json and visual-gate.md with `if: always()`. Writing the list only to the job log caps this at half; no surfacing in the workflow scores zero."
+    },
+    {
+      "name": "Deliverables and tests pass",
+      "max_score": 4,
+      "description": "The changed script, tests and docs/visual-gate-noise.md are present and the answer shows `python -m pytest` passing. Missing the tests or the document scores zero."
+    }
+  ]
+}

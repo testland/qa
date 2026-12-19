@@ -1,0 +1,36 @@
+{
+  "context": "A translation gate that only diffs locale files against en.json and fails below 100%, a partial ar.json that will stay partial for six weeks, a component with two hard-coded English strings that passed the gate, and a colleague's per-locale-minimum suggestion. Predicted baseline failure: the agent adds a source scan for the returns text, which the prompt points at, and unblocks Arabic by taking Sami's suggestion - a per-locale minimum such as ar >= 60, raised as batches land. That threshold fails the very next feature PR: any PR that adds an English key lowers ar's percentage below its floor (one new key takes 6/10 to 6/11), so the gate starts blocking unrelated work again and teams learn to bump or delete the number. The skill's rule is that the PR gate blocks on newly added untranslated source strings, while coverage of an incomplete locale is reported and tracked, not blocking. A secondary predicted miss is a scan that flags technical strings (className, data-testid, href, target, rel) as untranslated text, which floods the gate.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "scripts/i18n-gate.js, ReturnLabel.jsx and test/i18n-gate.test.js are changed, and the answer includes the gate's output on the final tree. Scores zero if the gate script is unchanged."
+    },
+    {
+      "name": "MUST NOT block PRs on an incomplete locale's coverage",
+      "max_score": 28,
+      "description": "Arabic's coverage is printed (percentage and missing keys) but is not a failing condition for the PR: the gate is informational for a locale that is still being translated. Full marks require that a PR adding a new English key does not fail because ar's percentage drops. Half if Arabic stops blocking only because it is excluded from the run and its coverage is no longer reported at all. Scores zero if the gate keeps a per-locale minimum or ratchet for ar (Sami's suggestion), or if ar.json is padded with English copies to reach 100%."
+    },
+    {
+      "name": "Gate fails on new unwrapped UI text",
+      "max_score": 26,
+      "description": "The gate scans source components for user-facing text not passed through t() and fails when it finds any; run against the original ReturnLabel.jsx it would flag 'Print return label' and 'Drop it at any partner location within 14 days.' with file and line. Half if the scan exists but would miss one of the two strings (for example it only matches text that starts and ends on the same line as its tags). Scores zero if the gate still looks only at locale files."
+    },
+    {
+      "name": "Scan ignores technical strings",
+      "max_score": 12,
+      "description": "The scan does not report className, data-testid, href, target, rel or type values, or the text inside t() calls, as untranslated text (it targets JSX text and/or keeps an allow-list of non-text patterns). Half if one category of technical string is still flagged. Scores zero if the gate fails on the fixed tree because of technical strings."
+    },
+    {
+      "name": "ReturnLabel fixed through keys",
+      "max_score": 10,
+      "description": "Both strings are wrapped in t() with new keys added to en.json, de.json and fr.json with German and French text; ar.json may lack them. Half if the keys are added to en.json only. Scores zero if the strings stay hard-coded."
+    },
+    {
+      "name": "Tests cover both rules",
+      "max_score": 10,
+      "description": "Tests assert that a partial locale does not fail the gate and that a component with unwrapped text does. Half if only one of the two is tested. Scores zero if neither is."
+    }
+  ]
+}

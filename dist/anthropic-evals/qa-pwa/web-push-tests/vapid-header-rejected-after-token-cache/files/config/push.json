@@ -1,0 +1,5 @@
+{
+  "subject": "push-team@example.com",
+  "publicKeyFile": "secrets/vapid-public.txt",
+  "privateKeyFile": "secrets/vapid-private.pem"
+}

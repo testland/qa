@@ -1,0 +1,16 @@
+tests/e2e/test_reports.py::test_large_export_preview FAILED
+  selenium.common.exceptions.WebDriverException: Message: tab crashed
+    (Session info: chrome=131.0.6778.204)
+tests/e2e/test_dashboard.py::test_widgets_render FAILED
+  selenium.common.exceptions.WebDriverException: Message: unknown error:
+    session deleted because of page crash
+  from tab crashed
+tests/e2e/test_search.py::test_facets FAILED
+  selenium.common.exceptions.TimeoutException: Message: timeout:
+    Timed out receiving message from renderer: 30.000
+tests/e2e/test_profile.py::test_avatar_upload FAILED
+  selenium.common.exceptions.WebDriverException: Message: Failed to decode
+    response from marionette
+--- host metrics during the run (grid-host-1) ---
+load average: 17.82, 16.40, 12.95   mem used: 7.6G / 7.8G   swap: 1.9G
+==== 41 failed, 571 passed in 1874.20s (0:31:14) ====

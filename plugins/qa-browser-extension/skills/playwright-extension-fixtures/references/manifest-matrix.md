@@ -1,5 +1,11 @@
 # Manifest matrix + field shapes
 
+Contents:
+
+- Exact field shapes
+- Firefox vs Chrome manifest key matrix
+- Service-worker constructs
+
 Deep-lookup detail for the summary tables in SKILL.md: exact MV2/MV3 field
 shapes, the full Firefox/Chrome key matrix, and the two service-worker
 constructs (offscreen documents, keep-alive). Sources are consolidated in the

@@ -1,0 +1,13 @@
+{
+  "url": "https://staging.app.example/settings",
+  "violations": [
+    { "id": "form-field-multiple-labels", "impact": "moderate", "tags": ["cat.forms", "wcag2a", "wcag332"],
+      "nodes": [{ "target": ["#display-name"] }, { "target": ["#timezone"] }] },
+    { "id": "link-name", "impact": "serious", "tags": ["cat.name-role-value", "wcag2a", "wcag244", "wcag412"],
+      "nodes": [{ "target": [".avatar > a"] }] },
+    { "id": "target-size", "impact": "serious", "tags": ["cat.sensory-and-visual-cues", "wcag22aa", "wcag258"],
+      "nodes": [{ "target": [".chip .remove"] }, { "target": [".chip:nth-child(2) .remove"] }, { "target": [".chip:nth-child(3) .remove"] }, { "target": [".pager a.prev"] }] },
+    { "id": "landmark-one-main", "impact": "moderate", "tags": ["cat.semantics", "best-practice"],
+      "nodes": [{ "target": ["html"] }] }
+  ]
+}

@@ -1,5 +1,17 @@
 # Cross-engine HTML-to-PDF regression
 
+Contents:
+
+- Set up the three engines
+- Per-engine baseline assertion
+- Cross-engine agreement test (advisory)
+- Font embedding verification
+- CSS feature support matrix
+- Engine-version pinning in CI
+- Anti-patterns
+- Limitations
+- References
+
 Companion reference for `pdf-snapshot-tester`. Consult when migrating from
 one HTML→PDF engine to another (wkhtmltopdf → Chromium, wkhtmltopdf →
 WeasyPrint), when shared templates render through more than one engine, or
@@ -93,8 +105,11 @@ def test_form_field_positions_agree_across_engines():
 ## Font embedding verification
 
 ```bash
-pdfinfo -list-embedded-fonts out/chromium.pdf
+pdffonts out/chromium.pdf   # `emb` column: yes = embedded
 ```
+
+`pdfinfo` has no font-listing option; `pdffonts` is Poppler's font
+lister ([pdffonts man page]).
 
 ```python
 def test_required_fonts_embedded(engine):
@@ -138,7 +153,7 @@ updates in the same PR:
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Same baseline for all engines | Output differs per engine | Per-engine baseline sets |
-| Skip font-embedding check | OS-default fonts substitute silently | `pdfinfo -list-embedded-fonts` assertion |
+| Skip font-embedding check | OS-default fonts substitute silently | Assert `emb` = `yes` for every row of `pdffonts` |
 | Test only the chosen engine during a migration | Migration sandbagged | Per-engine baselines for both engines |
 | Auto-bump engine version in CI | Output silently shifts | Pin versions |
 | Compare engines pixel-perfect | They differ naturally; test always fails | Cross-engine = positions + counts with tolerance |
@@ -157,8 +172,11 @@ updates in the same PR:
 - [WeasyPrint docs] - Python API, CLI, CSS support
 - [MDN Paged Media] - cross-browser @page support notes
 - [Playwright page.pdf docs] - Chromium PDF API
+- [pdffonts man page] - font list with the `emb` column (accessed
+  2026-12-19)
 - `print-stylesheet-tests` - CSS print-media verification (pre-PDF)
 
 [WeasyPrint docs]: https://doc.courtbouillon.org/weasyprint/stable/
 [MDN Paged Media]: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Paged_media
 [Playwright page.pdf docs]: https://playwright.dev/docs/api/class-page#page-pdf
+[pdffonts man page]: https://manpages.debian.org/bookworm/poppler-utils/pdffonts.1.en.html

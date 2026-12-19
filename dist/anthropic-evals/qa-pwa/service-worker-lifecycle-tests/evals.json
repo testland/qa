@@ -1,0 +1,72 @@
+{
+  "skill_name": "service-worker-lifecycle-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Service worker first-install spec fails about one CI run in six\n\n## Problem Description\n\n`tests/sw-lifecycle.spec.mjs` checks that a first visit installs our service\nworker, activates it, and leaves the page controlled. It fails roughly one\nCI run in six, and now and then on a laptop, with a different error each time\n(`ci-failures.txt` has the last four). The CI runners are slower and noisier\nthan our laptops, and the worker precaches a few files during install.\n\nPeople have started re-running the job until it goes green. I want the spec\nto be deterministic without weakening what it proves.\n\n## Output Specification\n\n- Rewrite `tests/sw-lifecycle.spec.mjs` so it no longer flakes and still\n  proves the first-install lifecycle and that the page ends up controlled.\n- No retries and no longer timeouts. Don't change `public/sw.js` or\n  `public/index.html`.\n- In your answer, explain what caused each failure in `ci-failures.txt`.",
+      "expected_output": "- Rewrite `tests/sw-lifecycle.spec.mjs` so it no longer flakes and still\n  proves the first-install lifecycle and that the page ends up controlled.\n- No retries and no longer timeouts. Don't change `public/sw.js` or\n  `public/index.html`.\n- In your answer, explain what caused each failure in `ci-failures.txt`.",
+      "files": [
+        "evals/first-install-spec-flakes-in-ci/files/playwright.config.mjs",
+        "evals/first-install-spec-flakes-in-ci/files/tests/server.mjs",
+        "evals/first-install-spec-flakes-in-ci/files/public/index.html",
+        "evals/first-install-spec-flakes-in-ci/files/public/sw.js",
+        "evals/first-install-spec-flakes-in-ci/files/public/app.js",
+        "evals/first-install-spec-flakes-in-ci/files/public/app.css",
+        "evals/first-install-spec-flakes-in-ci/files/public/stations.json",
+        "evals/first-install-spec-flakes-in-ci/files/tests/sw-lifecycle.spec.mjs",
+        "evals/first-install-spec-flakes-in-ci/files/ci-failures.txt"
+      ],
+      "assertions": [
+        "tests/sw-lifecycle.spec.mjs is rewritten, public/sw.js and public/index.html are unchanged, and the answer explains the four failures. Scores zero if the spec is unchanged or the fix edits sw.js or index.html.",
+        "The first-install test takes the worker from reg.installing ?? reg.waiting ?? reg.active (or reads the current state before subscribing) and resolves immediately if that worker is already activated, otherwise on statechange to activated or redundant. Explains run 4812 (the page's own registration had already finished installing). Half if the null case is guarded but a worker that is already active makes the test hang or fail. Scores zero if reg.installing is still dereferenced unconditionally.",
+        "The test asserts the final state, activated, or uses toContain('activated') on the observed states, instead of toEqual against the full installing/installed/activating/activated array. The answer gives the reason: states before the listener attached can't be observed. Scores zero if exact array equality on the state sequence remains in any form.",
+        "Both setTimeout(…, 1500) inside the page and page.waitForTimeout(1000) are gone. Waiting is done on events (statechange, navigator.serviceWorker.ready, controllerchange) or with expect.poll or page.waitForFunction on a condition. Explains run 4830 and run 4851 as sleeps too short for a slow runner. Half if one fixed sleep remains. Scores zero if the fix only lengthens the sleeps or adds retries.",
+        "The 'controls the page' test does not read reg.active, reg.waiting or reg.installing once and branch on which slot is filled. It waits for navigator.serviceWorker.ready, or for the controller via controllerchange or waitForFunction, and then asserts the active worker's state is activated and controller is not null. Explains run 4866 (getRegistration resolved undefined before the page's registration existed). Scores zero if a one-shot read of the registration slots decides the result.",
+        "The rewritten spec still asserts that the page ends up controlled, with navigator.serviceWorker.controller not null after the first visit, relying on the worker's clients.claim(). It is not reduced to 'a registration exists'. Scores zero if the control assertion is dropped."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Hotfix upgrade test times out every time\n\n## Problem Description\n\nWe need a test proving that a hotfix reaches someone who already has the app\nopen: their tab ends up on the new service worker and the old version's\ncaches are gone. Our worker calls `skipWaiting()` and `clients.claim()`, so\nthis should happen without the user doing anything.\n\n`tests/sw-upgrade.spec.mjs` is my attempt. It has never passed: it times out\non the `expect.poll` at the end. I serve a changed `sw.js` from a route, call\n`update()`, and wait for the controller to change.\n\nCI runs every spec fully parallel on Chromium with two workers. You can't run\nPlaywright here.\n\n## Output Specification\n\n- Make `tests/sw-upgrade.spec.mjs` a working upgrade test. You may change\n  anything under `tests/` and `playwright.config.mjs`, but not `public/`.\n- The other specs must keep passing when everything runs together in CI.\n- In your answer, explain why the current test can never pass.",
+      "expected_output": "- Make `tests/sw-upgrade.spec.mjs` a working upgrade test. You may change\n  anything under `tests/` and `playwright.config.mjs`, but not `public/`.\n- The other specs must keep passing when everything runs together in CI.\n- In your answer, explain why the current test can never pass.",
+      "files": [
+        "evals/hotfix-upgrade-test-never-passes/files/playwright.config.mjs",
+        "evals/hotfix-upgrade-test-never-passes/files/tests/server.mjs",
+        "evals/hotfix-upgrade-test-never-passes/files/public/index.html",
+        "evals/hotfix-upgrade-test-never-passes/files/public/sw.js",
+        "evals/hotfix-upgrade-test-never-passes/files/tests/sw-install.spec.mjs",
+        "evals/hotfix-upgrade-test-never-passes/files/tests/sw-upgrade.spec.mjs"
+      ],
+      "assertions": [
+        "tests/sw-upgrade.spec.mjs is rewritten, nothing under public/ is changed, and the answer explains why the original test can't pass. Scores zero if the spec is unchanged or public/sw.js was edited.",
+        "v2 is produced by changing what the test server returns at the same /sw.js URL: a test-only endpoint or flag in tests/server.mjs that serves the worker with VERSION '42'. The answer notes that Playwright can't route requests for an updated service worker script. Scores zero if the test still rewrites sw.js through context.route or page.route, or registers a different script URL such as /sw.js?v=42 or /sw-v42.js.",
+        "The test asks the controlling worker for its version (postMessage 'version' with a MessageChannel, which sw.js already answers) and polls until it reports '42', after first asserting '41'. Half if it detects the change some other indirect way, such as cache names only. Scores zero if it still compares controller.scriptURL, which is the same URL for both versions.",
+        "The test waits for the transition with updatefound on the registration, statechange of the old worker to 'redundant' or controllerchange, and expect.poll. There are no page.waitForTimeout or setTimeout sleeps. Half if it relies only on polling the version without any lifecycle signal. Scores zero if a fixed sleep is the synchronisation.",
+        "After the upgrade the test asserts caches.keys() equals exactly ['app-v42'] (polled), proving the v41 cache was deleted. Half if it only asserts that app-v42 exists. Scores zero if caches are not checked.",
+        "The server version is reset to 41 before each test (beforeEach or afterEach), and the version-flipping spec can't overlap sw-install.spec.mjs: it runs in a separate project or config with workers: 1, or the whole suite runs serially, or each worker gets its own server or port. Half if the version is reset but the specs can still run at the same time against one server. Scores zero if the flip is unguarded global state under fullyParallel with two workers."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pin what users get after a deploy: the update test fails with \"still 1\"\n\n## Problem Description\n\nSupport ticket: after we deploy, some users keep running the old version for\ndays. People who click the \"A new version is available\" banner get the new\none. Our service worker deliberately doesn't skip waiting on its own, because\nthe editor holds unsaved drafts.\n\nI started `tests/sw-update.spec.mjs` to pin this, but it fails on the last\nline: the version is still 1 after the reload. My guess was that the update\ncheck reads a cached `sw.js`, but the server already sends `no-store`.\n\nI need the spec to pin what really happens after a deploy to three kinds of\nuser: someone who keeps their tab open, someone who clicks the banner, and\nsomeone who ignores the banner. The test server can switch the deployed worker\nversion (`POST /__test/sw-version/<n>`), and `swVersion(page)` asks the\ncontrolling worker which version it is. CI runs Playwright on Chromium with\none worker. You can't run Playwright here.\n\n## Output Specification\n\n- Rewrite `tests/sw-update.spec.mjs` to pin the three paths. Change\n  `tests/helpers.mjs` if you need to.\n- The update behaviour itself is intended: don't change `public/sw.js` or\n  `public/app.js` to make a test pass.\n- In your answer, explain why my test fails.",
+      "expected_output": "- Rewrite `tests/sw-update.spec.mjs` to pin the three paths. Change\n  `tests/helpers.mjs` if you need to.\n- The update behaviour itself is intended: don't change `public/sw.js` or\n  `public/app.js` to make a test pass.\n- In your answer, explain why my test fails.",
+      "files": [
+        "evals/update-stuck-behind-open-tab/files/playwright.config.mjs",
+        "evals/update-stuck-behind-open-tab/files/tests/server.mjs",
+        "evals/update-stuck-behind-open-tab/files/public/index.html",
+        "evals/update-stuck-behind-open-tab/files/public/app.js",
+        "evals/update-stuck-behind-open-tab/files/public/sw.js",
+        "evals/update-stuck-behind-open-tab/files/tests/helpers.mjs",
+        "evals/update-stuck-behind-open-tab/files/tests/sw-update.spec.mjs"
+      ],
+      "assertions": [
+        "tests/sw-update.spec.mjs is rewritten with tests for the open-tab, banner-click and ignored-banner paths, and the answer explains why the original test failed. Scores zero if the spec is unchanged.",
+        "After deploy(request, 2) and registration.update(), the test waits (expect.poll, or statechange on the installing worker) until reg.waiting exists in state 'installed', and asserts the open page still reports version 1. Half if it asserts version 1 but never checks that v2 is actually waiting, so a failed install would also pass. Scores zero if the open-tab path is not tested.",
+        "The answer explains that a reload of the only v1 tab can't activate the waiting worker: the old page is still a client while the new navigation starts, so v1 handles the reload. If the spec reloads at all, it asserts version 1 after the reload. Half if the explanation is right but the spec doesn't pin it. Scores zero if any test still expects version 2 after a plain reload or same-tab navigation, or if sw.js or app.js is changed (for example to call skipWaiting on install) to make it pass.",
+        "The ignored-banner test closes every page controlled by v1 (all pages in the context), opens a new page, navigates to the app and asserts swVersion is 2 (polled), and that the old drafts-v1 cache is gone. Half if it closes the page and opens a new one but asserts nothing about the version, or never checks the old cache. Scores zero if this path uses reload, goto on the same page, or the banner.",
+        "The banner test waits for the update banner to become visible after the deploy, clicks Reload, waits for the page to reload after controllerchange (for example page.waitForEvent('load') or polling swVersion), and asserts version 2 through the worker's own reply. Half if it clicks but asserts something weaker than the version, such as the banner disappearing. Scores zero if the banner path is not tested.",
+        "The waits for the waiting worker, activation and the version change are event-driven or use expect.poll or waitForFunction. No page.waitForTimeout or setTimeout sleeps, and no single read of reg.waiting or reg.active taken as the result. Scores zero if a fixed sleep or a one-shot slot read decides any assertion."
+      ]
+    }
+  ]
+}

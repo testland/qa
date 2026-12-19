@@ -1,5 +1,12 @@
 # Visual baseline gate - artifact format and CI wiring
 
+Contents:
+
+- Markdown artifact
+- JSON sibling
+- CI entrypoint script
+- GitHub Actions wiring
+
 Deep reference for the `visual-baseline-gate` SKILL.md. Consult when emitting
 the gate's markdown + JSON artifact or wiring the gate into a CI pipeline.
 
@@ -46,8 +53,10 @@ A no-go verdict exits non-zero so CI halts.
 
 ## CI entrypoint script
 
-A minimal runnable gate that reads both inputs, fails closed when no
-classifications were produced, and exits non-zero on no-go:
+A minimal runnable gate that reads both inputs, fails closed when the
+classification file is missing, unparseable or an empty list (the
+classifier writes one record per compared snapshot), and exits non-zero
+on no-go:
 
 ```python
 # scripts/run_visual_gate.py
@@ -57,11 +66,15 @@ from pathlib import Path
 CLASS_PATH = Path("visual-classifications.json")  # output of the visual-diff classification step
 ACCEPT_PATH = Path(".visual-acceptance.yml")
 
-if not CLASS_PATH.exists():
-    print("No visual classifications produced - fail closed.")
+try:
+    classifications = json.loads(CLASS_PATH.read_text())
+except (FileNotFoundError, json.JSONDecodeError):
+    classifications = None
+if not isinstance(classifications, list) or not classifications:
+    print("# Visual Baseline Gate - verdict: NO-GO")
+    print("- classifier-output-missing - fail closed")
     sys.exit(1)
 
-classifications = json.loads(CLASS_PATH.read_text())
 acceptance = yaml.safe_load(ACCEPT_PATH.read_text()) if ACCEPT_PATH.exists() else {"snapshots": []}
 accepted = {s["snapshot"] for s in acceptance.get("snapshots", [])}
 

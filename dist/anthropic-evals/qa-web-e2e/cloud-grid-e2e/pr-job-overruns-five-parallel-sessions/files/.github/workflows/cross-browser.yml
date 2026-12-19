@@ -1,0 +1,31 @@
+name: cross-browser
+on:
+  pull_request:
+jobs:
+  grid:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser:
+          - { name: chrome, version: latest, os: Windows, osVersion: "11" }
+          - { name: edge, version: latest, os: Windows, osVersion: "11" }
+          - { name: firefox, version: latest, os: Windows, osVersion: "11" }
+          - { name: safari, version: "18", os: "OS X", osVersion: Sequoia }
+          - { name: chrome, version: latest-1, os: Windows, osVersion: "10" }
+          - { name: firefox, version: latest, os: "OS X", osVersion: Sequoia }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Run E2E on BrowserStack
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          BS_BROWSER: ${{ matrix.browser.name }}
+          BS_VERSION: ${{ matrix.browser.version }}
+          BS_OS: ${{ matrix.browser.os }}
+          BS_OS_VERSION: ${{ matrix.browser.osVersion }}
+          BUILD_TAG: pr-${{ github.event.pull_request.number }}
+        run: pytest tests/e2e
