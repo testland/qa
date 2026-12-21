@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package acme.billing.v1;
+
+service InvoiceService {
+  rpc GetInvoice(GetInvoiceRequest) returns (GetInvoiceResponse);
+}
+
+message Invoice {
+  string invoice_id = 1;
+  string account_id = 2;
+  int64 total_minor_units = 3;
+  string currency_code = 4;
+}
+
+message GetInvoiceRequest {
+  string invoice_id = 1;
+}
+
+message GetInvoiceResponse {
+  Invoice invoice = 1;
+}

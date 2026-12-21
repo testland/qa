@@ -1,0 +1,9 @@
+$ liquibase history   # production, 2026-12-18
+- Database updated at 12/18/26 21:04. Applied 1 changeset(s):
+     changelog/releases/2.9-add-return-reasons.yaml::2.9-1::returns-team
+- Database updated at 11/20/26 21:02. Applied 1 changeset(s):
+     changelog/releases/2.8-create-returns.yaml::2.8-1::returns-team
+- Database updated at 10/30/26 21:05. Applied 1 changeset(s):
+     changelog/releases/2.7-add-customer-loyalty.yaml::2.7-1::growth-team
+- Database updated at 06/02/26 20:58. Applied 1 changeset(s):
+     changelog/releases/2.0-create-customers.yaml::2.0-1::core-team

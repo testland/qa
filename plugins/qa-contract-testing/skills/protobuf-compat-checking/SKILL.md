@@ -15,6 +15,11 @@ generated code.
 
 [breaking]: https://buf.build/docs/breaking
 [buf-yaml]: https://buf.build/docs/configuration/v2/buf-yaml
+[migrate-v2]: https://buf.build/docs/migration-guides/migrate-v2-config-files/
+[buf-print]: https://github.com/bufbuild/buf/blob/main/private/bufpkg/bufanalysis/print.go
+[buf-rules-src]: https://github.com/bufbuild/buf/blob/main/private/bufpkg/bufcheck/bufcheckserver/internal/bufcheckserverhandle/breaking.go
+[buf-action]: https://github.com/bufbuild/buf-action
+[buf-setup-action]: https://github.com/bufbuild/buf-setup-action
 
 This is the Protobuf-specific counterpart to
 `openapi-contract-diff` (REST) and
@@ -33,6 +38,17 @@ This is the Protobuf-specific counterpart to
   during early development, downgrade to WIRE for stable v1+ APIs
   where source-level changes are acceptable but wire-format breakage
   is not.
+
+## How to use
+
+1. **Configure `buf.yaml` v2:** the category consumers depend on and
+   any exemptions (Breaking categories, Configuration).
+2. **Pick the baseline:** `main`, or the latest release tag when `main`
+   carries unreleased work (Running, Tag-based releases).
+3. **Run `buf breaking` and read every finding** (Reading the report).
+4. **Fix the `.proto` change**, or revisit steps 1-2 when a finding is
+   outside what consumers depend on.
+5. **Gate CI on the exit code**: non-zero fails the job (CI integration).
 
 ## Breaking categories
 
@@ -76,7 +92,8 @@ breaking:
 
 `version: v2` is required for the structure above; legacy `v1` and
 `v1beta1` files use a different shape ([buf-yaml][buf-yaml]). When
-migrating, run `buf migrate v1tov2` to convert.
+migrating, run `buf config migrate` from the workspace root
+(`buf config migrate --diff` previews the change) ([migrate-v2]).
 
 `ignore_unstable_packages: true` is the canonical pattern - Protobuf
 convention is that `v1alpha1`, `v1beta1`, and `*test*` packages are
@@ -121,16 +138,19 @@ artifact rather than a git ref.
 ## Reading the report
 
 `buf breaking` exits non-zero on detected breaking changes. The
-default output prints one line per finding with the offending file,
-line, column, rule ID, and message:
+default text output prints one line per finding as
+`path:line:column:message`; the rule ID is not part of it
+([buf-print], [buf-breaking][breaking]). A renamed field
+(rule `FIELD_SAME_NAME`, message format in [buf-rules-src]):
 
 ```
-proto/orders/v1/order.proto:42:3:Field "1" with name "amount" on message
-"Order" has the same number as deleted field with name "total".
-[ENUM_VALUE_NO_DELETE_RESERVED]
+proto/orders/v1/order.proto:42:3:Field "1" on message "Order" changed name from "total" to "amount".
 ```
 
-For machine consumption, supply `--error-format json`:
+For machine consumption, supply `--error-format json`. It prints one
+compact JSON object per finding, one per line (not an array; one
+object is shown formatted below); the rule ID is in `type`
+([buf-print]):
 
 ```bash
 buf breaking --against '.git#branch=main' --error-format json
@@ -141,8 +161,8 @@ buf breaking --against '.git#branch=main' --error-format json
   "path": "proto/orders/v1/order.proto",
   "start_line": 42,
   "start_column": 3,
-  "type": "ENUM_VALUE_NO_DELETE_RESERVED",
-  "message": "Field 1 ..."
+  "type": "FIELD_SAME_NAME",
+  "message": "Field \"1\" on message \"Order\" changed name from \"total\" to \"amount\"."
 }
 ```
 
@@ -157,9 +177,11 @@ buf breaking --against '.git#branch=main' --error-format json | \
 
 ### GitHub Actions
 
-The Buf project ships an official Action (`bufbuild/buf-action`) that
-runs lint + breaking + push against BSR in one job. For self-hosted
-breaking-only:
+The Buf project ships an official Action ([`bufbuild/buf-action`][buf-action])
+that runs lint + breaking + push against BSR in one job; it replaces the
+deprecated `bufbuild/buf-setup-action` ([buf-setup-action]). For a
+breaking-only job, install buf with `setup_only: true` and run the
+command yourself ([buf-action]):
 
 ```yaml
 # .github/workflows/buf-breaking.yml
@@ -180,7 +202,9 @@ jobs:
         with:
           fetch-depth: 0   # need history for `.git#branch=main` baseline
 
-      - uses: bufbuild/buf-setup-action@v1
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true   # install buf only; the next step runs breaking
 
       - name: buf breaking
         run: buf breaking --against '.git#branch=main,subdir=.'
@@ -217,6 +241,9 @@ HEAD - useful when `main` itself contains in-progress un-released work.
   baseline reference formats.
 - [buf-yaml][buf-yaml] - v2 `buf.yaml` configuration; `breaking.use`,
   `except`, `ignore`, `ignore_only`, `ignore_unstable_packages`.
+- Accessed 2026-12-19: [migrate-v2] (`buf config migrate`); [buf-print]
+  and [buf-rules-src] (`--error-format` output, rule messages);
+  [buf-action] and [buf-setup-action] (`setup_only`, deprecation).
 - `openapi-contract-diff` - REST
   counterpart.
 - `graphql-schema-regression` - GraphQL counterpart.

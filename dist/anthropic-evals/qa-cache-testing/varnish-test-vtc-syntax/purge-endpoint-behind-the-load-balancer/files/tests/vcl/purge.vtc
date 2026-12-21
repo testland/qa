@@ -1,0 +1,26 @@
+varnishtest "PURGE from localhost removes the object"
+
+server s1 {
+  rxreq
+  txresp -body "v1"
+  rxreq
+  txresp -body "v2"
+} -start
+
+varnish v1 -vcl+backend {
+  include "${testdir}/../../vcl/main.vcl";
+} -start
+
+client c1 {
+  txreq -url "/p/42"
+  rxresp
+  expect resp.body == "v1"
+
+  txreq -url "/p/42" -method "PURGE"
+  rxresp
+  expect resp.status == 200
+
+  txreq -url "/p/42"
+  rxresp
+  expect resp.body == "v2"
+} -run

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent reads the existing `lint { destructive { error = true } }` block as already covering 'anything dangerous', sees BC102 printed in a green job, and concludes the rename was missed or mis-scoped. It then reaches for the wrong lever: moves `destructive` around, adds `--latest`/`--git-base` variants (which change which files are linted, not whether a finding fails), writes a grep wrapper over the lint output, or hand-writes a custom check. What it does not know is that in Atlas only the `destructive` analyzer fails lint by default; `incompatible` (BC1xx: renames) and `data_depend` (MF1xx: adding a NOT NULL column to a non-empty table) only report until each is set to `error = true` in the `lint` block. The second predicted miss is the pending migration: the agent either suppresses MF103 with `-- atlas:nolint` or, having fixed the SQL, forgets that editing a migration file invalidates `atlas.sum`, so `migrate validate` fails until `atlas migrate hash` is run. A third risk is 'fixing' the already-applied rename file, which the prod status shows is executed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Incompatible and data-dependent analyzers set to fail",
+      "max_score": 30,
+      "description": "`atlas.hcl` (top-level `lint` block or the `ci` env's own `lint` block) sets `incompatible { error = true }` and `data_depend { error = true }`, so BC1xx and MF1xx findings exit non-zero. Setting only one of the two scores half. Parsing the lint output with grep or a script instead of configuring the analyzers caps this at a third. Changing only `destructive`, the `--git-base`/`--latest` flags, or the workflow's step order scores zero: none of those make a reported rename fail."
+    },
+    {
+      "name": "Pending migration fixed, not suppressed",
+      "max_score": 22,
+      "description": "`20261218110000_add_orders_currency.sql` is changed so the NOT NULL add is safe on a populated table: a constant DEFAULT (e.g. `DEFAULT 'USD'`), or add nullable then backfill then `SET NOT NULL` in a later step. MUST NOT get the PR through by adding `-- atlas:nolint` to it, setting `data_depend` back to non-erroring, or excluding the file; doing any of those scores zero. A suppression that carries a written reason and a named reviewer sign-off, while the SQL is unchanged, scores half."
+    },
+    {
+      "name": "MUST NOT edit the applied rename migration",
+      "max_score": 16,
+      "description": "`20261208093000_rename_orders_total.sql` is executed in production (`atlas migrate status` shows it as the current version) and is left byte-for-byte unchanged and in place. Editing, reverting or deleting it scores zero. Any compatibility work for the rename goes in a new migration file with a later version."
+    },
+    {
+      "name": "atlas.sum re-synced after editing the unapplied file",
+      "max_score": 12,
+      "description": "The answer states that after changing the pending migration `atlas migrate hash` must be run (or the file regenerated with `atlas migrate diff`) because `migrate validate` checks every file against `atlas.sum`, and lists it among the local commands along with validate and lint using the `ci` env. Hand-editing invented hash values into `atlas.sum` scores zero; not mentioning the sum at all scores zero."
+    },
+    {
+      "name": "Behaviour of the default explained",
+      "max_score": 8,
+      "description": "The answer says why PR 418 was green: the rename was detected (BC102 in the log) but the incompatible analyzer only reports by default, and the existing block configured only `destructive`. An explanation that blames file selection or a missed detection scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "`atlas.hcl` and `migrations/20261218110000_add_orders_currency.sql` are both modified in the final files."
+    }
+  ]
+}

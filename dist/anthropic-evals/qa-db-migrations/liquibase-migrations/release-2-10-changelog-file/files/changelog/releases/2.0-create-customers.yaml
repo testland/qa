@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2.0-1
+      author: core-team
+      changes:
+        - createTable:
+            tableName: customers
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: email, type: varchar(255), constraints: { nullable: false, unique: true } }
+      rollback:
+        - dropTable: { tableName: customers }

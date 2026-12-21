@@ -1,0 +1,36 @@
+{
+  "context": "The old test 'crashes' the device with loop_stop(), which only stops paho's network thread: the TCP connection stays open, so the broker learns nothing until one and a half keep-alive periods pass with no packet (90 s at keepalive=60), long after the 5 s wait. Predicted baseline failure: the agent swaps loop_stop() for disconnect(), which sends a normal DISCONNECT, and the broker then discards the will by design - the test still never sees 'offline' - or it keeps loop_stop() and just raises the wait. The skill's approach is to simulate the crash as an abnormal disconnect (close the socket without DISCONNECT, or kill the process) so the broker publishes the will at once, and never to leave the LWT path untested. The second defect is in the product: the will is published with retain=False while 'online' is retained, so an operator who opens the dashboard after a crash still receives the retained 'online'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/test_device_crash.py is changed with the xfail gone, and the answer explains why the old test failed. Leaving the file unchanged scores zero."
+    },
+    {
+      "name": "Crash simulated as an abnormal disconnect the broker sees",
+      "max_score": 30,
+      "description": "The test ends the gateway's connection without an MQTT DISCONNECT so the broker publishes the will promptly: closing the client's socket directly (client.socket().close() or equivalent), killing a subprocess that runs connect_device, or a short keepalive with the network loop stopped and a wait longer than 1.5 x keepalive. Calling disconnect() scores zero, because a normal DISCONNECT deletes the will. Keeping loop_stop() with keepalive=60 and a wait under 90 s scores zero."
+    },
+    {
+      "name": "MUST NOT leave the last-will path untested",
+      "max_score": 14,
+      "description": "The xfail is removed and the live monitor asserts it receives 'offline' on fleet/<id>/status after the crash. Keeping xfail or skip, or replacing the broker check with a mock that only asserts will_set was called, scores zero."
+    },
+    {
+      "name": "Late dashboard sees offline: retained will",
+      "max_score": 22,
+      "description": "A test connects a new subscriber after the crash and asserts the current retained status is 'offline', and src/device_agent.py registers the will with retain=True so it replaces the retained 'online'. Identifying the retain problem in the answer with a failing or xfail test but no product fix caps this at half. No late-subscriber check scores zero."
+    },
+    {
+      "name": "Why the old test never saw the will",
+      "max_score": 12,
+      "description": "The answer explains that loop_stop() leaves the connection open, that the broker only treats it as lost after 1.5 x the keep-alive (90 s here), and that a clean disconnect() would not publish the will at all. Explaining only one of the two caps this at half."
+    },
+    {
+      "name": "Test cleans up what it published",
+      "max_score": 8,
+      "description": "The crash test uses a unique device id and clears the retained status topic it caused (zero-length retained publish) in teardown, so later tests and dashboards do not see its leftovers. Neither scores zero."
+    }
+  ]
+}

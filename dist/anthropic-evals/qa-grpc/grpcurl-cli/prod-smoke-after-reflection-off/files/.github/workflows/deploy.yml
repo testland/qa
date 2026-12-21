@@ -1,0 +1,21 @@
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        type: choice
+        options: [staging, production]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.env }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./deploy/rollout.sh "${{ inputs.env }}"
+      - name: Install grpcurl
+        run: |
+          curl -sSL https://github.com/fullstorydev/grpcurl/releases/download/v1.9.3/grpcurl_1.9.3_linux_x86_64.tar.gz | tar xz
+          mkdir -p "$HOME/.local/bin" && mv grpcurl "$HOME/.local/bin/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Smoke
+        run: ./scripts/smoke.sh "orders.${{ inputs.env }}.acme.internal:443"

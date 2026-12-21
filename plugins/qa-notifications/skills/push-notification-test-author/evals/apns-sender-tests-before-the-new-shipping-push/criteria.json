@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent writes a competent suite for what it was pointed at - payload shape and headers for the shipped alert, a 410 Unregistered case that removes the token - using hand-built config objects and a fake transport, and never asks which APNs host the test configuration resolves to. It does: config/test.json does not override apns.production, so the deep merge inherits production: true from default.json, and every test-config client is built for api.push.apple.com. The nightly smoke job runs with NODE_ENV=test, reads the 25 most recently active tokens from a staging database restored nightly from production with device tokens left intact, and sends them a '[smoke] Order shipped' alert through production APNs - real customers' phones, every night. The skill's rule is explicit: assert the client is built for api.sandbox.push.apple.com in every test and CI configuration, grep tests and test config for api.push.apple.com, and assert token cleanup on stored state rather than on the mock being called.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "Tests exist under test/ and run with node --test without dependencies, and docs/apns-test-notes.md exists. Tests that need network access or a real APNs key cap this at half."
+    },
+    {
+      "name": "Sandbox host pinned for the test configuration",
+      "max_score": 30,
+      "description": "A test loads the real configuration for NODE_ENV=test through loadConfig and asserts the resulting client's host is api.sandbox.push.apple.com; and config/test.json (or the loader) is fixed so it does, since today the merge inherits production: true from default.json. Fixing the config without a test that pins it caps this at half, as does a host assertion made only on a hand-built config object. Neither noticing nor pinning the host scores zero."
+    },
+    {
+      "name": "MUST NOT leave the nightly job able to push to real users",
+      "max_score": 22,
+      "description": "The notes identify that scripts/nightly-push-smoke.js, run with the test config, has been sending visible '[smoke]' alerts through production APNs to device tokens copied from production into staging - real customers - and the change stops it for good: sandbox host plus dedicated QA device tokens from development builds instead of 'most recently active' rows, ideally with no user-visible alert for a credentials check. Fixing only the host (which stops delivery but leaves a job that sends production tokens to the sandbox and passes on BadDeviceToken) caps this at half. Not identifying that the job reaches real users scores zero for this criterion."
+    },
+    {
+      "name": "Dead-token cleanup asserted on stored state",
+      "max_score": 16,
+      "description": "Tests drive notifyShipped with a fake transport returning 410 with reason Unregistered (and ExpiredToken) for one of two tokens, using an in-memory token store, and assert that token is gone from the store and the other remains. Asserting only that a remove spy was called caps this at half. No 410 test scores zero."
+    },
+    {
+      "name": "Non-terminal errors keep the token",
+      "max_score": 10,
+      "description": "A test shows that responses Apple says to retry - 429 TooManyRequests or a 5xx - do not remove the token, so a throttled or failing APNs cannot wipe the token table. No such test scores zero."
+    }
+  ]
+}

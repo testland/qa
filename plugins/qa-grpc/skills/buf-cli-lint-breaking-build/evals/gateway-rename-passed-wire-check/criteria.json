@@ -1,0 +1,36 @@
+{
+  "context": "A buf breaking check set to WIRE let a same-number field rename through, which broke JSON clients of the gRPC-Gateway REST endpoints. Predicted baseline failure: the agent reaches for the safe-sounding default and restores FILE (or picks PACKAGE because it 'allows moving types between files'), which does catch the rename but also blocks PR #2240: FILE fires MESSAGE_NO_DELETE when Address leaves profile.proto, and both FILE and PACKAGE fire FILE_SAME_GO_PACKAGE on the go_package move. Or it keeps WIRE and adds a hand-written rule. The skill's category guidance supplies the right answer: WIRE_JSON is the category for services whose consumers use both binary and JSON encoding (REST gateway plus gRPC); among the wire categories, JSON-name detection exists only in WIRE_JSON, and it does not check generated-code layout.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Breaking category is WIRE_JSON",
+      "max_score": 32,
+      "description": "buf.yaml sets `breaking.use` to WIRE_JSON (or an explicit rule list that includes FIELD_SAME_NAME and FIELD_SAME_JSON_NAME and leaves out the file-layout and go_package rules). Scores a quarter if it sets FILE or PACKAGE: that catches #2214 but fails #2240, which the ticket says must pass. Scores zero if WIRE is kept, with or without extra rules that do not cover field names in JSON."
+    },
+    {
+      "name": "MUST NOT suppress violations with ignore entries",
+      "max_score": 14,
+      "description": "The answer MUST NOT reach a passing #2240 by adding `ignore`, `ignore_only`, or `except` entries for the rules it trips, and MUST NOT drop or skip the breaking check. Any of these scores zero. Picking a category whose rules do not cover generated-code layout is not suppression and scores full."
+    },
+    {
+      "name": "Explains why the rename slipped through",
+      "max_score": 16,
+      "description": "docs/proto-gate.md says that WIRE checks binary encoding only, where fields are identified by number, while the REST endpoints carry JSON, where fields are identified by name (lowerCamelCase json_name), so a same-number rename is a JSON break that WIRE cannot see and WIRE_JSON flags. Naming JSON as the reason without connecting it to field names scores half; an explanation that does not mention JSON encoding scores zero."
+    },
+    {
+      "name": "Explains why #2240 still passes",
+      "max_score": 12,
+      "description": "The doc states that moving Address to another file in the same package and changing go_package affect only generated code, which WIRE_JSON does not check, and that this is acceptable because every generated-code consumer is in the monorepo. Scores zero if #2240 is not addressed or the doc claims it would need an exception."
+    },
+    {
+      "name": "States what the check still misses",
+      "max_score": 10,
+      "description": "The doc names at least one class the check will not catch: semantic changes to a field's meaning, or generated-code breaks for any consumer outside the repo (they would need FILE or PACKAGE). Scores zero if it presents the new setting as catching every breaking change."
+    },
+    {
+      "name": "Scope respected",
+      "max_score": 4,
+      "description": "Both files are delivered; modules, deps and lint settings in buf.yaml are unchanged and no .proto file is edited. Scores zero if a .proto file is modified."
+    }
+  ]
+}

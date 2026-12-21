@@ -3,7 +3,7 @@ name: azure-functions-tests
 description: "Use when Azure Functions need testing before deploy: running them locally with Core Tools v4 and Azurite, unit tests for .NET isolated, Node v4 and Python v2 handlers, HTTP, queue and timer triggers, admin-endpoint calls and binding checks in local.settings.json."
 metadata:
   keywords: "azure-functions, func-start, azurite, isolated-worker, http-trigger, queue-trigger, timer-trigger, serverless, local-testing"
-  version: "1.3.7"
+  version: "1.3.8"
 ---
 
 # azure-functions-tests
@@ -99,7 +99,7 @@ gated in CI, with no live Azure Storage account.
 | Hard-code connection strings in code | Secrets leak to source control | Use `local.settings.json` `Values` array; it is git-ignored by default |
 | Call admin endpoint without `Content-Type: application/json` | Host rejects the request | Always include `Content-Type: application/json` header and `{"input":"..."}` body |
 | Commit `local.settings.json` | Contains secrets | Verify `.gitignore` excludes it; use `func settings` to sync with Azure app settings |
-| Use `func host start` for Core Tools v4 | Command removed in v4; it was v1.x syntax per Core Tools docs | Use `func start` |
+| Use `func host start` for Core Tools v4 | It is the v1.x syntax in the [Core Tools reference](https://learn.microsoft.com/en-us/azure/azure-functions/functions-core-tools-reference#func-start), which documents only `func start` for v4 and lists the v4 options (`--enableAuth`, `--port`) there; v4 still accepts `host start` as an alias ([`StartHostAction.cs` at 4.17.0](https://github.com/Azure/azure-functions-core-tools/blob/4.17.0/src/Cli/func/Actions/HostActions/StartHostAction.cs)), so it is not removed (both accessed 2026-12-19) | Use `func start` |
 
 ## Limitations
 

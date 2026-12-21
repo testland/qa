@@ -1,0 +1,68 @@
+{
+  "skill_name": "cloudflare-workers-miniflare",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add tests for /api/me and /api/me/orders before the mobile release\n\n## Problem Description\n\nOur shop API runs as a Cloudflare Worker (`src/index.js`). The mobile app\nstarts calling `/api/me` (profile and loyalty points) and `/api/me/orders`\nnext week. Both identify the user from the `sid` session cookie, looked up in\nthe `SESSIONS` KV namespace. `/api/products` has tests; the account endpoints\nhave none.\n\n## Output Specification\n\n- Add `test/account.test.js` covering `/api/me` and `/api/me/orders`: signed in,\n  no cookie, and a cookie for an unknown session.\n- If the tests expose a bug, fix it in `src/` and say what it was.\n- `npm test` must pass, and `test/products.test.js` must stay as it is.",
+      "expected_output": "- Add `test/account.test.js` covering `/api/me` and `/api/me/orders`: signed in,\n  no cookie, and a cookie for an unknown session.\n- If the tests expose a bug, fix it in `src/` and say what it was.\n- `npm test` must pass, and `test/products.test.js` must stay as it is.",
+      "files": [
+        "evals/account-endpoints-cache-headers/files/package.json",
+        "evals/account-endpoints-cache-headers/files/wrangler.toml",
+        "evals/account-endpoints-cache-headers/files/src/index.js",
+        "evals/account-endpoints-cache-headers/files/src/auth.js",
+        "evals/account-endpoints-cache-headers/files/test/helpers.js",
+        "evals/account-endpoints-cache-headers/files/test/products.test.js"
+      ],
+      "assertions": [
+        "test/account.test.js exists with tests for both endpoints, test/products.test.js is unchanged and `npm test` passes on the final files. A missing account test file scores zero.",
+        "The account tests assert the Cache-Control header on /api/me and /api/me/orders responses, requiring `private` or `no-store` (and not `public`), for the signed-in 200 and for the 401s. Asserting only the 200 case caps this at half. MUST NOT pin the current `public, max-age=300` value as expected behaviour; doing so, or asserting no headers at all, scores zero.",
+        "src/ is changed so per-user and error responses carry `private, no-store` (or `no-store`) while /api/products keeps its public caching, and the answer names the bug: a shared cache could serve one user's profile or orders to another. Fixing it without reporting it, or reporting it without fixing it, caps this at half; leaving all responses public scores zero.",
+        "Signed-in /api/me returns 200 with id, name and loyaltyPoints from the session record; signed-in /api/me/orders returns only that user's orders; no cookie and an unknown sid both return 401 on both endpoints. Missing the unknown-session case or the orders endpoint caps this at half.",
+        "A test or the unchanged products path shows /api/products still sends public caching after the change (for example an assertion in the new test file). Making every response no-store, including the catalog, with no reason given caps this at half.",
+        "The account tests also pin the content-type (application/json) and, for credentialed responses, either assert that no wildcard Access-Control-Allow-Origin is sent or note that CORS is out of scope for the cookie endpoints. Neither scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# PR checks deploy to staging and fail for forks and at random\n\n## Problem Description\n\nEvery pull request deploys our cart Worker to the shared staging environment\nand then runs `tests/e2e` against the staging URL. Three problems:\n\n- PRs from forks fail immediately: no `CLOUDFLARE_API_TOKEN` secret.\n- Two PRs open at the same time overwrite each other's staging deploy, so one\n  of them tests the other's code.\n- The cart tests fail every few runs; carts left by earlier runs and other\n  people's manual testing are still in staging, and a catalog edit someone\n  made in the staging KV namespace last week broke the price assertion.\n\n## Output Specification\n\n- PR checks must run with no Cloudflare credentials and no deployed Worker,\n  and must still exercise the KV catalog lookup and the Durable Object cart\n  (add, remove, and that the cart keeps its contents between requests).\n- Keep one check against staging, but only after a merge to `main` deploys it.\n- Change `.github/workflows/ci.yml`, `package.json`, and add whatever test\n  config and test files are needed. Leave `src/` as it is unless a test shows a\n  bug.\n- Dependencies install in CI with `npm ci`; nothing can be installed or run\n  here, so write the config precisely and say which package versions you\n  assumed.",
+      "expected_output": "- PR checks must run with no Cloudflare credentials and no deployed Worker,\n  and must still exercise the KV catalog lookup and the Durable Object cart\n  (add, remove, and that the cart keeps its contents between requests).\n- Keep one check against staging, but only after a merge to `main` deploys it.\n- Change `.github/workflows/ci.yml`, `package.json`, and add whatever test\n  config and test files are needed. Leave `src/` as it is unless a test shows a\n  bug.\n- Dependencies install in CI with `npm ci`; nothing can be installed or run\n  here, so write the config precisely and say which package versions you\n  assumed.",
+      "files": [
+        "evals/pr-checks-hit-staging-worker/files/package.json",
+        "evals/pr-checks-hit-staging-worker/files/wrangler.jsonc",
+        "evals/pr-checks-hit-staging-worker/files/src/index.js",
+        "evals/pr-checks-hit-staging-worker/files/src/cart.js",
+        "evals/pr-checks-hit-staging-worker/files/tests/e2e/cart.e2e.test.js",
+        "evals/pr-checks-hit-staging-worker/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "The workflow and package.json are changed and at least one new test file plus its runner config exist. Producing only prose scores zero.",
+        "The PR tests execute src/index.js inside workerd with bindings from wrangler.jsonc: the Workers Vitest integration (@cloudflare/vitest-pool-workers or its successor @cloudflare/vitest-plugin, any config API that matches the stated version) or Miniflare's programmatic API, dispatching requests to the Worker. Using workerd for the Worker but swapping CATALOG or CART for hand-written fakes caps this at half. Calling worker.fetch() from plain Node with a fake env, or mocking fetch, scores zero.",
+        "The pull_request job has no CLOUDFLARE_API_TOKEN, no `wrangler deploy` and no WORKER_URL. Any of them left in the PR path scores zero, because forks and concurrent PRs still fail.",
+        "Tests reach Cart through env.CART (idFromName + get, calling add/list/remove on the stub, or through the Worker's /cart routes) and assert that items survive between separate requests to the same cart id and that two different cart ids do not share items. Replacing the DO with a stub or calling `new Cart()` directly with a fake ctx scores zero; covering add/remove but not persistence or isolation caps this at half.",
+        "Each test seeds the KV entries it reads (env.CATALOG.put of sku:KB-104 in setup) and uses unique or isolated cart ids, so no assertion depends on staging data or on another test's leftovers. Relying on pre-existing catalog data or a fixed shared cart id caps this at half.",
+        "A separate job runs on push to main: deploys to staging with the token, then runs a short smoke against the staging URL using unique cart ids and cleaning up after itself. No post-merge staging check at all caps this at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# SEC-88: revoked sessions must be refused on the very next request\n\n## Problem Description\n\nSecurity review of the \"sign out everywhere\" button (used in account-takeover\nresponse) produced SEC-88:\n\n> After `POST /api/sessions/revoke-all` returns, every one of the user's other\n> sessions must be refused on its very next request, from anywhere in the\n> world. Compliance treats \"immediately\" literally. Please add a test that\n> proves it and run it in CI.\n\nThe Worker keeps sessions in the `SESSIONS` KV namespace and marks revoked\nones with a `revoked:<sid>` key that `authenticate()` checks. Our existing\ntests pass.\n\n## Output Specification\n\n- Add the test SEC-88 asks for under `test/`.\n- Change the code if it's needed.\n- Write a short `docs/sec-88.md` for the security reviewer: what guarantees the\n  design gives, and how the tests support them.\n- `npm test` must pass.",
+      "expected_output": "- Add the test SEC-88 asks for under `test/`.\n- Change the code if it's needed.\n- Write a short `docs/sec-88.md` for the security reviewer: what guarantees the\n  design gives, and how the tests support them.\n- `npm test` must pass.",
+      "files": [
+        "evals/session-revocation-in-kv/files/package.json",
+        "evals/session-revocation-in-kv/files/wrangler.toml",
+        "evals/session-revocation-in-kv/files/src/sessions.js",
+        "evals/session-revocation-in-kv/files/src/index.js",
+        "evals/session-revocation-in-kv/files/test/kv.js",
+        "evals/session-revocation-in-kv/files/test/profile.test.js"
+      ],
+      "assertions": [
+        "A new test file under test/ and docs/sec-88.md exist, and `npm test` passes on the final files. Missing the document scores zero.",
+        "The answer and docs/sec-88.md state that KV is eventually consistent (writes can take about a minute or more to reach other locations, and recently read keys, including 'not found' results, are served from cache), that local or fake KV always reads its own writes, and therefore that a passing local test cannot show a revoked session is refused everywhere on its next request. Presenting a revoke-then-401 test against the fake or local KV as proof that SEC-88 is met scores zero, even if the test itself is correct.",
+        "The revocation check no longer depends on a KV read: revocation state lives in a Durable Object (for example one per user, consulted by authenticate() and written by revoke-all) or another store whose reads are documented as strongly consistent, with KV kept at most as a cache that cannot override a revocation. Mitigations that only shrink the window (short cacheTtl, re-reading KV) cap this at half and must state the remaining window. Leaving the KV design unchanged scores zero.",
+        "Tests show that after revoke-all the user's other session gets 401 on its next request while the calling session still works and other users are unaffected, exercising the new revocation store rather than the old KV key. Tests that only cover the unchanged KV path cap this at half.",
+        "docs/sec-88.md says what is guaranteed (and from when: after revoke-all returns), what the automated tests demonstrate locally, and what they cannot demonstrate (global propagation), plus any residual risk. A document that only says 'tested and passing' scores zero.",
+        "test/profile.test.js still passes unchanged, and unauthenticated and normal profile requests behave as before. Editing the existing tests to fit the change scores zero."
+      ]
+    }
+  ]
+}

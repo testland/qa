@@ -55,6 +55,21 @@ test('rejects unregistered hash in strict mode', async () => {
       },
     }),
   });
-  expect(resp.status).toBe(404);  // Yoga's default for unknown
+  // The default not-found error is a GraphQLError with no `http`
+  // extension, so Yoga answers 200 with the error in the body.
+  expect(resp.status).toBe(200);
+  const result = await resp.json();
+  expect(result.errors[0].message).toBe('PersistedQueryNotFound');
+  expect(result.errors[0].extensions.code).toBe('PERSISTED_QUERY_NOT_IN_LIST');
 });
 ```
+
+The plugin is strict by default (`allowArbitraryOperations` defaults to
+`false`, so a raw `query` fails with `PersistedQueryOnly`), and its
+default errors carry no HTTP status, per the
+[plugin source](https://github.com/graphql-hive/graphql-yoga/blob/main/packages/plugins/persisted-operations/src/index.ts)
+and Yoga's status selection in
+[error.ts](https://github.com/graphql-hive/graphql-yoga/blob/main/packages/graphql-yoga/src/error.ts)
+(`@graphql-yoga/plugin-persisted-operations` 4.2.0, graphql-yoga 6.2.0,
+accessed 2026-12-19). To send a 404, pass `customErrors.notFound` as
+`{ message: 'PersistedQueryNotFound', extensions: { http: { status: 404 } } }`.

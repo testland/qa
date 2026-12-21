@@ -1,0 +1,13 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -r requirements.txt pytest
+      - run: pytest tests/unit
+      - run: npm i -g azure-functions-core-tools@4 --unsafe-perm true
+      - run: bash scripts/smoke.sh

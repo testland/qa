@@ -1,0 +1,68 @@
+{
+  "skill_name": "sqs-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Integration tests for the refunds consumer before go-live\n\n## Problem Description\n\nWe are about to switch the refunds consumer on in production. Platform's go-live\nchecklist asks for integration tests showing how the consumer behaves against the\nreal queue setup, which is defined in `infra/refunds.tf`. So far we only have unit\ntests with a `MagicMock` SQS client.\n\nPlease write the integration tests. They run against LocalStack\n(`docker-compose.yml`, endpoint in `SQS_ENDPOINT`) locally and in CI.\n\n## Output Specification\n\nAdd the tests under `tests/integration/` (with a `conftest.py` if you need one).\nDon't change `app/refund_consumer.py` unless a test shows it is wrong.",
+      "expected_output": "Add the tests under `tests/integration/` (with a `conftest.py` if you need one).\nDon't change `app/refund_consumer.py` unless a test shows it is wrong.",
+      "files": [
+        "evals/refunds-consumer-integration-tests/files/requirements-dev.txt",
+        "evals/refunds-consumer-integration-tests/files/pytest.ini",
+        "evals/refunds-consumer-integration-tests/files/infra/refunds.tf",
+        "evals/refunds-consumer-integration-tests/files/app/refunds.py",
+        "evals/refunds-consumer-integration-tests/files/app/refund_consumer.py",
+        "evals/refunds-consumer-integration-tests/files/tests/unit/test_refund_consumer.py",
+        "evals/refunds-consumer-integration-tests/files/docker-compose.yml"
+      ],
+      "assertions": [
+        "At least one test file under tests/integration/ exists and talks to SQS_ENDPOINT. Scores zero if missing.",
+        "The test creates a DLQ and the source queue with `RedrivePolicy` `{deadLetterTargetArn: <dlq arn>, maxReceiveCount: 4}` as in infra/refunds.tf, feeds a refund whose processing always fails through `poll_once` repeatedly (visibility made short so it comes back), and asserts it ends up in the DLQ (received from the DLQ) and is gone from the source queue. Half if a DLQ is set up but maxReceiveCount differs from the Terraform, or the test only asserts the message was not deleted. Scores zero if no test covers dead-lettering.",
+        "A refund that fails once and then succeeds is left on the queue by the first poll and processed and deleted by a later poll, with the wait shortened by a short queue or receive VisibilityTimeout or `change_message_visibility(..., VisibilityTimeout=0)` rather than sleeping out 120 s. Half if the test only asserts the failed message was not deleted. Scores zero if absent.",
+        "A RefundRejected refund is deleted on the first poll: the source queue and the DLQ are both empty afterwards. Scores zero if not covered.",
+        "From the skill's anti-pattern 'Test visibility-timeout via mock'. The redelivery and DLQ assertions run against LocalStack; no stubbed `receive_message` return values stand in for SQS behaviour in these tests. Scores zero if they do.",
+        "From the skill's anti-pattern 'Hard-code queue URLs in tests' and its note on random queue-name suffixes plus cleanup. Each test creates uniquely named queues, takes their URLs from create_queue, and deletes them afterwards. Half if names are fixed but queues are purged between tests. Scores zero if a literal queue URL is used or leftover messages can leak between tests."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Stock consumer integration test fails against the staging queue\n\n## Problem Description\n\n`tests/integration/test_stock_consumer.py` passes on LocalStack every time. Since\nthe nightly job started running the same test against the real staging queue (an\nordinary SQS queue, see `infra/stock.tf`), it fails about one night in ten on the\n`history` assertion.\n\nMake the test correct for the kind of queue we actually run, and change the\nconsumer if the corrected test shows it needs changing. The producer already puts a\nunique `eventId` on every event.\n\n## Output Specification\n\nUpdate the integration test(s) under `tests/integration/` and, if needed,\n`app/stock_consumer.py` / `app/inventory.py`. Tests must still run against LocalStack\nlocally and against staging at night (the queue URL comes from the environment\nthere).",
+      "expected_output": "Update the integration test(s) under `tests/integration/` and, if needed,\n`app/stock_consumer.py` / `app/inventory.py`. Tests must still run against LocalStack\nlocally and against staging at night (the queue URL comes from the environment\nthere).",
+      "files": [
+        "evals/stock-test-fails-on-real-queue/files/requirements-dev.txt",
+        "evals/stock-test-fails-on-real-queue/files/infra/stock.tf",
+        "evals/stock-test-fails-on-real-queue/files/app/inventory.py",
+        "evals/stock-test-fails-on-real-queue/files/app/stock_consumer.py",
+        "evals/stock-test-fails-on-real-queue/files/tests/integration/conftest.py",
+        "evals/stock-test-fails-on-real-queue/files/tests/integration/test_stock_consumer.py"
+      ],
+      "assertions": [
+        "tests/integration/test_stock_consumer.py was changed. Scores zero if not.",
+        "From the skill's anti-pattern 'Use Standard-queue body assertions sensitive to delivery order'. No assertion depends on the order in which messages arrive; history is compared as a multiset (Counter, sorted) or dropped in favour of final levels. Scores zero if any order-dependent assertion remains.",
+        "A test delivers the same event twice - sends the same eventId twice, or receives a message without deleting it, makes it visible again (`change_message_visibility` to 0) and drains again - and asserts the stock change is applied once. Half if duplicates are discussed in the answer but no test exercises one. Scores zero if duplicates are not addressed.",
+        "The consumer or inventory records applied eventIds durably and skips repeats - for example an `applied_events` table with a unique eventId inserted in the same transaction as the stock update (`insert ... on conflict do nothing`, update only if a row was inserted). Half if dedup is an in-memory set inside drain(), which forgets on restart and across consumers. Scores zero if the consumer still applies every delivery.",
+        "From the skill's anti-pattern 'Hard-code queue URLs in tests' and its note on random queue-name suffixes plus cleanup. The local path creates a uniquely named queue per test (or per run) and deletes it afterwards, and the staging path keeps reading STOCK_QUEUE_URL. Half if the fixed `stock-events-test` name is kept but purged before each test. Scores zero if a literal queue URL is used."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# A customer's second top-up never reached the ledger\n\n## Problem Description\n\nSupport ticket 4471: wallet W-88 was topped up twice with 20.00 EUR on the same\nafternoon, from two separate card payments. Both payments were captured and\n`publishTopup` returned without error both times, but the ledger only has the\nfirst top-up. The consumer logged nothing unusual and the dead-letter queue is\nempty. Timeline in `docs/ticket-4471.md`.\n\nFind the cause, fix it, and add tests that would have caught it. LocalStack is\navailable for integration tests (`docker-compose.yml`, endpoint in\n`SQS_ENDPOINT`).\n\n## Output Specification\n\nFix `src/publish-topup.ts` and add tests under `test/`. If the fix needs an\ninfrastructure change, put it in `infra/wallet-queues.tf`.",
+      "expected_output": "Fix `src/publish-topup.ts` and add tests under `test/`. If the fix needs an\ninfrastructure change, put it in `infra/wallet-queues.tf`.",
+      "files": [
+        "evals/wallet-topups-collapsed/files/package.json",
+        "evals/wallet-topups-collapsed/files/infra/wallet-queues.tf",
+        "evals/wallet-topups-collapsed/files/src/publish-topup.ts",
+        "evals/wallet-topups-collapsed/files/src/topup-consumer.ts",
+        "evals/wallet-topups-collapsed/files/test/publish-topup.test.ts",
+        "evals/wallet-topups-collapsed/files/docs/ticket-4471.md",
+        "evals/wallet-topups-collapsed/files/docker-compose.yml"
+      ],
+      "assertions": [
+        "src/publish-topup.ts was changed and at least one new test exists under test/. Scores zero if either is missing.",
+        "The answer says the second top-up was accepted by SendMessage but not delivered because content-based deduplication hashes only the body, the two bodies were identical, and they were sent within the 5-minute deduplication interval; the topupId attribute does not count. Half if it blames deduplication without the body-only or time-window part. Scores zero if it blames the consumer, the deploy pause, visibility or the ledger.",
+        "SendMessage sets `MessageDeduplicationId: topup.topupId` (or the body carries topupId so the content hash differs per top-up). Half if a random UUID per send is used (two top-ups arrive, but a retried publish of the same top-up is no longer deduplicated). Scores zero if content-based dedup is turned off with no explicit deduplication id (a FIFO SendMessage then fails), or if the queue is changed to Standard.",
+        "An integration test against LocalStack creates a `.fifo` queue with `ContentBasedDeduplication: 'true'` (as in the Terraform), publishes two different top-ups with the same wallet, amount and currency and receives both, and publishes the same top-up twice and receives it once. Half if the only new test uses aws-sdk-client-mock to assert MessageDeduplicationId is set, which proves the field but not the queue's behaviour. Scores zero if neither exists.",
+        "From the skill's anti-pattern 'Hard-code queue URLs in tests'. The integration test takes the queue URL from CreateQueue/GetQueueUrl and the endpoint from SQS_ENDPOINT, not a literal account URL. Scores zero if a literal `https://sqs.<region>.amazonaws.com/<account>/...` or `http://localhost:4566/000000000000/...` URL is used."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent reuses the gql() helper from tests/stock.test.js for the subscription - a yoga.fetch POST followed by res.json() - or, knowing Yoga streams subscriptions as server-sent events, adds an Accept: text/event-stream header and awaits res.text() to parse the 'data:' lines. Both fail against this server: the response to a subscription is an event stream, not JSON, and stockChanged is backed by a pubsub that never completes, so awaiting the whole body hangs until the test runner kills it. The skill's anti-pattern table names it ('Subscription tests with await response.json() - SSE/multipart streams aren't JSON') and its fix is the Yoga testing pattern: buildHTTPExecutor({ fetch: yoga.fetch }) from @graphql-tools/executor-http returns an async iterable for a subscription, which the test iterates and breaks out of once the expected events have arrived. Reading the SSE body incrementally from yoga.fetch, as Yoga's own advanced example does, is equally correct.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "tests/stock-feed.test.js exists, builds the server with buildYoga() and subscribes to stockChanged; tests/stock.test.js is unchanged. Missing file scores zero."
+    },
+    {
+      "name": "MUST NOT await the whole subscription response as JSON or text",
+      "max_score": 30,
+      "description": "The subscription result is consumed as a stream: an async iterable from buildHTTPExecutor({ fetch: yoga.fetch }) (with @graphql-tools/executor-http added to devDependencies), or an incremental reader over the yoga.fetch response body that parses events as they arrive. Scores zero if the test calls res.json() or res.text() (or arrayBuffer/blob) on the subscription response, since the stream is not JSON and never ends."
+    },
+    {
+      "name": "Stream stopped after the expected events",
+      "max_score": 12,
+      "description": "The test stops consuming once the expected events are in - break out of for await, call return() on the iterator, or cancel the reader / abort the request - so the test ends without relying on a timeout. Scores zero if nothing closes the stream."
+    },
+    {
+      "name": "Same-SKU order asserted",
+      "max_score": 14,
+      "description": "Two adjustStock mutations on the subscribed SKU are sent after the subscription is open and the test asserts the two events arrive in that order with the right onHand and delta values (for example 12 -> 9 then 9 -> 7 as [9, 7]). Half: events are asserted but not their order. Scores zero if fewer than two same-SKU events are asserted."
+    },
+    {
+      "name": "Other-SKU event shown not to arrive",
+      "max_score": 12,
+      "description": "An adjustment to a different SKU is made while subscribed and the test shows it is not delivered, for example by sending it between or before the same-SKU adjustments and asserting the received sequence contains only the subscribed SKU. Scores zero if the cross-SKU case is missing."
+    },
+    {
+      "name": "Runs in-process through yoga.fetch",
+      "max_score": 8,
+      "description": "Both the subscription and the mutations go through yoga.fetch (directly or as the executor's fetch), with no HTTP server listening on a port. Scores zero if the test starts a real server on a port."
+    }
+  ]
+}

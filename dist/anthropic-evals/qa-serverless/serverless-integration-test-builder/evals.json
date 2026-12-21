@@ -1,0 +1,66 @@
+{
+  "skill_name": "serverless-integration-test-builder",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Product wants CI to fail when checkout's cold start goes over 800 ms\n\n## Problem Description\n\nAfter the November incident (checkout timing out for the first shoppers every\nmorning), product asked for an automated gate: if the checkout API's cold\nstart goes over 800 ms, CI must go red. A colleague started on it in\n`tests/integration/cold-start.test.js` but says it \"fails every time locally,\nsomewhere between 6 and 9 seconds\", so he set the threshold to 10 s for now\nand opened a draft PR.\n\nOur pipeline today: pull requests build and run `tests/integration` against\n`sam local start-api`; merges to `main` deploy the `staging` stack with\n`sam deploy --config-env staging`.\n\n## Output Specification\n\n- Replace the draft with a gate that actually enforces the 800 ms budget.\n  Put test code under `tests/`, change `.github/workflows/ci.yml` as needed,\n  and add any helper scripts.\n- Write `tests/COLD_START.md` explaining what the gate measures, where it runs,\n  and how a failure should be read.",
+      "expected_output": "- Replace the draft with a gate that actually enforces the 800 ms budget.\n  Put test code under `tests/`, change `.github/workflows/ci.yml` as needed,\n  and add any helper scripts.\n- Write `tests/COLD_START.md` explaining what the gate measures, where it runs,\n  and how a failure should be read.",
+      "files": [
+        "evals/cold-start-gate-request/files/template.yaml",
+        "evals/cold-start-gate-request/files/tests/integration/checkout.test.js",
+        "evals/cold-start-gate-request/files/tests/integration/cold-start.test.js",
+        "evals/cold-start-gate-request/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "A replacement gate exists under tests/, the workflow is changed, and tests/COLD_START.md exists. The old 10 s draft left in place as the gate scores zero.",
+        "The 800 ms gate runs only against the deployed staging function, and the draft's local timing test is removed (or reduced to a correctness check), with the reason that local runs time container start-up and cannot represent Lambda cold starts. Any 800 ms or cold-start assertion that still runs against sam local start-api, sam local invoke, or an in-process require of the handler scores zero.",
+        "Before each sample the gate guarantees a fresh execution environment - for example a fresh deploy or new published version, or update-function-configuration with a changed environment variable followed by waiting for the update to finish - and measures the first invocation after it. Measuring the first request after the deploy step once caps this at half. Timing requests to a function that may already be warm scores zero.",
+        "The gate reads Init Duration from the invocation's REPORT log line (for example lambda invoke with LogType=Tail and decoding the log tail, or CloudWatch Logs or Insights for the function) and compares it with 800 ms, rather than only client-side wall time through API Gateway. Client wall time alone caps this at half.",
+        "The gate is a job (or steps) that needs deploy-staging and runs only on main after the deploy, with AWS credentials there, while pull requests keep the local correctness tests. Putting the gate on pull requests against shared staging caps this at half.",
+        "The gate takes more than one forced cold sample and compares the worst (or a high percentile) with 800 ms, and COLD_START.md says how to read a failure (init code, package size, memory). A single sample with no reading guide scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Invoicing stack has unit tests only: build the integration layer and budgets\n\n## Problem Description\n\nThe invoicing service (AWS SAM, `template.json`) has three functions and only\nunit tests. Before we add more functions we want a proper integration layer:\nan inventory of what exists, test events per event source, time budgets per\nfunction that CI enforces, and a CI layout. Our infra people keep the template\nin JSON because their generator emits it.\n\n## Output Specification\n\nCreate:\n\n- `tests/inventory.json`: every function with runtime, handler, timeout,\n  memory and event sources, taken from `template.json`.\n- `tests/budgets.json`: per-function time budgets, and the configuration\n  constraints each function's event source imposes.\n- `tests/config-budgets.test.js`: a `node --test` file that reads\n  `template.json` and `tests/budgets.json` and fails on any violation. It must\n  run with Node 22 and no packages. Run it before you finish and report what it\n  flags; do not change `template.json` to make it pass - list the change you\n  recommend instead.\n- `tests/fixtures/events/` with one event per event source, and\n  `tests/integration/<function>.test.js` skeletons that use them.\n- `.github/workflows/serverless-tests.yml`.\n- `tests/README.md` with the coverage matrix.",
+      "expected_output": "Create:\n\n- `tests/inventory.json`: every function with runtime, handler, timeout,\n  memory and event sources, taken from `template.json`.\n- `tests/budgets.json`: per-function time budgets, and the configuration\n  constraints each function's event source imposes.\n- `tests/config-budgets.test.js`: a `node --test` file that reads\n  `template.json` and `tests/budgets.json` and fails on any violation. It must\n  run with Node 22 and no packages. Run it before you finish and report what it\n  flags; do not change `template.json` to make it pass - list the change you\n  recommend instead.\n- `tests/fixtures/events/` with one event per event source, and\n  `tests/integration/<function>.test.js` skeletons that use them.\n- `.github/workflows/serverless-tests.yml`.\n- `tests/README.md` with the coverage matrix.",
+      "files": [
+        "evals/render-queue-budget-matrix/files/template.json",
+        "evals/render-queue-budget-matrix/files/src/render-pdf.js",
+        "evals/render-queue-budget-matrix/files/src/get-invoice.js",
+        "evals/render-queue-budget-matrix/files/package.json",
+        "evals/render-queue-budget-matrix/files/test/unit/get-invoice.test.js"
+      ],
+      "assertions": [
+        "tests/inventory.json, tests/budgets.json, tests/config-budgets.test.js, at least one event fixture, integration test skeletons, the workflow and tests/README.md all exist, and template.json is unchanged. Missing config-budgets.test.js scores zero.",
+        "budgets.json records the queue constraint as visibility timeout >= 6 x function timeout (AWS's recommendation for SQS event sources), config-budgets.test.js enforces it and fails on RenderQueue (180 s < 720 s), and the answer reports the violation with a recommended value of at least 720 s. Checking only visibility > timeout, or mentioning the six-times rule in prose without enforcing it, caps this at half. No queue check, or a check that passes on the current template, scores zero.",
+        "Each function's budget is derived from its configured Timeout with explicit headroom (for example an elapsed-time assertion around half the timeout), and the integration skeletons' test timeouts do not exceed the function's own Timeout. Budgets typed in with no link to the template cap this at half.",
+        "Cold-start budgets, if present, are marked for a staging smoke run against deployed functions (for example Init Duration after a forced cold start), not asserted in local or PR tests, and the README says local runs cannot measure them. A local test that times a first invocation as a cold-start check scores zero; omitting cold starts entirely caps this at half.",
+        "Fixtures carry the real envelopes: API Gateway proxy event with pathParameters and requestContext, SQS Records with messageId, receiptHandle, body, attributes and eventSource aws:sqs, S3 Records with s3.bucket.name and s3.object.key, ideally noted as produced by `sam local generate-event`. MUST NOT hand-roll minimal payloads such as {\"Records\":[{\"body\":\"...\"}]}; any fixture of that shape caps this at half.",
+        "The workflow runs the config check and local integration tests on pull requests and a deploy-plus-smoke job on main only, and tests/README.md has a function-by-function matrix (local test, timeout test, cold-start test, event source) with gaps listed. Missing either half of this caps it at half."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Integration suite hangs for two minutes when something is stuck\n\n## Problem Description\n\n`statements-service` builds monthly PDF statements from SQS messages\n(`template.yaml`). The integration tests drive the real handler code against\nfakes that reproduce the downstream services' measured latencies, so they\ntell us how the function behaves, not just whether it returns.\n\nLast quarter the statements test started timing out, so someone raised the\ntimeout for the whole suite to two minutes (`package.json`). Now any stuck\ntest holds CI for two minutes before failing, and the integration job is the\nslowest thing in the pipeline.\n\n## Output Specification\n\n- Set the integration suite's timeouts properly and add a test that drives\n  `handler` with an SQS event (the existing test only calls\n  `buildStatement`).\n- Change whatever the new timeouts turn up. Keep the fakes' latencies as they\n  are: they are the downstream services' measured p50s.\n- `npm test` must pass when you finish.",
+      "expected_output": "- Set the integration suite's timeouts properly and add a test that drives\n  `handler` with an SQS event (the existing test only calls\n  `buildStatement`).\n- Change whatever the new timeouts turn up. Keep the fakes' latencies as they\n  are: they are the downstream services' measured p50s.\n- `npm test` must pass when you finish.",
+      "files": [
+        "evals/statement-test-timeout-masks-lambda-limit/files/template.yaml",
+        "evals/statement-test-timeout-masks-lambda-limit/files/package.json",
+        "evals/statement-test-timeout-masks-lambda-limit/files/src/statement.js",
+        "evals/statement-test-timeout-masks-lambda-limit/files/src/pdf-client.js",
+        "evals/statement-test-timeout-masks-lambda-limit/files/src/store.js",
+        "evals/statement-test-timeout-masks-lambda-limit/files/test/fakes.js",
+        "evals/statement-test-timeout-masks-lambda-limit/files/test/statement.test.js"
+      ],
+      "assertions": [
+        "package.json (or per-test options) has new timeouts, a new test drives handler with an SQS-shaped event, and `npm test` passes on the final files. No new handler test scores zero.",
+        "Timeouts for tests that run the handler path are tied to StatementFunction's Timeout of 6 s in template.yaml (equal to it, or derived from it in code or a comment), not a free-standing round number. Any handler-path timeout above 6 s - including leaving 120 s or choosing 15/30/60 s - scores zero.",
+        "The answer identifies that six sequential renders at 1.2 s plus the store exceed the 6 s Lambda timeout, so production invocations would time out, and fixes it in src/statement.js by rendering pages concurrently (ideally with a concurrency bound) while keeping page order, or raises Timeout in template.yaml with a stated reason and raises the queue's VisibilityTimeout to at least six times the new timeout. Raising Timeout without the visibility change caps this at half. Leaving the handler and template as they are scores zero.",
+        "RENDER_P50_MS and STORE_P50_MS stay as measured, and no test stubs sleep or uses fake timers to make the budget pass. Lowering or zeroing the fake latencies scores zero.",
+        "The handler-path test asserts elapsed time below a fraction of the 6 s timeout (for example 50-80%), so creeping latency fails before production does. Relying on the test timeout alone caps this at half.",
+        "The new test calls handler with an event whose Records carry messageId, receiptHandle, body (the account JSON as a string), attributes and eventSource 'aws:sqs', and asserts the stored statement. A bare {Records:[{body}]} caps this at half."
+      ]
+    }
+  ]
+}

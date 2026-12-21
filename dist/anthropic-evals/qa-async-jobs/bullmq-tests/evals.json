@@ -1,0 +1,70 @@
+{
+  "skill_name": "bullmq-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Proper tests for the daily digest producer before it runs twice a day\n\n## Problem Description\n\n`enqueueDailyDigests` is called by the 06:00 cron with every active user and puts\none `daily-digest` job per eligible user on the `email-digest` queue. Next sprint\nwe move it to twice a day, and the only test we have is weak: it uses `toContain`,\nand someone added a 250 ms sleep to it at some point \"to make it pass\".\n\nBefore we touch the schedule I want producer tests that pin down:\n\n- only users with `digestOptIn` who have not bounced (`bouncedAt` empty) get a job;\n- running it again for the same date adds nothing (the job id is per user and date);\n- running it for the next date adds a new job per user;\n- the job name and payload.\n\nAssert exact job counts. The tests run against a real Redis on localhost:6379 (the\nCI service container locally and in CI; nobody flushes the local one).\n\n## Output Specification\n\nRewrite `test/digest.test.js` with these tests. If the tests show a problem in\n`src/digest.js`, fix it there.",
+      "expected_output": "Rewrite `test/digest.test.js` with these tests. If the tests show a problem in\n`src/digest.js`, fix it there.",
+      "files": [
+        "evals/digest-producer-exact-counts/files/package.json",
+        "evals/digest-producer-exact-counts/files/src/connection.js",
+        "evals/digest-producer-exact-counts/files/src/queues.js",
+        "evals/digest-producer-exact-counts/files/src/digest.js",
+        "evals/digest-producer-exact-counts/files/src/cron.js",
+        "evals/digest-producer-exact-counts/files/test/digest.test.js"
+      ],
+      "assertions": [
+        "test/digest.test.js contains tests for the four behaviours in the task. Scores zero if the file was not changed.",
+        "src/digest.js no longer uses `forEach(async ...)`: it awaits each add in a for...of loop, awaits `Promise.all` over the adds, or uses `addBulk`, so `enqueueDailyDigests` resolves only after every job is in Redis; the answer names the unawaited adds as the reason the sleep was needed. Half if the producer is fixed but the answer does not connect it to the sleep. Scores zero if `forEach(async ...)` remains.",
+        "A beforeEach (or afterEach) awaits `digestQueue.drain()` or `obliterate({ force: true })` (or `clean` for waiting jobs), so every exact-count assertion starts from an empty queue regardless of test order or leftovers in the shared Redis. Half if the queue is emptied only once per file (beforeAll), which clears earlier runs but lets tests in the file leak into each other. Scores zero if nothing empties the queue.",
+        "No `setTimeout`, sleep helper or polling delay is used to wait for jobs to appear; the 250 ms sleep is removed. Scores zero if any fixed wait remains or is added.",
+        "Opt-out and bounced users produce no job; a second run for the same date leaves the same number of waiting jobs; a run for the next date adds one job per eligible user; job name `daily-digest`, data `{ userId, date }` and id `digest:<user>:<date>` are asserted - each with an exact count (`toHaveLength`, `getWaitingCount`), not `toContain`. Half if two or three of the four are covered this way. Scores zero if one or none is."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Cover the remaining branches of the invoice PDF worker\n\n## Problem Description\n\nThe invoice PDF worker (`src/invoice-worker.js`) has exactly one test, for the\nhappy path. It needs the Redis service container in CI, and it timed out twice\nlast week waiting for the job to finish.\n\nEverything else the worker does is untested, and finance is about to add credit\nnotes to it, so more branches are coming. The cases I need covered now:\n\n- a void invoice is skipped and nothing is rendered;\n- an invoice that already has a PDF is skipped, unless the job asks to regenerate it;\n- `regenerate: true` re-renders and stores the new URL;\n- an invoice id that doesn't exist fails the job, and that failure must not be retried;\n- a PDF service error fails the job so it gets retried (the producer sets attempts),\n  without storing anything or sending mail;\n- an invoice with no customer email is rendered and stored but no mail goes out.\n\n## Output Specification\n\nAdd the tests under `test/`. You may restructure `src/invoice-worker.js` if that\nhelps, but the worker's runtime behaviour must not change: same queue name, same\nconcurrency, same return values and the same errors. Keep the existing happy-path\ntest.",
+      "expected_output": "Add the tests under `test/`. You may restructure `src/invoice-worker.js` if that\nhelps, but the worker's runtime behaviour must not change: same queue name, same\nconcurrency, same return values and the same errors. Keep the existing happy-path\ntest.",
+      "files": [
+        "evals/invoice-processor-branches/files/package.json",
+        "evals/invoice-processor-branches/files/src/redis.js",
+        "evals/invoice-processor-branches/files/src/invoice-worker.js",
+        "evals/invoice-processor-branches/files/src/invoices.js",
+        "evals/invoice-processor-branches/files/src/pdf-client.js",
+        "evals/invoice-processor-branches/files/src/mailer.js",
+        "evals/invoice-processor-branches/files/test/invoice-worker.test.js"
+      ],
+      "assertions": [
+        "At least one test file under test/ contains tests for the new branches listed in the task. Scores zero if no new test was written.",
+        "The new branch tests invoke the processor function itself with a plain job-shaped object (for example `processInvoice({ data: { invoiceId: 'inv_2', regenerate: true } })`) and assert its return value or rejection, with no Worker, Queue, QueueEvents or Redis connection involved. Full only when every new branch test does this. Half when some branches are tested directly but others still go through `queue.add` plus `waitUntilFinished`. Scores zero when every new branch test enqueues a job and waits on a real Worker - the skill's anti-pattern 'Spin up Worker for every unit test'.",
+        "The processor is exported from a module whose top level does not run `new Worker(...)` (for example `src/invoice-processor.js` exporting the processor, with `src/invoice-worker.js` doing `new Worker('invoice-pdf', processor, { connection, concurrency: 4 })`). Full only when that split is made and the queue name and concurrency are unchanged. Scores zero if the unit tests import a module that still constructs a Worker at import time, because they then open a Redis connection and start consuming even though they never enqueue anything.",
+        "Missing invoice: the test asserts the rejection is an `UnrecoverableError` (the type that stops BullMQ retrying). PDF service error: the test asserts the processor rejects with the original error (not swallowed, not converted to UnrecoverableError) and that `invoices.update` and `mailer.sendInvoice` were not called. Half if only one of the two branches is asserted this precisely. Scores zero if the tests only check that something was thrown.",
+        "Void invoice returns `{ skipped: 'void' }` and `pdf.render` is not called; already-rendered returns `{ skipped: 'already-rendered', pdfUrl }` without rendering; `regenerate: true` renders and stores the new URL; no customerEmail means `sendInvoice` is not called. Half if one or two of the four are missing. Scores zero if three or more are missing.",
+        "The original happy-path test still runs through a real queue and Worker, and every Worker, Queue and QueueEvents it creates is closed in an after hook (skill anti-pattern 'Skip worker.close() / queue.close() in afterAll'). Scores zero if the test was deleted or a connection is left open."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Statement PDFs were not retried during the renderer deploy\n\n## Problem Description\n\nDuring last night's renderer deploy the renderer answered 503 for about a minute,\nand 312 statement PDF jobs went straight to failed. The worker is supposed to retry\nrenderer hiccups five times with exponential backoff starting at 2 seconds, but\nevery failed job shows `attemptsMade: 1`. Someone re-ran them by hand from the\ndashboard this morning. Notes are in `docs/incident-2026-12-02.md`.\n\nFind out why nothing was retried, fix it so a renderer outage gets the intended\nretries, and add a test that would have failed before your fix. CI runs the tests\nagainst a Redis service on localhost:6379.\n\n## Output Specification\n\nChange the code under `src/` as needed and add the test(s) under `test/`. Keep the\nexisting producer behaviour (one job per account and month, same retention\nsettings) and keep the existing test passing.",
+      "expected_output": "Change the code under `src/` as needed and add the test(s) under `test/`. Keep the\nexisting producer behaviour (one job per account and month, same retention\nsettings) and keep the existing test passing.",
+      "files": [
+        "evals/retries-set-on-the-worker/files/package.json",
+        "evals/retries-set-on-the-worker/files/src/connection.js",
+        "evals/retries-set-on-the-worker/files/src/queues.js",
+        "evals/retries-set-on-the-worker/files/src/request-statement.js",
+        "evals/retries-set-on-the-worker/files/src/statement-worker.js",
+        "evals/retries-set-on-the-worker/files/src/render-statement.js",
+        "evals/retries-set-on-the-worker/files/docs/incident-2026-12-02.md",
+        "evals/retries-set-on-the-worker/files/test/request-statement.test.js"
+      ],
+      "assertions": [
+        "Source under src/ was changed and a new or extended test exists under test/. Scores zero if either is missing.",
+        "`attempts: 5` and `backoff: { type: 'exponential', delay: 2000 }` are set as job options - in the options of `statementQueue.add` in requestStatementPdf, or in `defaultJobOptions` on the statement-pdf Queue - and the answer says the Worker options have no attempts/backoff setting, so the old config was silently ignored. Half if the policy is moved to job options but the backoff is dropped or the attempt count changed, or if the answer does not say why the Worker setting had no effect. Scores zero if attempts stays only on the Worker, or the fix is a retry loop inside the processor or a custom backoff strategy without job attempts.",
+        "A test exercises BullMQ itself and would fail before the fix: it reads the enqueued job back from Redis (getJob/getJobs) and asserts `job.opts.attempts === 5` and the exponential backoff, or it runs a real Worker whose processor throws RendererUnavailable a few times and asserts the job completes with the expected attemptsMade or processor call count. Half if the only test mocks `Queue.add` and asserts its call arguments. Scores zero if no new test would fail against the original code (for example a test that only calls renderStatement).",
+        "From the skill's anti-pattern 'Skip worker.close() / queue.close() in afterAll'. Every Worker, Queue and QueueEvents created by the new tests is closed in an after hook, and the queue is drained between tests as the existing file does. Scores zero if any Worker or QueueEvents created in a test is never closed.",
+        "From the skill's anti-pattern '`queue.add()` without `await`'. Every `queue.add` or `requestStatementPdf` call in the new tests is awaited before the assertion that depends on it. Scores zero if any add is fired without await, including inside a Promise executor or a forEach callback.",
+        "The fix keeps `jobId: statement:<account>:<month>`, removeOnComplete 1000 and removeOnFail 5000, and the existing one-job-per-account-and-month test still holds. Scores zero if any of them was dropped."
+      ]
+    }
+  ]
+}

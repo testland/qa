@@ -87,8 +87,8 @@
     ]
   },
   "testland-backend": {
-    "version": "1.2.0",
-    "hash": "3c24422feedafe166588f5ff8372f877c09e1063c4b9d37149c743ba3fe8ceaa",
+    "version": "1.2.1",
+    "hash": "f8beba3d29314b37866a2317508a18c1f110abb7f0032e2c30b5a34e9acd0d12",
     "skills": [
       "bullmq-tests",
       "celery-tests",
@@ -121,8 +121,8 @@
     ]
   },
   "testland-distributed": {
-    "version": "1.0.2",
-    "hash": "a1063a6610444017052d7f27368cf3518ab5a41f5b4096639e21935da59f38e7",
+    "version": "1.0.3",
+    "hash": "cd34cbbf39d02f49abf4416674440b7bf897d3147d281cc00940471cbc0c5439",
     "skills": [
       "async-ordering-tests",
       "deadlock-detection-harness",
@@ -152,8 +152,8 @@
     ]
   },
   "testland-api": {
-    "version": "1.1.4",
-    "hash": "de2e806bcae52d237a76f6eb263fad9df09c97bca4250f92c75e00eeab53b8a2",
+    "version": "1.1.5",
+    "hash": "2456add9169c9e3982ff11cdd226b2ac99c525dc2c9fc9e0f56a47da34eec114",
     "skills": [
       "api-chaos-runner",
       "karate-testing",
@@ -190,8 +190,8 @@
     ]
   },
   "testland-auth-payments": {
-    "version": "1.1.0",
-    "hash": "f672326fc4272f64fb55cc05a413be813cb00114109ea4100ecf556614dae4c1",
+    "version": "1.1.1",
+    "hash": "68daed0f08b81315237f8338bf9a8804077d1611232543eeb149f16bc1e8e03d",
     "skills": [
       "keycloak-tests",
       "mfa-flow-test-author",

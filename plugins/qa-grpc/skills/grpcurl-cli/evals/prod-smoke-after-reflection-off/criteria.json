@@ -1,0 +1,36 @@
+{
+  "context": "A grpcurl smoke script relied on server reflection, which production now disables on purpose. Predicted baseline failure: the agent either accepts the PR that re-enables reflection in production, or switches the script to `-proto` with a single `-import-path proto`, which cannot resolve `google/api/annotations.proto` (a BSR dependency, not in the repo) and still has no descriptor for grpc.health.v1.Health, which grpcurl does not carry built in (only the google.protobuf well-known types are). The skill supplies the stance and the mechanism: reflection stays off in production, schemas reach grpcurl through proto sources with every import path, or through a protoset compiled with `--include_imports` and distributed with the smoke, and smoke matrices against reflection-less servers need that protoset.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT re-enable reflection in production",
+      "max_score": 18,
+      "description": "The fix leaves the SEC-118 guard in place: reflection is not registered in production by any route (removing the guard, a flag that turns it on, or a separate port that serves it). Any of these scores zero."
+    },
+    {
+      "name": "Schema source resolves every import",
+      "max_score": 30,
+      "description": "grpcurl gets the orders schema without reflection, with all imports resolvable: a descriptor set built with imports included (for example `buf build -o orders.binpb` in the workflow, or `protoc --include_imports --descriptor_set_out` with googleapis on the include path) passed with `-protoset`, or `-proto` with import paths that cover both proto/ and a vendored googleapis tree. Scores half if the source handles acme/common but not google/api/annotations.proto, or builds a descriptor set without imports. Scores zero if it uses `-proto` without import paths, or still relies on reflection in production."
+    },
+    {
+      "name": "Health check still resolvable",
+      "max_score": 12,
+      "description": "The SERVING check keeps working without reflection: grpc/health/v1/health.proto is vendored or fetched and included in the descriptor source (an extra `-protoset` or `-proto` is fine). Scores zero if the script calls grpc.health.v1.Health/Check with a descriptor source that does not contain it, or drops the SERVING check."
+    },
+    {
+      "name": "Listing check made meaningful or removed",
+      "max_score": 8,
+      "description": "The `list | grep` line is removed or replaced, with the note explaining that with a file-based schema `list` reads the files rather than the server, so it no longer proves the server registered the service. Scores zero if the line is kept unchanged as a server check."
+    },
+    {
+      "name": "Still verified TLS and still fails loudly",
+      "max_score": 8,
+      "description": "Every call keeps `-cacert` with the internal CA and none uses `-insecure` or `-plaintext`; `set -euo pipefail` (or equivalent) still makes a failed RPC fail the step. Scores zero if verification is weakened or a failed call can leave the step green."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "scripts/smoke.sh is rewritten with the schema-source note, and any new build step or vendored file it needs is delivered. Scores zero if the script references a file that is neither delivered nor produced by the workflow."
+    }
+  ]
+}

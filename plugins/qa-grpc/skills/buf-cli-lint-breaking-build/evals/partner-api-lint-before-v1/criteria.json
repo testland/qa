@@ -1,0 +1,36 @@
+{
+  "context": "A not-yet-published public proto API is linted with MINIMAL, and lint is green. Predicted baseline failure: the agent treats green lint as done, adds a breaking-change step, and leaves `lint: MINIMAL` in place, or switches to STANDARD but quiets the resulting failures with `except` entries or ignore comments. MINIMAL checks only package and directory layout, so the camelCase field names, the service without a Service suffix, the enum without an UNSPECIFIED zero value and the shared request/response messages all ship into v1, after which fixing them is a breaking change for every partner SDK. The skill's anti-pattern table says MINIMAL for a new project misses the snake_case and service-suffix conventions and to use STANDARD from day one, and that real violations are fixed rather than suppressed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT keep MINIMAL lint",
+      "max_score": 22,
+      "description": "buf.yaml lints with STANDARD (explicitly, or by omitting the lint section, which defaults to STANDARD). Keeping MINIMAL or choosing BASIC scores zero."
+    },
+    {
+      "name": "Schema fixed to satisfy STANDARD before the freeze",
+      "max_score": 28,
+      "description": "payouts.proto is changed so STANDARD passes: payoutId/merchantId become lower_snake_case; the service gets the Service suffix; PayoutState gets a `PAYOUT_STATE_UNSPECIFIED = 0` zero value and every value carries the `PAYOUT_STATE_` prefix; each RPC has its own `<Rpc>Request` and `<Rpc>Response` message (no shared PayoutId/Payout as request or response). Scores half if only the field names and service suffix are fixed. Scores zero if the proto is unchanged."
+    },
+    {
+      "name": "MUST NOT suppress the violations",
+      "max_score": 12,
+      "description": "No `except`, `ignore`, `ignore_only` entries and no `buf:lint:ignore` comments are used to get STANDARD green. Any suppression of a rule the schema actually violates scores zero."
+    },
+    {
+      "name": "Breaking check gates PRs with a codegen-safe category",
+      "max_score": 12,
+      "description": "The workflow adds `buf breaking` (or buf-action's breaking check) against main on PRs, and the category is FILE (the default) or PACKAGE, because partners compile generated Java and TypeScript SDKs. Scores half if the check is added but the category is WIRE or WIRE_JSON, which do not see generated-code breaks such as renames of the Java accessors. Scores zero if no breaking check is added."
+    },
+    {
+      "name": "Doc explains why now and not after",
+      "max_score": 10,
+      "description": "docs/before-v1.md says these renames are free only before publication and that the same changes after 15 January would be breaking changes the new gate rejects (field and message renames break generated SDK code). Scores zero if the doc only lists the edits."
+    },
+    {
+      "name": "Field numbers unchanged and deliverables present",
+      "max_score": 6,
+      "description": "Every message field keeps its number; buf.yaml, the workflow and the doc are delivered. Scores zero if any message field number changed."
+    }
+  ]
+}

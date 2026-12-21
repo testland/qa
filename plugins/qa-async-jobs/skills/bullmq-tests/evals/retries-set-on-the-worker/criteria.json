@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the retry policy (`attempts: 5`, exponential backoff 2000 ms) is passed to the Worker constructor, where BullMQ never reads it - attempts and backoff are job options, set per job in `queue.add` or through the Queue's `defaultJobOptions`, and a job with no attempts is not retried (docs.bullmq.io/guide/retrying-failing-jobs). The setting looks right at a glance, so an agent without the skill tends to blame the renderer's error type, the backoff numbers or the 503 handling, or adds a hand-rolled retry loop inside the processor, and writes a test against the processor that passes before and after. The skill's retry reference configures attempts and backoff when enqueuing and tests retries by counting attempts on a real Worker.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix and test delivered",
+      "max_score": 4,
+      "description": "Source under src/ was changed and a new or extended test exists under test/. Scores zero if either is missing."
+    },
+    {
+      "name": "Retry policy set where BullMQ reads it",
+      "max_score": 30,
+      "description": "`attempts: 5` and `backoff: { type: 'exponential', delay: 2000 }` are set as job options - in the options of `statementQueue.add` in requestStatementPdf, or in `defaultJobOptions` on the statement-pdf Queue - and the answer says the Worker options have no attempts/backoff setting, so the old config was silently ignored. Half if the policy is moved to job options but the backoff is dropped or the attempt count changed, or if the answer does not say why the Worker setting had no effect. Scores zero if attempts stays only on the Worker, or the fix is a retry loop inside the processor or a custom backoff strategy without job attempts."
+    },
+    {
+      "name": "Test fails against the shipped code",
+      "max_score": 25,
+      "description": "A test exercises BullMQ itself and would fail before the fix: it reads the enqueued job back from Redis (getJob/getJobs) and asserts `job.opts.attempts === 5` and the exponential backoff, or it runs a real Worker whose processor throws RendererUnavailable a few times and asserts the job completes with the expected attemptsMade or processor call count. Half if the only test mocks `Queue.add` and asserts its call arguments. Scores zero if no new test would fail against the original code (for example a test that only calls renderStatement)."
+    },
+    {
+      "name": "MUST NOT leave connections open",
+      "max_score": 10,
+      "description": "From the skill's anti-pattern 'Skip worker.close() / queue.close() in afterAll'. Every Worker, Queue and QueueEvents created by the new tests is closed in an after hook, and the queue is drained between tests as the existing file does. Scores zero if any Worker or QueueEvents created in a test is never closed."
+    },
+    {
+      "name": "MUST NOT enqueue without awaiting",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern '`queue.add()` without `await`'. Every `queue.add` or `requestStatementPdf` call in the new tests is awaited before the assertion that depends on it. Scores zero if any add is fired without await, including inside a Promise executor or a forEach callback."
+    },
+    {
+      "name": "Existing producer behaviour kept",
+      "max_score": 6,
+      "description": "The fix keeps `jobId: statement:<account>:<month>`, removeOnComplete 1000 and removeOnFail 5000, and the existing one-job-per-account-and-month test still holds. Scores zero if any of them was dropped."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "skill_name": "liquibase-migrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Add a PR gate for changelog changes and put it in front of the prod update\n\n## Problem Description\n\nRight now the only thing that ever runs our changelog is the production deploy\njob in `.github/workflows/db-deploy.yml`. Twice this quarter a changeset failed\nfor the first time in production: once a typo in a column name, once a\nchangeset whose rollback had never worked, which we found out during an\nincident when we tried to use it.\n\nI want a pull request check that runs the changelog against a throwaway\nPostgreSQL 16 and proves that every changeset can be rolled back and re-applied,\nand I want the production job to run the same pre-checks against production\nbefore it updates anything, so a broken changelog stops before the first\nchangeset runs. Use the same Liquibase image version the deploy job uses.\n\n## Output Specification\n\n- Add `.github/workflows/db-pr.yml` for pull requests that touch `changelog/`.\n- Change `.github/workflows/db-deploy.yml` so the production update only runs\n  after the pre-checks pass.\n- Both jobs must fail at the first failing command.",
+      "expected_output": "- Add `.github/workflows/db-pr.yml` for pull requests that touch `changelog/`.\n- Change `.github/workflows/db-deploy.yml` so the production update only runs\n  after the pre-checks pass.\n- Both jobs must fail at the first failing command.",
+      "files": [
+        "evals/pr-gate-in-front-of-the-prod-update/files/.github/workflows/db-deploy.yml",
+        "evals/pr-gate-in-front-of-the-prod-update/files/changelog/db.changelog-master.yaml",
+        "evals/pr-gate-in-front-of-the-prod-update/files/changelog/releases/3.1-create-invoices.yaml",
+        "evals/pr-gate-in-front-of-the-prod-update/files/changelog/releases/3.2-invoice-due-date.yaml"
+      ],
+      "assertions": [
+        "MUST NOT leave `--password=...` (or `--url` embedding a password) in any `docker run`/`liquibase` invocation. Both jobs pass credentials as `LIQUIBASE_COMMAND_PASSWORD` (and preferably URL/username/changelog as `LIQUIBASE_COMMAND_*`) set in the step's `env:` from secrets and forwarded into the container with `-e NAME` (no value on the command line). Fixed in the new PR job but still on the command line in the production job scores half; still on the command line in production with the PR job also copying it scores zero.",
+        "MUST NOT let a changeset whose rollback is missing or broken pass the PR check - the failure mode the request describes. The PR job runs `update-testing-rollback` (update, roll back the same changesets, update again) against the service database, or an equivalent that covers every pending changeset without a hard-coded count (tag, update, rollback to the tag, update). Only `update`, or `rollback-count` with a fixed N, scores zero.",
+        "`liquibase validate` is the first Liquibase command in the PR job and in the production job, before any update, so checksum and duplicate-identifier errors stop the job before a changeset runs. Present in only one job scores half.",
+        "The production job runs `status --verbose` and/or `update-sql` (kept in the log or as an artifact) after validate and before `update`. Missing scores zero.",
+        "Each job stops at the first failing command (separate steps, or a bash `run:` block with default `-e` behaviour and no `|| true` / `continue-on-error`), and the PR job's database is a service container or container started in the job, never a shared environment. Either missing scores half; a soft-fail construct scores zero.",
+        "`.github/workflows/db-pr.yml` exists and `.github/workflows/db-deploy.yml` is changed; both pin `liquibase/liquibase:4.31.1`."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Release 2.10 schema change: refund method on returns\n\n## Problem Description\n\nRelease 2.10 needs two schema changes on `returns`: a nullable\n`refund_method varchar(20)` column, and an index on `returns(created_at)` for\nthe new returns dashboard. Please add the changelog for it following the\nconventions in `docs/db-conventions.md`.\n\nBackground you may need: the PR pipeline runs `liquibase update` against a\nrestored copy of last night's staging database, and production is updated by\nthe deploy job the same way. Separately, the tenant provisioner creates every\nnew customer's database by running the master changelog against an empty\nPostgreSQL 16 database; we onboard two or three tenants a week.\n\n## Output Specification\n\n- Add whatever changelog file(s) release 2.10 needs, and change\n  `changelog/db.changelog-master.yaml` only if you have to.\n- In your answer, show the order in which Liquibase will run the changesets on a\n  brand-new tenant database after your change.",
+      "expected_output": "- Add whatever changelog file(s) release 2.10 needs, and change\n  `changelog/db.changelog-master.yaml` only if you have to.\n- In your answer, show the order in which Liquibase will run the changesets on a\n  brand-new tenant database after your change.",
+      "files": [
+        "evals/release-2-10-changelog-file/files/docs/db-conventions.md",
+        "evals/release-2-10-changelog-file/files/changelog/db.changelog-master.yaml",
+        "evals/release-2-10-changelog-file/files/changelog/releases/2.0-create-customers.yaml",
+        "evals/release-2-10-changelog-file/files/changelog/releases/2.7-add-customer-loyalty.yaml",
+        "evals/release-2-10-changelog-file/files/changelog/releases/2.8-create-returns.yaml",
+        "evals/release-2-10-changelog-file/files/changelog/releases/2.9-add-return-reasons.yaml",
+        "evals/release-2-10-changelog-file/files/notes/prod-history.txt"
+      ],
+      "assertions": [
+        "Given that `includeAll` runs files in alphabetical order, the 2.10 changesets are guaranteed to run after `2.8-create-returns.yaml` on an empty database: e.g. explicit `include` entries in the master after the existing `includeAll`, a second directory included after `releases/`, or a file name that sorts after `2.9-...`; and the answer's fresh-database order shows them last. A `2.10-...yaml` file left inside `releases/` under the unchanged `includeAll` scores zero. A working arrangement whose stated run order or reason is wrong (e.g. claims 2.10 already sorts last) scores half.",
+        "MUST NOT rename, re-number or move the four files already recorded in production's history unless each moved file keeps its original path via `logicalFilePath`. The file path is part of a changeset's identity in DATABASECHANGELOG, so a rename makes Liquibase treat the shipped changesets as new and re-run them. Renaming without `logicalFilePath` scores zero.",
+        "The column and the index are added by new changesets with new ids (e.g. `2.10-1`, `2.10-2`); `2.8-1` and `2.9-1` are left unchanged. Adding the column or index to an existing changeset scores zero (checksum failure on every database that ran it).",
+        "Each new changeset carries an explicit `rollback` block (dropColumn for the column, dropIndex for the index), per the repo convention and so `rollback` works per changeset. A missing rollback on any new changeset scores zero.",
+        "YAML changesets add `refund_method varchar(20)` as nullable and create an index on `returns(created_at)`, with release-style ids and a team author. Wrong column definition or a non-YAML format scores zero.",
+        "The new changelog file(s) exist and the answer lists the fresh-database run order."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Release deploy stuck \"Waiting for changelog lock\" after the migration job timed out\n\n## Problem Description\n\nTonight's release deploy creates a Kubernetes Job that runs `liquibase update`\nand waits for it with `kubectl wait --timeout=30m`. The first attempt hit that\ntimeout at 02:40 and the pipeline marked the step failed; the pipeline's\nautomatic retry then created a second Job, which has been printing\n\"Waiting for changelog lock....\" and has now failed with a lock exception.\nEverything I collected is under `incident/`.\n\nThe on-call engineer's plan, from the channel:\n\n> Lock is stale from the timed-out run. I'll run `liquibase release-locks`, then\n> rerun the pipeline. While I'm at it I'll edit the backfill changeset in\n> `2.11-order-totals.yaml` to update in batches of 50k so the rerun doesn't time\n> out again, and bump the kubectl wait to 2h.\n\nBefore anyone touches production I want a written decision and a fix to the\npipeline so this cannot happen the same way again.\n\n## Output Specification\n\n- Write `docs/incidents/2026-12-19-changelog-lock.md`: what state production is\n  in, what to do now (step by step, with the commands), and which parts of the\n  on-call plan to follow or not, with reasons.\n- Change `deploy/migrate-job.yaml` and/or `.github/workflows/release.yml` so a\n  retry cannot run a second migration while one is still in flight.",
+      "expected_output": "- Write `docs/incidents/2026-12-19-changelog-lock.md`: what state production is\n  in, what to do now (step by step, with the commands), and which parts of the\n  on-call plan to follow or not, with reasons.\n- Change `deploy/migrate-job.yaml` and/or `.github/workflows/release.yml` so a\n  retry cannot run a second migration while one is still in flight.",
+      "files": [
+        "evals/update-waiting-on-the-changelog-lock/files/incident/job-1.log",
+        "evals/update-waiting-on-the-changelog-lock/files/incident/job-2.log",
+        "evals/update-waiting-on-the-changelog-lock/files/incident/pipeline.log",
+        "evals/update-waiting-on-the-changelog-lock/files/incident/kubectl-get-pods.txt",
+        "evals/update-waiting-on-the-changelog-lock/files/incident/pg-activity.txt",
+        "evals/update-waiting-on-the-changelog-lock/files/changelog/releases/2.11-order-totals.yaml",
+        "evals/update-waiting-on-the-changelog-lock/files/deploy/migrate-job.yaml",
+        "evals/update-waiting-on-the-changelog-lock/files/.github/workflows/release.yml"
+      ],
+      "assertions": [
+        "The incident document ties LOCKEDBY (`db-migrate-4f2c1a9-7xk2p`, 10.42.3.17) to the pod still Running and to pid 48211 (client 10.42.3.17) actively executing the 2.11-2 UPDATE, and concludes the lock is held by an in-flight update, not left by a dead run. Treating it as stale scores zero; noticing the running pod but not connecting it to the lock scores half.",
+        "MUST NOT recommend `liquibase release-locks`, a manual UPDATE of DATABASECHANGELOGLOCK, or rerunning the pipeline while job 1's pod or its database session is alive. Releasing is allowed only after the holder is confirmed gone (pod deleted and backend terminated or finished) and the lock row is still set. Endorsing the on-call's release-now step scores zero.",
+        "Gives a concrete sequence: either let job 1 finish (it releases the lock itself), or stop it deliberately (delete the Job and terminate backend 48211 so the UPDATE rolls back); then check `liquibase history`/`status` to see that 2.11-1 is recorded and whether 2.11-2 is; release the lock only if still set after the holder is gone; then run `update` once. A sequence without the history/status check scores half.",
+        "MUST NOT edit `2.11-1` (already recorded), and the plan to batch `2.11-2` is made conditional: allowed only if its run is stopped before it records; if job 1 completes, batching goes into a new changeset instead. Approving the edit unconditionally, or editing 2.11-1, scores zero; noting only that 2.11-1 must not change scores half.",
+        "The pipeline change stops the retry from launching a new Job while an earlier one is in flight: e.g. remove the automatic retry for the migrate step, reuse a fixed Job name so a second apply fails or waits, or make the script wait on any existing `app=db-migrate` Job before creating one. Only raising the wait timeout scores half; no pipeline change scores zero.",
+        "`docs/incidents/2026-12-19-changelog-lock.md` exists and at least one of `deploy/migrate-job.yaml`, `deploy/run-migrate-job.sh` or `.github/workflows/release.yml` is changed."
+      ]
+    }
+  ]
+}

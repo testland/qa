@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate-${SHORT_SHA}${RETRY_SUFFIX}
+  labels: { app: db-migrate }
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels: { app: db-migrate }
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: liquibase
+          image: liquibase/liquibase:4.31.1
+          args: ["--changelog-file=changelog/db.changelog-master.yaml", "update"]
+          envFrom:
+            - secretRef: { name: liquibase-prod }

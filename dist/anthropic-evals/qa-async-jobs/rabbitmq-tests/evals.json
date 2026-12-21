@@ -1,0 +1,69 @@
+{
+  "skill_name": "rabbitmq-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Invoices lost during the tax-service outage\n\n## Problem Description\n\nYesterday the tax service was down for about 40 minutes. In that time the invoice\nconsumer took 1,180 messages off `invoices.issue` and not one of those invoices was\nissued, not even after the tax service came back. Afterwards `invoices.issue` was\nempty and so was the dead-letter queue. The consumer also reconnected a few hundred\ntimes during the outage, which we had put down to the outage itself.\n\nTransient failures are supposed to be requeued and retried; our unit test says the\nconsumer nacks with `requeue=True`, and it passes.\n\nFind out why the invoices were lost, fix the consumer, and add a test that would\nhave caught it. A RabbitMQ container is available to tests through\n`tests/conftest.py`.\n\n## Output Specification\n\nFix `invoices/consumer.py` and add the test(s) under `tests/`. The queue topology\nin `invoices/topology.py` is shared with other services; don't change it.",
+      "expected_output": "Fix `invoices/consumer.py` and add the test(s) under `tests/`. The queue topology\nin `invoices/topology.py` is shared with other services; don't change it.",
+      "files": [
+        "evals/invoices-lost-during-tax-outage/files/requirements-dev.txt",
+        "evals/invoices-lost-during-tax-outage/files/invoices/__init__.py",
+        "evals/invoices-lost-during-tax-outage/files/invoices/topology.py",
+        "evals/invoices-lost-during-tax-outage/files/invoices/processing.py",
+        "evals/invoices-lost-during-tax-outage/files/invoices/consumer.py",
+        "evals/invoices-lost-during-tax-outage/files/tests/conftest.py",
+        "evals/invoices-lost-during-tax-outage/files/tests/test_consumer.py"
+      ],
+      "assertions": [
+        "invoices/consumer.py was changed and at least one new test exists under tests/. Scores zero if either is missing.",
+        "basic_consume no longer uses `auto_ack=True` (manual ack, the default), handle_delivery calls `basic_ack` after process_invoice succeeds, and the answer explains that with automatic acknowledgement the message is settled when it is sent, so the nack cannot requeue it and closes the channel. Half if auto_ack is turned off but the success path never acks (messages pile up unacked) or the explanation is missing. Scores zero if `auto_ack=True` remains.",
+        "A test against the RabbitMQ container declares the production topology, publishes an invoice message, consumes it through the consumer's own subscription settings (start() or the same basic_consume call), makes process_invoice raise TransientError, and asserts the message is back on invoices.issue (basic_get returns it, `redelivered` true) rather than gone. Half if the only new test is mock-based (for example asserting basic_consume was called without auto_ack). Scores zero if no new test would fail against the shipped consumer.",
+        "From the skill's anti-pattern 'Use auto_ack=True for tests of error paths'. The delivery that the test fails on purpose is received with manual acknowledgement; only a final inspection basic_get may use auto_ack. Scores zero if the error-path delivery is fetched with `auto_ack=True`.",
+        "From the skill's anti-pattern 'Skip queue cleanup between tests'. Queues are purged (`queue_purge`) before or after each test, or each test uses its own queue names. Scores zero if one test's leftover message can be picked up by another.",
+        "A test (or the same redelivery test module) shows a PermanentError nacked with requeue=False lands in invoices.issue.dead. Scores zero if not covered."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add the missing dead-letter and retry tests for the label consumer\n\n## Problem Description\n\nThe shipping-label consumer has one integration test, for the happy path. Two\nbehaviours we rely on have no tests at all:\n\n- a label request with an invalid address is rejected and must end up in\n  `labels.dead`, where support picks it up;\n- when the carrier API is down, the request must go back onto `labels` to be retried.\n\nAdd both tests. They run against the RabbitMQ container from `tests/conftest.py`,\nlike the existing test.\n\n## Output Specification\n\nAdd the two tests to `tests/test_consumer.py`. Change `tests/conftest.py` if the\ntests need it. Do not change `shipping/consumer.py` or `shipping/topology.py`\nunless a test shows they are wrong.",
+      "expected_output": "Add the two tests to `tests/test_consumer.py`. Change `tests/conftest.py` if the\ntests need it. Do not change `shipping/consumer.py` or `shipping/topology.py`\nunless a test shows they are wrong.",
+      "files": [
+        "evals/label-dead-letter-tests/files/requirements-dev.txt",
+        "evals/label-dead-letter-tests/files/shipping/__init__.py",
+        "evals/label-dead-letter-tests/files/shipping/topology.py",
+        "evals/label-dead-letter-tests/files/shipping/consumer.py",
+        "evals/label-dead-letter-tests/files/tests/conftest.py",
+        "evals/label-dead-letter-tests/files/tests/test_consumer.py"
+      ],
+      "assertions": [
+        "tests/test_consumer.py contains a dead-letter test and a retry test. Scores zero if either is missing.",
+        "The new tests run against queues and exchanges set up by `shipping.topology.declare_topology` (or a declaration identical to it: durable, quorum, the same dead-letter exchange and routing key, the delivery limit). Scores zero if the new tests run on the conftest's durable=False / auto_delete queue, with or without dead-letter arguments added to it.",
+        "From the skill's anti-pattern 'Use durable=False on production-mirrored queues in tests'. The throwaway `labels_queue` fixture (non-durable queue and non-durable 'shipping' exchange) is removed or replaced so that every test, including the existing happy-path test, uses the production declaration. Scores zero if any test still declares `labels` or `shipping` with properties that differ from declare_topology.",
+        "With `carrier.create_label` raising InvalidAddress, the test delivers the message through `handle` with manual ack and asserts the message is in `labels.dead` (basic_get returns it, or its message_count is 1) and `labels` is empty, and that save_label was not called. Half if it asserts only that `labels` is empty. Scores zero if there is no dead-letter assertion.",
+        "With `carrier.create_label` raising CarrierDown, the test asserts the message is back on `labels` (basic_get returns it with `redelivered` true), `labels.dead` is empty and save_label was not called. Half if only one of the queue assertions is made. Scores zero if absent.",
+        "From the skill's anti-pattern 'Skip queue cleanup between tests'. Both `labels` and `labels.dead` are purged before (or after) each test. Scores zero if `labels.dead` is never purged, since the dead-letter assertion then depends on test order."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Orders returned 201 but never reached fulfilment\n\n## Problem Description\n\nOn Tuesday between 10:05 and 11:40, 214 orders were created, the API answered 201\nfor every one, and none of them reached fulfilment. The publisher logged no errors.\nFulfilment had merged their \"order events v2\" change at 10:04, which changed the\nbinding on their queue (see `orders/topology.py`, which mirrors their declaration).\n\nFulfilment and we will agree the routing key separately; that is not this ticket.\nThis ticket: whenever RabbitMQ does not actually get an order onto a queue,\n`publish_order_created` must raise, so that `place_order` marks the order\nunpublished and answers 503 instead of 201. Then add tests that would have caught\nTuesday.\n\nA RabbitMQ container is available to tests through `tests/conftest.py`.\n\n## Output Specification\n\nChange `orders/publisher.py` (and `orders/api.py` only if needed) and add tests\nunder `tests/`. Do not change `orders/topology.py`.",
+      "expected_output": "Change `orders/publisher.py` (and `orders/api.py` only if needed) and add tests\nunder `tests/`. Do not change `orders/topology.py`.",
+      "files": [
+        "evals/orders-lost-after-binding-change/files/requirements-dev.txt",
+        "evals/orders-lost-after-binding-change/files/orders/__init__.py",
+        "evals/orders-lost-after-binding-change/files/orders/topology.py",
+        "evals/orders-lost-after-binding-change/files/orders/publisher.py",
+        "evals/orders-lost-after-binding-change/files/orders/api.py",
+        "evals/orders-lost-after-binding-change/files/tests/conftest.py",
+        "evals/orders-lost-after-binding-change/files/tests/test_publisher.py"
+      ],
+      "assertions": [
+        "orders/publisher.py was changed and at least one new test exists under tests/. Scores zero if either is missing.",
+        "The publisher's channel is put in confirm mode (`confirm_delivery()`, once per channel) and `basic_publish` is called with `mandatory=True`, so pika raises UnroutableError when no queue takes the message and NackError when the broker nacks it; the answer says why both are needed. Half if only one of the two is used: confirms alone get a basic.ack for an unroutable message, and mandatory alone does not make BlockingChannel raise. Scores zero if neither.",
+        "A test against the RabbitMQ container declares the topology with `declare_topology` (binding order.created.v2), publishes through OrderPublisher with its current routing key, and asserts it raises (UnroutableError or a domain error wrapping it). Half if the unroutable case is only simulated with a mocked channel whose basic_publish raises UnroutableError. Scores zero if no test covers a message that no queue takes.",
+        "From the skill's anti-pattern 'Test publisher without confirm_delivery()'. No test treats 'basic_publish was called' or 'no exception on a channel without confirm mode' as evidence of delivery: the success-path test uses a confirm-mode channel and checks the message is on fulfilment.orders (basic_get) when the routing key matches the binding, or the mock test is kept only as a call-shape check with a broker-backed success test beside it. Scores zero if the mock call assertion remains the only success-path test.",
+        "A test calls place_order with a publisher that raises (fake, or the real publisher against the container) and asserts a 503 and `mark_unpublished` with the order id. Scores zero if absent."
+      ]
+    }
+  ]
+}

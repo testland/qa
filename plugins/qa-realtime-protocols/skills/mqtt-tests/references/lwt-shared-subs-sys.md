@@ -3,6 +3,11 @@
 Advanced broker behaviors beyond core QoS and retained-message delivery:
 Last Will and Testament, shared subscriptions, and `$SYS` diagnostics.
 
+Contents:
+- [Last Will and Testament (LWT)](#last-will-and-testament-lwt)
+- [Shared subscriptions ($share/...)](#shared-subscriptions-share)
+- [$SYS topic introspection](#sys-topic-introspection)
+
 ## Last Will and Testament (LWT)
 
 Per the [MQTT v5.0 spec], "When clients disconnect abnormally,
@@ -23,9 +28,12 @@ def test_lwt_published_on_abnormal_disconnect():
     # Device sets LWT then crashes
     device = mqtt.Client(client_id="device-1", protocol=mqtt.MQTTv5,
                           callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
-    device.will_set("device/1/status", "offline", qos=1, retain=False)
+    # retain=True: the will must replace the retained "online"
+    device.will_set("device/1/status", "offline", qos=1, retain=True)
     device.connect("localhost", 1883)
+    device.loop_start()
     device.publish("device/1/status", "online", qos=1, retain=True).wait_for_publish()
+    device.loop_stop()  # stops the network thread; the TCP connection stays open
     # Simulate crash (no clean disconnect)
     device._sock.close()
 
@@ -35,6 +43,12 @@ def test_lwt_published_on_abnormal_disconnect():
 
     assert b"offline" in received
 ```
+
+Register the will with `retain=True` whenever the live status is
+published retained. Per the [MQTT v5.0 spec] (3.1.2.7 Will Retain), a
+will with Will Retain 0 is published as a non-retained message, so it
+reaches only clients subscribed at the moment of the crash; a dashboard
+that subscribes later still gets the retained "online".
 
 ## Shared subscriptions ($share/...)
 
@@ -63,9 +77,11 @@ def test_shared_subscription_round_robin():
     pub = mqtt.Client(client_id="pub", protocol=mqtt.MQTTv5,
                        callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
     pub.connect("localhost", 1883)
+    pub.loop_start()
     for i in range(10):
         pub.publish("jobs", f"job-{i}", qos=1).wait_for_publish()
     pub.disconnect()
+    pub.loop_stop()
     time.sleep(1)
 
     sub_a.disconnect(); sub_a.loop_stop()

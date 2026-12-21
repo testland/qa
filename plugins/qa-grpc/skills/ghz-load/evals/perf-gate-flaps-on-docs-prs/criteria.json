@@ -1,0 +1,36 @@
+{
+  "context": "A p99 gate over one ghz run flaps on no-op PRs. The config sets no total, so ghz runs its default 200 requests, and the JVM service is measured straight from container start. Predicted baseline failure: the agent raises the request count and perhaps the threshold, but keeps one measured run per PR and lets the first, cold requests into the tally, so p99 stays dominated by JIT and connection warm-up and by whatever else the shared runner is doing. The skill supplies three specific moves: exclude warm-up with ghz's `skipFirst` (about 5-10% of total), never gate a load test on ~100-200 requests (at least 5000 or 30s), and compare distributions over about three runs instead of one number from one run, plus isolating the service from the load generator on a shared runner.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Warm-up excluded from the measured tally",
+      "max_score": 24,
+      "description": "The ghz config sets `skipFirst` to roughly 5-10% of the measured requests, or the job runs a separate warm-up pass against the same service whose report is discarded before the measured runs. Scores half if warm-up is excluded but sized at under 2% of the measured requests. Scores zero if the first requests after container start are still part of the gated numbers."
+    },
+    {
+      "name": "MUST NOT gate on ghz's default 200 requests",
+      "max_score": 14,
+      "description": "The measured run uses at least 5000 requests (`total`) or at least 30s (`duration`). Leaving `total` unset (the 200-request default) or setting anything below about 5000 requests or 30s scores zero."
+    },
+    {
+      "name": "Several runs, compared as a distribution",
+      "max_score": 22,
+      "description": "The job runs ghz at least three times for the PR (and the baseline is built the same way, or measured in the same job) and the gate compares an aggregate such as the median of the per-run p99 values, not one run's p99 against one stored number. Scores half if it runs several times but gates on the worst or the last run. Scores zero if one measured run decides the gate."
+    },
+    {
+      "name": "Service isolated from the load generator",
+      "max_score": 10,
+      "description": "The job addresses runner noise: CPU and memory limits on the service container (for example `options: --cpus 2 --memory 2g`), a dedicated or larger runner label, or pinning ghz to its own cores, with a reason in the README. Scores zero if nothing addresses the service and ghz competing for the same hosted-runner CPUs."
+    },
+    {
+      "name": "MUST NOT buy stability by weakening the gate",
+      "max_score": 12,
+      "description": "The p99 rule stays at about 10% and the job still blocks the PR. Widening the threshold past 15%, adding `continue-on-error`, auto-retrying the job until it passes, or making the step advisory scores zero."
+    },
+    {
+      "name": "README explains the changes",
+      "max_score": 4,
+      "description": "tests/perf/README.md exists and ties each change to the noise source it removes. Scores zero if missing."
+    }
+  ]
+}

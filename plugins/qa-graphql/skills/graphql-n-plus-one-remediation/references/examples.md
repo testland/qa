@@ -1,9 +1,14 @@
 # Worked examples
 
+## Contents
+
+- Worked example 1: a passthrough with a missing include
+- Worked example 2: one HTTP call per row
+
 Two scenarios that exercise the Step 2 classification and the Step 3 fix
 choice end to end.
 
-## Worked example 1: ORM lazy-loading, the silent case
+## Worked example 1: a passthrough with a missing include
 
 Input resolver:
 
@@ -18,7 +23,21 @@ loaded `comments`. Prisma returns related records only when the query asks
 via `include` or `select`
 ([prisma.io](https://www.prisma.io/docs/orm/prisma-client/queries/relation-queries)),
 so check the parent query first. If `Query.posts` has no
-`include: { comments: true }`, this is the lazy-load N+1 case.
+`include: { comments: true }`, `post.comments` is not on the result and the
+field resolves to null (or a non-null error). The N+1 arrives with the usual
+repair, a query per post in the child resolver:
+
+```typescript
+Post: {
+  comments: (post) => prisma.comment.findMany({ where: { postId: post.id } }),
+}
+```
+
+Prisma's dataloader batches `findUnique()` queries but not `findMany()`
+([prisma.io query optimization](https://www.prisma.io/docs/orm/prisma-client/queries/query-optimization-performance),
+accessed 2026-12-19), so this runs one query per post. In an ORM whose
+relation getters lazy-load, the original passthrough is this same N+1,
+hidden behind a property read.
 
 Confirm with the query log rather than by reading:
 
@@ -32,12 +51,12 @@ const prisma = new PrismaClient({ log: ["query"] });
 Report:
 
 ```markdown
-**Pattern:** silent N+1 via ORM lazy-loading.
+**Pattern:** N+1 via a per-post `findMany` in `Post.comments`.
 
 **Location:** `resolvers/post.ts:67`
 
-`post.comments` is not present on the parent result, so accessing it
-triggers a separate query per post.
+`Query.posts` does not include comments, so `Post.comments` runs a
+separate `findMany` per post, which Prisma does not batch.
 
 **Fix:** B if every `posts` query needs comments: add
 `include: { comments: true }` to the `Query.posts` resolver. A if

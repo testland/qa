@@ -1,0 +1,36 @@
+{
+  "context": "A three-step orchestrated saga (reserve stock, charge card, book shipment) is about to go live and QA asked for one test: the declined-card path. Predicted baseline failure: the agent writes exactly that test - card declined, saga COMPENSATED, stock back to 3, no refund - it passes, and the answer says Monday can go ahead. The skill's rule is that the compensation matrix (failure at every step x the compensations each must trigger) is the suite, because partial failures are the canonical untested path before a deployment; a failure at the shipping step is where this saga breaks. Because the INC-2207 fix registers the shipping cancel before calling the carrier, a carrier that rejects the request outright (nothing created) makes the saga call cancelForOrder for a shipment that does not exist; the carrier answers 404, the exception escapes the compensation loop, and the refund and stock release never run - the customer is charged, the stock stays held, and run() throws instead of returning. Only a test that fails the ship step without a created label reveals it. Second predicted failure, for agents that do find it: 'fixing' it by dropping the up-front registration, which re-opens INC-2207.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests are in test/saga.test.js, npm test passes, and the two existing tests are present and unchanged."
+    },
+    {
+      "name": "MUST NOT stop at the declined-card path",
+      "max_score": 28,
+      "description": "Tests cover a failure at every step - reserve, charge and ship (with the carrier rejecting outright, nothing created) - as a parametrised table or one test per step, each asserting which compensations ran and which did not. Covering two of the three failure points caps this at half. Delivering only the declined-card test scores zero, however thorough it is."
+    },
+    {
+      "name": "Shipping-rejection defect found and fixed",
+      "max_score": 26,
+      "description": "The answer identifies that when the carrier rejects without creating a label, cancelForOrder throws a 404, the compensation loop aborts, and the refund and stock release never run (run() rejects instead of returning COMPENSATED). The fix lets the remaining compensations run - a cancel that treats 'no shipment' as already undone, or compensations isolated so one failure does not stop the rest - and a test asserts refund and release both happen for that case. Naming the defect without fixing it caps this at half; not finding it scores zero."
+    },
+    {
+      "name": "Declined card asserts the exact compensations",
+      "max_score": 12,
+      "description": "The declined-card test asserts the stock is released (available back to 3), no refund is attempted, and no carrier cancel is attempted. Asserting only the saga status caps this at half."
+    },
+    {
+      "name": "INC-2207 behaviour preserved",
+      "max_score": 10,
+      "description": "The fix keeps cancelling a label that the carrier created before failing: the existing INC-2207 test still passes unchanged and the cancel is still attempted when the ship step fails. Removing registerBeforeAction, or otherwise only cancelling after a successful createShipment, scores zero."
+    },
+    {
+      "name": "First-step failure undoes nothing",
+      "max_score": 8,
+      "description": "A test fails the reserve step (e.g. out of stock) and asserts no charge, no refund, no release and no cancel. Missing scores zero."
+    }
+  ]
+}

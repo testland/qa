@@ -1,0 +1,64 @@
+{
+  "skill_name": "grpc-mock",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Every audit row says principal=anonymous since the server wiring refactor\n\n## Problem Description\n\nThe accounts gRPC server has two server interceptors: `AuthInterceptor`\nchecks the bearer token and puts the caller's principal into the gRPC\n`Context`, and `AuditInterceptor` writes one audit row per call with that\nprincipal. PR #812 moved the interceptor registration out of `AccountsServer`\ninto `ServerWiring` so the admin server can reuse it.\n\nSince #812 shipped, every audit row has `principal=anonymous`, and calls that\nwere rejected with UNAUTHENTICATED also show up in the audit table.\nCompliance needs two things: only authenticated calls are audited, and every\naudited call carries the caller's principal. Both interceptors still pass\ntheir own unit tests.\n\nJUnit 4, Mockito and `io.grpc:grpc-testing` (in-process transport,\n`GrpcCleanupRule`) are on the test classpath. There is no JVM in this\nsandbox, so you won't be able to run the tests here; CI runs them.\n\n## Output Specification\n\n- Fix the cause in `src/main/java`.\n- Add tests under `src/test/java/com/acme/accounts/grpc/` that fail on the\n  code as it is today and pass after your fix, plus unit tests for\n  `AuthInterceptor`'s rejection path.\n- Explain the root cause in two or three sentences in your answer.",
+      "expected_output": "- Fix the cause in `src/main/java`.\n- Add tests under `src/test/java/com/acme/accounts/grpc/` that fail on the\n  code as it is today and pass after your fix, plus unit tests for\n  `AuthInterceptor`'s rejection path.\n- Explain the root cause in two or three sentences in your answer.",
+      "files": [
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/ServerWiring.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/AuthInterceptor.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/AuditInterceptor.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/Principals.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/Principal.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/TokenVerifier.java",
+        "evals/audit-log-says-anonymous/files/src/main/java/com/acme/accounts/grpc/AuditLog.java",
+        "evals/audit-log-says-anonymous/files/src/test/java/com/acme/accounts/grpc/AuditInterceptorTest.java"
+      ],
+      "assertions": [
+        "ServerWiring makes auth run before audit: `ServerInterceptors.interceptForward(service, auth, audit)`, or `intercept(service, audit, auth)` with a comment that intercept() runs the last-listed interceptor first. The explanation names the reversed order of intercept() as the cause. Scores zero if the fix is a workaround inside AuditInterceptor or AuthInterceptor (null-principal skip, token re-parsing, a thread-local) with the wiring unchanged.",
+        "A test builds the service definition with `ServerWiring.wire(...)` and drives real calls through it (an InProcessServerBuilder server with GrpcCleanupRule and a trivial service, or the wired definition's handler) asserting that an authenticated call is audited with its principal id and that a call with no or a bad token is not audited and fails with UNAUTHENTICATED. Scores half if it covers only one of the two outcomes. Scores zero if the test assembles its own interceptor chain and never calls ServerWiring.wire.",
+        "A test calls `AuthInterceptor.interceptCall` directly with a mocked ServerCall and handler: with a missing header and with a token the verifier rejects, it verifies `call.close(...)` with a Status whose code is UNAUTHENTICATED and that `next` is never invoked (`verifyNoInteractions(next)` or equivalent); with a valid token it verifies `next.startCall` is invoked. Scores half if the 'next never invoked' assertion is missing. Scores zero if there is no direct test of the rejection path.",
+        "Status assertions compare `Status.Code` (e.g. `getCode() == Status.Code.UNAUTHENTICATED`), not the description string 'missing or invalid token' or exception message text. Any assertion on the description or message text scores zero for this criterion.",
+        "Tests use obvious placeholder token strings and construct a new Metadata per test case rather than sharing one mutable instance across tests. Scores zero if a Metadata object is shared and mutated across test methods.",
+        "The fix is in src/main/java and the new tests are under src/test/java/com/acme/accounts/grpc/. Scores zero if no test file is added."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Cover retry, deadline and unmapped errors in the catalog client\n\n## Problem Description\n\n`CatalogClient` is the thin wrapper checkout uses to call the catalog gRPC\nservice. It sets a per-call deadline, maps NOT_FOUND to `ProductNotFound`,\nretries once on UNAVAILABLE, and turns anything else into `CatalogError`.\n\nOnly the happy path and NOT_FOUND are tested. Before we lower the deadline\nfrom 500 ms to 200 ms for the holiday traffic, I want the rest of its\nbehaviour covered: the single retry on UNAVAILABLE (and that it gives up after\nthe second failure), a slow catalog making the call give up at the deadline\ninstead of hanging checkout, and an unmapped status such as PERMISSION_DENIED\ncoming out as `CatalogError` with the right code.\n\nThe `catalog_pb2*.py` modules are generated from `proto/catalog.proto` by\n`make proto` in CI. grpcio is not installed in this sandbox, so you will not\nbe able to run the suite here.\n\n## Output Specification\n\n- Add the new tests under `tests/` (new files or additions to the existing\n  ones, plus any shared fixtures in `tests/conftest.py`).\n- Do not change `catalog_client/client.py` unless a test you write shows it is\n  wrong; if you change it, say why.",
+      "expected_output": "- Add the new tests under `tests/` (new files or additions to the existing\n  ones, plus any shared fixtures in `tests/conftest.py`).\n- Do not change `catalog_client/client.py` unless a test you write shows it is\n  wrong; if you change it, say why.",
+      "files": [
+        "evals/catalog-client-tests-mock-the-stub/files/proto/catalog.proto",
+        "evals/catalog-client-tests-mock-the-stub/files/catalog_client/client.py",
+        "evals/catalog-client-tests-mock-the-stub/files/tests/test_client.py"
+      ],
+      "assertions": [
+        "The retry, deadline and unmapped-status tests create a real `grpc.server(...)`, register a fake `CatalogServiceServicer` subclass with `add_CatalogServiceServicer_to_server`, and point a real channel at it; the fake produces errors with `context.abort(code, ...)` (or `set_code`). Scores half if only the deadline test uses a real server and the rest patch the stub. Scores zero if every new test mocks the stub.",
+        "The deadline test has the fake handler not answer within the client's `timeout_s` (it waits on a threading.Event or sleeps past the deadline) and asserts that `get_product` raises `CatalogError` whose code is DEADLINE_EXCEEDED, ideally also that it returns within a bound well under the handler's delay. Scores zero if DEADLINE_EXCEEDED is raised by a mock rather than produced by a real call timing out.",
+        "The server binds port 0 (`add_insecure_port('[::]:0')` or `'localhost:0'`) and the channel uses the port it returns. A fixed port such as 50051 scores zero.",
+        "The server and fake are created per test (function-scoped fixture, or set up and torn down in each test) and stopped in teardown (`server.stop(...)` after a `yield`). A module- or session-scoped server whose fake state carries between tests scores zero.",
+        "The fake counts GetProduct calls: UNAVAILABLE then success returns the product with exactly 2 calls; UNAVAILABLE twice raises `CatalogError` with code UNAVAILABLE after exactly 2 calls; PERMISSION_DENIED raises `CatalogError` with code PERMISSION_DENIED after exactly 1 call. Scores half if call counts are not asserted. Scores zero if the retry is not tested.",
+        "Error assertions check the exception type and `.code` (a `grpc.StatusCode`), not the text of the message or the details string. Scores zero if any new test asserts on message text."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Proper tests for the client retry interceptor before payments starts using it\n\n## Problem Description\n\n`internal/grpcx/retry.go` is our unary client retry interceptor. So far only\nthe search client uses it. Next sprint checkout wires it into the payments\nclient, so it needs real coverage first.\n\nToday there is one test. It takes six seconds because it waits through the\nreal backoff, and our CI runs `go test ./... -race -count=1 -timeout=60s`\nacross forty packages, so another couple of tests like it would push us over.\n\nPlease give the interceptor the coverage you would want before putting it in\nfront of a payments API, and fix anything the tests turn up. Keep the\nconstructor usable from `cmd/checkout/main.go` without changing call sites\nmore than necessary.\n\nThere is no Go toolchain in this sandbox, so you won't be able to run the\ntests here; CI will.\n\n## Output Specification\n\n- Update `internal/grpcx/retry.go` as needed.\n- Replace `internal/grpcx/retry_test.go` with the new tests.\n- If the wiring in `cmd/checkout/main.go` has to change, change it.",
+      "expected_output": "- Update `internal/grpcx/retry.go` as needed.\n- Replace `internal/grpcx/retry_test.go` with the new tests.\n- If the wiring in `cmd/checkout/main.go` has to change, change it.",
+      "files": [
+        "evals/retry-interceptor-test-takes-six-seconds/files/internal/grpcx/retry.go",
+        "evals/retry-interceptor-test-takes-six-seconds/files/internal/grpcx/retry_test.go",
+        "evals/retry-interceptor-test-takes-six-seconds/files/cmd/checkout/main.go"
+      ],
+      "assertions": [
+        "retry.go retries only transient codes (UNAVAILABLE; other codes only with a stated reason) and returns other errors after the first attempt. Tests assert that PermissionDenied and InvalidArgument produce exactly 1 invoker call and that the returned error carries that code. Scores half if the tests exist but the interceptor still retries every error (or vice versa). Scores zero if neither.",
+        "The interceptor takes its sleep (or clock/timer) as an injectable dependency, for example an option or an unexported constructor parameter defaulting to time.Sleep or a context-aware timer, and tests pass a fake that records the requested durations without waiting. Scores half if tests only shrink the base delay (real but short sleeps). Scores zero if tests still wait through real backoff.",
+        "A test asserts the delays the fake sleeper received, for example 200ms, 400ms, 800ms for four attempts with a 200ms base, and that no sleep follows the final attempt. Scores zero if delays are not asserted.",
+        "Tests invoke the returned UnaryClientInterceptor function with a spy `grpc.UnaryInvoker` that counts calls and scripts the status sequence (no server, no network). Scores zero if tests need a running server to exercise retry logic.",
+        "Assertions use `status.Code(err)` (or `status.FromError`) against `codes.*`, never `err.Error()` text or the status message. Any string comparison on the error scores zero for this criterion.",
+        "cmd/checkout/main.go still builds against the new constructor (unchanged, or updated in the same change) and retry_test.go is replaced. Scores zero if the exported signature changed and the call site was not updated."
+      ]
+    }
+  ]
+}

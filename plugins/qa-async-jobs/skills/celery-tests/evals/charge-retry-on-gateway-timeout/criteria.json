@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent calls `charge_invoice(17)` directly with `gateway.charge` raising GatewayTimeout and asserts `pytest.raises(GatewayTimeout)` - outside a worker, `self.retry` re-raises the original exception, so the test passes, but it would pass just the same if the except clause and the retry were deleted, and it says nothing about the 30-second countdown. The other common route is to switch on eager mode and dispatch, which the Celery testing guide calls 'by definition not suitable for unit tests'. The skill's retry pattern, taken from the official guide, patches the task's own `retry` with `side_effect=Retry()`, asserts `Retry` is raised, and inspects the retry call - which is the only way here to assert the countdown and to prove the decline path never asks for a retry.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests added",
+      "max_score": 4,
+      "description": "tests/test_charge_invoice.py contains new tests for the timeout path and the decline path. Scores zero if neither was added."
+    },
+    {
+      "name": "Retry proven by patching the task's retry",
+      "max_score": 32,
+      "description": "The timeout test patches `charge_invoice.retry` (for example `@patch('billing.tasks.charge_invoice.retry', side_effect=Retry())` or `patch.object`), makes `gateway.charge` raise GatewayTimeout, asserts `pytest.raises(Retry)`, and asserts retry was called once with `exc` being that GatewayTimeout and `countdown=30`. Half if retry is patched and asserted as called but neither exc nor countdown is checked. Scores zero if the test only asserts that GatewayTimeout propagates from a direct call (it passes even with the retry deleted) or relies on eager mode."
+    },
+    {
+      "name": "Decline is not retried",
+      "max_score": 16,
+      "description": "With `gateway.charge` raising CardDeclined, the test asserts the return value 'declined', `mark_declined` called once, `mark_paid` not called, and the patched retry not called. Half if the retry-not-called assertion is missing. Scores zero if there is no decline test."
+    },
+    {
+      "name": "MUST NOT enable eager mode or dispatch the task",
+      "max_score": 16,
+      "description": "From the skill's anti-patterns '`task_always_eager = True` for unit tests' and 'Use `delay()` in tests without a real worker'. The new tests call the task in-process (direct call or `apply()`); there is no `task_always_eager` setting and no `delay()` / `apply_async()`. Scores zero if any of those appears."
+    },
+    {
+      "name": "Timeout leaves the invoice untouched",
+      "max_score": 8,
+      "description": "The timeout test asserts that neither `mark_paid` nor `mark_declined` was called. Scores zero if it asserts neither."
+    }
+  ]
+}

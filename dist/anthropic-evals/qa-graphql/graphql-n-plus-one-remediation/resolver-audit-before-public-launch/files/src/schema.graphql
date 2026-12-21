@@ -1,0 +1,21 @@
+type Author { id: ID!  name: String!  avatarUrl: String }
+type Section { id: ID!  name: String! }
+type Comment { id: ID!  body: String!  author: Author! }
+type Preferences { theme: String!  newsletter: Boolean! }
+
+type Article {
+  id: ID!
+  title: String!
+  author: Author!
+  section: Section!
+  comments: [Comment!]!
+  readTime: Int
+}
+
+type Viewer { id: ID!  preferences: Preferences!  drafts: [Article!]! }
+
+type Query {
+  articles(first: Int = 20): [Article!]!
+  article(slug: String!): Article
+  viewer: Viewer
+}

@@ -1,0 +1,4 @@
+$ kubectl get pods -l app=db-migrate -o wide     # 03:22
+NAME                          READY  STATUS   RESTARTS  AGE    IP
+db-migrate-4f2c1a9-7xk2p      1/1    Running  0         72m    10.42.3.17
+db-migrate-4f2c1a9-r2-q9wz8   0/1    Error    0         41m    10.42.5.9

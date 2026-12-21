@@ -1,0 +1,6 @@
+$ atlas migrate status --env prod
+Migration Status: OK
+  -- Current Version: 20261208093000
+  -- Next Version:    Already at latest version
+  -- Executed Files:  2
+  -- Pending Files:   0

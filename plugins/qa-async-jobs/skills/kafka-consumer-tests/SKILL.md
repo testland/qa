@@ -125,8 +125,18 @@ Two commit strategies:
 
 | Strategy | KafkaJS config | Risk |
 |---|---|---|
-| Auto-commit | `autoCommit: true` (default) | offset committed before processing finishes - can skip on crash |
+| Auto-commit | `autoCommit: true` (default) | resolved offsets committed after the whole batch (or at `autoCommitInterval` / `autoCommitThreshold`) - a crash mid-batch re-delivers messages already processed |
 | Manual commit | `autoCommit: false` + `commitOffsetsIfNecessary()` | offset committed only after processing - at-least-once |
+
+Per [kjs-consuming][kjs-consuming] (accessed 2026-12-19): "All
+resolved offsets will be committed to Kafka after processing the
+whole batch." With `eachMessage`, KafkaJS resolves a message's offset
+only after the handler's promise resolves ([runner.js][kjs-runner],
+v2.2.4, accessed 2026-12-19), so auto-commit never commits a message
+the handler is still processing: both strategies are at-least-once,
+and manual commit lets the test choose the commit point.
+
+[kjs-runner]: https://github.com/tulios/kafkajs/blob/v2.2.4/src/consumer/runner.js
 
 ```typescript
 it('consumes messages and commits offsets manually', async () => {
@@ -396,9 +406,11 @@ For Java, replace the Node steps with `actions/setup-java` and
 | Use `ReadMessage` (kafka-go) for at-least-once tests | Commits before caller processes; at-most-once on crash | Use `FetchMessage` + `CommitMessages` |
 | Share `groupId` across parallel tests | Rebalance storms; flaky message allocation | Use unique `groupId` per test (e.g. append `uuid`) |
 | Skip `await producer.disconnect()` / `r.Close()` | Goroutine / connection leaks; CI hangs | Close in `afterAll` / `defer` |
-| Assert message count with `autoCommit: true` | Offset committed before processing; race on crash path | Use `autoCommit: false` + manual commit for assertion tests |
+| Assert exact counts across a restart with `autoCommit: true` | By default offsets are committed after each batch (Step 3), so a restart mid-batch re-delivers processed messages and the count includes duplicates | Use `autoCommit: false` + manual commit for assertion tests |
 | Test EOS with `readUncommitted: true` | Consumer sees aborted messages; false-passing test | Keep `readUncommitted: false` (default) |
-| Use `sessionTimeout` > `rebalanceTimeout` | Rebalance never completes | Ensure `sessionTimeout` < `rebalanceTimeout` |
+| Set `heartbeatInterval` >= `sessionTimeout` | KafkaJS throws `KafkaJSNonRetriableError` when the consumer is created ([consumer/index.js][kjs-consumer-src], v2.2.4, accessed 2026-12-19) | Keep `heartbeatInterval` lower than `sessionTimeout`, about a third of it |
+
+[kjs-consumer-src]: https://github.com/tulios/kafkajs/blob/v2.2.4/src/consumer/index.js
 
 ## Limitations
 
@@ -427,6 +439,10 @@ For Java, replace the Node steps with `actions/setup-java` and
 - [kafka.js.org/docs/consuming][kjs-consuming] - `eachMessage` /
   `eachBatch`, `fromBeginning`, auto-commit vs manual commit,
   `sessionTimeout`, `rebalanceTimeout`, `readUncommitted`
+- [kafkajs `src/consumer/runner.js`][kjs-runner] and
+  [`src/consumer/index.js`][kjs-consumer-src] (v2.2.4, accessed
+  2026-12-19) - offset resolved after `eachMessage` returns;
+  `heartbeatInterval` must be lower than `sessionTimeout`
 - [kafka.js.org/docs/transactions][kjs-tx] - transactional producer,
   `idempotent: true`, `maxInFlightRequests: 1`, `sendOffsets()`,
   `commit()` / `abort()`

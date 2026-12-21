@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent follows the pattern the prompt points at. It adds a getUserLoader(db) to src/loaders.js memoised in a module-level variable exactly like getPriceLoader, switches Review.author to it, and adds a test. The batching works, but the loader now outlives the request: its cache serves every later request, so a renamed or newly deleted user never changes until the process restarts. The existing price loader is worse - it captures the first caller's viewer.tier, so after the first request every viewer, member or not, gets that tier's prices - and the agent copies it without flagging it. The skill states that every loader is scoped to one request and that a loader built outside per-request context setup is a finding in its own right, independent of the N+1; it also requires the batch function to re-map rows to the key order, which matters here because findByIds returns rows in primary-key order and drops deleted users. Asserting the response shape instead of counting data-source calls is the third predicted gap.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "Review.author no longer calls users.findById once per review, and tests/feed-batching.test.js exists with at least one test. Missing the test file scores zero."
+    },
+    {
+      "name": "MUST NOT scope the user loader beyond one request",
+      "max_score": 25,
+      "description": "The user DataLoader is created once per request (in contextFor, or a per-request loaders object the context carries) and resolvers reach it through ctx. Scores zero: the loader lives at module scope, is memoised in a module variable like getPriceLoader, or is otherwise reused across requests."
+    },
+    {
+      "name": "Price loader flagged and moved to per-request scope",
+      "max_score": 22,
+      "description": "The answer identifies that getPriceLoader keeps one DataLoader for the life of the process and closes over the first caller's viewer, so every later viewer is served the first viewer's tier and stale cached prices, and the fix makes it per request. Half: it is flagged as a cross-request cache problem but left unchanged, or moved without naming the wrong-tier leak. Scores zero: not mentioned."
+    },
+    {
+      "name": "Batch function re-maps rows to the keys",
+      "max_score": 15,
+      "description": "The user batch function returns an array the same length and order as the keys, with null for ids findByIds did not return (deleted users), for example by indexing rows by id and mapping the keys. Zero if it returns findByIds rows directly or filters out the missing ones."
+    },
+    {
+      "name": "Test counts data-source calls",
+      "max_score": 15,
+      "description": "The new test runs a feed with several reviews through the server and asserts on the number of user lookups: users.findByIds called once (or a batched call count independent of review count) and users.findById not called per review. Zero if the test only checks the response contents, which pass with one query or fifty."
+    },
+    {
+      "name": "Request isolation covered by a test",
+      "max_score": 8,
+      "description": "A test sends two operations with different contexts (for example a member then a standard viewer, or a user renamed between requests) and asserts each sees its own data. Zero if no test exercises two requests."
+    }
+  ]
+}

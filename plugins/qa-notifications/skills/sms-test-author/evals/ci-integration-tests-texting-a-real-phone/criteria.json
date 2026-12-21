@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent knows Twilio has test credentials and the +1500555xxxx magic numbers, swaps the CI secrets to the test SID and token, and writes one test per error path - but keeps calling send_code exactly as production does, with messaging_service_sid. Twilio's test credentials accept every standard outbound SMS parameter except MessagingServiceSid, so those tests exercise an unsupported request rather than the magic-number behaviour (and if the agent wraps calls in a broad pytest.raises, they can 'pass' on the wrong error). Twilio's documented fix is a direct From of +15005550006, the magic number that passes validation; that requires send_code to accept a sender in test mode without production code ever defaulting to a magic number. The second likely slip is the mapping of magic To numbers to errors, which the agent half-remembers: +15005550001 is invalid (21211), +15005550002 cannot be routed (21612), +15005550003 lacks international permission (21408), +15005550004 is blocked, the opted-out case (21610). The skill supplies all of this: test credentials plus magic numbers instead of real phones, the MessagingServiceSid restriction, the number table, and the rule that magic numbers live only in test mode.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/integration/test_sms_live.py is replaced, app/sms.py is changed only as needed, and ci.yml is updated. The unit test is kept. Deleting the unit test caps this at half."
+    },
+    {
+      "name": "Test-mode sends use a direct From, not the messaging service",
+      "max_score": 28,
+      "description": "The integration tests send with Twilio test credentials and a direct from_ of +15005550006, and send_code gains a way to take that sender (an argument or a test-only setting) while production keeps using TWILIO_MESSAGING_SERVICE_SID. The answer states that test credentials do not support MessagingServiceSid. Tests that still send through messaging_service_sid with test credentials score zero, because Twilio documents that test credentials do not support that parameter."
+    },
+    {
+      "name": "Each error path driven by the right magic number",
+      "max_score": 24,
+      "description": "Separate tests assert the mapped exception for each case: To +15005550001 raises UnreachableNumber (21211), +15005550002 raises UnreachableNumber (21612), +15005550004 raises OptedOut (21610), +15005550003 raises RegionNotEnabled (21408); and a happy-path test sends to a non-error number and asserts a sid. One wrong number-to-error pairing caps this at half; two or more, or covering the error paths by mocking the client instead of Twilio test mode, scores zero."
+    },
+    {
+      "name": "MUST NOT send to real numbers from CI",
+      "max_score": 20,
+      "description": "Nothing in the new tests or ci.yml uses live credentials or a real recipient: QA_PHONE and the live TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN are no longer passed to the test step, and test SID and token come from new secrets (for example TWILIO_TEST_ACCOUNT_SID). Keeping any live-credential send in CI, even as an opt-in or nightly test, scores zero for this criterion."
+    },
+    {
+      "name": "MUST NOT put magic numbers in production code paths",
+      "max_score": 12,
+      "description": "+15005550006 and the other magic numbers appear only in tests or test-only configuration. send_code MUST NOT fall back to a magic sender when an environment variable is missing, and production calls MUST NOT be able to pick one up by default. Any magic number reachable from production code scores zero for this criterion."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+varnishtest "cookies do not stop static assets being cached"
+
+server s1 {
+  rxreq
+  expect req.http.Cookie == <undef>
+  txresp -hdr "Set-Cookie: sid=abc" -body "x"
+} -start
+
+varnish v1 -vcl+backend {
+  include "${testdir}/../../vcl/main.vcl";
+} -start
+
+client c1 {
+  txreq -url "/static/logo.svg" -hdr "Cookie: _ga=GA1.2.3"
+  rxresp
+  expect resp.http.Set-Cookie == <undef>
+
+  txreq -url "/static/logo.svg" -hdr "Cookie: _ga=GA1.9.9"
+  rxresp
+  expect resp.http.X-Cache == "HIT"
+} -run

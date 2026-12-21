@@ -3,6 +3,13 @@
 Install Azure Functions Core Tools v4 and Azurite, scaffold the app, and start
 the local host. Companion to the `azure-functions-tests` skill.
 
+Contents:
+- [Install](#install)
+- [Project initialisation](#project-initialisation)
+- [local.settings.json](#localsettingsjson)
+- [Start Azurite](#start-azurite)
+- [Start the local Functions host](#start-the-local-functions-host)
+
 ## Install
 
 ```bash

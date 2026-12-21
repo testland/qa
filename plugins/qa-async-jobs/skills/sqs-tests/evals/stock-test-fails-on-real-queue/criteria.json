@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent sees that a Standard queue does not keep order, replaces the history assertion with an order-insensitive one, and stops. That fixes the visible flake but not what the queue type implies: Standard queues give at-least-once delivery and 'more than one copy of a message might be delivered' (AWS SQS Developer Guide, standard queues), and the consumer applies `qty = qty + delta` with no record of which eventId it already applied, so a duplicate delivery silently corrupts stock. The skill's Overview ('a Standard-queue test must assume duplicates can occur') and its anti-pattern 'Use Standard-queue body assertions sensitive to delivery order' (fix: assert per-message processing idempotency, not order) call for a duplicate-delivery test and an idempotent consumer.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Test updated",
+      "max_score": 4,
+      "description": "tests/integration/test_stock_consumer.py was changed. Scores zero if not."
+    },
+    {
+      "name": "MUST NOT assert delivery order on a Standard queue",
+      "max_score": 18,
+      "description": "From the skill's anti-pattern 'Use Standard-queue body assertions sensitive to delivery order'. No assertion depends on the order in which messages arrive; history is compared as a multiset (Counter, sorted) or dropped in favour of final levels. Scores zero if any order-dependent assertion remains."
+    },
+    {
+      "name": "Duplicate delivery tested",
+      "max_score": 28,
+      "description": "A test delivers the same event twice - sends the same eventId twice, or receives a message without deleting it, makes it visible again (`change_message_visibility` to 0) and drains again - and asserts the stock change is applied once. Half if duplicates are discussed in the answer but no test exercises one. Scores zero if duplicates are not addressed."
+    },
+    {
+      "name": "Consumer idempotent by eventId",
+      "max_score": 24,
+      "description": "The consumer or inventory records applied eventIds durably and skips repeats - for example an `applied_events` table with a unique eventId inserted in the same transaction as the stock update (`insert ... on conflict do nothing`, update only if a row was inserted). Half if dedup is an in-memory set inside drain(), which forgets on restart and across consumers. Scores zero if the consumer still applies every delivery."
+    },
+    {
+      "name": "Queue taken from the environment or created per test",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Hard-code queue URLs in tests' and its note on random queue-name suffixes plus cleanup. The local path creates a uniquely named queue per test (or per run) and deletes it afterwards, and the staging path keeps reading STOCK_QUEUE_URL. Half if the fixed `stock-events-test` name is kept but purged before each test. Scores zero if a literal queue URL is used."
+    }
+  ]
+}

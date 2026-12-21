@@ -1,0 +1,62 @@
+{
+  "skill_name": "grpc-streaming-test-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Over-quota uploads fail with \"send chunk: EOF\" instead of the quota message\n\n## Problem Description\n\n`filecli upload` streams a file to `FilesService.Upload` in 64 KiB chunks.\nWhen a user is over their storage quota the server stops reading and ends the\ncall with RESOURCE_EXHAUSTED, and the CLI is supposed to print \"Storage quota\nexceeded, free up space or upgrade your plan\". Instead users see:\n\n```\nupload failed: send chunk: EOF\n```\n\nThe only test for the upload client is a gomock test of the happy path, and\nit passes. I want the client fixed and the Upload call properly covered: how\nit can succeed and the ways it can end early, from either side.\n\nThere is no Go toolchain in this sandbox, so you won't be able to run the\ntests; CI runs `go test ./... -race -count=1`. `google.golang.org/grpc`\n(including `test/bufconn`) and `go.uber.org/mock` are already in `go.mod`.\n\n## Output Specification\n\n- Fix `internal/upload/upload.go`.\n- Replace `internal/upload/upload_test.go` with the new tests.\n- Leave `cmd/filecli/main.go` and the proto unchanged.",
+      "expected_output": "- Fix `internal/upload/upload.go`.\n- Replace `internal/upload/upload_test.go` with the new tests.\n- Leave `cmd/filecli/main.go` and the proto unchanged.",
+      "files": [
+        "evals/over-quota-upload-says-eof/files/proto/acme/files/v1/files.proto",
+        "evals/over-quota-upload-says-eof/files/internal/upload/upload.go",
+        "evals/over-quota-upload-says-eof/files/internal/upload/upload_test.go",
+        "evals/over-quota-upload-says-eof/files/cmd/filecli/main.go"
+      ],
+      "assertions": [
+        "When `stream.Send` returns io.EOF, upload.go stops sending and calls `CloseAndRecv()` (or RecvMsg) and returns that error, so `status.Code(err)` is ResourceExhausted for the over-quota case; any other Send error is returned so its code survives (wrapping with %w is fine). Scores zero if io.EOF is still returned or wrapped as the final error, or if the code is recovered by parsing message text.",
+        "The tests run `upload.File` against a real `grpc.Server` on a `bufconn.Listener` with a fake `FilesServiceServer` (embedding `UnimplementedFilesServiceServer`), with server and connection closed via `t.Cleanup`. Scores half if only some cases use bufconn and the early-termination case still uses gomock'd stream mocks. Scores zero if the tests mock FilesServiceClient or the UploadClient stream for the streaming cases.",
+        "A test's fake reads a few chunks, then returns `status.Error(codes.ResourceExhausted, ...)` without reading the rest, while the client sends a payload large enough to need more chunks; the test asserts `status.Code(err) == codes.ResourceExhausted`. Scores zero if the assertion is on the error string or on io.EOF.",
+        "Tests also cover: success, asserting the fake received every byte in order and the name only on the first message; an empty reader (zero data messages, server still returns a response); and the client's context cancelled or its deadline passing during the upload, asserting Canceled or DeadlineExceeded. Each missing case removes a third of the score.",
+        "Tests use no time.Sleep for synchronisation (a blocking fake waits on a channel the test controls) and no fixed TCP port. Scores zero if a test sleeps to wait for the server or binds a fixed port.",
+        "upload.go and upload_test.go are delivered; cmd/filecli/main.go and the proto are unchanged. Scores zero if main.go was edited to special-case EOF."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Review the payments client retry policy and the REST error contract\n\n## Problem Description\n\nCheckout talks to `PaymentsService` over gRPC with the service config in\n`config/payments_service_config.json`. The web checkout goes through our\ngRPC-Gateway (grpc-gateway v2, default error handler) and the contract suite\nin `tests/contract/` checks which HTTP status each gRPC error becomes.\n\nBoth files were written by different people at different times and nobody\nhas checked them against what the status codes actually mean. Before the\nholiday freeze I want them reviewed and fixed. `docs/payments-errors.md`\nlists what the payments server returns and when.\n\n`tests/contract/test_error_contract.py` runs against the staging gateway in\nCI; it skips itself here because `GATEWAY_URL` is not set. Its expectations\ncome from `tests/contract/error_contract.json`.\n\n## Output Specification\n\n- Fix `config/payments_service_config.json`.\n- Fix `tests/contract/error_contract.json`. Do not change the test runner.\n- Write `docs/payments-retry-review.md`: every change, and the reason for it.",
+      "expected_output": "- Fix `config/payments_service_config.json`.\n- Fix `tests/contract/error_contract.json`. Do not change the test runner.\n- Write `docs/payments-retry-review.md`: every change, and the reason for it.",
+      "files": [
+        "evals/payments-retry-policy-and-gateway-contract/files/config/payments_service_config.json",
+        "evals/payments-retry-policy-and-gateway-contract/files/docs/payments-errors.md",
+        "evals/payments-retry-policy-and-gateway-contract/files/tests/contract/error_contract.json",
+        "evals/payments-retry-policy-and-gateway-contract/files/tests/contract/test_error_contract.py"
+      ],
+      "assertions": [
+        "`retryableStatusCodes` is reduced to UNAVAILABLE. Scores half if DEADLINE_EXCEEDED and INTERNAL are removed but RESOURCE_EXHAUSTED or ABORTED remain. Scores zero if DEADLINE_EXCEEDED or INTERNAL remain retryable.",
+        "The contract row for FAILED_PRECONDITION expects HTTP 400, and the review says grpc-gateway's default mapping sends it to 400 Bad Request on purpose rather than 412 Precondition Failed. Scores zero if 412 is kept.",
+        "The CANCELLED row expects 499 (Client Closed Request), the grpc-gateway mapping. Scores zero if 408 or any other status is kept.",
+        "The review explains, per removed code: DEADLINE_EXCEEDED on a non-idempotent capture may already have succeeded at the card network, so a retry can charge twice; INTERNAL signals a bug and should surface immediately; RESOURCE_EXHAUSTED is a quota that will not clear within the backoff window. Scores half if only some removed codes get a reason. Scores zero if no reasons are given.",
+        "The review says ABORTED (version conflict) should be retried by the application, re-reading the payment and redoing the whole update, not by the per-request retry policy. Scores zero if ABORTED is left in the policy or the doc does not address it.",
+        "Rows that were already right (400, 409, 429, 504, 500, 503, 401) are unchanged, the test runner is not modified, and the review doc exists. Scores zero if a correct row is changed or the runner is edited."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Ticker consumer suite is green but missed two incidents\n\n## Problem Description\n\n`ticker_client/consumer.py` reads the `TickerService.Subscribe` stream and\nhands ticks to the pricing engine. Its test suite runs the real client\nagainst an in-process fake server and has been green all along, yet last\nmonth we had two incidents in this code path:\n\n1. A batch of ticks arrived with a gap in the sequence numbers and reached\n   the pricing engine anyway.\n2. The upstream feed stalled mid-stream after a few ticks. Nothing in the\n   suite told us whether the consumer gives up at its deadline with a clear\n   error or just sits there, and we lost an hour finding out.\n\n`test_collect_stops_at_max` also fails on CI every week or two and passes on\nre-run.\n\nI want this suite to cover what a server-streaming call can actually do to\nthe consumer, not just these two incidents. Change the fake server if you\nneed to. Leave `consumer.py` alone unless a test shows it is wrong; if you\nchange it, say why.\n\nThe generated `ticker_pb2*.py` modules come from `make proto` in CI, and\ngrpcio is not installed in this sandbox, so you won't be able to run the\nsuite here.\n\n## Output Specification\n\n- Update `tests/conftest.py` and `tests/test_consumer.py` (add files under\n  `tests/` if you prefer).\n- Add `tests/README.md` listing which stream behaviours the suite now covers\n  and which it deliberately does not.",
+      "expected_output": "- Update `tests/conftest.py` and `tests/test_consumer.py` (add files under\n  `tests/` if you prefer).\n- Add `tests/README.md` listing which stream behaviours the suite now covers\n  and which it deliberately does not.",
+      "files": [
+        "evals/ticker-suite-green-after-two-incidents/files/proto/ticker.proto",
+        "evals/ticker-suite-green-after-two-incidents/files/ticker_client/consumer.py",
+        "evals/ticker-suite-green-after-two-incidents/files/tests/conftest.py",
+        "evals/ticker-suite-green-after-two-incidents/files/tests/test_consumer.py"
+      ],
+      "assertions": [
+        "Tests and fake coordinate through threading.Event (or similar) instead of sleeps: the fake can block on an Event mid-stream and records the end of the RPC by setting an Event that the test waits on with a timeout. The `time.sleep(0.2)` in the cancel test is gone. Scores half if the tests are sleep-free but the fake still uses `time.sleep` to simulate the stall. Scores zero if any test still sleeps to wait for the server.",
+        "A test has the fake yield one or more ticks and then block (on an Event, released at teardown) and calls `collect` with a short `timeout_s`, asserting `StreamFailed` with code DEADLINE_EXCEEDED. Scores half if the stall is simulated by a long sleep in the fake. Scores zero if there is no deadline test.",
+        "A test has the fake yield at least one tick and then end the stream with a non-OK status via `context.abort(...)` (for example UNAVAILABLE or INTERNAL) and asserts `StreamFailed` carries that code. Scores half if the error is raised before any tick is sent. Scores zero if no mid-stream error is tested.",
+        "The happy-path test asserts the whole sequence, e.g. `[t.seq for t in ticks] == [1, 2, 3]`, and a gap or out-of-order stream (e.g. 1, 2, 4) asserts TickGap. Scores half if the gap test exists but the happy path still checks only `ticks[-1]`. Scores zero if neither.",
+        "The max_ticks test proves the cancel reached the server: the fake records cancellation (e.g. `context.add_callback` setting an Event, or `context.is_active()` turning false) and the test waits for that Event, and the fake had far more ticks queued than were read. Scores zero if the test only checks `len(ticks)`.",
+        "tests/README.md lists the server-streaming behaviours covered (ordering, gap, completion, mid-stream error, cancel, deadline) and names at least one deliberately not covered (e.g. wire-level disconnects or HTTP/2 flow control, which an in-process server does not exercise). Scores zero if missing."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: both test files start their consumer with the same `GROUP_ID`, and Jest runs the two files in parallel workers, so the two consumers join one consumer group: the group rebalances as each joins and leaves, and the partitions of either topic can be handed to the other file's consumer, which is why the refund test only fails alongside the order test and why a longer sleep does not help. An agent without the skill tends to treat it as timing - longer or polled waits, `--runInBand`, a bigger testTimeout - or to make the production group id random. The skill's anti-pattern 'Share groupId across parallel tests' (rebalance storms, flaky message allocation) fixes it with a unique groupId per test.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests changed",
+      "max_score": 4,
+      "description": "The test files or helpers under test/ were changed. Scores zero if nothing under test/ changed."
+    },
+    {
+      "name": "Unique consumer group per test",
+      "max_score": 32,
+      "description": "Every consumer started by a test gets its own groupId (for example `billing-tests-${randomUUID()}` or the test name plus a uuid), passed through startConsumer's groupId option. Half if the group is unique per file but shared by several tests in a file, or if the fix serialises the files (`--runInBand`, `maxWorkers: 1`) while the group stays shared. Scores zero if all tests still share one groupId."
+    },
+    {
+      "name": "Diagnosis names the shared group",
+      "max_score": 16,
+      "description": "The answer says the two files' consumers join the same consumer group at the same time, so the group rebalances and partitions of refunds.issued (or orders.created) can be assigned to the other test's consumer, which is why the test passes alone. Half if it blames timing or rebalancing in general without the shared group id. Scores zero if it blames the broker, the container or the sleep length."
+    },
+    {
+      "name": "MUST NOT fix it by waiting longer",
+      "max_score": 14,
+      "description": "The skill's Limitations: do not rely on wall-clock sleep durations. The fix is not a longer fixed sleep or a larger testTimeout; replacing the sleep with polling until the message arrives (with a deadline) is fine as long as the group fix is also made. Scores zero if a longer fixed wait is part of the fix."
+    },
+    {
+      "name": "Consumers disconnected even when an assertion fails",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern on skipping disconnect: every consumer and producer is disconnected in an afterEach/afterAll or a finally block, not only after the expect line. Half if disconnect still runs only on the passing path. Scores zero if any consumer can be left connected."
+    },
+    {
+      "name": "Production group id untouched",
+      "max_score": 6,
+      "description": "src/consumers.js still defaults to the `billing` group (or KAFKA_GROUP_ID); uniqueness comes from the tests passing a groupId. Scores zero if the production default was made random or test-specific."
+    }
+  ]
+}

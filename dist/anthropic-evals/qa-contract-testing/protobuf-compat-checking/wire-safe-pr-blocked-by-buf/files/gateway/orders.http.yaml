@@ -1,0 +1,9 @@
+# grpc-gateway HTTP mapping for the partner REST API (JSON via protojson).
+type: google.api.Service
+config_version: 3
+http:
+  rules:
+    - selector: acme.orders.v1.OrderService.GetOrder
+      get: /v1/orders/{id}
+    - selector: acme.orders.v1.OrderService.ListOrders
+      get: /v1/orders

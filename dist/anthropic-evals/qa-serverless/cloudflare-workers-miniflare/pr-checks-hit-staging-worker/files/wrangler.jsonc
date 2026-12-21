@@ -1,0 +1,14 @@
+{
+  "name": "cart-worker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "kv_namespaces": [{ "binding": "CATALOG", "id": "4d1c7a2e9b3f4e6a8c0d2f4a6b8c0e13" }],
+  "durable_objects": { "bindings": [{ "name": "CART", "class_name": "Cart" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cart"] }],
+  "env": {
+    "staging": {
+      "kv_namespaces": [{ "binding": "CATALOG", "id": "9f8e7d6c5b4a39281706f5e4d3c2b1a0" }],
+      "durable_objects": { "bindings": [{ "name": "CART", "class_name": "Cart" }] }
+    }
+  }
+}

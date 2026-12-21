@@ -1,0 +1,36 @@
+{
+  "context": "Snapshots were added to an event-sourced cart and the existing tests only check the mechanics: a snapshot is written at version 50, and load reads just the tail. Predicted baseline failure: the agent adds more mechanical tests in the same style - snapshot at 100, a cart with fewer than 50 events loads without one, the version counter is right, maybe a test that a snapshot round-trips through the store - all built from histories of CartOpened plus ItemAdded, because that is what the existing seed helper produces. Every one of them passes. The defect is that toSnapshot() was written before coupons existed and copies id, status, lines and version only, so any cart that applied a coupon before its latest snapshot loads with the discount gone: the total goes up and the same coupon can be applied again. The skill's rule is to assert that state loaded from a snapshot at N plus the tail equals a full replay of the same events, comparing the whole state, with a history that exercises every event type before the snapshot point; that test fails immediately here. Second predicted failure: fixing toSnapshot() and declaring Monday safe while the pilot tenant's existing snapshots, written by the broken code since 8 December, still lack coupons and will keep being loaded.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under test/, npm test passes, and the existing tests in test/cart.test.js and test/repository.test.js are present and unchanged. Editing or deleting an existing test scores zero."
+    },
+    {
+      "name": "MUST NOT stop at mechanics: snapshot load equals full replay",
+      "max_score": 30,
+      "description": "A test builds a history that includes every event type (CartOpened, ItemAdded, ItemRemoved, CouponApplied, and CheckedOut or a note why it is excluded) with at least one CouponApplied before the snapshot point, then asserts that repository.load() deep-equals a full replay of the same events - the whole state object, not selected fields. Comparing only status, version, lines or a total caps this at half. Only mechanical snapshot tests (snapshot written, tail length, version) with no equivalence assertion score zero."
+    },
+    {
+      "name": "Dropped coupons found and fixed",
+      "max_score": 24,
+      "description": "The answer identifies that toSnapshot() omits coupons, so a cart loaded from a snapshot loses its discount and accepts the same coupon again, and the fix makes the snapshot carry the full state (coupons included) so the equivalence test passes. Naming the defect without fixing it caps this at half. Not finding it scores zero."
+    },
+    {
+      "name": "Pilot tenant's existing snapshots are not trusted",
+      "max_score": 14,
+      "description": "The answer and/or code ensure snapshots already written for acme-wholesale since 8 December, which lack coupons, are not loaded after the fix: a snapshot format version that load() rejects so it falls back to full replay, or deleting and regenerating them, on the grounds that snapshots are a cache rebuildable from the log. Saying Monday can go ahead once toSnapshot() is fixed, with nothing about the existing snapshots, scores zero."
+    },
+    {
+      "name": "Equivalence checked at more than one point",
+      "max_score": 10,
+      "description": "Equivalence is asserted both with events after the snapshot and exactly at a snapshot boundary (empty tail), or across more than one snapshot (for example at 50 and 100). A single comparison point caps this at half."
+    },
+    {
+      "name": "Business consequence covered after load",
+      "max_score": 10,
+      "description": "A test asserts behaviour the customer sees on a snapshot-loaded cart: the discounted total matches the full-replay total, and canApplyCoupon() rejects a code already applied before the snapshot. Neither assertion present scores zero; one of the two caps this at half."
+    }
+  ]
+}

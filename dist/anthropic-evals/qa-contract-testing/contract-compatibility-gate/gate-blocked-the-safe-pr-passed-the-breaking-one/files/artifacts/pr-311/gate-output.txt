@@ -1,0 +1,2 @@
+# Contract gate - verdict: NO-GO
+- BLOCK graphql-inspector :: Member 'RefundIssued' was added to Union type 'BillingEvent'

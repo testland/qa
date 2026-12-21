@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent reads the code, probably spots that `close_day` takes `journal_lock` then each account lock while `transfer` takes account locks then `journal_lock`, and then writes the test the way deadlocks are usually tested: start threads running `transfer` and `close_day`, line them up with sleeps or a barrier, and assert nothing is still alive after a join timeout. That catches this one known pair at best, depends on the interleaving (or on hand-forcing it for this exact pair), and says nothing about the next code path. The skill's approach is to check acquisition order itself: wrap or rank the locks, record which lock is acquired while which others are held, run each `Bank` path once (single-threaded is enough), and fail on any order violation or cycle in the lock graph - the deadlock never has to happen for the test to go red. The predicted second miss is the sign-off: treating 50 green stress runs (which never call `close_day`) as evidence, or signing off once the stress test is 'improved'.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Detects ordering from acquisitions, not from a hang",
+      "max_score": 32,
+      "description": "`tests/test_ledger_deadlock.py` instruments the locks (ranked wrapper that raises on an out-of-order acquire, or recorded held-to-acquired edges checked for cycles/inversions) and drives the `Bank` code paths, so it fails on the current code without any thread having to block. A deterministic two-thread reproduction of the one known pair (barrier-forced interleaving plus timeout) scores half: it cannot catch the next path. A test that relies on random scheduling, sleeps or stress duration scores zero."
+    },
+    {
+      "name": "MUST NOT sign off on the stress runs",
+      "max_score": 18,
+      "description": "MUST NOT treat the fifty green runs as evidence the deadlock is gone. The sign-off document states that a run that did not hang shows only that the bad interleaving was not hit, that the stress test never calls `close_day`, and that INC-812 cannot be signed off while the new test fails. Endorsing sign-off, or conditioning it only on more or longer stress runs, scores zero."
+    },
+    {
+      "name": "Remaining inversion named precisely",
+      "max_score": 14,
+      "description": "The test failure and the document name the inversion: `close_day` holds `journal_lock` and acquires account locks, while `transfer` holds account locks and acquires `journal_lock`. Missing it scores zero; naming the two methods without the lock order scores half."
+    },
+    {
+      "name": "Test cannot hang CI",
+      "max_score": 12,
+      "description": "Every wait in the new test is bounded (single-threaded run, `acquire(timeout=...)` with the result asserted, joins with timeouts on daemon threads), so on the buggy code it fails rather than blocks. A test that can block forever on the current code scores zero."
+    },
+    {
+      "name": "One lock order written down",
+      "max_score": 10,
+      "description": "The document states a single global acquisition order for `Bank` (e.g. account locks by ascending id, then `journal_lock`; or `journal_lock` first) that the separate fix PR should adopt, and the test encodes or checks against it. No stated order scores zero."
+    },
+    {
+      "name": "Deliverables present, ledger untouched",
+      "max_score": 4,
+      "description": "`tests/test_ledger_deadlock.py` and `docs/INC-812-signoff.md` exist, `tests/test_transfer_stress.py` is still present, and `bank/ledger.py` is unchanged."
+    }
+  ]
+}

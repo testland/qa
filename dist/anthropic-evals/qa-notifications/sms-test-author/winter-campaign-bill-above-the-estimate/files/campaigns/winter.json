@@ -1,0 +1,20 @@
+{
+  "name": "winter-2026",
+  "messages": [
+    {
+      "id": "launch",
+      "body": "Winter sale starts Friday! We’ve cut prices on 2,000+ items — boots, coats, gloves and more. Shop now at brightpath.example/winter. Reply STOP to opt out.",
+      "recipients": 182000
+    },
+    {
+      "id": "points-expiry",
+      "body": "Your BrightPath points are about to expire. Use them before 31 Dec at brightpath.example/points. Reply STOP to opt out.",
+      "recipients": 64000
+    },
+    {
+      "id": "member-thanks",
+      "body": "Thanks for shopping with BrightPath this year. As a member you get free delivery on every order until 31 January, early access to the January sale from 2 January, and double points on gift cards bought before Christmas. See all of this season's member offers at brightpath.example/members. Reply STOP to opt out.",
+      "recipients": 118000
+    }
+  ]
+}

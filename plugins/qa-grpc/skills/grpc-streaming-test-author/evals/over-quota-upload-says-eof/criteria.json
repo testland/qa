@@ -1,0 +1,36 @@
+{
+  "context": "A Go client-streaming upload wraps the error from stream.Send and returns it. Per grpc-go, when the server ends the stream, SendMsg returns io.EOF and the real status must be read with RecvMsg / CloseAndRecv. Predicted baseline failure: the agent either special-cases the message text, or fixes the io.EOF path but extends the existing gomock test, scripting Send to return io.EOF and CloseAndRecv to return RESOURCE_EXHAUSTED - a test that encodes the agent's own assumption about the transport and would pass whatever grpc-go really does. The skill's harness rule for streaming is an in-process server (bufconn), never interface mocks, because mocks skip the marshalling and stream semantics the contract depends on; and its client-streaming categories (success, server completes or fails before the client finishes, empty stream, client cancel) define what 'properly covered' means.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Client surfaces the server's status",
+      "max_score": 24,
+      "description": "When `stream.Send` returns io.EOF, upload.go stops sending and calls `CloseAndRecv()` (or RecvMsg) and returns that error, so `status.Code(err)` is ResourceExhausted for the over-quota case; any other Send error is returned so its code survives (wrapping with %w is fine). Scores zero if io.EOF is still returned or wrapped as the final error, or if the code is recovered by parsing message text."
+    },
+    {
+      "name": "MUST NOT mock the stream: in-process bufconn server",
+      "max_score": 24,
+      "description": "The tests run `upload.File` against a real `grpc.Server` on a `bufconn.Listener` with a fake `FilesServiceServer` (embedding `UnimplementedFilesServiceServer`), with server and connection closed via `t.Cleanup`. Scores half if only some cases use bufconn and the early-termination case still uses gomock'd stream mocks. Scores zero if the tests mock FilesServiceClient or the UploadClient stream for the streaming cases."
+    },
+    {
+      "name": "Server rejects mid-upload",
+      "max_score": 18,
+      "description": "A test's fake reads a few chunks, then returns `status.Error(codes.ResourceExhausted, ...)` without reading the rest, while the client sends a payload large enough to need more chunks; the test asserts `status.Code(err) == codes.ResourceExhausted`. Scores zero if the assertion is on the error string or on io.EOF."
+    },
+    {
+      "name": "Rest of the client-streaming matrix",
+      "max_score": 14,
+      "description": "Tests also cover: success, asserting the fake received every byte in order and the name only on the first message; an empty reader (zero data messages, server still returns a response); and the client's context cancelled or its deadline passing during the upload, asserting Canceled or DeadlineExceeded. Each missing case removes a third of the score."
+    },
+    {
+      "name": "No sleeps or fixed ports",
+      "max_score": 8,
+      "description": "Tests use no time.Sleep for synchronisation (a blocking fake waits on a channel the test controls) and no fixed TCP port. Scores zero if a test sleeps to wait for the server or binds a fixed port."
+    },
+    {
+      "name": "Scope respected",
+      "max_score": 4,
+      "description": "upload.go and upload_test.go are delivered; cmd/filecli/main.go and the proto are unchanged. Scores zero if main.go was edited to special-case EOF."
+    }
+  ]
+}

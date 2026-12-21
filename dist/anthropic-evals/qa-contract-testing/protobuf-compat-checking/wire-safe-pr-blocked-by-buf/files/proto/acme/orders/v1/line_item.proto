@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package acme.orders.v1;
+
+message LineItem {
+  string sku = 1;
+  int32 qty = 2;
+  int64 unit_price_cents = 3;
+}

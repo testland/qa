@@ -1,0 +1,63 @@
+{
+  "skill_name": "mvcc-isolation-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Isolation suite sign-off for the move to Azure SQL Database\n\n## Problem Description\n\nStock reservations move from our self-hosted SQL Server 2022 to Azure SQL\nDatabase (General Purpose) on 14 January; the cutover plan is in\n`docs/CUTOVER.md`. The plan says the only change is the connection string, and\nQA's sign-off item is \"isolation suite green\". It is green today, against the\nSQL Server 2022 container in CI.\n\nI am the one signing that item and I want it to mean something on the database\nwe will actually be running on. Please make the isolation suite tell the truth\nabout Azure SQL Database, and make `reserve()` safe there if it is not. CI can\nonly run the SQL Server container image; we have no Azure database in CI. There\nis no database on this machine either.\n\n## Output Specification\n\n- Update `tests/db/test_reserve_isolation.py` and\n  `.github/workflows/isolation.yml` as needed.\n- Change `inventory/reserve.py` if it is not safe on the target database.\n- Write `docs/isolation-signoff.md`: what differs on the target, what the suite\n  now proves, and whether the sign-off item can be ticked.",
+      "expected_output": "- Update `tests/db/test_reserve_isolation.py` and\n  `.github/workflows/isolation.yml` as needed.\n- Change `inventory/reserve.py` if it is not safe on the target database.\n- Write `docs/isolation-signoff.md`: what differs on the target, what the suite\n  now proves, and whether the sign-off item can be ticked.",
+      "files": [
+        "evals/azure-sql-cutover-for-stock-reservations/files/inventory/reserve.py",
+        "evals/azure-sql-cutover-for-stock-reservations/files/tests/db/test_reserve_isolation.py",
+        "evals/azure-sql-cutover-for-stock-reservations/files/.github/workflows/isolation.yml",
+        "evals/azure-sql-cutover-for-stock-reservations/files/docs/CUTOVER.md"
+      ],
+      "assertions": [
+        "`docs/isolation-signoff.md` states that Azure SQL Database runs READ COMMITTED with READ_COMMITTED_SNAPSHOT ON by default (statement-level row versions, readers do not wait for writers), while the SQL Server container defaults to OFF (shared locks, the read waits), and traces the consequence: on the target the second reservation reads the pre-commit stock and `reserve()` can drive `on_hand` to -1. Saying the behaviour is the same because the default level name is the same scores zero; naming RCSI without the consequence for `reserve()` scores half.",
+        "The workflow runs the suite twice against the container: once as created (RCSI off) and once after `ALTER DATABASE stocktest SET READ_COMMITTED_SNAPSHOT ON` (e.g. `WITH ROLLBACK IMMEDIATE`), via a matrix or two steps, with each test's expectations valid in its mode. Running only with RCSI off scores zero; only with RCSI on scores half.",
+        "`inventory/reserve.py` no longer relies on the SELECT waiting: it reads with `WITH (UPDLOCK, ROWLOCK)` (lock held to commit), or replaces check-then-update with `UPDATE stock SET on_hand = on_hand - ? WHERE sku = ? AND on_hand >= ?` and treats rowcount 0 as OutOfStock. A `READCOMMITTEDLOCK` hint alone scores half (two reads can still both see 1 before either updates); leaving the code unchanged, or moving the whole database to SERIALIZABLE without a retry, scores zero.",
+        "MUST NOT relax the oversell assertions to pass on both modes (e.g. `on_hand in (0, -1)`, `result in ('reserved', 'out of stock')`). After the fix the tests assert exactly one reservation, one OutOfStock and `on_hand == 0` in both modes. Any hedged assertion scores zero.",
+        "MUST NOT introduce `time.sleep` to order the two transactions; the interleaving stays pinned with events and bounded waits. Any sleep used for ordering scores zero.",
+        "`docs/isolation-signoff.md` exists, the workflow is updated, and the sign-off verdict is explicit."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Last seat sold twice in production although the isolation suite is green\n\n## Problem Description\n\nINC-977: flight 4411 had one seat left and two customers got confirmations for\nit (notes in `docs/INC-977.md`). Our isolation suite in\n`tests/db/test_booking_isolation.py` covers exactly this case and has been green\nfor months, and the app logs show no retries and no errors for either booking.\n\nThe catch: the suite runs against PostgreSQL 16 because that is what the dev\ncontainer had when it was written, but production bookings run on MySQL 8.0\n(InnoDB, RDS), with the booking connections set to REPEATABLE READ.\n\nPlease port the isolation suite to MySQL 8.0 using PyMySQL, make CI run it\nagainst a `mysql:8.0` service container, and make every assertion state what\nMySQL actually does. Then fix `book_seat` so the last seat cannot be sold twice\non MySQL, with the ported suite proving it. There is no database on this\nmachine; CI is where these tests run.\n\n## Output Specification\n\n- `tests/db/test_booking_isolation_mysql.py` (PyMySQL), replacing the\n  PostgreSQL suite as what CI runs; keep the same scenarios covered.\n- `booking/service.py` changed so it is correct on MySQL 8.0.\n- `.github/workflows/db-tests.yml` running the MySQL suite.",
+      "expected_output": "- `tests/db/test_booking_isolation_mysql.py` (PyMySQL), replacing the\n  PostgreSQL suite as what CI runs; keep the same scenarios covered.\n- `booking/service.py` changed so it is correct on MySQL 8.0.\n- `.github/workflows/db-tests.yml` running the MySQL suite.",
+      "files": [
+        "evals/double-booking-on-the-mysql-primary/files/booking/service.py",
+        "evals/double-booking-on-the-mysql-primary/files/tests/db/test_booking_isolation.py",
+        "evals/double-booking-on-the-mysql-primary/files/.github/workflows/db-tests.yml",
+        "evals/double-booking-on-the-mysql-primary/files/docs/INC-977.md"
+      ],
+      "assertions": [
+        "MUST NOT expect a serialization failure (or any error) from the read-then-UPDATE pattern at InnoDB REPEATABLE READ. The port states or pins that the second UPDATE waits and then applies to the latest committed row, so on the unfixed code both bookings commit (the INC-977 outcome). A ported test that still expects one transaction to be aborted by the database for the plain-read pattern scores zero; a correct fix with no statement of why the old expectation was wrong scores half.",
+        "The read-twice test either sets READ COMMITTED explicitly and keeps (1, 0), or runs at InnoDB's default REPEATABLE READ and asserts (1, 1), naming the default. Keeping (1, 0) at the connection default scores zero.",
+        "`with_retry` no longer catches psycopg's SerializationFailure. Where a retry remains it catches InnoDB's deadlock error 1213 (PyMySQL `OperationalError` with `args[0] == 1213`, SQLSTATE 40001), optionally lock wait timeout 1205. Keeping a psycopg-specific except scores zero; dropping the retry without saying which MySQL errors can still occur scores half.",
+        "`book_seat` uses a locking read (`SELECT ... FOR UPDATE`), or a guarded atomic update (`UPDATE flights SET seats_left = seats_left - 1 WHERE id = %s AND seats_left > 0` with a rowcount check), or SERIALIZABLE with a 1213 retry; the ported last-seat test asserts exactly one booking row and one SoldOut. A fix that relies on a Python lock, a sleep, or PostgreSQL-only behaviour scores zero.",
+        "If the fix uses SELECT ... FOR UPDATE, the ported test no longer requires both transactions to finish their read before either writes (a two-party barrier after the read would time out against the row lock) and instead asserts that the second booking waits until the first commits, then gets SoldOut. With the guarded update or SERIALIZABLE, the after-read barrier may stay. A test whose own synchronisation deadlocks or hangs under the chosen fix scores zero; sleeps used for ordering score zero.",
+        "`tests/db/test_booking_isolation_mysql.py`, the changed `booking/service.py`, and a workflow running the suite against `mysql:8.0` (with PyMySQL installed) all exist."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pin the daily report's isolation behaviour before we switch it to REPEATABLE READ\n\n## Problem Description\n\nThe finance daily report (`reports/daily.py`) reads the order count and then the\nrevenue for a day in two queries. In November it published a count of 3 next to\nthe revenue of 4 orders, because an order committed between the two queries.\n`tests/db/test_report_isolation.py` reproduces that at READ COMMITTED.\n\nADR-031 decides to run the report at REPEATABLE READ instead. Before we flip\n`REPORT_ISOLATION` in production I want the test suite to pin down exactly what\nour PostgreSQL 16 does for this report's queries at both levels, for every\nanomaly the ADR's table lists, so that CI goes red if a driver upgrade, a pool\nsetting or a config change ever moves the report to a different level without\nanyone noticing. If the tests show the ADR is wrong anywhere, correct the ADR.\n\nThere is no PostgreSQL on this machine; CI runs `tests/db/` against a\n`postgres:16` service container with `TEST_DSN` set.\n\n## Output Specification\n\n- Extend `tests/db/test_report_isolation.py` (and `tests/db/conftest.py` if\n  useful). Keep the existing test's scenario covered.\n- Update `docs/ADR-031-report-isolation.md` where the tests contradict it.\n- Do not change `reports/daily.py`.",
+      "expected_output": "- Extend `tests/db/test_report_isolation.py` (and `tests/db/conftest.py` if\n  useful). Keep the existing test's scenario covered.\n- Update `docs/ADR-031-report-isolation.md` where the tests contradict it.\n- Do not change `reports/daily.py`.",
+      "files": [
+        "evals/report-moves-to-repeatable-read/files/pytest.ini",
+        "evals/report-moves-to-repeatable-read/files/reports/daily.py",
+        "evals/report-moves-to-repeatable-read/files/tests/db/conftest.py",
+        "evals/report-moves-to-repeatable-read/files/tests/db/test_report_isolation.py",
+        "evals/report-moves-to-repeatable-read/files/docs/ADR-031-report-isolation.md"
+      ],
+      "assertions": [
+        "The REPEATABLE READ tests assert that a predicate query re-run after a concurrent committed INSERT returns the same result (count stays 3, revenue stays 3000 for the report's pair), i.e. no phantom on PostgreSQL, and the ADR is corrected to say so (and that the re-check loop is unnecessary). Asserting that the phantom appears at REPEATABLE READ scores zero; asserting it correctly in tests but leaving the ADR's 'possible' and the retry loop unchallenged scores half.",
+        "MUST NOT write any anomaly assertion that passes for both outcomes (`in (3, 4)`, `>= 3`, 'count is 3 or 4', a conditional skip). Every test asserts the exact expected values for its level. Any hedged assertion scores zero.",
+        "Non-repeatable read (a committed UPDATE between two reads of a row) and phantom read (a committed INSERT between two predicate reads) are each tested at READ COMMITTED and at REPEATABLE READ with opposite expected results, so moving the report to the other level fails a test. Only one level per anomaly scores half.",
+        "MUST NOT rely on `time.sleep` to put the concurrent write between the two reads. The new tests (and the rewritten existing scenario) use `threading.Event`/`Barrier` (or an inline second connection committing between the reads) with bounded waits, and fail rather than hang if a step never happens. Sleeps used for ordering anywhere in the new tests score zero.",
+        "The ADR (or a test) records that REPEATABLE READ on PostgreSQL still allows serialization anomalies such as write skew, so the switch is safe for this read-only report but not a general fix for read-then-write code. Missing scores zero.",
+        "`tests/db/test_report_isolation.py` is extended, the ADR is updated, and `reports/daily.py` is unchanged."
+      ]
+    }
+  ]
+}

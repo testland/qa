@@ -1,0 +1,6 @@
+Flyway Community Edition 10.21.0 by Redgate
+Database: jdbc:postgresql://prod-db.internal:5432/shop (PostgreSQL 16.4)
+ERROR: Validate failed: Migrations have failed validation
+Detected resolved migration not applied to database: 8.
+To ignore this migration, set -ignoreMigrationPatterns='*:ignored'.
+To allow executing this migration, set -outOfOrder=true.

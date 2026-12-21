@@ -1,0 +1,21 @@
+type Query {
+  product(id: ID!): Product
+  searchProducts(query: String!, limit: Int!): [Product!]!
+  internalAdmin: InternalAdminQuery
+}
+
+type Product {
+  id: ID!
+  name: String!
+  sku: String!
+}
+
+type InternalAdminQuery {
+  users(first: Int = 50): [InternalAdminUser!]!
+}
+
+type InternalAdminUser {
+  id: ID!
+  email: String!
+  role: String!
+}

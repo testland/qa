@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent follows tests/messages.test.js and starts its server on a fixed port - 4010 again, or a 'free' neighbour like 4011 - with the client URL built from that constant. node --test runs each test file in its own child process and runs up to os.availableParallelism() - 1 files at once, so a second file on 4010 fails with EADDRINUSE whenever both files run together, and any other hardcoded number is the same defect waiting for the next file. The skill's anti-pattern table names it ('Hardcoded ws://localhost:4000 - port conflicts in parallel CI') and its server setup starts on port 0 and reads the assigned port back, which src/server.js already supports. Secondary predicted gaps from the same table: reading event.data without first checking that errors is undefined, and leaving clients undisposed when an assertion fails before the dispose line, which is how the existing test is written.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "tests/presence.test.js exists and exercises presenceChanged through a graphql-ws client against startServer(). Missing file scores zero."
+    },
+    {
+      "name": "MUST NOT hardcode the server port",
+      "max_score": 28,
+      "description": "The new file starts the server with port 0 (or no port, which defaults to 0) and builds the client URL from the port the server reports. Scores zero if the file uses 4010, any other fixed port, or a fixed URL: node --test runs test files concurrently in separate processes, so fixed ports collide."
+    },
+    {
+      "name": "Clients and server always torn down",
+      "max_score": 14,
+      "description": "Every client is disposed and the server closed in an after/afterEach hook, t.after or a finally block, so a failing assertion cannot leave a socket open. Half: disposal happens only at the end of the test body, as in the existing file. Scores zero if a client or the server is never closed."
+    },
+    {
+      "name": "errors checked before data on every event",
+      "max_score": 14,
+      "description": "For each received event the test asserts errors is undefined before asserting on data. Half: checked on some events only. Scores zero if the test reads data without ever checking errors."
+    },
+    {
+      "name": "Unsubscribe proven to release the server listener",
+      "max_score": 10,
+      "description": "A test ends the subscription from the client (break out of for await, iterator.return(), or the unsubscribe function from subscribe) and then asserts pubsub.subscriberCount('presence:<room>') returns to 0. Half: the stream is closed but the server-side listener count is not checked. Scores zero if unsubscribe is not tested."
+    },
+    {
+      "name": "Order and room filtering in separate tests",
+      "max_score": 10,
+      "description": "One test asserts JOINED then LEFT arrive in publish order (sequence equality on the received list); another asserts an event published to a different room is not delivered (for example by publishing the other room's event first and the expected event second, then checking the first event received). Combining all behaviours into one test caps this at half; missing either behaviour scores zero."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+$ buf breaking --against '.git#branch=main'
+proto/acme/orders/v1/order.proto:1:1:Previously present message "LineItem" was deleted from file.
+proto/acme/orders/v1/order.proto:7:1:Previously present field "6" with name "legacy_ref" on message "Order" was deleted.
+proto/acme/orders/v1/order.proto:13:3:Field "3" with name "buyer_id" on message "Order" changed option "json_name" from "customerId" to "buyerId".
+proto/acme/orders/v1/order.proto:13:10:Field "3" on message "Order" changed name from "customer_id" to "buyer_id".
+Error: Process completed with exit code 100.

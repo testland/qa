@@ -34,7 +34,8 @@ The testable concerns are different from Apollo / Yoga:
 ## How to use
 
 1. Bring up the ephemeral test stack (`docker compose -f docker-compose.test.yml up -d`)
-   with introspection disabled and the console off.
+   with the console off; introspection is disabled per role in the fixture
+   metadata, not by an environment variable (see below).
 2. Apply the fixture metadata that declares the permission rules under test, via the
    `/v1/metadata` API or `hasura metadata apply`.
 3. Seed per-test rows so no test depends on another test's data.
@@ -65,7 +66,6 @@ services:
     environment:
       HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:${PG_PASSWORD}@postgres:5432/postgres
       HASURA_GRAPHQL_ADMIN_SECRET: ${HASURA_GRAPHQL_ADMIN_SECRET:?set HASURA_GRAPHQL_ADMIN_SECRET}
-      HASURA_GRAPHQL_DISABLE_INTROSPECTION_PUBLIC_API: "true"  # per graphql-complexity-limit-tester references/introspection.md
       HASURA_GRAPHQL_ENABLE_CONSOLE: "false"
 ```
 
@@ -80,6 +80,19 @@ unset. Every command and test below reads `HASURA_GRAPHQL_ADMIN_SECRET` from
 the environment.
 
 [compose-interp]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
+
+Hasura has no environment variable that disables introspection: the
+[server flags reference][hasura-flags] lists none. It is disabled per role in
+metadata - `graphql_schema_introspection.yaml` with `disabled_for_roles`, or
+the `set_graphql_schema_introspection_options` metadata API - which the
+[metadata format][hasura-metadata-format] and
+[disable-introspection][hasura-introspection] docs list for Hasura Cloud and
+Enterprise Edition (all accessed 2026-12-19). Keep that file in the fixture
+metadata so tests see the production setting.
+
+[hasura-flags]: https://github.com/hasura/graphql-engine/blob/master/docs/docs/deployment/graphql-engine-flags/reference.mdx
+[hasura-metadata-format]: https://github.com/hasura/graphql-engine/blob/master/docs/docs/migrations-metadata-seeds/metadata-format.mdx
+[hasura-introspection]: https://github.com/hasura/graphql-engine/blob/master/docs/docs/security/disable-graphql-introspection.mdx
 
 ### Apply metadata for test
 
@@ -186,7 +199,6 @@ jobs:
         env:
           HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:${{ secrets.CI_DB_PASSWORD }}@postgres:5432/postgres
           HASURA_GRAPHQL_ADMIN_SECRET: ${{ secrets.HASURA_ADMIN_SECRET }}
-          HASURA_GRAPHQL_DISABLE_INTROSPECTION_PUBLIC_API: "true"
         ports: [8080]
     steps:
       - uses: actions/checkout@v5
@@ -208,7 +220,7 @@ secret nor the DB password appears in the workflow file.
 | Anti-pattern | Why it fails | Fix |
 |---|---|---|
 | Tests run against shared Hasura instance | Permission changes leak between tests | Per-test or per-suite ephemeral DB + metadata reset |
-| Skipping `HASURA_GRAPHQL_DISABLE_INTROSPECTION_PUBLIC_API` in CI | Production-config drift; introspection assertions don't hold | Set in test docker-compose |
+| Test metadata without production's `graphql_schema_introspection.yaml` | Production-config drift; introspection assertions don't hold | Apply the same `disabled_for_roles` in the fixture metadata (no env var exists for it) |
 | Permission tests using admin secret without `x-hasura-role` override | Tests run as admin -> bypass all permissions | Always add `x-hasura-role` |
 | Hardcoded user IDs across tests | One test mutates user 3 -> next test stale | Per-test user seeding |
 | Skipping insert / update / delete tests | Permission rules differ per operation | Cover the full matrix |
@@ -244,7 +256,10 @@ secret nor the DB password appears in the workflow file.
 - Docker Compose variable interpolation (`${VAR:?error}`):
   [compose-interp][compose-interp].
 - GitHub Actions `secrets` context availability: [gha-contexts][gha-contexts].
-- Introspection control:
+- Introspection control (per role in metadata, Cloud / Enterprise Edition):
+  [hasura-introspection][hasura-introspection],
+  [hasura-metadata-format][hasura-metadata-format]; server flags:
+  [hasura-flags][hasura-flags]; see also
   `graphql-complexity-limit-tester` (references/introspection.md).
 - Cross-plugin (tenant isolation):
   `cross-tenant-data-leak-tests`,

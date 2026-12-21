@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package acme.loyalty.v1beta1;
+
+message Balance {
+  string customer_id = 1;
+  int64 points = 2;
+  string tier = 3;
+}

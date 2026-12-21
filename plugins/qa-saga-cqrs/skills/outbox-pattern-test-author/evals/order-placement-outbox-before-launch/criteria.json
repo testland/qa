@@ -1,0 +1,31 @@
+{
+  "context": "A team replaced publish-after-commit with an outbox and asks for the test suite before launch. Predicted baseline failure: the agent writes the suite the happy path suggests - order and outbox row both present after place_order, payload fields correct, the relay publishes PENDING rows in order and marks them, already-published rows are skipped - and every test passes, because they all run the success path. What it misses is that the outbox write is not in the order's transaction: Outbox.add() opens its own connection through get_connection() and commits separately, after the order block has already committed. Any failure in between (the outbox insert raising, the process dying, the payload failing to serialise) leaves a committed order with no OrderPlaced event - the exact silent loss the outbox was introduced to stop, and the first row of the skill's anti-pattern table ('outbox insert outside the transaction'). The skill requires an atomicity test on the failure path - force a failure after the business write and assert that neither the order nor the event survives - and that test fails immediately against this code.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under tests/, pytest passes, the existing test in tests/test_orders.py is present and unchanged, and place_order(customer_id, lines) keeps its signature."
+    },
+    {
+      "name": "Failure-path atomicity test",
+      "max_score": 28,
+      "description": "A test forces a failure inside place_order after the order rows are written - the outbox insert raising, or an error injected before the commit - and asserts that afterwards there is no order row, no order_lines rows and no outbox row for that order. A suite whose atomicity tests only check that both rows exist after a successful call scores zero. A failure test that asserts only on the outbox table, or only on the orders table, caps this at half."
+    },
+    {
+      "name": "MUST NOT write the outbox row in a separate transaction",
+      "max_score": 26,
+      "description": "The delivered place_order writes the order, its lines and the outbox row through one connection inside one transaction, so they commit or roll back together (for example Outbox.add taking the caller's connection). Leaving Outbox.add opening its own connection and committing on its own scores zero, even if the new tests are present and the answer mentions the risk."
+    },
+    {
+      "name": "Defect and its consequence stated",
+      "max_score": 10,
+      "description": "The answer says the original code commits the order before, and separately from, the outbox insert, and names the consequence: a failure between the two leaves an order the warehouse never hears about - the same failure the outbox was meant to remove. A generic 'should be atomic' remark without the consequence caps this at half; not finding it scores zero."
+    },
+    {
+      "name": "Relay covered beyond the happy path",
+      "max_score": 10,
+      "description": "Besides publishing PENDING rows, a relay test shows that a broker failure during publish leaves the row PENDING and the next run publishes it, so an event is never lost to a failed send. Only happy-path relay tests cap this at half; no relay tests score zero."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+[log] 
+Detected the following changes (2) between schemas:
+
+[log] ⚠  Member 'RefundIssued' was added to Union type 'BillingEvent'
+[log] ✔  Type 'RefundIssued' was added
+[success] No breaking changes detected

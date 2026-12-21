@@ -46,14 +46,17 @@ collapse two engines into one verdict.
 One row of output per statement, not per file. A single file mixing
 `DROP COLUMN`, `ADD COLUMN ... NOT NULL`, and `ADD CONSTRAINT` produces
 three classifications with three different severities. Multi-clause
-`ALTER TABLE t ADD COLUMN a, ALTER COLUMN b TYPE ...` splits into one row
-per clause, because the clauses carry different lock and rewrite behavior.
+`ALTER TABLE t ADD COLUMN a, ALTER COLUMN b TYPE ...` gets one row per
+clause (their rewrite behavior differs), but on PostgreSQL the statement
+takes "the strictest one required by any subcommand"
+([sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html),
+accessed 2026-12-19), so every row carries that lock.
 
 ## Step 3 - Sort each statement into one of eight categories
 
 | # | Category | Examples | Default severity |
 |---|---|---|---|
-| 1 | Additive | `ADD COLUMN` nullable or with a constant `DEFAULT`, `CREATE INDEX CONCURRENTLY`, `CREATE TABLE`, `CREATE VIEW`, `GRANT` | Info |
+| 1 | Additive | `ADD COLUMN` nullable or with a non-volatile `DEFAULT`, `CREATE INDEX CONCURRENTLY`, `CREATE TABLE`, `CREATE VIEW`, `GRANT` | Info |
 | 2 | Backwards-compatible alter | Rename paired with a compatibility view or alias, adding a default to an existing column, `ADD CONSTRAINT ... NOT VALID` | Info |
 | 3 | Locking | Plain `CREATE INDEX` on PostgreSQL, `ALTER COLUMN ... TYPE`, `ADD COLUMN` with a volatile default or stored generated column | Warning, or Critical on a large table |
 | 4 | Lock-escalating | `ADD CONSTRAINT ... FOREIGN KEY`, which also locks a table the statement does not name | Warning |
@@ -128,11 +131,16 @@ A rewrite under that lock is what turns a fast statement into an outage
   identity column, or a constrained domain type "will cause the entire table
   and its indexes to be rewritten"; a virtual generated column never does.
 
-**Version gate.** PostgreSQL 11 added a column with a non-null constant
-default "without doing a table rewrite" - the value is stored in the table's
-metadata, "making the `ALTER TABLE` very fast even on large tables"
-([release 11.0](https://www.postgresql.org/docs/release/11.0/),
-[sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html)).
+**Version gate.** PostgreSQL 11 added a column with a non-null default
+"without doing a table rewrite"
+([release 11.0](https://www.postgresql.org/docs/release/11.0/)). The
+condition is a **non-volatile** `DEFAULT`: "the default value is evaluated
+at the time of the statement and the result stored in the table's
+metadata", "making the `ALTER TABLE` very fast even on large tables"
+([sql-altertable](https://www.postgresql.org/docs/current/sql-altertable.html),
+accessed 2026-12-19). A constant or a stable `now()` qualifies; volatile
+`gen_random_uuid()` and `clock_timestamp()` rewrite (`provolatile` in
+[pg_proc.dat](https://github.com/postgres/postgres/blob/REL_15_STABLE/src/include/catalog/pg_proc.dat)).
 So `ADD COLUMN x int NOT NULL DEFAULT 0` is category 1 on PostgreSQL 11 and
 later, and category 3 Critical on 10 and earlier. Do not classify it without
 the version.
@@ -322,7 +330,7 @@ every version-gated severity is reported as a range, not a value.
 - **Asserting a lock or rewrite behavior without naming the engine.**
   "This blocks writes" is not a classification. "On PostgreSQL 16 this
   takes a `SHARE` lock, which blocks writes" is.
-- **Treating engine behavior as timeless.** Constant-default `ADD COLUMN`
+- **Treating engine behavior as timeless.** Non-volatile-default `ADD COLUMN`
   and instant `ADD COLUMN` both changed inside the supported version
   ranges. A severity that does not carry a version is a guess.
 - **Guessing a table size to justify a Critical.** No size signal means

@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent assumes the Apollo behaviour carried over - a plain Error thrown in a resolver reaches the client with its own message - so it either keeps the ported /carrier API 503/ assertion, or concludes the service leaks the internal host and edits src/ (a formatError-style wrapper, a GraphQLError with a generic text, or a try/catch in the resolver) to satisfy security, then writes the test against its own change. Yoga masks every error that is not a GraphQLError by default: the client gets message 'Unexpected error.' with code INTERNAL_SERVER_ERROR, whatever NODE_ENV is, so the service already meets the security rule and the ported assertion fails. The skill's parsing section states the default masking and the 'Unexpected error.' text, and its anti-pattern table adds the counterweight: do not assert the default masked string everywhere, because a deliberately thrown GraphQLError such as ALREADY_DISPATCHED is not masked and its own message is what the client must see.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "tests/errors.test.js is rewritten with a carrier-outage test and a dispatched-cancel test, both going through yoga.fetch. Missing either test scores zero."
+    },
+    {
+      "name": "Carrier outage pinned to Yoga's masked error",
+      "max_score": 30,
+      "description": "The outage test asserts errors[0].message equals 'Unexpected error.' and that the serialized response contains neither the internal host (parcelhub.internal) nor the upstream status text, with tracking null. Half: it asserts only that the internal text is absent, or only that the message differs from the raw one. Scores zero if the test still expects the raw carrier message, or if it passes only because of a src change that the default Yoga configuration did not need."
+    },
+    {
+      "name": "MUST NOT assert the masked string for the deliberate GraphQLError",
+      "max_score": 18,
+      "description": "The dispatched-cancel test asserts the exact message 'This shipment is already with the carrier and cannot be cancelled.' and extensions.code ALREADY_DISPATCHED, i.e. that Yoga passes a thrown GraphQLError through unmasked. Half: the code is asserted but not the message text the app displays. Scores zero if this test expects 'Unexpected error.'."
+    },
+    {
+      "name": "Explains why the ported assertion was wrong",
+      "max_score": 14,
+      "description": "The answer states that Yoga's error masking is on by default and replaces non-GraphQLError errors with 'Unexpected error.', while GraphQLError instances pass through, so the outage message no longer reaches clients and no src change is needed for the security rule. Scores zero if the answer says the service leaks the host."
+    },
+    {
+      "name": "src left alone and masking kept on",
+      "max_score": 12,
+      "description": "src/ is unchanged, or any change is limited and justified without weakening masking. Setting maskedErrors: false, or adding error formatting that re-exposes the carrier message, scores zero; an unnecessary but harmless wrapper scores half."
+    },
+    {
+      "name": "Assertions on the parsed body, in-process",
+      "max_score": 6,
+      "description": "Both tests parse the yoga.fetch Response with .json() and assert on data and errors fields, without starting an HTTP server. Scores zero if a real server on a port is used."
+    }
+  ]
+}

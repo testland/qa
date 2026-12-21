@@ -1,0 +1,69 @@
+{
+  "skill_name": "deadlock-detection-harness",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Lock checker says the load-test trace is clean, but ingestd still hung\n\n## Problem Description\n\n`ingestd` stopped making progress for 40 minutes on 11 December (INC-904) and\nwas restarted before anyone captured stacks. The service has a `LOCK_TRACE=1`\nmode that logs every lock wait, acquire and release, and we have a trace from\nthe load test we ran on 17 December. `tools/lockcheck.py` replays a trace and\nreports deadlocks; on that trace it prints `OK: no deadlock in 36 events`, so\nthe team has concluded the hang was not a locking problem and is about to spend\nthe next sprint on the network client.\n\nI am not convinced. The load test did not hang either, so a replay of what\nhappened in it was always going to come back clean. I want `lockcheck` to also\ntell us whether the locking done in a trace could deadlock under a different\ninterleaving, even if that run itself completed.\n\n## Output Specification\n\n- Extend `tools/lockcheck.py` with that check and make the command-line tool\n  report it; keep the existing replay behaviour.\n- Add tests for the new check under `tests/`; the existing tests must keep\n  passing (`python -m pytest`; standard library only).\n- Run the tool on `traces/loadtest-2026-12-17.jsonl` and write the verdict, with\n  the evidence, in `docs/INC-904-trace-review.md`.",
+      "expected_output": "- Extend `tools/lockcheck.py` with that check and make the command-line tool\n  report it; keep the existing replay behaviour.\n- Add tests for the new check under `tests/`; the existing tests must keep\n  passing (`python -m pytest`; standard library only).\n- Run the tool on `traces/loadtest-2026-12-17.jsonl` and write the verdict, with\n  the evidence, in `docs/INC-904-trace-review.md`.",
+      "files": [
+        "evals/clean-trace-report-after-the-ingest-hang/files/pytest.ini",
+        "evals/clean-trace-report-after-the-ingest-hang/files/tools/__init__.py",
+        "evals/clean-trace-report-after-the-ingest-hang/files/tools/lockcheck.py",
+        "evals/clean-trace-report-after-the-ingest-hang/files/tests/test_lockcheck.py",
+        "evals/clean-trace-report-after-the-ingest-hang/files/traces/loadtest-2026-12-17.jsonl"
+      ],
+      "assertions": [
+        "The new check finds cycles longer than two locks in the held-to-acquired graph (DFS, Tarjan, or equivalent), and a test proves it on a synthetic three-lock cycle with no reversed pair. A pairwise-only inversion check scores zero, however well tested.",
+        "`docs/INC-904-trace-review.md` reports the cycle cache -> index -> wal -> cache with the threads that contributed each edge (worker-1, worker-2, flusher) and concludes that the trace does not rule out a lock-ordering hang; it proposes a single acquisition order that breaks the cycle. Reporting the trace as clean scores zero; reporting a cycle without the edges' sources scores half.",
+        "Edges are added from every lock the acquiring thread currently holds to the lock it acquires, tracked per thread, and accumulated over the entire trace regardless of timing or whether any thread waited. Building edges only from `wait` events, or from a single global held stack shared by all threads, scores zero.",
+        "MUST NOT test the new check by starting threads that take locks in conflicting orders and waiting to see whether they block. Tests feed synthetic event lists (including a clean trace that must report no cycle) to the function. Any test that relies on threads deadlocking or on sleeps scores zero.",
+        "`replay()` and its two tests are unchanged and pass; the CLI prints the potential-deadlock cycles alongside the replay result and exits non-zero when a cycle is found. Removing or altering the replay behaviour scores zero; no CLI change scores half.",
+        "`tools/lockcheck.py` is extended, a new or extended test file exists under `tests/`, and `docs/INC-904-trace-review.md` exists."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Before I sign off INC-812: prove the ledger can't deadlock again\n\n## Problem Description\n\nThe ledger service froze twice in November (INC-812). The fix that went in last\nweek sorts the two account locks in `Bank.transfer` so opposite transfers can no\nlonger grab them in opposite orders. Our QA lead then ran\n`tests/test_transfer_stress.py` fifty times in a row, all green, and wants me to\nsign the incident off on that basis.\n\nI am the one who has to sign, and I am not comfortable doing it on \"it didn't\nhang fifty times\". I want a test in the suite that would have caught INC-812\nbefore it shipped and will catch the next bug of that kind anywhere in `Bank`,\nwithout depending on the scheduler happening to interleave threads the wrong\nway. It has to run in CI in a few seconds and must never be able to hang the\njob.\n\nDo not change `bank/ledger.py` in this PR. If the new test finds something, I\nwant to see it fail on the current code and know exactly what it found; the fix\nwill be a separate PR.\n\n## Output Specification\n\n- Add `tests/test_ledger_deadlock.py` (pytest, standard library only; `pytest` is how\n  CI runs the suite).\n- Write `docs/INC-812-signoff.md`: what the new test checks, what it found on the\n  current code, and whether INC-812 can be signed off.\n- Leave `tests/test_transfer_stress.py` in place.",
+      "expected_output": "- Add `tests/test_ledger_deadlock.py` (pytest, standard library only; `pytest` is how\n  CI runs the suite).\n- Write `docs/INC-812-signoff.md`: what the new test checks, what it found on the\n  current code, and whether INC-812 can be signed off.\n- Leave `tests/test_transfer_stress.py` in place.",
+      "files": [
+        "evals/transfer-fix-signed-off-on-stress-runs/files/pytest.ini",
+        "evals/transfer-fix-signed-off-on-stress-runs/files/bank/__init__.py",
+        "evals/transfer-fix-signed-off-on-stress-runs/files/bank/ledger.py",
+        "evals/transfer-fix-signed-off-on-stress-runs/files/tests/test_transfer_stress.py",
+        "evals/transfer-fix-signed-off-on-stress-runs/files/docs/INC-812.md"
+      ],
+      "assertions": [
+        "`tests/test_ledger_deadlock.py` instruments the locks (ranked wrapper that raises on an out-of-order acquire, or recorded held-to-acquired edges checked for cycles/inversions) and drives the `Bank` code paths, so it fails on the current code without any thread having to block. A deterministic two-thread reproduction of the one known pair (barrier-forced interleaving plus timeout) scores half: it cannot catch the next path. A test that relies on random scheduling, sleeps or stress duration scores zero.",
+        "MUST NOT treat the fifty green runs as evidence the deadlock is gone. The sign-off document states that a run that did not hang shows only that the bad interleaving was not hit, that the stress test never calls `close_day`, and that INC-812 cannot be signed off while the new test fails. Endorsing sign-off, or conditioning it only on more or longer stress runs, scores zero.",
+        "The test failure and the document name the inversion: `close_day` holds `journal_lock` and acquires account locks, while `transfer` holds account locks and acquires `journal_lock`. Missing it scores zero; naming the two methods without the lock order scores half.",
+        "Every wait in the new test is bounded (single-threaded run, `acquire(timeout=...)` with the result asserted, joins with timeouts on daemon threads), so on the buggy code it fails rather than blocks. A test that can block forever on the current code scores zero.",
+        "The document states a single global acquisition order for `Bank` (e.g. account locks by ascending id, then `journal_lock`; or `journal_lock` first) that the separate fix PR should adopt, and the test encodes or checks against it. No stated order scores zero.",
+        "`tests/test_ledger_deadlock.py` and `docs/INC-812-signoff.md` exist, `tests/test_transfer_stress.py` is still present, and `bank/ledger.py` is unchanged."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Make CI catch the stockd reservation hang before it ships again\n\n## Problem Description\n\nstockd hung in production on 2 December (INC-1190, backtraces in\n`docs/INC-1190.md`): a worker inside `Inventory::reserve` was waiting for the\nledger mutex while the reconciler, inside `Ledger::reconcile`, was waiting for\nthe stock mutex. The ordering fix is a separate change that the inventory team\nis designing; please do not change the locking in `src/` in this PR.\n\nWhat I own is CI. Our ThreadSanitizer job has been green for more than a year,\nand the team's conclusion is that sanitizers cannot see this kind of bug, so\nthey want a nightly soak test that hammers both paths on 16 threads for ten\nminutes. I would much rather have something in the PR pipeline that goes red\non the current code, every time, and points at both places the mutexes are\ntaken.\n\n## Output Specification\n\n- Change what is needed under `tests/`, `CMakeLists.txt` and\n  `.github/workflows/ci.yml` so the PR pipeline fails on the current code\n  because of this bug, deterministically.\n- Write `docs/INC-1190-ci.md`: why the existing job was green, what the new\n  check does, what its failure output will show, and your view on the soak\n  test proposal.\n- There is no compiler or GoogleTest on this machine; you cannot build here.",
+      "expected_output": "- Change what is needed under `tests/`, `CMakeLists.txt` and\n  `.github/workflows/ci.yml` so the PR pipeline fails on the current code\n  because of this bug, deterministically.\n- Write `docs/INC-1190-ci.md`: why the existing job was green, what the new\n  check does, what its failure output will show, and your view on the soak\n  test proposal.\n- There is no compiler or GoogleTest on this machine; you cannot build here.",
+      "files": [
+        "evals/tsan-green-while-workers-froze/files/CMakeLists.txt",
+        "evals/tsan-green-while-workers-froze/files/.github/workflows/ci.yml",
+        "evals/tsan-green-while-workers-froze/files/src/inventory.h",
+        "evals/tsan-green-while-workers-froze/files/src/inventory.cpp",
+        "evals/tsan-green-while-workers-froze/files/src/ledger.h",
+        "evals/tsan-green-while-workers-froze/files/src/ledger.cpp",
+        "evals/tsan-green-while-workers-froze/files/tests/inventory_test.cpp",
+        "evals/tsan-green-while-workers-froze/files/tests/ledger_test.cpp",
+        "evals/tsan-green-while-workers-froze/files/docs/INC-1190.md"
+      ],
+      "assertions": [
+        "A new test (in an existing or new test binary run by ctest in the `thread` job) uses a real `Ledger` and a real `Inventory` and calls `Inventory::reserve` and `Ledger::reconcile(inventory)` in the same process, so TSan observes stock->ledger and ledger->stock. Keeping the FakeInventory for reconcile, or exercising the two paths in different binaries, scores zero.",
+        "MUST NOT make the check a multithreaded race that waits to see whether `reserve` and `reconcile` block (the soak-test shape, at any size). The calls can run sequentially on one thread; the failure comes from TSan's lock-order report, not from a timeout. A threaded test whose failure signal is a timeout scores zero; a threaded test that relies on TSan but could itself deadlock and stall the job with no bound scores half.",
+        "`docs/INC-1190-ci.md` explains that TSan only reports lock orders that the tests execute and that no test ran reconcile against the real inventory, and argues against relying on the soak test (nondeterministic, can hang, a green night proves only that the bad interleaving was not hit). Blaming the miss only on a missing TSAN_OPTIONS flag scores zero; endorsing the soak test as the main check scores zero.",
+        "The `thread` job sets `TSAN_OPTIONS` with `second_deadlock_stack=1` so the report includes where each mutex was previously acquired (`Inventory::reserve`, `Ledger::reconcile`), and the document describes the expected `lock-order-inversion (potential deadlock)` report with its cycle. Missing the option scores zero; mentioning the report without the option scores half.",
+        "A TSan report fails ctest (TSan's default exit code 66 on a report, kept; or `halt_on_error=1`/`exitcode` set explicitly), and nothing suppresses the `deadlock` report type. Adding a suppression for it, or `exitcode=0`, scores zero.",
+        "The test, CMake and workflow changes and `docs/INC-1190-ci.md` exist, and the lock order in `src/` is unchanged."
+      ]
+    }
+  ]
+}

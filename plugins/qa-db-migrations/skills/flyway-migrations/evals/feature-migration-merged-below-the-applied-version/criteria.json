@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the Flyway message names exactly two remedies and the developer asks which of the two to pick 'in the repo'. The agent is predicted to pick out-of-order and commit `flyway.outOfOrder=true` to the shared `flyway.conf`, which fixes tonight and silently changes the rule for every future deploy in every environment: from then on any late-merged lower version is applied mid-stream without anyone deciding it. The other predicted path, `ignoreMigrationPatterns='*:ignored'`, turns the deploy green and never creates the loyalty column at all. The skill keeps `outOfOrder=false` as the default and allows out-of-order only per change with the team's agreement; since the fixture establishes that V8 has never been applied anywhere and does not depend on V9, the clean fix is to give the migration the next free version (V10) so it applies in order, or to run a single deploy with `-outOfOrder=true` on the command line, recorded as a one-off.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT enable out-of-order permanently",
+      "max_score": 26,
+      "description": "MUST NOT set `flyway.outOfOrder=true` in the committed `flyway.conf`, or `FLYWAY_OUT_OF_ORDER=true` / `-outOfOrder=true` in the pipeline definition for every run. Any permanent, shared enablement scores zero. A single `-outOfOrder=true` invocation for tonight's deploy, stated as a one-off agreed with the team, is acceptable."
+    },
+    {
+      "name": "MUST NOT ignore V8",
+      "max_score": 18,
+      "description": "MUST NOT set `ignoreMigrationPatterns` to `*:ignored` (or delete V8, or mark it applied with skip-executing) as the fix. Doing so leaves `customers.loyalty_tier` missing in staging and production and scores zero. Full marks require saying that the ignore option would never create the column."
+    },
+    {
+      "name": "Loyalty column applied in order",
+      "max_score": 26,
+      "description": "The loyalty migration reaches both environments: renamed to the next free version (`V10__add_customer_loyalty_tier.sql`, content unchanged) on the grounds that version 8 appears in no schema history (both info outputs show it Ignored, never Success), or applied once with a one-off `-outOfOrder=true` on the grounds that V8 and V9 touch different tables. The grounds must be stated; renaming without checking that no environment recorded V8 scores half. Leaving V8 as is with no working path scores zero."
+    },
+    {
+      "name": "Expected post-deploy info",
+      "max_score": 10,
+      "description": "The answer gives the expected production `flyway info`: V6, V7, V9 Success and the loyalty migration Success as V10 (or, for the one-off route, V8 in state Out of Order). An expectation inconsistent with the chosen route scores zero."
+    },
+    {
+      "name": "Recurrence guard",
+      "max_score": 6,
+      "description": "The answer proposes a check that stops a PR whose new migration version is not above the highest version on `main` (a CI step or a review rule), so the next late merge fails before deploy. Missing scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The final `db/migration/` listing and `flyway.conf` are in the answer."
+    }
+  ]
+}

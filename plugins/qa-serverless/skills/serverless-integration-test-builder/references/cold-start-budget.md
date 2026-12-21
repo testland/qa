@@ -123,7 +123,7 @@ runtime choice is a primary lever.
 Cold start is the front of the latency budget; the back is the timeout.
 Lambda's 15-minute hard limit, the `getRemainingTimeInMillis` early-return
 pattern, per-ms billing and the memory-CPU relationship, and the
-integration timeout cascade (API Gateway's hard 29s, SQS visibility
+integration timeout cascade (API Gateway's 29s REST default and 30s HTTP API limit, SQS visibility
 timeouts, Lambda@Edge limits) are cataloged in
 [timeout-budgets.md](timeout-budgets.md).
 

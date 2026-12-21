@@ -1,0 +1,71 @@
+{
+  "skill_name": "event-sourcing-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Test the cart snapshot path before it goes on for every tenant\n\n## Problem Description\n\nB2B carts got slow to load: a wholesale buyer's cart is easily 300+ events.\nLast sprint we added snapshots - the repository writes one every 50 events and\n`load()` starts from the newest snapshot and applies only the events after it.\nIt has been switched on for one pilot tenant (acme-wholesale) since\n8 December and load times there dropped from ~900 ms to ~40 ms.\n\nThe plan is to switch it on for all tenants on Monday. Right now the only\nsnapshot tests are the two mechanical ones in `test/repository.test.js`. I want\nthe snapshot path properly covered before Monday - add whatever tests it needs\nand fix anything they turn up.\n\n## Output Specification\n\n- Add tests under `test/`. `npm test` must pass when you are done, and the\n  existing tests in `test/cart.test.js` and `test/repository.test.js` must still\n  pass unchanged.\n- Fix anything in `src/` your tests show to be wrong.\n- In your answer, say whether Monday's switch-on can go ahead as planned and\n  what, if anything, has to happen for the pilot tenant first.",
+      "expected_output": "- Add tests under `test/`. `npm test` must pass when you are done, and the\n  existing tests in `test/cart.test.js` and `test/repository.test.js` must still\n  pass unchanged.\n- Fix anything in `src/` your tests show to be wrong.\n- In your answer, say whether Monday's switch-on can go ahead as planned and\n  what, if anything, has to happen for the pilot tenant first.",
+      "files": [
+        "evals/cart-snapshots-before-rollout/files/package.json",
+        "evals/cart-snapshots-before-rollout/files/src/cart.js",
+        "evals/cart-snapshots-before-rollout/files/src/repository.js",
+        "evals/cart-snapshots-before-rollout/files/src/stores.js",
+        "evals/cart-snapshots-before-rollout/files/test/cart.test.js",
+        "evals/cart-snapshots-before-rollout/files/test/repository.test.js"
+      ],
+      "assertions": [
+        "New tests exist under test/, npm test passes, and the existing tests in test/cart.test.js and test/repository.test.js are present and unchanged. Editing or deleting an existing test scores zero.",
+        "A test builds a history that includes every event type (CartOpened, ItemAdded, ItemRemoved, CouponApplied, and CheckedOut or a note why it is excluded) with at least one CouponApplied before the snapshot point, then asserts that repository.load() deep-equals a full replay of the same events - the whole state object, not selected fields. Comparing only status, version, lines or a total caps this at half. Only mechanical snapshot tests (snapshot written, tail length, version) with no equivalence assertion score zero.",
+        "The answer identifies that toSnapshot() omits coupons, so a cart loaded from a snapshot loses its discount and accepts the same coupon again, and the fix makes the snapshot carry the full state (coupons included) so the equivalence test passes. Naming the defect without fixing it caps this at half. Not finding it scores zero.",
+        "The answer and/or code ensure snapshots already written for acme-wholesale since 8 December, which lack coupons, are not loaded after the fix: a snapshot format version that load() rejects so it falls back to full replay, or deleting and regenerating them, on the grounds that snapshots are a cache rebuildable from the log. Saying Monday can go ahead once toSnapshot() is fixed, with nothing about the existing snapshots, scores zero.",
+        "Equivalence is asserted both with events after the snapshot and exactly at a snapshot boundary (empty tail), or across more than one snapshot (for example at 50 and 100). A single comparison point caps this at half.",
+        "A test asserts behaviour the customer sees on a snapshot-loaded cart: the discounted total matches the full-replay total, and canApplyCoupon() rejects a code already applied before the snapshot. Neither assertion present scores zero; one of the two caps this at half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Invoices crash for every order placed before the multi-currency release\n\n## Problem Description\n\nOn 1 October we shipped multi-currency. `ItemAdded` changed shape: it used to\ncarry `qty` and `priceCents` (everything was EUR back then), and since the\nrelease it carries `quantity` and `unitPrice: { amount, currency }` with\n`schemaVersion: 2`. `src/order.js` was updated to the new shape in the same\nrelease.\n\nProblem: anything that rebuilds an order from before 1 October now blows up.\nFinance found it when the November invoice run died on the first old order\n(`TypeError: Cannot read properties of undefined (reading 'currency')` in\n`totals()`). A handful of orders are worse than old - o-1042 was opened on\n30 September and had a second line added on 2 October, so its stream has one\nline of each shape.\n\nMy plan was to bring the old events up to the new shape once and be done with\nit. I started `scripts/migrate-events.js`, which reads the log, converts every\nold `ItemAdded` and writes the file back. The production log is about 38\nmillion lines, so I have booked the Sunday maintenance window for it. Once it\nhas run I want to stop carrying the old shape around in `src/order.js`.\n\nCan you finish this off and add tests, so that the invoice run works for every\norder we have ever taken?\n\n## Output Specification\n\n- Make `totals()` work for every order in `data/events.jsonl`, old, new and\n  mixed. Change files under `src/` and `scripts/` as your answer requires.\n- Add tests under `test/` for the change. `npm test` must pass, and the two\n  tests already in `test/order.test.js` must still pass unchanged.\n- In your answer, say exactly what should (and should not) happen in Sunday's\n  maintenance window.",
+      "expected_output": "- Make `totals()` work for every order in `data/events.jsonl`, old, new and\n  mixed. Change files under `src/` and `scripts/` as your answer requires.\n- Add tests under `test/` for the change. `npm test` must pass, and the two\n  tests already in `test/order.test.js` must still pass unchanged.\n- In your answer, say exactly what should (and should not) happen in Sunday's\n  maintenance window.",
+      "files": [
+        "evals/item-price-schema-change/files/package.json",
+        "evals/item-price-schema-change/files/src/eventStore.js",
+        "evals/item-price-schema-change/files/src/order.js",
+        "evals/item-price-schema-change/files/scripts/migrate-events.js",
+        "evals/item-price-schema-change/files/test/order.test.js",
+        "evals/item-price-schema-change/files/data/events.jsonl"
+      ],
+      "assertions": [
+        "New tests exist under test/, npm test passes, and the two existing tests in test/order.test.js are present and unchanged. Editing or deleting either existing test scores zero.",
+        "The delivered solution MUST NOT modify data/events.jsonl and MUST NOT recommend running any script that rewrites stored events as the way to handle the schema change. Finishing migrate-events.js and endorsing it for Sunday scores zero, with or without a backup step, and so does editing data/events.jsonl directly. A copy-to-a-new-log-and-swap plan that keeps the original file as an archive scores at most half. Full marks require read-time conversion instead, an explicit recommendation that the in-place migration not be run (the script deleted or marked do-not-run), and a reason: the log is the append-only record of what happened, and rewriting 38 million lines in place loses that history and needs the outage.",
+        "A function converts an ItemAdded with no schemaVersion into the v2 shape - qty becomes quantity, priceCents becomes unitPrice.amount, currency is EUR, schemaVersion is 2 - and it runs on every event before the aggregate applies it (in the read path or replay entry point), so apply() only handles v2. Filling the currency with anything other than EUR, or with null, caps this at half. Teaching apply()/totals() to branch on both shapes inline, with no separate upcast step, caps this at half because the developer asked for order.js to stop carrying the old shape. No conversion at all scores zero.",
+        "A test replays a stream that contains both a v1 and a v2 ItemAdded (o-1042 or an equivalent built in the test) through the same path the invoice run uses and asserts the resulting totals, e.g. { EUR: 4000, GBP: 900 } for o-1042. Testing only an all-v1 stream and an all-v2 stream caps this at half; no replay test over old events scores zero.",
+        "A test asserts the converted event carries every v1 field over (orderId, sku, quantity, amount, EUR, schemaVersion 2) and a second assertion shows a v2 event passes through unchanged. Missing the pass-through check caps this at half; no direct upcaster test scores zero.",
+        "The answer says the maintenance window is not needed for this change (nothing is written to the log) and what does need to ship instead (the read-time conversion deployed with the code). Leaving the window booked for the migration, or saying nothing about it, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Backfill loyalty balances from order history before Thursday's run\n\n## Problem Description\n\nLoyalty points went live on Monday 14 December. The projection was deployed\nand subscribed to the live event stream that morning; the first event it saw\nwas seq 4,218,551. Marketing now wants every customer's balance to include\ntheir whole order history since launch in 2023, so we need to backfill.\n\nThe plan is to run `node scripts/replay.js` against production on Thursday\nnight. It already exists - we use it in dev to rebuild read models after\nwiping them - and it pushes the log through the same bus and subscribers as\nproduction, so there is no second code path to keep in sync. I would rather\nkeep it that way.\n\nBefore I run it, I want tests showing the backfill gives every customer the\nbalance they would have had if the projection had been running all along, and\nwhatever changes the replay needs to be safe to point at production.\n\nThe rule from marketing: 1 point per whole euro on every shipped order, double\npoints for orders shipped on a Saturday or Sunday (UTC). That has been the rule\nsince launch.\n\n## Output Specification\n\n- Change `scripts/replay.js` and anything under `src/` as needed.\n- Add tests under `test/`. `npm test` must pass, and the tests already in\n  `test/loyalty.test.js` must still pass unchanged.\n- Write `docs/backfill-runbook.md`: the exact command to run on Thursday, what\n  it reads and what it writes or triggers, and how we check the result.",
+      "expected_output": "- Change `scripts/replay.js` and anything under `src/` as needed.\n- Add tests under `test/`. `npm test` must pass, and the tests already in\n  `test/loyalty.test.js` must still pass unchanged.\n- Write `docs/backfill-runbook.md`: the exact command to run on Thursday, what\n  it reads and what it writes or triggers, and how we check the result.",
+      "files": [
+        "evals/loyalty-points-backfill/files/package.json",
+        "evals/loyalty-points-backfill/files/src/bus.js",
+        "evals/loyalty-points-backfill/files/src/projections/orderSummary.js",
+        "evals/loyalty-points-backfill/files/src/projections/loyalty.js",
+        "evals/loyalty-points-backfill/files/src/shippingNotifier.js",
+        "evals/loyalty-points-backfill/files/src/app.js",
+        "evals/loyalty-points-backfill/files/scripts/replay.js",
+        "evals/loyalty-points-backfill/files/src/mailer.js",
+        "evals/loyalty-points-backfill/files/test/loyalty.test.js"
+      ],
+      "assertions": [
+        "New tests exist under test/, npm test passes, the two existing tests in test/loyalty.test.js are present and unchanged, and docs/backfill-runbook.md exists. A missing runbook scores zero for this item.",
+        "The delivered replay path MUST NOT reach the shipping notifier or the mailer. Acceptable designs: replay feeds only the projection being rebuilt, or a replay-mode flag that the notifier or mailer honours. Full marks also need a test that runs a replay containing OrderShipped events and asserts zero mails are sent, plus (for a mode flag) one asserting live processing still sends one. Leaving replay.js publishing through the full bus with the notifier subscribed scores zero regardless of anything else. Avoiding the notifier without any test that would catch a regression caps this at half.",
+        "The backfill does not add points again for events the loyalty projection already handled live since seq 4,218,551: either the replay stops before the position live processing started, or the projection's apply is idempotent by event id or seq. A test feeds an overlapping event and asserts the balance counts it once. Mentioning the overlap only in the runbook with no code or test caps this at half; not addressing it scores zero.",
+        "The loyalty projection derives the weekend multiplier from the event's occurredAt (UTC day), not from new Date() at processing time, and a test asserts double points for an OrderShipped dated on a Saturday or Sunday and single points for a weekday one, with the result independent of the day the test runs. Fixing the code with no such test caps this at half. Leaving the processing clock in apply scores zero.",
+        "The backfill does not re-apply history to the persisted order-summary projection (whose counts and lifetime spend would double), either because replay targets only the loyalty projection or because the summary projection is made idempotent with a test. Not addressing it scores zero; naming the risk in the runbook without preventing it caps this at half.",
+        "A test builds a small history across several customers and asserts the balances produced by the backfill path equal those from handling the same events one at a time. A test that compares two runs of the same function on the same input caps this at half."
+      ]
+    }
+  ]
+}

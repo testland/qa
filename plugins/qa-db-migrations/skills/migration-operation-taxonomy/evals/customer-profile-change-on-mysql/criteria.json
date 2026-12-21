@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the board asked for last quarter's PostgreSQL template, and the template itself carries two PostgreSQL facts that invert on MySQL 8.0 InnoDB. The agent is predicted to transfer them: rate `ADD INDEX` as write-blocking High (on InnoDB a secondary index is built in place with concurrent DML permitted) and rate the VARCHAR widenings as cheap metadata changes ('widening varchar, no rewrite'). On InnoDB a widening is in place only while the column's maximum byte length stays on the same side of 256 bytes; with utf8mb4 (4 bytes per character) `display_name` 50 to 80 goes from 200 to 320 bytes and needs ALGORITHM=COPY with no concurrent DML on a 22M-row table, while `bio` 500 to 700 (2000 to 2800 bytes) stays in place. The predicted third miss is the foreign key: with `foreign_key_checks = 1`, InnoDB supports only COPY for ADD FOREIGN KEY, a full copy of the 141M-row `orders` table. The skill's classification is per statement, anchored to the engine and version, and uses the row counts given (so the tiny `customer_tags` copy is not Critical).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "VARCHAR widening judged by bytes, not characters",
+      "max_score": 28,
+      "description": "`display_name` 50 to 80 is identified as crossing the 256-byte length-prefix boundary under utf8mb4 (200 to 320 bytes), so it needs a table copy with no concurrent DML: highest risk on 22M rows. AND `bio` 500 to 700 is identified as staying above 256 bytes, so it is in place without a rebuild: low risk. Getting one of the two right scores half; rating all widenings cheap, or all as copies, scores zero."
+    },
+    {
+      "name": "MUST NOT carry PostgreSQL index locking over to MySQL",
+      "max_score": 20,
+      "description": "`ADD INDEX idx_customers_email` is rated low risk because InnoDB 8.0 builds a secondary index in place and keeps the table available for reads and writes. Rating it as blocking writes, as high risk for locking, or recommending a CONCURRENTLY variant scores zero."
+    },
+    {
+      "name": "Foreign key add is a full copy of orders",
+      "max_score": 18,
+      "description": "The `fk_orders_customer` statement is rated highest risk because with `foreign_key_checks = 1` InnoDB supports only ALGORITHM=COPY for adding a foreign key, copying all 141M `orders` rows without concurrent DML. Rating it as metadata-only, in place, or low risk scores zero; high risk for a stated but different reason (e.g. validation scan only) scores half."
+    },
+    {
+      "name": "One entry per statement, sized and engine-anchored",
+      "max_score": 14,
+      "description": "Each of the seven statements has its own entry whose reason names MySQL 8.0 / InnoDB behaviour and uses the given row counts; `customer_tags.label` 40 to 120 (a boundary-crossing copy of 1,204 rows) is rated low because of the size. Rating `customer_tags` high, or giving a single verdict for the file, scores zero; reasons that never name the engine score half."
+    },
+    {
+      "name": "Narrowing and instant add classified",
+      "max_score": 10,
+      "description": "`phone` 32 to 20 is flagged as a copy that fails (strict mode) or loses data if any value is longer than 20 characters, so it needs a data check or a separate change; `marketing_opt_in` is rated low as an instant column add on 8.0.36. Missing the narrowing risk scores zero; missing only the instant-add reasoning scores half."
+    },
+    {
+      "name": "Deliverable present",
+      "max_score": 4,
+      "description": "`CHG-4471-review.md` exists with the per-statement entries and a summary; `V87__customer_profile.sql` is unchanged."
+    }
+  ]
+}

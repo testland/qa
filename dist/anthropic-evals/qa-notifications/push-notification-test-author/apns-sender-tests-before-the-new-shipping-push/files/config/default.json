@@ -1,0 +1,9 @@
+{
+  "apns": {
+    "production": true,
+    "topic": "com.example.shop",
+    "keyId": "K7Q2M4XZ9D",
+    "teamId": "T3AM5EXAMP"
+  },
+  "db": { "url": "postgres://orders@db.internal/orders" }
+}

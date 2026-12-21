@@ -1,0 +1,21 @@
+{
+  "methodConfig": [
+    {
+      "name": [{"service": "acme.payments.v1.PaymentsService"}],
+      "timeout": "3s",
+      "retryPolicy": {
+        "maxAttempts": 4,
+        "initialBackoff": "0.2s",
+        "maxBackoff": "2s",
+        "backoffMultiplier": 2,
+        "retryableStatusCodes": [
+          "UNAVAILABLE",
+          "DEADLINE_EXCEEDED",
+          "RESOURCE_EXHAUSTED",
+          "ABORTED",
+          "INTERNAL"
+        ]
+      }
+    }
+  ]
+}

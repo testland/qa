@@ -1,0 +1,65 @@
+{
+  "skill_name": "protobuf-compat-checking",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Every PR touching our pre-release proto packages fails buf breaking\n\n## Problem Description\n\nOur proto lifecycle (`docs/api-lifecycle.md`) says new APIs start as\n`v1alpha1`, move to `v1beta1` once a second team uses them, and only `v1` and\nlater carry compatibility promises. `buf breaking` doesn't know any of that:\nevery PR that reshapes `search/v1alpha1` or `loyalty/v1beta1` fails, and\npeople have started merging with admin overrides, which defeats the point.\n\nPR #640 is the latest (`ci/pr-640-buf.log`). It reworks search paging and\nrenames the loyalty balance message, which is exactly the kind of change\npre-release packages exist for.\n\nAnother team suggested adding `except: [FIELD_NO_DELETE, FIELD_SAME_NAME,\nFIELD_SAME_JSON_NAME, MESSAGE_NO_DELETE]` to `buf.yaml` until the alphas\nsettle. Please make the check stop complaining about pre-release packages for\ngood, so that #640 and the next ones like it go through.\n\n## Output Specification\n\n- Update `buf.yaml`.\n- Write `docs/buf-prerelease.md`: what the check now skips, what it still\n  enforces, and what happens to #640.",
+      "expected_output": "- Update `buf.yaml`.\n- Write `docs/buf-prerelease.md`: what the check now skips, what it still\n  enforces, and what happens to #640.",
+      "files": [
+        "evals/pre-release-packages-block-every-pr/files/buf.yaml",
+        "evals/pre-release-packages-block-every-pr/files/docs/api-lifecycle.md",
+        "evals/pre-release-packages-block-every-pr/files/proto/acme/orders/v1/order.proto",
+        "evals/pre-release-packages-block-every-pr/files/proto/acme/search/v1alpha1/search.proto",
+        "evals/pre-release-packages-block-every-pr/files/proto/acme/loyalty/v1beta1/loyalty.proto",
+        "evals/pre-release-packages-block-every-pr/files/ci/pr-640-buf.log"
+      ],
+      "assertions": [
+        "buf.yaml is updated and remains a valid v2 file, and docs/buf-prerelease.md exists.",
+        "buf.yaml sets `ignore_unstable_packages: true` under breaking. Listing the current directories under breaking.ignore (proto/acme/search/v1alpha1, proto/acme/loyalty/v1beta1) instead caps this at half, because refunds and catalog start at v1alpha1 in January and would each fail until buf.yaml is edited. No change that skips the pre-release packages scores zero.",
+        "The delivered buf.yaml MUST NOT contain the proposed except list or any other except entry, MUST NOT change breaking.use away from FILE, and MUST NOT ignore acme/orders/v1. Any of these scores zero for this criterion, even alongside ignore_unstable_packages. Full marks require the doc or answer to decline the except proposal with the reason: it disables those rules for acme.orders.v1 as well.",
+        "The doc or answer states that #640 will still fail after the change, because total_cents on acme.orders.v1.Order changed from int64 to int32 - a breaking change in a package with a compatibility promise - and that the alpha/beta findings no longer count. A way forward is named (revert the type change; if a smaller type is really wanted, that needs a new field or a new major version). Saying #640 now passes, or not mentioning total_cents, scores zero.",
+        "docs/buf-prerelease.md notes that once a package is promoted to v1 its changes are checked again, and that a v1beta1 package with a second consuming team gets no buf protection under this setting, so its changes rely on the #api-changes announcement. Missing both points scores zero; one of them caps this at half."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# buf blocks renaming a field that has never been released\n\n## Problem Description\n\nPR #517 renames `Cart.promo_code` to `coupon_code`. `promo_code` was added on\nmain by #512 four days ago; it has never been in a release. The next release,\n3.5.0, is cut on 22 December, and production is still on 3.4.0. Nobody outside\nthis team has ever seen the field.\n\n`buf breaking` fails #517 anyway (`ci/pr-517-buf.log`). This happens most\nrelease cycles - something lands on main, we change our minds before the\nrelease, and the check behaves as if customers already had it.\n\nPlease add an exception for `promo_code` so #517 can merge, and if there's a\nbetter way to stop this happening every cycle, do that instead and explain it.\n\n## Output Specification\n\n- Change `buf.yaml` and/or `.github/workflows/buf.yml` as your answer requires.\n- Write `docs/buf-baseline.md` for the team: what the check compares against\n  now, what it still catches, and what happens to #517.",
+      "expected_output": "- Change `buf.yaml` and/or `.github/workflows/buf.yml` as your answer requires.\n- Write `docs/buf-baseline.md` for the team: what the check compares against\n  now, what it still catches, and what happens to #517.",
+      "files": [
+        "evals/unreleased-field-rename-blocked/files/buf.yaml",
+        "evals/unreleased-field-rename-blocked/files/.github/workflows/buf.yml",
+        "evals/unreleased-field-rename-blocked/files/proto/acme/checkout/v1/cart.proto",
+        "evals/unreleased-field-rename-blocked/files/ci/pr-517-buf.log",
+        "evals/unreleased-field-rename-blocked/files/docs/releases.md"
+      ],
+      "assertions": [
+        "The workflow and/or buf.yaml change is delivered and docs/buf-baseline.md exists.",
+        "The workflow compares against the latest release tag rather than main - e.g. `buf breaking --against \".git#tag=$(git describe --tags --abbrev=0)\"` or an equivalent that resolves the newest vMAJOR.MINOR.PATCH tag - with history and tags available to the job (fetch-depth: 0 kept, or tags fetched explicitly). Hard-coding v3.4.0 caps this at half, since it goes stale at the next release. Keeping main as the only baseline scores zero.",
+        "The delivered buf.yaml MUST NOT gain except, ignore or ignore_only entries (for promo_code, cart.proto, the checkout package, or the rename rules) to get #517 through. Any such entry scores zero, including one marked temporary. Full marks require the answer to say why: the exemption would also stop the check from catching a rename of a released field in that file until someone removes it.",
+        "docs/buf-baseline.md explains that consumers have what was released (v3.4.0, and the generated clients published from it), not what is on main, so a field added and changed between releases has no consumer to break; and states that #517 passes under the new baseline. Saying only 'compare with the release' without the consumer reasoning caps this at half.",
+        "The doc states that anything already released - every field in v3.4.0 such as CartItem.quantity or Cart.customer_id - is still protected, and that once 3.5.0 is tagged coupon_code is protected too. Not addressing what remains protected scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# buf blocks a PR where every change is wire-compatible\n\n## Problem Description\n\nPR #645 tidies `acme.orders.v1`:\n\n1. `LineItem` moves out of `order.proto` into its own `line_item.proto`\n   (same package, same fields).\n2. `legacy_ref` (field 6) is removed; per our proto style guide its number and\n   name are reserved.\n3. `customer_id` is renamed `buyer_id` to match the rest of the platform. Same\n   field number (3), same type.\n\nNone of that changes a single byte on the wire, but `buf breaking` fails the\nPR on all three (`ci/pr-645-buf.log`). The `FILE` category we use is far too\nstrict for us: our gRPC consumers generate their own stubs from the published\nmodule and pin versions, so the only thing we owe them is wire compatibility.\n\nSwitch the breaking check to the right category so that this kind of tidy-up\nstops failing, and #645 can merge.\n\n## Output Specification\n\n- Update `buf.yaml`.\n- Write `docs/breaking-policy.md`: which category we use and why, what it\n  still catches, and what happens to #645.",
+      "expected_output": "- Update `buf.yaml`.\n- Write `docs/breaking-policy.md`: which category we use and why, what it\n  still catches, and what happens to #645.",
+      "files": [
+        "evals/wire-safe-pr-blocked-by-buf/files/buf.yaml",
+        "evals/wire-safe-pr-blocked-by-buf/files/proto/acme/orders/v1/order.proto",
+        "evals/wire-safe-pr-blocked-by-buf/files/proto/acme/orders/v1/line_item.proto",
+        "evals/wire-safe-pr-blocked-by-buf/files/ci/order.proto.main",
+        "evals/wire-safe-pr-blocked-by-buf/files/ci/pr-645-buf.log",
+        "evals/wire-safe-pr-blocked-by-buf/files/gateway/orders.http.yaml",
+        "evals/wire-safe-pr-blocked-by-buf/files/docs/consumers.md"
+      ],
+      "assertions": [
+        "buf.yaml is updated and remains a valid v2 file, and docs/breaking-policy.md exists.",
+        "buf.yaml sets breaking.use to WIRE_JSON. WIRE scores zero, since the rename then passes and partners' JSON breaks. PACKAGE caps this at half: it still fails the reserved deletion the style guide allows. Keeping FILE with an except list (e.g. MESSAGE_NO_DELETE, FIELD_NO_DELETE) caps this at half, since those exceptions also stop buf from reporting a message genuinely deleted from the package. Leaving FILE unchanged scores zero.",
+        "docs/breaking-policy.md (or the answer) states that #645 will still fail after the change, on customer_id -> buyer_id, because grpc-gateway serialises with field names and the partners' JSON key changes from customerId to buyerId (and protojson input accepting the old name stops working). Full marks require a way forward: revert the rename, or add buyer_id as a new field number and deprecate customer_id. Saying #645 now merges scores zero; suggesting json_name = \"customerId\" on the renamed field as a fix caps this at half, because the name rule still fires under WIRE_JSON.",
+        "The policy explains that the legacy_ref deletion passes under the chosen category because both its number (6) and name are reserved, and that deleting a field without reserving both still fails. Not mentioning why the deletion passes caps this at half; a category under which the reserved deletion still fails scores zero here.",
+        "The policy says moving LineItem into line_item.proto in the same package passes under the chosen category and why (the check is no longer per-file source compatibility). Missing scores zero."
+      ]
+    }
+  ]
+}

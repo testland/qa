@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  StatementFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: statement.handler
+      Runtime: nodejs22.x
+      MemorySize: 512
+      Timeout: 6
+      Events:
+        Monthly:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt StatementQueue.Arn
+            BatchSize: 1
+  StatementQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 36

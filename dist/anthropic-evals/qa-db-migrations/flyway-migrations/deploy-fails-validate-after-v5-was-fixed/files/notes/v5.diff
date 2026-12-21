@@ -1,0 +1,11 @@
+--- a/db/migration/V5__create_orders.sql
++++ b/db/migration/V5__create_orders.sql
+@@ -1,6 +1,7 @@
+ CREATE TABLE orders (
+   id bigserial PRIMARY KEY,
+   customer_id bigint NOT NULL REFERENCES customers (id),
+-  status varchar(20) NOT NULL DEFAULT 'new',
++  status varchar(20) NOT NULL DEFAULT 'pending',
+   created_at timestamptz NOT NULL DEFAULT now()
+ );
++CREATE INDEX idx_orders_customer_status ON orders (customer_id, status);

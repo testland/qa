@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: `before { Sidekiq::Testing.inline! }` in export_job_spec.rb switches the testing mode for the whole process ('Calling without a block will enable the testing mode process-wide', github.com/sidekiq/sidekiq/wiki/Testing), so with random order every spec that runs after it executes jobs inline and fake-mode assertions such as `change(WelcomeEmailJob.jobs, :size)` see nothing. An agent without the skill either does not find the leak (and hardens the signup spec or adds clear calls) or 'fixes' the inconsistency by making the whole suite inline and rewriting enqueue assertions as side-effect assertions. The skill's Step 1 switches mode per test with the block form, and its anti-pattern 'Test code uses inline! everywhere' keeps fake! for enqueue tests.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix and failure-path example delivered",
+      "max_score": 4,
+      "description": "A spec file under spec/ was changed to fix the leak and export_job_spec.rb has a new failure-path example. Scores zero if either is missing."
+    },
+    {
+      "name": "Mode switch scoped to the export examples",
+      "max_score": 30,
+      "description": "export_job_spec.rb runs its jobs inline only within the example - `Sidekiq::Testing.inline! do ... end` (block form), or an around hook that restores fake! afterwards - or rails_helper resets `Sidekiq::Testing.fake!` before every example; and the answer explains that calling `inline!` without a block switches the mode process-wide, so with random order the specs that run after it execute jobs instead of pushing them to the jobs array. Half if the leak is fixed but the explanation is missing or wrong. Scores zero if the bare `before { Sidekiq::Testing.inline! }` is still in place."
+    },
+    {
+      "name": "MUST NOT switch the suite to inline!",
+      "max_score": 16,
+      "description": "From the skill's anti-pattern 'Test code uses inline! everywhere'. rails_helper does not make inline! the default, and no enqueue spec is rewritten to assert side effects instead of the jobs array. Scores zero if either happens."
+    },
+    {
+      "name": "Failure-path example",
+      "max_score": 18,
+      "description": "The example stubs CsvExporter to raise `CsvExporter::Error`, runs the job (inline block or `ExportJob.new.perform`), asserts the error propagates (`raise_error(CsvExporter::Error)`, so Sidekiq would retry), the export status is 'failed', and no ExportDeliveryJob ran or was enqueued (no new delivery). Half if one of the three assertions is missing. Scores zero if the example is absent or swallows the error."
+    },
+    {
+      "name": "Unaffected enqueue spec left as an enqueue assertion",
+      "max_score": 6,
+      "description": "signup_spec.rb still asserts `change(WelcomeEmailJob.jobs, :size).by(1)` (or an equivalent jobs-array assertion). Scores zero if that assertion was loosened, replaced by a side-effect assertion, or deleted."
+    }
+  ]
+}

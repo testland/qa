@@ -1,0 +1,9 @@
+Run npx @graphql-inspector/cli diff /tmp/schema-base.graphql schema.graphql
+[log] 
+Detected the following changes (3) between schemas:
+
+[log] ✖  Object field 'Product.legacySku' (deprecated) was removed
+[log] ✖  Object field 'Product.price' was removed
+[log] ✖  Object field 'Product.thumbnailUrl' (deprecated) was removed
+[error] Detected 3 breaking changes
+Error: Process completed with exit code 1.

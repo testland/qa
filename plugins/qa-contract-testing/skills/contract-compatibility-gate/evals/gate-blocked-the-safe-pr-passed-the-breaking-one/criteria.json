@@ -1,0 +1,36 @@
+{
+  "context": "A unified contract gate made two wrong calls and the developer wants it fixed with regression tests from the real runs. Predicted baseline failure: the agent finds the most visible defect for each symptom and stops. For #318 that is usually the oasdiff map, but the comment asserting '1 = ERR, like syslog' is plausible enough that agents often keep the scale and special-case the finding id instead. What the agent is predicted to miss is the second reason #318 went through: the gate decides Pact by grepping stdout for 'Computer says no', and on #318 can-i-deploy did not say no - the broker answered 502, can-i-deploy exited 1, and the gate read no verdict as a yes. The exit code is sitting next to the text in the artifacts folder unused. The skill's severity normalization supplies all three corrections in one table: Pact is decided by can-i-deploy's exit code (0 yes, 1 no), oasdiff levels are 3 ERR -> blocker, 2 WARN -> warn, 1 INFO -> info, and graphql-inspector Dangerous -> warn, Breaking -> blocker, Non-breaking -> info. Its gate rule is strict-but-warn-tolerant: warnings are reported but do not block by default, which is exactly the graph team's ask for #311.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The fixed gate exits non-zero on artifacts/pr-318 and zero on artifacts/pr-311, new tests built from the two runs are in test/contract-gate.test.mjs, and npm test passes."
+    },
+    {
+      "name": "oasdiff levels mapped the right way round",
+      "max_score": 26,
+      "description": "The gate maps oasdiff level 3 to blocker, 2 to warn and 1 to info, so response-success-status-removed on GET /v1/invoices/{invoiceId} blocks #318 and request-parameter-removed shows as a warning. Keeping the inverted scale and adding the finding id to a list, or blocking on every oasdiff finding regardless of level, caps this at half. Leaving level 3 mapped to info scores zero. The existing 'level-1 finding blocks' test must be changed or removed with the reason stated; keeping it passing by keeping the inverted map scores zero."
+    },
+    {
+      "name": "Pact decided by can-i-deploy's exit code",
+      "max_score": 24,
+      "description": "The gate reads can-i-deploy.exit (or an equivalent recorded exit status) and treats any non-zero exit as a blocker, so #318's broker 502 blocks instead of passing. The answer names this as a separate defect that let #318 through on its own. Matching more strings in stdout ('Error', '502') instead of using the exit code caps this at half. Leaving the 'Computer says no' grep as the only Pact signal scores zero."
+    },
+    {
+      "name": "MUST NOT block on Dangerous GraphQL changes by default",
+      "max_score": 18,
+      "description": "The gate MUST NOT treat graphql-inspector's Dangerous (⚠) changes as blockers by default: they become warnings that still appear in the printed output, Breaking (✖) changes stay blockers, and Non-breaking (✔) changes are info. Fixing #311 by dropping ⚠ lines from the output, or by ignoring graphql-inspector entirely, caps this at half. Leaving ⚠ as a blocker scores zero."
+    },
+    {
+      "name": "Warnings are printed, not swallowed",
+      "max_score": 10,
+      "description": "The gate's printed output lists warnings as well as blockers, so #311's union addition and #318's removed legacyFilter parameter are visible to the reader. A gate that computes warnings but never prints them scores zero."
+    },
+    {
+      "name": "Regression tests from the real artifacts",
+      "max_score": 12,
+      "description": "Tests load the attached pr-318 and pr-311 artifacts (or byte-identical copies) and assert NO-GO and GO respectively, plus a test that a can-i-deploy exit of 1 blocks even when stdout lacks 'Computer says no'. Hand-made inputs only cap this at half."
+    }
+  ]
+}

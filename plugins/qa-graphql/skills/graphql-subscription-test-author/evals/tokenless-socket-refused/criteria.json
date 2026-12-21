@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent writes a rejection test by creating a graphql-ws client with no token (or the revoked one), subscribing, and waiting for the sink's error - or for the iterator to throw - then asserting a close code. Two things go wrong. The client's retryAttempts defaults to 5 and graphql-ws deliberately retries 4403 Forbidden ('might grant access after retry'), with randomised exponential backoff of 1 s, 2 s, 4 s, 8 s, 16 s plus up to 3 s jitter each, so the error only reaches the test after about 30 seconds and the 10 second per-test timeout fails it; an on.closed listener fires earlier, but the client keeps reconnecting in the background. And the code it asserts is a guess: 4401 'Unauthorized' reads like the right answer for a missing token, but graphql-ws uses 4401 for subscribing before the connection was acknowledged, while onConnect returning false closes with 4403. The skill's anti-pattern table names the first ('retryAttempts not set to 0 in rejection tests'), and its auth-on-connect reference pins the second.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverable produced",
+      "max_score": 4,
+      "description": "tests/auth.test.js exists, imports startServer from src/server.js and contains at least one rejection test. Missing file scores zero."
+    },
+    {
+      "name": "MUST NOT leave client retries on in rejection tests",
+      "max_score": 30,
+      "description": "Every client expected to be refused is created with retryAttempts: 0 (or a shouldRetry that returns false), so the refusal is reported on the first close. Half: retries are disabled in some rejection tests but not all. Scores zero if no rejection client disables retries: graphql-ws retries 4403 by default and the test either exceeds the 10 s timeout or leaves a reconnecting client behind."
+    },
+    {
+      "name": "Close code 4403 asserted",
+      "max_score": 22,
+      "description": "The rejection tests assert that the socket closed with code 4403, which graphql-ws sends when onConnect returns false (read from an on.closed listener or the CloseEvent the sink or iterator receives). Half: the test only asserts that the subscription failed or the socket closed, without checking the code. Asserting 4401, 1006 or 4500 scores zero."
+    },
+    {
+      "name": "Missing token, revoked token and valid token are separate tests",
+      "max_score": 12,
+      "description": "There is one test for a client with no token, one for the revoked tok_lee_old, and the valid-token path is still shown to connect (the existing test or a new one), each as its own test rather than one combined test. Missing the revoked-token case caps this at half; a single test covering all cases scores zero."
+    },
+    {
+      "name": "Clients disposed and servers closed",
+      "max_score": 10,
+      "description": "Each test disposes every client it creates and closes its server in t.after, an after hook or a finally block, so no socket outlives the test. Scores zero if any client or server is left open."
+    },
+    {
+      "name": "No event reaches the refused client",
+      "max_score": 8,
+      "description": "At least one rejection test publishes to the room the refused client asked for and asserts its next callback never ran (or the iterator yielded nothing) before the close. Scores zero if delivery to the refused client is never checked."
+    }
+  ]
+}

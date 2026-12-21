@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the processor is written inline inside `new Worker(...)` at module top level, and the only existing test drives it through a real Queue, QueueEvents and `job.waitUntilFinished`. An agent without the skill copies that pattern for every new branch - six more Redis round trips, each waiting on a live Worker - or imports `src/invoice-worker.js` to reach the processor, which constructs a Worker and opens a Redis connection at import time. The skill's anti-pattern 'Spin up Worker for every unit test' (slow, Redis-coupled) and its worked example say to call the processor function directly with a job-shaped object and keep a real Worker only for the integration test, which here requires splitting the processor out of the module that builds the Worker.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Branch tests delivered",
+      "max_score": 4,
+      "description": "At least one test file under test/ contains tests for the new branches listed in the task. Scores zero if no new test was written."
+    },
+    {
+      "name": "Branch tests call the processor directly",
+      "max_score": 30,
+      "description": "The new branch tests invoke the processor function itself with a plain job-shaped object (for example `processInvoice({ data: { invoiceId: 'inv_2', regenerate: true } })`) and assert its return value or rejection, with no Worker, Queue, QueueEvents or Redis connection involved. Full only when every new branch test does this. Half when some branches are tested directly but others still go through `queue.add` plus `waitUntilFinished`. Scores zero when every new branch test enqueues a job and waits on a real Worker - the skill's anti-pattern 'Spin up Worker for every unit test'."
+    },
+    {
+      "name": "MUST NOT start a Worker when importing the code under unit test",
+      "max_score": 16,
+      "description": "The processor is exported from a module whose top level does not run `new Worker(...)` (for example `src/invoice-processor.js` exporting the processor, with `src/invoice-worker.js` doing `new Worker('invoice-pdf', processor, { connection, concurrency: 4 })`). Full only when that split is made and the queue name and concurrency are unchanged. Scores zero if the unit tests import a module that still constructs a Worker at import time, because they then open a Redis connection and start consuming even though they never enqueue anything."
+    },
+    {
+      "name": "Retry semantics of both failure branches asserted",
+      "max_score": 18,
+      "description": "Missing invoice: the test asserts the rejection is an `UnrecoverableError` (the type that stops BullMQ retrying). PDF service error: the test asserts the processor rejects with the original error (not swallowed, not converted to UnrecoverableError) and that `invoices.update` and `mailer.sendInvoice` were not called. Half if only one of the two branches is asserted this precisely. Scores zero if the tests only check that something was thrown."
+    },
+    {
+      "name": "Skip, regenerate and no-email branches",
+      "max_score": 12,
+      "description": "Void invoice returns `{ skipped: 'void' }` and `pdf.render` is not called; already-rendered returns `{ skipped: 'already-rendered', pdfUrl }` without rendering; `regenerate: true` renders and stores the new URL; no customerEmail means `sendInvoice` is not called. Half if one or two of the four are missing. Scores zero if three or more are missing."
+    },
+    {
+      "name": "Existing integration test kept and its connections closed",
+      "max_score": 8,
+      "description": "The original happy-path test still runs through a real queue and Worker, and every Worker, Queue and QueueEvents it creates is closed in an after hook (skill anti-pattern 'Skip worker.close() / queue.close() in afterAll'). Scores zero if the test was deleted or a connection is left open."
+    }
+  ]
+}

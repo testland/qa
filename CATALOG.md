@@ -33,7 +33,7 @@ _API, contract, BDD, web E2E, mobile, desktop, embedded and game testing, mutati
 | [qa-bdd](plugins/qa-bdd/) | 1.9.9 | 6 skills + 2 agents | 8 |
 | [qa-game](plugins/qa-game/) | 1.5.5 | 7 skills + 1 agents | 8 |
 | [qa-api-testing](plugins/qa-api-testing/) | 1.7.15 | 6 skills + 1 agents | 7 |
-| [qa-contract-testing](plugins/qa-contract-testing/) | 1.1.13 | 5 skills + 2 agents | 7 |
+| [qa-contract-testing](plugins/qa-contract-testing/) | 1.1.14 | 5 skills + 2 agents | 7 |
 | [qa-embedded](plugins/qa-embedded/) | 1.4.5 | 6 skills + 1 agents | 7 |
 | [qa-desktop](plugins/qa-desktop/) | 1.3.8 | 5 skills + 1 agents | 6 |
 | [qa-mutation-testing](plugins/qa-mutation-testing/) | 1.3.5 | 6 skills + 0 agents | 6 |
@@ -92,13 +92,13 @@ _DB migrations, async jobs, caching, concurrency, distributed tracing, saga and 
 
 | Plugin | Version | Components | Total |
 |---|---|---|---:|
-| [qa-async-jobs](plugins/qa-async-jobs/) | 1.3.15 | 8 skills + 1 agents | 9 |
-| [qa-cache-testing](plugins/qa-cache-testing/) | 1.4.4 | 4 skills + 1 agents | 5 |
-| [qa-concurrency](plugins/qa-concurrency/) | 1.2.26 | 4 skills + 1 agents | 5 |
-| [qa-db-migrations](plugins/qa-db-migrations/) | 1.3.8 | 4 skills + 1 agents | 5 |
+| [qa-async-jobs](plugins/qa-async-jobs/) | 1.3.16 | 8 skills + 1 agents | 9 |
+| [qa-cache-testing](plugins/qa-cache-testing/) | 1.4.5 | 4 skills + 1 agents | 5 |
+| [qa-concurrency](plugins/qa-concurrency/) | 1.2.27 | 4 skills + 1 agents | 5 |
+| [qa-db-migrations](plugins/qa-db-migrations/) | 1.3.9 | 4 skills + 1 agents | 5 |
 | [qa-distributed-tracing](plugins/qa-distributed-tracing/) | 1.2.7 | 4 skills + 1 agents | 5 |
-| [qa-serverless](plugins/qa-serverless/) | 1.5.2 | 4 skills + 1 agents | 5 |
-| [qa-saga-cqrs](plugins/qa-saga-cqrs/) | 1.3.4 | 3 skills + 1 agents | 4 |
+| [qa-serverless](plugins/qa-serverless/) | 1.5.3 | 4 skills + 1 agents | 5 |
+| [qa-saga-cqrs](plugins/qa-saga-cqrs/) | 1.3.5 | 3 skills + 1 agents | 4 |
 | [qa-time](plugins/qa-time/) | 1.2.29 | 3 skills + 1 agents | 4 |
 
 ## Integrations & protocols
@@ -109,11 +109,11 @@ _GraphQL, gRPC, real-time protocols, auth flows, notifications, payments, featur
 |---|---|---|---:|
 | [qa-feature-flags](plugins/qa-feature-flags/) | 1.7.3 | 5 skills + 3 agents | 8 |
 | [qa-auth-flows](plugins/qa-auth-flows/) | 1.3.7 | 6 skills + 1 agents | 7 |
-| [qa-graphql](plugins/qa-graphql/) | 1.5.6 | 6 skills + 0 agents | 6 |
-| [qa-grpc](plugins/qa-grpc/) | 1.2.19 | 5 skills + 1 agents | 6 |
-| [qa-notifications](plugins/qa-notifications/) | 1.3.9 | 4 skills + 1 agents | 5 |
+| [qa-graphql](plugins/qa-graphql/) | 1.5.7 | 6 skills + 0 agents | 6 |
+| [qa-grpc](plugins/qa-grpc/) | 1.2.20 | 5 skills + 1 agents | 6 |
+| [qa-notifications](plugins/qa-notifications/) | 1.3.10 | 4 skills + 1 agents | 5 |
 | [qa-payment](plugins/qa-payment/) | 1.6.6 | 4 skills + 1 agents | 5 |
-| [qa-realtime-protocols](plugins/qa-realtime-protocols/) | 1.4.7 | 3 skills + 1 agents | 4 |
+| [qa-realtime-protocols](plugins/qa-realtime-protocols/) | 1.4.8 | 3 skills + 1 agents | 4 |
 
 ## AI & ML
 

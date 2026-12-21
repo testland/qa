@@ -108,8 +108,11 @@ client c1 {
   // Next request should hit origin again
   txreq -url "/foo"
   rxresp
-  expect resp.http.x-cache == "MISS"
+  expect resp.status == 200
 } -run
+
+// The VCL above sets no x-cache header; prove the purge with a counter
+varnish v1 -expect n_obj_purged == 1
 ```
 
 ### Grace mode (stale-while-revalidate equivalent)
@@ -140,11 +143,11 @@ varnishtest "grace serves stale while refreshing"
 
 server s1 {
   rxreq
-  txresp -hdr "Cache-Control: max-age=1"
+  txresp -hdr "Cache-Control: max-age=1" -body "v1"
 
   rxreq
   delay 2                        // simulate slow refresh
-  txresp -hdr "Cache-Control: max-age=1"
+  txresp -hdr "Cache-Control: max-age=1" -body "v2"
 } -start
 
 varnish v1 -vcl+backend {
@@ -163,9 +166,16 @@ client c1 {
   txreq -url "/"
   rxresp
   expect resp.status == 200
-  expect resp.http.x-cache == "GRACE"
+  expect resp.body == "v1"       // the stale copy, not the slow refresh
 } -run
+
+// This test's VCL sets no x-cache header; the counter proves the grace hit
+varnish v1 -expect cache_hit_grace == 1
 ```
+
+`cache_hit_grace` counts hits on an expired object
+([VSC_main.vsc](https://github.com/varnishcache/varnish-cache/blob/master/lib/libvsc/VSC_main.vsc),
+accessed 2026-12-19).
 
 ### Surrogate-key (xkey vmod)
 
@@ -240,7 +250,7 @@ jobs:
 | `delay 60` for TTL test | Tests slow; flaky | Set short TTL (max-age=1, delay 1.5) |
 | Missing `-expect cache_hit == N` | Pass relies on observer-affects-system | Always assert cache counters |
 | Untested PURGE ACL | Open PURGE = cache-flush DoS | Test 403 from external IP |
-| No grace-mode test | Production grace surprises | Verify x-cache GRACE on stale fetch |
+| No grace-mode test | Production grace surprises | Assert the stale body and `-expect cache_hit_grace == 1` |
 | One mega-VTC | Failures opaque | One concern per file |
 | Skip `varnishlog` inspection | Hard to debug failures | Use `-vvv` in CI for failure logs |
 | Hand-roll surrogate-key without xkey vmod | Manual ban-list grows; slow regex matches | Use xkey vmod |
@@ -251,8 +261,13 @@ jobs:
   Apache cache testing.
 - **Mock client/server is in-process.** Doesn't catch network-
   layer issues (TLS handshake, slow-client, hostname resolution).
-- **xkey vmod requires Varnish Plus or self-compile.** Open-source
-  Varnish has `purge.soft` but not surrogate keys natively.
+- **xkey is not built into Varnish Cache.** It ships in the
+  open-source [varnish-modules](https://github.com/varnish/varnish-modules)
+  collection, built for your Varnish version; Varnish itself has
+  `purge.soft` but no surrogate keys. Per its
+  [vmod_xkey.vcc](https://github.com/varnish/varnish-modules/blob/master/src/vmod_xkey.vcc)
+  (accessed 2026-12-19), xkey is in maintenance mode with known
+  scalability issues.
 - **Doesn't test CDN-edge behaviour.** Varnish is one tier; full
   multi-tier tests need `cdn-cache-purge-tests`
   patterns.

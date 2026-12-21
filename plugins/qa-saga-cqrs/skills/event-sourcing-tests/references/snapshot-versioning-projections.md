@@ -1,5 +1,15 @@
 # Event-sourcing tests - snapshots, versioning, projections, concurrency
 
+## Contents
+
+- Order independence within causality
+- Snapshot equivalence
+- Event versioning + upcasting
+- Projection rebuild from the event log
+- Retroactive event correction
+- External system integration during replay
+- Optimistic concurrency on append
+
 Deep reference for the `event-sourcing-tests` SKILL.md. Consult after the
 base given-events / when-command / then-events test (in SKILL.md) is green,
 when adding snapshots, evolving event schemas, rebuilding projections, or

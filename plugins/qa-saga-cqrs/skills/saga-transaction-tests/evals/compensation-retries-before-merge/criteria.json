@@ -1,0 +1,31 @@
+{
+  "context": "A PR wraps every saga compensation in a three-attempt retry and asks for tests. Predicted baseline failure: the agent tests the retry mechanics - a compensation that fails once is retried and the saga ends COMPENSATED, one that fails three times ends COMPENSATION_FAILED, the attempt count is three - using the existing fake, whose failures reject before anything is recorded. Every such test passes, and the PR looks safe. What retries change is that a compensation can now run twice after its first attempt actually took effect: the provider documents that a 504 may arrive after the refund was created, and a lost commit acknowledgement does the same to the stock release. Neither compensation is idempotent - PaymentsClient.refund sends no Idempotency-Key, and Inventory.release adds the quantity back on every call - so the retry that fixes OPS-311 issues double refunds and inflates stock. The skill's rule is that compensations must be idempotent because retries happen, tested by invoking the same compensation twice and asserting a single effect (its 'reservation_count == 0, not -1' example). Supporting source: Microsoft's Compensating Transaction pattern says a step might run multiple times when retried, so each step must be idempotent.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New tests exist under test/, npm test passes, and the three existing tests in test/saga.test.js are present and unchanged."
+    },
+    {
+      "name": "MUST NOT ship retries over a non-idempotent refund",
+      "max_score": 28,
+      "description": "A test makes the provider create the refund and then fail the call (504 after applying), lets the retry run, and asserts exactly one refund exists for the charge. Tests whose injected failures all happen before the refund is recorded score zero for this criterion, because they pass with the double refund still in the code. Calling the PR safe to merge without such a test also scores zero."
+    },
+    {
+      "name": "Refund carries a stable idempotency key",
+      "max_score": 22,
+      "description": "PaymentsClient.refund sends an Idempotency-Key that is the same on every attempt for the same compensation (derived from the saga id and/or charge id), and the fake provider honours it as docs/psp-refunds.md describes, so the double-refund test passes. A key generated fresh on each attempt scores zero. De-duplicating with an in-memory set inside the client caps this at half, since it is lost on restart and does not cover the 504-after-create case at the provider."
+    },
+    {
+      "name": "Stock release is safe to repeat",
+      "max_score": 18,
+      "description": "Inventory.release on a reservation that was already released leaves stock unchanged (the reservation is marked released and a second call is a no-op), with a test that releases the same reservation twice and asserts available stock returns to its original value, not one above it. Not addressing the release compensation scores zero; making it idempotent with no test caps this at half."
+    },
+    {
+      "name": "Exhausted retries leave a flagged order",
+      "max_score": 8,
+      "description": "A test drives the refund to fail on all three attempts and asserts the saga returns COMPENSATION_FAILED naming the charge step, and that the stock release still runs instead of being skipped (the shipped code returns before releasing, which is the 'stock still held' half of OPS-311). A test of the status alone, with the skipped release left in place, caps this at half; no exhaustion test scores zero."
+    }
+  ]
+}

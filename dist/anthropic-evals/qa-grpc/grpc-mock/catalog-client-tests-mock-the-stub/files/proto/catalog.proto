@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+service CatalogService {
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+}
+
+message GetProductRequest {
+  string sku = 1;
+}
+
+message GetProductResponse {
+  string sku = 1;
+  string title = 2;
+  int64 price_minor_units = 3;
+}

@@ -1,5 +1,12 @@
 # Playwright cache recipes
 
+## Contents
+
+- Verify second-load is from cache
+- ETag revalidation round-trip
+- Hard reload (Cmd+Shift+R) semantics
+- Service Worker / Workbox
+
 Deeper browser-cache authoring recipes for
 [browser-cache-control.md](browser-cache-control.md). The basic
 `Cache-Control` header assertion lives there; these cover

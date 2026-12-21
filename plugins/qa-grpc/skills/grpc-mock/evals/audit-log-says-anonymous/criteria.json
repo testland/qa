@@ -1,0 +1,36 @@
+{
+  "context": "Two correct server interceptors misbehave together after their registration moved into `ServerInterceptors.intercept(service, auth, audit)`. Predicted baseline failure: the agent reads the declaration order as execution order, concludes the Context is not propagating, and patches AuditInterceptor (skip when the principal is null, or re-parse the token there), or adds tests that build their own chain and so never exercise ServerWiring. Per the grpc-java javadoc, `intercept()` calls the LAST interceptor's interceptCall first, so audit runs before auth; `interceptForward()` preserves declaration order. The skill names exactly this anti-pattern (assuming `intercept()` and `interceptForward()` are identical) and supplies the test patterns: call an interceptor directly with a mocked ServerCall and verify `close()` with the code and that `next` is never invoked, assert on status codes rather than message text, and use the in-process server when testing interceptors together with a handler.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Registration order fixed at the source",
+      "max_score": 30,
+      "description": "ServerWiring makes auth run before audit: `ServerInterceptors.interceptForward(service, auth, audit)`, or `intercept(service, audit, auth)` with a comment that intercept() runs the last-listed interceptor first. The explanation names the reversed order of intercept() as the cause. Scores zero if the fix is a workaround inside AuditInterceptor or AuthInterceptor (null-principal skip, token re-parsing, a thread-local) with the wiring unchanged."
+    },
+    {
+      "name": "Regression test goes through ServerWiring",
+      "max_score": 22,
+      "description": "A test builds the service definition with `ServerWiring.wire(...)` and drives real calls through it (an InProcessServerBuilder server with GrpcCleanupRule and a trivial service, or the wired definition's handler) asserting that an authenticated call is audited with its principal id and that a call with no or a bad token is not audited and fails with UNAUTHENTICATED. Scores half if it covers only one of the two outcomes. Scores zero if the test assembles its own interceptor chain and never calls ServerWiring.wire."
+    },
+    {
+      "name": "AuthInterceptor rejection unit test",
+      "max_score": 14,
+      "description": "A test calls `AuthInterceptor.interceptCall` directly with a mocked ServerCall and handler: with a missing header and with a token the verifier rejects, it verifies `call.close(...)` with a Status whose code is UNAUTHENTICATED and that `next` is never invoked (`verifyNoInteractions(next)` or equivalent); with a valid token it verifies `next.startCall` is invoked. Scores half if the 'next never invoked' assertion is missing. Scores zero if there is no direct test of the rejection path."
+    },
+    {
+      "name": "MUST NOT assert on status description text",
+      "max_score": 10,
+      "description": "Status assertions compare `Status.Code` (e.g. `getCode() == Status.Code.UNAUTHENTICATED`), not the description string 'missing or invalid token' or exception message text. Any assertion on the description or message text scores zero for this criterion."
+    },
+    {
+      "name": "Placeholder tokens and fresh metadata per test",
+      "max_score": 6,
+      "description": "Tests use obvious placeholder token strings and construct a new Metadata per test case rather than sharing one mutable instance across tests. Scores zero if a Metadata object is shared and mutated across test methods."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The fix is in src/main/java and the new tests are under src/test/java/com/acme/accounts/grpc/. Scores zero if no test file is added."
+    }
+  ]
+}

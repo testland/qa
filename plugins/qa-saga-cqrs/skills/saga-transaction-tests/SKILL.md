@@ -3,7 +3,7 @@ name: saga-transaction-tests
 description: "Use when a business transaction spans two or more services and a mid-sequence failure must be undone, or compensation logic just changed. Tests orchestrated and choreographed sagas: each compensating step, partial failures, idempotent compensations and the outbox for atomic publish."
 metadata:
   keywords: "saga, distributed-transaction, compensating-transaction, orchestration, choreography"
-  version: "1.2.13"
+  version: "1.2.14"
 ---
 
 # saga-transaction-tests
@@ -93,8 +93,9 @@ suite.
 
 ## Step 5 - Idempotency of compensations
 
-Per [microservices.io/saga], compensations must be idempotent
-because retries happen during partial failure. Test:
+Per Microsoft's [Compensating Transaction pattern], "A step might
+run multiple times when retried, so design each step as an idempotent
+command." Test that a repeated compensation has a single effect:
 
 ```python
 def test_compensation_idempotent():
@@ -214,6 +215,9 @@ def test_saga_times_out_when_step_hangs():
 
 - [microservices.io/saga] - orchestration vs choreography, ACD, outbox,
   countermeasures
+- [Compensating Transaction pattern] (Microsoft Azure Architecture
+  Center, accessed 2026-12-19) - a retried compensation step can run
+  more than once, so each step must be idempotent
 - `event-sourcing-tests` - pairs
   with sagas for event-sourced systems; convergence-window assertions in
   its references/convergence-windows.md
@@ -221,3 +225,4 @@ def test_saga_times_out_when_step_hangs():
   per-DB isolation when sagas overlap
 
 [microservices.io/saga]: https://microservices.io/patterns/data/saga.html
+[Compensating Transaction pattern]: https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction

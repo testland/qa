@@ -1,5 +1,11 @@
 # Cache-stampede mitigation families
 
+## Contents
+
+- Locking
+- External recomputation
+- Probabilistic early expiration (XFetch)
+
 The three families named in [stampede.md](stampede.md), in full, per
 Wikipedia's cache-stampede article. That file summarises each in one line
 and keeps the XFetch formula; this file carries the implementations,

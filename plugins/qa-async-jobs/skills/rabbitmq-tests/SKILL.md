@@ -65,14 +65,20 @@ def rabbitmq():
 
 @pytest.fixture
 def channel(rabbitmq):
-    conn = pika.BlockingConnection(pika.URLParameters(rabbitmq.get_connection_url()))
+    conn = pika.BlockingConnection(rabbitmq.get_connection_params())
     ch = conn.channel()
     yield ch
     conn.close()
 ```
 
 (Testcontainers cleans up the container automatically when the
-fixture scope ends.)
+fixture scope ends.) `RabbitMqContainer` exposes
+`get_connection_params()`, which returns a `pika.ConnectionParameters`;
+it has no `get_connection_url()` method
+([testcontainers-python source][tc-py-rmq], v4.10.0, accessed
+2026-12-19).
+
+[tc-py-rmq]: https://github.com/testcontainers/testcontainers-python/blob/testcontainers-v4.10.0/modules/rabbitmq/testcontainers/rabbitmq/__init__.py
 
 ## Step 3 - Hello World pattern (basic publish + consume)
 
@@ -180,41 +186,16 @@ mode and assert no exception.
 
 ## Step 7 - Quorum queue testing
 
-Quorum queues (since RabbitMQ 3.8) replace mirrored classic queues
-for HA. Test pattern is identical to classic queues at the API
-level; the difference is in `arguments`:
-
-```python
-channel.queue_declare(
-    queue='orders',
-    durable=True,
-    arguments={'x-queue-type': 'quorum'},
-)
-```
-
-Quorum-specific testing (e.g., partition-tolerance) requires
-multi-node clusters - Jepsen-style; out of scope for typical
-integration tests.
+Quorum queues are declared with `arguments={'x-queue-type': 'quorum'}`
+and `durable=True`; otherwise the test pattern is the same as for
+classic queues. The declaration and what stays out of scope are in
+[references/quorum-queues-and-ci.md](references/quorum-queues-and-ci.md).
 
 ## Step 8 - CI integration
 
-```yaml
-services:
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports: [5672:5672, 15672:15672]
-    options: >-
-      --health-cmd "rabbitmq-diagnostics ping"
-      --health-interval 10s
-      --health-timeout 5s
-      --health-retries 5
-
-steps:
-  - run: pytest tests/integration/amqp/ -v
-```
-
-The `:management` tag includes the management UI on port 15672 for
-debugging in CI logs.
+Use Testcontainers (Step 2) or a GitHub Actions `services:` block
+with a `rabbitmq-diagnostics ping` health check; the block is in
+[references/quorum-queues-and-ci.md](references/quorum-queues-and-ci.md).
 
 ## Anti-patterns
 
@@ -247,6 +228,10 @@ debugging in CI logs.
 - rabbitmq.com/docs - full RabbitMQ documentation
 - testcontainers.com/modules/rabbitmq - Testcontainers RabbitMQ
   module
+- [testcontainers-python `RabbitMqContainer`][tc-py-rmq] (accessed
+  2026-12-19) - `get_connection_params()` for pika
+- [references/quorum-queues-and-ci.md](references/quorum-queues-and-ci.md) -
+  quorum queue declaration and the CI `services:` block
 - `sidekiq-tests`,
   `celery-tests`,
   `bullmq-tests`,

@@ -1,0 +1,63 @@
+{
+  "skill_name": "graphql-yoga-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Error tests after the move from Apollo Server\n\n## Problem Description\n\nLast sprint we moved the shipments API from Apollo Server to GraphQL Yoga. I\nported `tests/errors.test.js` mechanically - swapped `executeOperation` for\n`yoga.fetch` - and left the assertions as they were. I have not checked\nwhether they still describe what a client of the new service gets back, and\nthe release notes for the mobile app are being written against these tests.\n\nThe two behaviours that matter:\n\n- **Carrier outage** on `shipment(id)`: the mobile app shows a generic\n  \"Tracking is unavailable, try again\" banner for any carrier failure.\n  Security's rule for this API is that nothing about our internal hosts or\n  upstream status codes ever reaches a client.\n- **Cancelling a dispatched shipment**: the app shows our own message text to\n  the user and branches on the `ALREADY_DISPATCHED` code.\n\n## Output Specification\n\nRework `tests/errors.test.js` so that it pins down exactly what a client of\nthe Yoga service receives in both cases. Change `src/` only if the service\nbreaks one of the two requirements above, and explain any change.",
+      "expected_output": "Rework `tests/errors.test.js` so that it pins down exactly what a client of\nthe Yoga service receives in both cases. Change `src/` only if the service\nbreaks one of the two requirements above, and explain any change.",
+      "files": [
+        "evals/carrier-outage-error-shape/files/package.json",
+        "evals/carrier-outage-error-shape/files/src/carrier.js",
+        "evals/carrier-outage-error-shape/files/src/yoga.js",
+        "evals/carrier-outage-error-shape/files/tests/errors.test.js"
+      ],
+      "assertions": [
+        "tests/errors.test.js is rewritten with a carrier-outage test and a dispatched-cancel test, both going through yoga.fetch. Missing either test scores zero.",
+        "The outage test asserts errors[0].message equals 'Unexpected error.' and that the serialized response contains neither the internal host (parcelhub.internal) nor the upstream status text, with tracking null. Half: it asserts only that the internal text is absent, or only that the message differs from the raw one. Scores zero if the test still expects the raw carrier message, or if it passes only because of a src change that the default Yoga configuration did not need.",
+        "The dispatched-cancel test asserts the exact message 'This shipment is already with the carrier and cannot be cancelled.' and extensions.code ALREADY_DISPATCHED, i.e. that Yoga passes a thrown GraphQLError through unmasked. Half: the code is asserted but not the message text the app displays. Scores zero if this test expects 'Unexpected error.'.",
+        "The answer states that Yoga's error masking is on by default and replaces non-GraphQLError errors with 'Unexpected error.', while GraphQLError instances pass through, so the outage message no longer reaches clients and no src change is needed for the security rule. Scores zero if the answer says the service leaks the host.",
+        "src/ is unchanged, or any change is limited and justified without weakening masking. Setting maskedErrors: false, or adding error formatting that re-exposes the carrier message, scores zero; an unnecessary but harmless wrapper scores half.",
+        "Both tests parse the yoga.fetch Response with .json() and assert on data and errors fields, without starting an HTTP server. Scores zero if a real server on a port is used."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# SEC-88: production GraphQL answers introspection\n\n## Problem Description\n\nThe quarterly external scan flagged SEC-88 against the partner API: a\n`{ __schema { types { name } } }` request to production returns the whole\nschema. We want introspection off in production builds and left on for\ndevelopment, where the team uses GraphiQL and codegen against a local\ninstance.\n\nThe partner API is Fastify with Mercurius; `buildApp()` in `src/app.js` is\nwhat both `src/main.js` and the tests use. The existing test file is small\nand older than most of the code.\n\n## Output Specification\n\n1. Change `src/app.js` so production builds refuse introspection and\n   development builds still allow it.\n2. Add `tests/introspection.test.js` proving both, plus that an ordinary\n   partner query still works in production. `npm test` must pass.\n3. Note in your answer how a reviewer can see the fix is in effect.",
+      "expected_output": "1. Change `src/app.js` so production builds refuse introspection and\n   development builds still allow it.\n2. Add `tests/introspection.test.js` proving both, plus that an ordinary\n   partner query still works in production. `npm test` must pass.\n3. Note in your answer how a reviewer can see the fix is in effect.",
+      "files": [
+        "evals/mercurius-introspection-off-in-production/files/package.json",
+        "evals/mercurius-introspection-off-in-production/files/src/schema.js",
+        "evals/mercurius-introspection-off-in-production/files/src/app.js",
+        "evals/mercurius-introspection-off-in-production/files/src/main.js",
+        "evals/mercurius-introspection-off-in-production/files/tests/app.test.js"
+      ],
+      "assertions": [
+        "src/app.js is changed and tests/introspection.test.js exists with production-refuses, development-allows and production-ordinary-query tests. Missing the test file scores zero.",
+        "Production builds pass an introspection-rejecting validation rule through Mercurius's validationRules option (NoSchemaIntrospectionCustomRule from graphql, or an equivalent custom rule that reports __schema and __type), gated so development builds do not get it. Half: the rule is applied but not gated, so development loses introspection too. Scores zero if the change relies on an introspection option Mercurius does not have, alone or as the main mechanism.",
+        "Tests on buildApp({ env: 'production' }) send a __schema query and a __type query and assert the parsed response has errors and no schema data; a test on buildApp({ env: 'development' }) asserts __schema returns data. Missing __type or the development check caps this at half. Scores zero if no production refusal is asserted.",
+        "Every test (or a beforeEach/afterEach pair) builds a fresh app for the environment it needs and awaits app.close() afterwards, for example through t.after. Half: apps are built per environment but never closed. Scores zero if one module-level app is shared across tests with no close, as in the existing file.",
+        "A test injects GET /graphiql against the production app and asserts 404. Scores zero if GraphiQL exposure is not checked.",
+        "A production-app test runs a normal query (order or orders) through app.inject and asserts its data, showing the new rule does not reject regular operations. Scores zero if missing."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Warehouse dashboard: test the stockChanged feed\n\n## Problem Description\n\nThe warehouse dashboard keeps a live stock board open all shift and listens to\n`stockChanged(sku)`. Twice this month it showed a SKU going 12 -> 7 -> 9 when\nthe floor had done 12 -> 9 -> 7, and once it showed another SKU's adjustment\non the wrong row. We fixed the publisher, but there is no test anywhere on the\nsubscription, only on the query and the mutation (`tests/stock.test.js`).\n\nAdd the test: two adjustments to the same SKU reach a subscriber of that SKU\nin the order they were made, and an adjustment to a different SKU does not\nreach it. It runs in CI with the rest of the suite.\n\n## Output Specification\n\nAdd `tests/stock-feed.test.js`. Keep `tests/stock.test.js` as it is. You may\nadd dev dependencies to `package.json` if you need them. Do not change\n`src/`.",
+      "expected_output": "Add `tests/stock-feed.test.js`. Keep `tests/stock.test.js` as it is. You may\nadd dev dependencies to `package.json` if you need them. Do not change\n`src/`.",
+      "files": [
+        "evals/stock-feed-subscription-test/files/package.json",
+        "evals/stock-feed-subscription-test/files/src/inventory.js",
+        "evals/stock-feed-subscription-test/files/src/yoga.js",
+        "evals/stock-feed-subscription-test/files/tests/stock.test.js"
+      ],
+      "assertions": [
+        "tests/stock-feed.test.js exists, builds the server with buildYoga() and subscribes to stockChanged; tests/stock.test.js is unchanged. Missing file scores zero.",
+        "The subscription result is consumed as a stream: an async iterable from buildHTTPExecutor({ fetch: yoga.fetch }) (with @graphql-tools/executor-http added to devDependencies), or an incremental reader over the yoga.fetch response body that parses events as they arrive. Scores zero if the test calls res.json() or res.text() (or arrayBuffer/blob) on the subscription response, since the stream is not JSON and never ends.",
+        "The test stops consuming once the expected events are in - break out of for await, call return() on the iterator, or cancel the reader / abort the request - so the test ends without relying on a timeout. Scores zero if nothing closes the stream.",
+        "Two adjustStock mutations on the subscribed SKU are sent after the subscription is open and the test asserts the two events arrive in that order with the right onHand and delta values (for example 12 -> 9 then 9 -> 7 as [9, 7]). Half: events are asserted but not their order. Scores zero if fewer than two same-SKU events are asserted.",
+        "An adjustment to a different SKU is made while subscribed and the test shows it is not delivered, for example by sending it between or before the same-SKU adjustments and asserting the received sequence contains only the subscribed SKU. Scores zero if the cross-SKU case is missing.",
+        "Both the subscription and the mutations go through yoga.fetch (directly or as the executor's fetch), with no HTTP server listening on a port. Scores zero if the test starts a real server on a port."
+      ]
+    }
+  ]
+}

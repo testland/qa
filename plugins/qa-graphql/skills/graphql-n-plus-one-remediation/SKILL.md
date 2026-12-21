@@ -115,9 +115,13 @@ three rows need a fix.
 The second row has a trap. `(parent) => parent.author` is safe only when
 the parent query actually loaded `author`. In Prisma, related records are
 not returned unless the query asks for them via `include` or `select`
-([prisma.io](https://www.prisma.io/docs/orm/prisma-client/queries/relation-queries)).
-If the parent query has no matching `include` or `select`, that passthrough
-is the silent-lazy-load case, not the safe case.
+([prisma.io](https://www.prisma.io/docs/orm/prisma-client/queries/relation-queries)),
+so without a matching `include` or `select` the property is simply missing,
+and the usual repair - a query per parent inside the child resolver - is the
+N+1: Prisma's dataloader batches `findUnique()` but not `findMany()`
+([prisma.io query optimization](https://www.prisma.io/docs/orm/prisma-client/queries/query-optimization-performance),
+accessed 2026-12-19). In an ORM whose relation getters lazy-load, the
+passthrough itself is the silent-lazy-load case, not the safe case.
 
 Do not assume a framework batches for you. Verify batching in that
 framework's own documentation before marking a resolver safe.
@@ -294,8 +298,8 @@ call stays in-process.
 
 ## Worked examples
 
-Two end-to-end scenarios - an ORM lazy-load silent case and a per-row HTTP
-call - each with its Step 2 classification, chosen fix, and report:
+Two end-to-end scenarios - a passthrough with a missing `include` and a
+per-row HTTP call - each with its Step 2 classification, chosen fix, and report:
 [references/examples.md](references/examples.md).
 
 ## Limitations

@@ -1,0 +1,11 @@
+[Unit]
+Description=Varnish Cache
+After=network.target
+
+[Service]
+ExecStart=/usr/sbin/varnishd -F -a :6081 -T localhost:6082 \
+  -f /etc/varnish/default.vcl -s malloc,4G
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

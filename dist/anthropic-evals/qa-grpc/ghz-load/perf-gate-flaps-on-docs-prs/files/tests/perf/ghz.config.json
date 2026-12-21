@@ -1,0 +1,11 @@
+{
+  "proto": "proto/search/v1/search.proto",
+  "import-paths": ["proto"],
+  "call": "search.v1.SearchService/Search",
+  "host": "localhost:9090",
+  "insecure": true,
+  "concurrency": 50,
+  "data": {"query": "running shoes", "page_size": 20},
+  "format": "json",
+  "output": "ghz-report.json"
+}

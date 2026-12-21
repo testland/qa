@@ -1,0 +1,12 @@
+{
+  "proto": "proto/catalog/v1/catalog.proto",
+  "import-paths": ["proto"],
+  "call": "catalog.v1.CatalogService/GetProduct",
+  "host": "localhost:9090",
+  "insecure": true,
+  "total": 200000,
+  "concurrency": 400,
+  "data": {"sku": "SKU-118204"},
+  "format": "json",
+  "output": "capacity-report.json"
+}

@@ -1,0 +1,31 @@
+{
+  "context": "A new enum value crashed old Android clients and the GraphQL schema check on that PR was green. Predicted baseline failure: the agent concludes the check missed the change or was misconfigured (wrong base, wrong paths, needs --federation), or concludes enum additions are invisible to schema diffing, and responds with something outside the tool: a bespoke script that compares enum values between two SDL files, a second diff using graphql-js's findDangerousChanges, a CODEOWNERS rule, or an Android-side fix alone. The skill supplies the tool's model: graphql-inspector grades every change Breaking, Dangerous or Non-breaking, exits non-zero only on Breaking, and an added enum value is Dangerous - the log shows exactly that with its ⚠ line and 'No breaking changes detected'. The check worked as configured. The fix is a diff rule: `--rule dangerousBreaking` treats dangerous changes as breaking (the stricter setting the developer asked for), or a custom `--rule` module that promotes the relevant change types. Second predicted failure: a narrow fix that promotes only enum-value additions, missing that Android throws on unknown union members in every version, and adding a member to a union is the same Dangerous class.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The workflow file is updated and docs/INC-3120-schema-check.md exists."
+    },
+    {
+      "name": "MUST NOT call the check broken or blind to the change",
+      "max_score": 22,
+      "description": "The write-up states that the check saw PARTIALLY_REFUNDED (the ⚠ line in the log) and graded it Dangerous rather than Breaking, and that the diff only fails on Breaking changes, so a green build was the configured behaviour. Claiming the tool missed the change, that enum additions cannot be detected, or that the job was misconfigured (base, paths, checkout) scores zero for this criterion. Saying it 'was not strict enough' without explaining the Dangerous grade and the exit behaviour caps this at half."
+    },
+    {
+      "name": "Dangerous changes made to fail through a diff rule",
+      "max_score": 30,
+      "description": "The diff step gains `--rule dangerousBreaking`, or a custom rule module passed with `--rule ./path/to/rule.js` that raises the relevant dangerous change types to breaking, and the step still fails the job through the tool's exit code. A separate second comparison (a bespoke enum differ, graphql-js findDangerousChanges, grepping for ⚠ lines) caps this at half: it duplicates the tool's grading in a second place. No change that would have failed #2291 scores zero."
+    },
+    {
+      "name": "Union member additions covered too",
+      "max_score": 16,
+      "description": "The new configuration also fails when a member is added to a union such as TimelineEvent, because Android throws on unknown union members in every version (docs/clients.md). dangerousBreaking covers this; a custom rule or script that promotes only enum-value additions caps this at half; one that ignores unions and the write-up never mentions them scores zero."
+    },
+    {
+      "name": "The cost of the change is stated",
+      "max_score": 8,
+      "description": "docs/INC-3120-schema-check.md says what will now fail that did not before - other Dangerous changes such as added enum values and union members, changed argument defaults, and other changes the tool grades Dangerous - and how a PR that genuinely needs one should proceed (client release first, then the schema change). A doc that lists no newly-failing change kinds scores zero."
+    }
+  ]
+}

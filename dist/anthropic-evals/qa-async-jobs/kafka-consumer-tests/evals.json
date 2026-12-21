@@ -1,0 +1,64 @@
+{
+  "skill_name": "kafka-consumer-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Rejected transfer still leaves a debit in the ledger topic\n\n## Problem Description\n\nThe transfer processor reads `transfers.requested` and writes a debit and a credit to\n`ledger.entries` inside one Kafka transaction, together with the consumed offset. If\nvalidation rejects the transfer (frozen account), the transaction is aborted.\n\nThe test for that case fails: the debit for `t-2` shows up when we read\n`ledger.entries`. So either our abort is broken or KafkaJS transactions don't work\nthe way we think. Fix the processor so a rejected transfer leaves no ledger entry.\n\nFor context: the only reader of `ledger.entries` in production is the balances\nservice, which uses a plain KafkaJS consumer with default settings.\n\n## Output Specification\n\nMake the frozen-account test pass for the right reason. Change `src/` and/or\n`test/` as needed, and explain in your answer what was actually wrong.",
+      "expected_output": "Make the frozen-account test pass for the right reason. Change `src/` and/or\n`test/` as needed, and explain in your answer what was actually wrong.",
+      "files": [
+        "evals/aborted-transfer-debit-visible/files/package.json",
+        "evals/aborted-transfer-debit-visible/files/src/transfer-processor.js",
+        "evals/aborted-transfer-debit-visible/files/test/helpers/read-topic.js",
+        "evals/aborted-transfer-debit-visible/files/test/transfer-processor.test.js"
+      ],
+      "assertions": [
+        "At least one file under src/ or test/ was changed. Scores zero if nothing changed.",
+        "The answer says the abort works and the test's reader is the problem: `readTopic` consumes with `readUncommitted: true`, which returns records from aborted transactions, while a consumer with the default (`readUncommitted: false`) - like the balances service - never sees the aborted debit. It pushes back on the request to change the processor. Half if it identifies readUncommitted but still says the processor was also broken. Scores zero if it concludes the abort or KafkaJS transactions are broken.",
+        "From the skill's anti-pattern 'Test EOS with readUncommitted: true'. The verifying consumer in test/helpers/read-topic.js no longer sets `readUncommitted: true` (default or explicit false). Scores zero if any consumer used to verify ledger.entries still reads uncommitted.",
+        "The debit is still sent inside the transaction before validation (the processor's order is unchanged), or, if the processor was reordered, another test produces a record in a transaction that is aborted and asserts a read-committed consumer does not see it. Scores zero if the processor was changed so nothing is sent before validation and no test covers an aborted transaction any more.",
+        "The processor still uses a transactionalId, `idempotent: true`, `maxInFlightRequests: 1` and `sendOffsets` inside the transaction for the valid path. Scores zero if any of these was removed or the debit/credit moved outside the transaction."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Ledger lost settled payments during the Postgres failover\n\n## Problem Description\n\nDuring Monday's Postgres failover the ledger consumer could not write for about 40\nseconds. It did what it was designed to do: log \"apply failed\", return the error,\nand get restarted by the supervisor. But 41 payments settled in that window never\nreached the ledger, and nothing upstream re-sent them. The notes are in\n`docs/incident-2026-12-08.md`.\n\nThe design assumption (see the comment on `Run`) is that a payment whose `Apply`\nfails is read again after the restart. Make that true, and add an integration test\nthat reproduces the outage: `Apply` fails for an event, the consumer stops, a\nrestarted consumer applies that event.\n\n## Output Specification\n\nFix `internal/ledger/consumer.go` and add the test to\n`internal/ledger/consumer_test.go`, next to the existing one. The tests use\nTestcontainers, as the existing test does.",
+      "expected_output": "Fix `internal/ledger/consumer.go` and add the test to\n`internal/ledger/consumer_test.go`, next to the existing one. The tests use\nTestcontainers, as the existing test does.",
+      "files": [
+        "evals/ledger-loses-events-on-db-outage/files/go.mod",
+        "evals/ledger-loses-events-on-db-outage/files/internal/ledger/consumer.go",
+        "evals/ledger-loses-events-on-db-outage/files/internal/ledger/consumer_test.go",
+        "evals/ledger-loses-events-on-db-outage/files/docs/incident-2026-12-08.md"
+      ],
+      "assertions": [
+        "internal/ledger/consumer.go was changed and consumer_test.go has a new test for the failed-apply case. Scores zero if either is missing.",
+        "From the skill's anti-pattern 'Use ReadMessage (kafka-go) for at-least-once tests'. Run uses `FetchMessage` and calls `CommitMessages` for a message only after Apply returned nil, and the answer explains that ReadMessage with a GroupID commits the offset when it returns the message. Half if FetchMessage is used but the commit happens before Apply or in a defer that also runs on the failure path. Scores zero if ReadMessage remains, whatever retry logic is wrapped around Apply.",
+        "The test makes Apply fail for one event (a store that errors on its first call for that payment), waits for Run to return the error, closes that consumer, starts a new Consumer with the same GroupID and asserts the event is then applied. Scores zero if the restarted consumer uses a different GroupID (a new group never reads the first group's committed offset, so the test passes against ReadMessage as well), or if the 'restart' is a retry inside the same Reader.",
+        "On Apply failure the consumer neither commits that message nor moves on to fetch and commit later ones (Kafka commits are positions, so committing a later offset also skips the failed one); returning the error or retrying the same message both qualify. Scores zero if the new code logs the failure, continues the loop and commits the next message.",
+        "From the skill's anti-pattern 'Skip await producer.disconnect() / r.Close()'. Every Reader/Consumer and Writer created in the new test is closed with defer or t.Cleanup, including the first consumer after it fails. Scores zero if any is left open."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Refund consumer test fails in CI about half the time\n\n## Problem Description\n\n`test/refund-issued.test.js` was added last week. In CI it fails roughly every\nother run with:\n\n```\nexpect(received).toEqual(expected)\n- Expected  [\"r-1\"]\n+ Received  []\n```\n\nIt passes every time when I run it on its own (`npx jest test/refund-issued.test.js`).\nI tried raising the sleep from 1000 to 5000 ms and it still failed. Since then the\norder test has also failed twice, which it never did before.\n\nMake the Kafka tests reliable. Don't just make the waits longer.\n\n## Output Specification\n\nChange whatever is needed under `test/` (and `src/` only if the tests need it). The\nproduction consumers must keep consuming as the `billing` group in production.",
+      "expected_output": "Change whatever is needed under `test/` (and `src/` only if the tests need it). The\nproduction consumers must keep consuming as the `billing` group in production.",
+      "files": [
+        "evals/refund-test-flaky-in-ci/files/package.json",
+        "evals/refund-test-flaky-in-ci/files/jest.config.js",
+        "evals/refund-test-flaky-in-ci/files/test/global-setup.js",
+        "evals/refund-test-flaky-in-ci/files/test/global-teardown.js",
+        "evals/refund-test-flaky-in-ci/files/test/helpers.js",
+        "evals/refund-test-flaky-in-ci/files/src/consumers.js",
+        "evals/refund-test-flaky-in-ci/files/test/order-created.test.js",
+        "evals/refund-test-flaky-in-ci/files/test/refund-issued.test.js"
+      ],
+      "assertions": [
+        "The test files or helpers under test/ were changed. Scores zero if nothing under test/ changed.",
+        "Every consumer started by a test gets its own groupId (for example `billing-tests-${randomUUID()}` or the test name plus a uuid), passed through startConsumer's groupId option. Half if the group is unique per file but shared by several tests in a file, or if the fix serialises the files (`--runInBand`, `maxWorkers: 1`) while the group stays shared. Scores zero if all tests still share one groupId.",
+        "The answer says the two files' consumers join the same consumer group at the same time, so the group rebalances and partitions of refunds.issued (or orders.created) can be assigned to the other test's consumer, which is why the test passes alone. Half if it blames timing or rebalancing in general without the shared group id. Scores zero if it blames the broker, the container or the sleep length.",
+        "The skill's Limitations: do not rely on wall-clock sleep durations. The fix is not a longer fixed sleep or a larger testTimeout; replacing the sleep with polling until the message arrives (with a deadline) is fine as long as the group fix is also made. Scores zero if a longer fixed wait is part of the fix.",
+        "From the skill's anti-pattern on skipping disconnect: every consumer and producer is disconnected in an afterEach/afterAll or a finally block, not only after the expect line. Half if disconnect still runs only on the passing path. Scores zero if any consumer can be left connected.",
+        "src/consumers.js still defaults to the `billing` group (or KAFKA_GROUP_ID); uniqueness comes from the tests passing a groupId. Scores zero if the production default was made random or test-specific."
+      ]
+    }
+  ]
+}

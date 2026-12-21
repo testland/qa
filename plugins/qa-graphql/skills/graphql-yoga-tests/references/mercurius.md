@@ -203,7 +203,7 @@ for those cases.
 | `graphiql: true` in production code path | Schema disclosure via GraphiQL | Always `graphiql: false` in prod; gate per env |
 | Sharing one `app` across tests | Plugin state leaks; mutations persist | Per-test `buildApp` + `close` |
 | Skipping `await app.close()` | Fastify keep-alive timers leak; CI hangs | Always close |
-| `app.inject` with `body` field | Should be `payload`; Fastify ignores `body` here | Use `payload` |
+| `app.inject` with both `body` and `payload` set | `body` is an alias for `payload`, and `payload` wins when both are given ([light-my-request README](https://github.com/fastify/light-my-request/blob/main/README.md) and `lib/request.js`, accessed 2026-12-19), so the `body` value is silently dropped | Set one of them; this file uses `payload` |
 | Asserting on `response.payload` for non-JSON content | Buffer / stream responses need different handling | Inspect `headers['content-type']` first |
 | No depth / complexity validation | Mercurius doesn't add these by default | Add `validationRules` per `graphql-complexity-limit-tester` |
 | Testing on real listening port | Slower; flaky parallel CI | `app.inject` is purpose-built |

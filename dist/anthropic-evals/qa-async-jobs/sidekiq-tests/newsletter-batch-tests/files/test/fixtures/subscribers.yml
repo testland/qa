@@ -1,0 +1,12 @@
+<% 1200.times do |i| %>
+active_<%= i %>:
+  segment: weekly
+  email: reader<%= i %>@example.test
+  status: active
+<% end %>
+<% 3.times do |i| %>
+gone_<%= i %>:
+  segment: weekly
+  email: gone<%= i %>@example.test
+  status: unsubscribed
+<% end %>

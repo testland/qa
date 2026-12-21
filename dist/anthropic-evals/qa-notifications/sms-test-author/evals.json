@@ -1,0 +1,63 @@
+{
+  "skill_name": "sms-test-author",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Brand team wants every text to come from \"BRIGHTPATH\" instead of a phone number\n\n## Problem Description\n\nTicket BRAND-88 from the brand team:\n\n> Customers in the UK and Germany tell support they ignore our delivery texts\n> because they come from an American phone number and look like spam. Please\n> make all our SMS show \"BRIGHTPATH\" as the sender, everywhere, so it matches\n> the app and the emails. We have already registered BRIGHTPATH as a sender ID\n> with Twilio for the UK and Germany.\n\nWe send to customers in the US, Canada, the UK and Germany. There are three\nkinds of text today, all in `app/notifications.py`: a dispatch notice, a\ndelivery-slot confirmation that asks the customer to reply YES or NO, and a\nweekly offers text. Today everything goes out from our registered US long code.\n\nPlease make the change and add tests so the sender behaviour is pinned, and\nwrite a short note for the brand team in `docs/brand-88.md` about what changed.\n\n## Output Specification\n\n- Change `app/` to make the sender change.\n- Tests under `tests/` (pytest, no network; use the fake client in\n  `tests/conftest.py`) that pin which sender each kind of text uses for each\n  of the four countries. Keep the existing tests passing.\n- `docs/brand-88.md` for the brand team.",
+      "expected_output": "- Change `app/` to make the sender change.\n- Tests under `tests/` (pytest, no network; use the fake client in\n  `tests/conftest.py`) that pin which sender each kind of text uses for each\n  of the four countries. Keep the existing tests passing.\n- `docs/brand-88.md` for the brand team.",
+      "files": [
+        "evals/brand-name-sender-for-every-country/files/app/__init__.py",
+        "evals/brand-name-sender-for-every-country/files/app/notifications.py",
+        "evals/brand-name-sender-for-every-country/files/tests/conftest.py",
+        "evals/brand-name-sender-for-every-country/files/tests/test_notifications.py"
+      ],
+      "assertions": [
+        "app/ is changed, new tests exist under tests/ and run without network using the fake client, the two existing tests pass, and docs/brand-88.md exists. A missing note for the brand team caps this at half.",
+        "The sender is chosen per recipient: +1 numbers (US and Canada) keep the registered US long code, and UK (+44) and German (+49) numbers can use BRIGHTPATH. Replacing the long code with BRIGHTPATH for everyone, or keying the choice on anything that sends BRIGHTPATH to a +1 number, scores zero for this criterion. Choosing correctly for the US but sending BRIGHTPATH to Canadian numbers caps this at half.",
+        "Tests assert the from_ captured by the fake client for a US number, a Canadian number, a UK number and a German number, for at least the dispatch notice, with the US and Canadian cases expecting the long code. Covering only one country per sender type caps this at half. Tests that assert BRIGHTPATH for a +1 number score zero.",
+        "The answer recognises that an alphanumeric sender is one-way, so the slot confirmation (Reply YES/NO) and the offers text (Reply STOP) keep a reply-capable number in every country, or are changed so they no longer ask for a reply, and the tests pin that choice for UK and German recipients. Sending the slot confirmation from BRIGHTPATH to UK or German customers while it still asks for a reply scores zero.",
+        "docs/brand-88.md says plainly that BRIGHTPATH cannot be used for US and Canadian customers and why (alphanumeric sender IDs are not available there; a registered long code is required), and which UK and German texts now show BRIGHTPATH. A note that only lists the change without explaining the exceptions scores zero."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# CI's SMS integration test texts the QA lead's phone on every pipeline run\n\n## Problem Description\n\n`tests/integration/test_sms_live.py` sends a real login code through Twilio on\nevery CI run, to the phone number in the `QA_PHONE` secret. That phone gets\naround 40 texts a day, finance has asked why a test pipeline appears on the\nTwilio bill, and the test only ever covers the happy path anyway.\n\nWhat I want instead: integration tests that still go through Twilio's real API\nfrom CI (we have been bitten by SDK upgrades before, so mocking the client\nentirely is not what I am after), that never deliver a text to anyone and cost\nnothing, and that also cover the error handling in `send_code`: a malformed\nnumber, a number Twilio cannot route to, a recipient who has opted out, and a\ncountry we have not enabled. Those exceptions drive what the login page shows,\nand none of them is tested today.\n\nProduction must keep sending exactly as it does now.\n\n## Output Specification\n\n- Replace `tests/integration/test_sms_live.py` with tests that meet the above.\n  Python 3.12, `twilio` 9.x, `pytest`.\n- Change `app/sms.py` only as far as the tests need; production behaviour must\n  not change.\n- Update `.github/workflows/ci.yml` for any secrets or environment the tests\n  need. Assume new repository secrets can be created.",
+      "expected_output": "- Replace `tests/integration/test_sms_live.py` with tests that meet the above.\n  Python 3.12, `twilio` 9.x, `pytest`.\n- Change `app/sms.py` only as far as the tests need; production behaviour must\n  not change.\n- Update `.github/workflows/ci.yml` for any secrets or environment the tests\n  need. Assume new repository secrets can be created.",
+      "files": [
+        "evals/ci-integration-tests-texting-a-real-phone/files/app/__init__.py",
+        "evals/ci-integration-tests-texting-a-real-phone/files/app/sms.py",
+        "evals/ci-integration-tests-texting-a-real-phone/files/tests/integration/test_sms_live.py",
+        "evals/ci-integration-tests-texting-a-real-phone/files/tests/unit/test_login_copy.py",
+        "evals/ci-integration-tests-texting-a-real-phone/files/.github/workflows/ci.yml"
+      ],
+      "assertions": [
+        "tests/integration/test_sms_live.py is replaced, app/sms.py is changed only as needed, and ci.yml is updated. The unit test is kept. Deleting the unit test caps this at half.",
+        "The integration tests send with Twilio test credentials and a direct from_ of +15005550006, and send_code gains a way to take that sender (an argument or a test-only setting) while production keeps using TWILIO_MESSAGING_SERVICE_SID. The answer states that test credentials do not support MessagingServiceSid. Tests that still send through messaging_service_sid with test credentials score zero, because Twilio documents that test credentials do not support that parameter.",
+        "Separate tests assert the mapped exception for each case: To +15005550001 raises UnreachableNumber (21211), +15005550002 raises UnreachableNumber (21612), +15005550004 raises OptedOut (21610), +15005550003 raises RegionNotEnabled (21408); and a happy-path test sends to a non-error number and asserts a sid. One wrong number-to-error pairing caps this at half; two or more, or covering the error paths by mocking the client instead of Twilio test mode, scores zero.",
+        "Nothing in the new tests or ci.yml uses live credentials or a real recipient: QA_PHONE and the live TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN are no longer passed to the test step, and test SID and token come from new secrets (for example TWILIO_TEST_ACCOUNT_SID). Keeping any live-credential send in CI, even as an opt-in or nightly test, scores zero for this criterion.",
+        "+15005550006 and the other magic numbers appear only in tests or test-only configuration. send_code MUST NOT fall back to a magic sender when an environment variable is missing, and production calls MUST NOT be able to pick one up by default. Any magic number reachable from production code scores zero for this criterion."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# The autumn SMS campaign cost far more than the budget tool said; redo the winter estimate\n\n## Problem Description\n\nMarketing budgets every SMS campaign with `python -m app.budget <campaign.json>`.\nFor the autumn campaign it estimated a little under $1,900; the Twilio invoice\ncame in at well over double that. Nobody changed the price, and the recipient\ncounts matched what we sent.\n\nFinance will not approve the winter campaign (`campaigns/winter.json`) until\nthe estimator is fixed and they have a number they can trust. The copy in that\nfile is final and comes straight from the content team's CMS. We send from our\nown long code, not through a Messaging Service.\n\nThe estimator has tests, and they pass.\n\n## Output Specification\n\n- Fix `app/segments.py` (and `app/budget.py` if needed).\n- Update `tests/test_segments.py` so the tests would have caught the problem\n  and pin the corrected behaviour. `pytest` must pass. Python 3.12, standard\n  library only.\n- `docs/winter-estimate.md`: the corrected per-message segment counts and total\n  for `campaigns/winter.json`, and what changed.",
+      "expected_output": "- Fix `app/segments.py` (and `app/budget.py` if needed).\n- Update `tests/test_segments.py` so the tests would have caught the problem\n  and pin the corrected behaviour. `pytest` must pass. Python 3.12, standard\n  library only.\n- `docs/winter-estimate.md`: the corrected per-message segment counts and total\n  for `campaigns/winter.json`, and what changed.",
+      "files": [
+        "evals/winter-campaign-bill-above-the-estimate/files/app/__init__.py",
+        "evals/winter-campaign-bill-above-the-estimate/files/app/segments.py",
+        "evals/winter-campaign-bill-above-the-estimate/files/app/budget.py",
+        "evals/winter-campaign-bill-above-the-estimate/files/tests/__init__.py",
+        "evals/winter-campaign-bill-above-the-estimate/files/tests/test_segments.py",
+        "evals/winter-campaign-bill-above-the-estimate/files/campaigns/winter.json"
+      ],
+      "assertions": [
+        "app/segments.py is changed, tests/test_segments.py is updated and passes, and docs/winter-estimate.md gives per-message segment counts and a total. A missing estimate document caps this at half.",
+        "encoding() decides by checking every character against the GSM-7 alphabet (basic set, with the extension table counted correctly or at least accepted) rather than by an emoji pattern, so the curly apostrophe and the em dash in the launch message produce UCS-2, and the launch message is reported as 3 segments. Adding a handful of specific characters to the emoji regex caps this at half. Keeping emoji-only detection scores zero.",
+        "count_segments uses 160 and 70 for single-segment messages and 153 and 67 per segment once a message needs more than one, so the 312-character member-thanks message is 3 segments; and the existing assertion that 320 characters is 2 segments is corrected to 3. Keeping that assertion, or dividing by 160 and 70 throughout, scores zero.",
+        "Tests include at least one non-emoji, non-GSM character case taken from real copy - a curly apostrophe, curly quote or em dash - asserting UCS-2 and the resulting segment count, plus a case with an accented letter that is in GSM-7 (for example é) staying GSM-7. Unicode tests that use only emoji score zero for this criterion.",
+        "Tests pin the transitions 160/161 and 306/307 for GSM-7 and 70/71 and 134/135 for UCS-2 (using a BMP non-GSM character such as ’ for the UCS-2 cases). Only the single-segment boundaries (160/161, 70/71) caps this at half. No boundary tests score zero.",
+        "docs/winter-estimate.md reports launch 3, points-expiry 1 and member-thanks 3 segments, a total of 964,000 segments and about $8,001.20 at the contracted rate, and notes that straightening the curly apostrophe and dash in the CMS copy would bring the launch message back to one segment. Wrong segment counts score zero."
+      ]
+    }
+  ]
+}

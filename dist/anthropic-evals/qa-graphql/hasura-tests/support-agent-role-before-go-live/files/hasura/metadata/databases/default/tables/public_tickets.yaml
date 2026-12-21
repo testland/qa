@@ -1,0 +1,22 @@
+table: { name: tickets, schema: public }
+select_permissions:
+  - role: customer
+    permission:
+      columns: [id, subject, status, created_at]
+      filter: { customer_id: { _eq: X-Hasura-User-Id } }
+  - role: support_agent
+    permission:
+      columns: [id, org_id, customer_id, subject, status, priority, assignee_id, created_at]
+      filter: { org_id: { _eq: X-Hasura-Org-Id } }
+insert_permissions:
+  - role: customer
+    permission:
+      columns: [subject, org_id]
+      set: { customer_id: X-Hasura-User-Id }
+      check: { customer_id: { _eq: X-Hasura-User-Id } }
+update_permissions:
+  - role: support_agent
+    permission:
+      columns: [status, assignee_id]
+      filter: { org_id: { _eq: X-Hasura-Org-Id } }
+      check: { org_id: { _eq: X-Hasura-Org-Id } }

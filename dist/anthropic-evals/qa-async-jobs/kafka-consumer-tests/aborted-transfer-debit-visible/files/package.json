@@ -1,0 +1,15 @@
+{
+  "name": "transfers",
+  "version": "1.3.0",
+  "private": true,
+  "scripts": {
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4"
+  },
+  "devDependencies": {
+    "@testcontainers/kafka": "^11.5.1",
+    "jest": "^30.0.5"
+  }
+}

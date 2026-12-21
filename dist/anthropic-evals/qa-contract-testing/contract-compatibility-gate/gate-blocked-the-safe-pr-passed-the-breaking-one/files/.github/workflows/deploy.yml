@@ -1,0 +1,19 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p artifacts/run
+      - run: npx pact-broker can-i-deploy --pacticipant invoices-api --version "$GITHUB_SHA" --to-environment production > artifacts/run/can-i-deploy.txt 2>&1; echo $? > artifacts/run/can-i-deploy.exit
+      - run: npx oasdiff breaking --format json specs/production.yaml spec/openapi.yaml > artifacts/run/oasdiff.json || true
+      - run: npx @graphql-inspector/cli diff schema/production.graphql schema/schema.graphql > artifacts/run/graphql-inspector.txt 2>&1 || true
+      - run: node scripts/contract-gate.mjs artifacts/run
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh production

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "response-success-status-removed",
+    "level": 3,
+    "operation": "GET",
+    "path": "/v1/invoices/{invoiceId}",
+    "text": "removed the success response with the status '200'"
+  },
+  {
+    "id": "request-parameter-removed",
+    "level": 2,
+    "operation": "GET",
+    "path": "/v1/invoices",
+    "text": "removed the 'query' request parameter 'legacyFilter'"
+  }
+]

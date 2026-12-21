@@ -7,6 +7,17 @@ toolkit is [aws-lambda-dotnet](https://github.com/aws/aws-lambda-dotnet):
 [Mock Lambda Test Tool](https://github.com/aws/aws-lambda-dotnet/tree/master/Tools/LambdaTestTool)
 UI for manual invocation.
 
+Contents:
+- [Install](#install)
+- [Handler + TestLambdaContext](#handler--testlambdacontext)
+- [Remaining-time behaviour](#remaining-time-behaviour)
+- [Serialised event payloads](#serialised-event-payloads)
+- [dotnet-lambda CLI (deploy + invoke path)](#dotnet-lambda-cli-deploy--invoke-path)
+- [CI](#ci)
+- [Anti-patterns](#anti-patterns)
+- [Limitations](#limitations)
+- [References](#references)
+
 ## Install
 
 ```bash

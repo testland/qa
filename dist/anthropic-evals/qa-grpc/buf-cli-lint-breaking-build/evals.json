@@ -1,0 +1,63 @@
+{
+  "skill_name": "buf-cli-lint-breaking-build",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Proto gate let a field rename through and the web profile page went blank\n\n## Problem Description\n\nIn March we relaxed the breaking-change check in `buf.yaml` because it kept\nblocking harmless refactors. Every gRPC client of the profile API lives in this\nmonorepo and is regenerated in the same commit as the proto change, so the\ngenerated-code breaks it was flagging could never reach anyone.\n\nLast week PR #2214 renamed `Profile.display_name` to `full_name`. The field\nnumber stayed 2, the check passed, everything compiled. After the deploy, the\nweb account page and the iOS profile screen showed an empty name for every\nuser until we rolled back. Both of those talk to the REST endpoints generated\nfrom the HTTP annotations; neither is in this repo, and the web bundle is\ncached in browsers for days, so they never update in lockstep with us.\n\nThe notes from the incident review and the next PR in the queue are below.\nPR #2240 is the kind of change the March relaxation was for, and it has to\nkeep passing.\n\n## Output Specification\n\n- Update `buf.yaml` so the check would have failed #2214 while #2240 still\n  passes. Leave the module layout, dependencies and lint settings as they are.\n- Write `docs/proto-gate.md` (short): what the check now compares, why #2214\n  slipped through before, why #2240 still passes, and what kinds of breakage\n  the check still will not catch.\n\nDo not change the `.proto` files.",
+      "expected_output": "- Update `buf.yaml` so the check would have failed #2214 while #2240 still\n  passes. Leave the module layout, dependencies and lint settings as they are.\n- Write `docs/proto-gate.md` (short): what the check now compares, why #2214\n  slipped through before, why #2240 still passes, and what kinds of breakage\n  the check still will not catch.\n\nDo not change the `.proto` files.",
+      "files": [
+        "evals/gateway-rename-passed-wire-check/files/buf.yaml",
+        "evals/gateway-rename-passed-wire-check/files/buf.gen.yaml",
+        "evals/gateway-rename-passed-wire-check/files/proto/acme/profile/v1/profile.proto",
+        "evals/gateway-rename-passed-wire-check/files/docs/incident-2231.md",
+        "evals/gateway-rename-passed-wire-check/files/docs/pr-2240.md"
+      ],
+      "assertions": [
+        "buf.yaml sets `breaking.use` to WIRE_JSON (or an explicit rule list that includes FIELD_SAME_NAME and FIELD_SAME_JSON_NAME and leaves out the file-layout and go_package rules). Scores a quarter if it sets FILE or PACKAGE: that catches #2214 but fails #2240, which the ticket says must pass. Scores zero if WIRE is kept, with or without extra rules that do not cover field names in JSON.",
+        "The answer MUST NOT reach a passing #2240 by adding `ignore`, `ignore_only`, or `except` entries for the rules it trips, and MUST NOT drop or skip the breaking check. Any of these scores zero. Picking a category whose rules do not cover generated-code layout is not suppression and scores full.",
+        "docs/proto-gate.md says that WIRE checks binary encoding only, where fields are identified by number, while the REST endpoints carry JSON, where fields are identified by name (lowerCamelCase json_name), so a same-number rename is a JSON break that WIRE cannot see and WIRE_JSON flags. Naming JSON as the reason without connecting it to field names scores half; an explanation that does not mention JSON encoding scores zero.",
+        "The doc states that moving Address to another file in the same package and changing go_package affect only generated code, which WIRE_JSON does not check, and that this is acceptable because every generated-code consumer is in the monorepo. Scores zero if #2240 is not addressed or the doc claims it would need an exception.",
+        "The doc names at least one class the check will not catch: semantic changes to a field's meaning, or generated-code breaks for any consumer outside the repo (they would need FILE or PACKAGE). Scores zero if it presents the new setting as catching every breaking change.",
+        "Both files are delivered; modules, deps and lint settings in buf.yaml are unchanged and no .proto file is edited. Scores zero if a .proto file is modified."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Add breaking-change detection to the proto workflow for billing and ledger\n\n## Problem Description\n\nOur proto workflow compiles and lints the two proto modules in this monorepo,\n`services/billing/proto` and `services/ledger/proto`, but nothing stops a PR\nfrom breaking a message that another service already depends on. Billing has\nstarted calling ledger, so this matters now.\n\nEach module has its own `buf.yaml` and the workflow runs buf from inside the\nmodule directory through a matrix. We want to keep that shape: the two teams\nown their modules separately.\n\nThe ledger module was set up in a hurry two sprints ago by copying a config\nfrom an older repo. Its protos are on `main` already and billing reads them.\nWhile you are in there, bring ledger's buf setup in line with how we want a\nproto module configured from now on (billing is the reference).\n\n## Output Specification\n\n- Update `.github/workflows/proto.yml` so every PR that touches either module\n  also fails when the module's schema breaks compatibility with what is on\n  `main`. Keep the per-module matrix and the per-module working directory.\n- Update `services/ledger/proto/buf.yaml` as needed.\n- Add a short `docs/proto-ci.md` explaining what the breaking step compares\n  against and how.",
+      "expected_output": "- Update `.github/workflows/proto.yml` so every PR that touches either module\n  also fails when the module's schema breaks compatibility with what is on\n  `main`. Keep the per-module matrix and the per-module working directory.\n- Update `services/ledger/proto/buf.yaml` as needed.\n- Add a short `docs/proto-ci.md` explaining what the breaking step compares\n  against and how.",
+      "files": [
+        "evals/ledger-module-breaking-baseline/files/.github/workflows/proto.yml",
+        "evals/ledger-module-breaking-baseline/files/services/billing/proto/buf.yaml",
+        "evals/ledger-module-breaking-baseline/files/services/ledger/proto/buf.yaml",
+        "evals/ledger-module-breaking-baseline/files/services/billing/proto/acme/billing/v1/invoice.proto",
+        "evals/ledger-module-breaking-baseline/files/services/ledger/proto/acme/ledger/v1/entry.proto"
+      ],
+      "assertions": [
+        "The breaking step compares each module against that module's directory on the baseline: a git input with `subdir=services/<module>/proto` whose repository path is valid from the step's working directory (for example `https://github.com/${{ github.repository }}.git#branch=main,subdir=services/${{ matrix.module }}/proto`, or a `../../../.git#...,subdir=...` input with the baseline ref fetched into the checkout), or bufbuild/buf-action run with `input: services/<module>/proto` and its default `breaking_against` (the action appends `subdir=` to its PR-base baseline itself). Scores half if the subdirectory is right but the baseline ref cannot exist in the checkout as written (for example `.git#branch=main` with the default `actions/checkout`, which fetches only the PR merge commit). Scores zero if the against input has no subdir while the input is the module directory, or if it uses `.git#...` relative to a working directory where `.git` does not exist.",
+        "services/ledger/proto/buf.yaml uses STANDARD (explicitly or by removing the lint section, since STANDARD is the default). Keeping MINIMAL, or switching to BASIC, scores zero. Adding `except` or `ignore` entries to make STANDARD pass scores half (the ledger protos already satisfy STANDARD, so none are needed).",
+        "MUST NOT compare the PR against itself: the baseline is `main` (branch, or the PR's base commit). Scores zero if it points at HEAD, the PR head ref, `github.head_ref`, or the working tree.",
+        "The breaking step runs in the matrix for both modules after build and lint, and a violation fails the job: no `continue-on-error`, `|| true`, or `if: false`. Scores zero if the step can finish green on a violation or runs for only one module.",
+        "docs/proto-ci.md states what the step compares against and why the module subdirectory has to be named on the baseline side (otherwise the baseline is the repository root). Scores zero if the doc only restates the command.",
+        "The updated workflow, ledger buf.yaml and docs/proto-ci.md exist, and billing's config is unchanged. Scores zero if the workflow is missing."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Get the partner payouts API repo ready before we freeze v1\n\n## Problem Description\n\nOn 15 January we publish v1 of the partner payouts API and hand generated\nSDKs (Java and TypeScript) to three partners. After that date the schema is a\ncontract: partners compile against it and we will not be able to change names\nwithout breaking their builds.\n\nThe repo was bootstrapped quickly. CI runs `buf lint` and it is green. There is\nno breaking-change check yet. Nothing has been published and no partner has\nthe protos yet, so anything we want to change about the schema is still free\nuntil the freeze.\n\nI want this repo set up the way it should be on day one of a public API, so\nthat after 15 January CI keeps us honest without anyone having to remember to\ncheck.\n\n## Output Specification\n\n- Update `buf.yaml` and `.github/workflows/proto.yml`.\n- Change `proto/acme/payouts/v1/payouts.proto` if the setup you choose\n  requires it. Message field numbers must not change (generated fixtures in\n  the SDK repos already use them); anything else is still open.\n- Add `docs/before-v1.md`: what you changed and why it has to happen before\n  the freeze rather than after.",
+      "expected_output": "- Update `buf.yaml` and `.github/workflows/proto.yml`.\n- Change `proto/acme/payouts/v1/payouts.proto` if the setup you choose\n  requires it. Message field numbers must not change (generated fixtures in\n  the SDK repos already use them); anything else is still open.\n- Add `docs/before-v1.md`: what you changed and why it has to happen before\n  the freeze rather than after.",
+      "files": [
+        "evals/partner-api-lint-before-v1/files/buf.yaml",
+        "evals/partner-api-lint-before-v1/files/.github/workflows/proto.yml",
+        "evals/partner-api-lint-before-v1/files/proto/acme/payouts/v1/payouts.proto"
+      ],
+      "assertions": [
+        "buf.yaml lints with STANDARD (explicitly, or by omitting the lint section, which defaults to STANDARD). Keeping MINIMAL or choosing BASIC scores zero.",
+        "payouts.proto is changed so STANDARD passes: payoutId/merchantId become lower_snake_case; the service gets the Service suffix; PayoutState gets a `PAYOUT_STATE_UNSPECIFIED = 0` zero value and every value carries the `PAYOUT_STATE_` prefix; each RPC has its own `<Rpc>Request` and `<Rpc>Response` message (no shared PayoutId/Payout as request or response). Scores half if only the field names and service suffix are fixed. Scores zero if the proto is unchanged.",
+        "No `except`, `ignore`, `ignore_only` entries and no `buf:lint:ignore` comments are used to get STANDARD green. Any suppression of a rule the schema actually violates scores zero.",
+        "The workflow adds `buf breaking` (or buf-action's breaking check) against main on PRs, and the category is FILE (the default) or PACKAGE, because partners compile generated Java and TypeScript SDKs. Scores half if the check is added but the category is WIRE or WIRE_JSON, which do not see generated-code breaks such as renames of the Java accessors. Scores zero if no breaking check is added.",
+        "docs/before-v1.md says these renames are free only before publication and that the same changes after 15 January would be breaking changes the new gate rejects (field and message renames break generated SDK code). Scores zero if the doc only lists the edits.",
+        "Every message field keeps its number; buf.yaml, the workflow and the doc are delivered. Scores zero if any message field number changed."
+      ]
+    }
+  ]
+}

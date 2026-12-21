@@ -1,5 +1,11 @@
 # Firebase listener tests (RTDB + Firestore)
 
+## Contents
+
+- Realtime Database (`onValue`)
+- Firestore (`onSnapshot`)
+- Offline write queue and reconnect
+
 Provider-specific variants of the in-app notification workflow. The core
 WebSocket / SSE and notification-store tests live in [in-app.md](in-app.md); this file holds
 the Firebase Realtime Database and Firestore listener patterns plus the offline

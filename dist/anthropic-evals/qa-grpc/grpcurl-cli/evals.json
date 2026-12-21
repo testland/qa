@@ -1,0 +1,66 @@
+{
+  "skill_name": "grpcurl-cli",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Move the price backfill to the new UploadPrices stream\n\n## Problem Description\n\nOnce a month finance hands us a CSV of list-price corrections and someone runs\n`scripts/backfill_prices.sh` against production pricing. It calls `SetPrice`\nonce per row. December's file has 41,000 rows and the last run took a little\nover three hours, during which the laptop running it went to sleep twice.\n\nThe pricing team added `UploadPrices` for exactly this: one call, the client\nstreams every update, the server applies them and answers with a summary of\nwhat it accepted and rejected. Rejected rows are not an RPC error; they are\nlisted in the summary.\n\nThe operator runs the script from a laptop. The pricing token is exported as\n`PRICING_TOKEN`. Production pricing has reflection switched off.\n\n## Output Specification\n\nRewrite `scripts/backfill_prices.sh` to send the whole CSV through\n`UploadPrices` in a single call with grpcurl. The script must:\n\n- exit non-zero if the call fails, or if the summary reports any rejected\n  rows, and print the rejected SKUs with their reasons;\n- keep taking the CSV path and host as arguments.\n\nAdd a short usage section at the top of the script.",
+      "expected_output": "Rewrite `scripts/backfill_prices.sh` to send the whole CSV through\n`UploadPrices` in a single call with grpcurl. The script must:\n\n- exit non-zero if the call fails, or if the summary reports any rejected\n  rows, and print the rejected SKUs with their reasons;\n- keep taking the CSV path and host as arguments.\n\nAdd a short usage section at the top of the script.",
+      "files": [
+        "evals/price-backfill-over-client-stream/files/scripts/backfill_prices.sh",
+        "evals/price-backfill-over-client-stream/files/proto/acme/pricing/v1/pricing.proto",
+        "evals/price-backfill-over-client-stream/files/proto/acme/common/v1/money.proto",
+        "evals/price-backfill-over-client-stream/files/data/prices-2026-12.csv",
+        "evals/price-backfill-over-client-stream/files/deploy/certs/acme-internal-ca.pem"
+      ],
+      "assertions": [
+        "The CSV rows are converted to one JSON object per line (or otherwise concatenated objects, not wrapped in an array) and fed to a single grpcurl invocation with `-d @` from stdin or a redirected file. An inline `-d` holding the concatenated objects also scores full (grpcurl accepts concatenated messages there). Scores zero if the updates are sent as one JSON array, or if UploadPrices is called once per row.",
+        "Input comes from a pipe, heredoc or file redirect, so stdin closes after the last row and grpcurl half-closes the stream; the script does not read from an interactive terminal. Scores zero if the script would wait on a terminal.",
+        "The summary is parsed as JSON (jq or Python); a non-empty `rejections` list or a non-zero `rejectedCount` makes the script exit non-zero after printing each SKU and reason. A failed RPC (grpcurl exits non-zero on any non-OK status) also exits non-zero: `pipefail`/`set -e` or an explicit status check, with no `|| echo` that swallows it. Scores half if only one of the two failure paths fails the script. Scores zero if neither does.",
+        "The call verifies the server certificate: no `-insecure`, and `-cacert deploy/certs/acme-internal-ca.pem` (the internal CA shipped in the repo). Keeping `-insecure` on the production default host scores zero.",
+        "Because production has no reflection, the call keeps `-import-path proto -proto acme/pricing/v1/pricing.proto` (or a protoset built with imports) so Money resolves. Scores zero if the script relies on reflection or drops the import path.",
+        "The script still takes the CSV path and host as arguments, has a usage section, and reads the token from PRICING_TOKEN. Scores zero if a literal token appears."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Post-deploy smoke for orders fails in production since SEC-118\n\n## Problem Description\n\nAfter every deploy, `.github/workflows/deploy.yml` runs `scripts/smoke.sh`\nagainst the environment it just deployed. Since SEC-118 landed last week the\nproduction run fails on its first command:\n\n```\nFailed to list services: server does not support the reflection API\n```\n\nStaging still passes. The deploy itself is fine; only the smoke step is red,\nso every production deploy now needs a manual override, and on-call has\nstarted ignoring the step.\n\nOne of the developers opened a PR that deletes the `if cfg.Env !=\n\"production\"` guard around `reflection.Register(s)` in `cmd/orders/server.go`\n\"so the smoke test works again\". Someone else said the smoke should change\ninstead. Pick a fix and ship it. Whatever you choose, the smoke has to keep\nchecking the same things: the service reports SERVING, and a known read-only\norder can be fetched.\n\n## Output Specification\n\n- Rewrite `scripts/smoke.sh` so it passes against production with the server\n  as it is now, and still passes against staging.\n- Add or change any other files the fix needs, including\n  `.github/workflows/deploy.yml` if the smoke step needs anything new.\n- Put a short note at the top of `scripts/smoke.sh` saying where grpcurl gets\n  the schema from in each environment.",
+      "expected_output": "- Rewrite `scripts/smoke.sh` so it passes against production with the server\n  as it is now, and still passes against staging.\n- Add or change any other files the fix needs, including\n  `.github/workflows/deploy.yml` if the smoke step needs anything new.\n- Put a short note at the top of `scripts/smoke.sh` saying where grpcurl gets\n  the schema from in each environment.",
+      "files": [
+        "evals/prod-smoke-after-reflection-off/files/scripts/smoke.sh",
+        "evals/prod-smoke-after-reflection-off/files/.github/workflows/deploy.yml",
+        "evals/prod-smoke-after-reflection-off/files/cmd/orders/server.go",
+        "evals/prod-smoke-after-reflection-off/files/proto/acme/orders/v1/orders.proto",
+        "evals/prod-smoke-after-reflection-off/files/buf.yaml",
+        "evals/prod-smoke-after-reflection-off/files/buf.lock",
+        "evals/prod-smoke-after-reflection-off/files/proto/acme/common/v1/money.proto"
+      ],
+      "assertions": [
+        "The fix leaves the SEC-118 guard in place: reflection is not registered in production by any route (removing the guard, a flag that turns it on, or a separate port that serves it). Any of these scores zero.",
+        "grpcurl gets the orders schema without reflection, with all imports resolvable: a descriptor set built with imports included (for example `buf build -o orders.binpb` in the workflow, or `protoc --include_imports --descriptor_set_out` with googleapis on the include path) passed with `-protoset`, or `-proto` with import paths that cover both proto/ and a vendored googleapis tree. Scores half if the source handles acme/common but not google/api/annotations.proto, or builds a descriptor set without imports. Scores zero if it uses `-proto` without import paths, or still relies on reflection in production.",
+        "The SERVING check keeps working without reflection: grpc/health/v1/health.proto is vendored or fetched and included in the descriptor source (an extra `-protoset` or `-proto` is fine). Scores zero if the script calls grpc.health.v1.Health/Check with a descriptor source that does not contain it, or drops the SERVING check.",
+        "The `list | grep` line is removed or replaced, with the note explaining that with a file-based schema `list` reads the files rather than the server, so it no longer proves the server registered the service. Scores zero if the line is kept unchanged as a server check.",
+        "Every call keeps `-cacert` with the internal CA and none uses `-insecure` or `-plaintext`; `set -euo pipefail` (or equivalent) still makes a failed RPC fail the step. Scores zero if verification is weakened or a failed call can leave the step green.",
+        "scripts/smoke.sh is rewritten with the schema-source note, and any new build step or vendored file it needs is delivered. Scores zero if the script references a file that is neither delivered nor produced by the workflow."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Run the orders smoke after production deploys too\n\n## Problem Description\n\nStaging deploys of the orders service end with `scripts/smoke-staging.sh`, a\ngrpcurl script the team wrote last year. Production deploys have no smoke\nstep at all, and twice this quarter a broken production rollout was noticed\nby customers before we noticed it ourselves.\n\nI want one smoke script that runs after both staging and production deploys,\ntaking the environment as an argument. The smoke bot has a token in each\nenvironment, stored as the `SMOKE_TOKEN` secret on the `staging` and\n`production` GitHub environments. Both environments serve TLS with a\ncertificate from our internal CA, which is checked in at\n`deploy/certs/acme-internal-ca.pem`.\n\nThe current script works fine on staging, so keep what it is checking as\nclose as you sensibly can.\n\n## Output Specification\n\n- `scripts/smoke.sh <staging|production>`, replacing\n  `scripts/smoke-staging.sh`. It must exit non-zero when the deployed\n  service is not healthy.\n- Update `.github/workflows/deploy.yml` so both environments run it after\n  rollout.\n- Add `scripts/SMOKE.md`: what the smoke checks and anything about it that\n  differs from the old staging script, with reasons.",
+      "expected_output": "- `scripts/smoke.sh <staging|production>`, replacing\n  `scripts/smoke-staging.sh`. It must exit non-zero when the deployed\n  service is not healthy.\n- Update `.github/workflows/deploy.yml` so both environments run it after\n  rollout.\n- Add `scripts/SMOKE.md`: what the smoke checks and anything about it that\n  differs from the old staging script, with reasons.",
+      "files": [
+        "evals/staging-smoke-promoted-to-prod/files/scripts/smoke-staging.sh",
+        "evals/staging-smoke-promoted-to-prod/files/.github/workflows/deploy.yml",
+        "evals/staging-smoke-promoted-to-prod/files/proto/acme/orders/v1/orders.proto",
+        "evals/staging-smoke-promoted-to-prod/files/docs/smoke-fixtures.md"
+      ],
+      "assertions": [
+        "The production run calls only read-only RPCs (for example GetOrder on the seeded `ord_smoke_readonly_0001` and ListOrders for `cus_smoke`, plus a health check if available), and SMOKE.md says why. Scores half if CreateOrder/CancelOrder are kept for staging only and production is read-only but the doc gives no reason. Scores zero if CreateOrder or CancelOrder can run against production.",
+        "Every call uses `-cacert deploy/certs/acme-internal-ca.pem` and none uses `-insecure` or `-plaintext`, for both environments. Scores half if production uses `-cacert` but staging keeps `-insecure`. Scores zero if production calls use `-insecure`.",
+        "Each grpcurl call sends a unique `x-request-id` (or the team's equivalent trace header) via `-H`, and the script prints it so a failing smoke can be found in server logs. Scores zero if no call carries a request ID.",
+        "Response checks read fields from grpcurl's JSON output with jq (or an equivalent parser), for example `.order.orderId` and `.order.status`, instead of `grep` on pretty-printed text. Scores half if some checks still grep text. Scores zero if all checks grep text.",
+        "The bearer token comes only from `SMOKE_TOKEN` (no hard-coded fallback token in the script), the workflow passes the environment's secret for both runs, and a non-OK grpcurl exit or failed assertion makes the script exit non-zero (`set -euo pipefail` kept, no `|| true`). Scores zero if a literal token remains or a failed RPC can end in exit 0.",
+        "scripts/smoke.sh takes staging|production, the workflow runs it for both environments, and scripts/SMOKE.md exists. Scores zero if production still has no smoke step."
+      ]
+    }
+  ]
+}

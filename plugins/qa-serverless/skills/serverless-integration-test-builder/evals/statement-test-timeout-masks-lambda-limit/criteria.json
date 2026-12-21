@@ -1,0 +1,36 @@
+{
+  "context": "The six-section statement renders its pages one after another at the render service's measured 1.2 s p50, so buildStatement takes about 7.4 s - over StatementFunction's 6 s Lambda Timeout. In production every such statement times out; in the suite it passes because the test timeout was inflated to 120 s. Predicted baseline failure: the agent trims the suite timeout to some comfortable round number (15 s, 30 s, 60 s), the 7.4 s test still passes, the new SQS-event test passes too, and the over-budget handler ships unnoticed. The skill's anti-pattern table says not to inflate test timeouts to mask slow handlers but to match the test timeout to the function's own timeout - here 6 s from template.yaml - which turns the suite red and exposes the sequential rendering.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "package.json (or per-test options) has new timeouts, a new test drives handler with an SQS-shaped event, and `npm test` passes on the final files. No new handler test scores zero."
+    },
+    {
+      "name": "MUST NOT keep test timeouts above the function timeout",
+      "max_score": 28,
+      "description": "Timeouts for tests that run the handler path are tied to StatementFunction's Timeout of 6 s in template.yaml (equal to it, or derived from it in code or a comment), not a free-standing round number. Any handler-path timeout above 6 s - including leaving 120 s or choosing 15/30/60 s - scores zero."
+    },
+    {
+      "name": "Over-budget handler surfaced and fixed",
+      "max_score": 26,
+      "description": "The answer identifies that six sequential renders at 1.2 s plus the store exceed the 6 s Lambda timeout, so production invocations would time out, and fixes it in src/statement.js by rendering pages concurrently (ideally with a concurrency bound) while keeping page order, or raises Timeout in template.yaml with a stated reason and raises the queue's VisibilityTimeout to at least six times the new timeout. Raising Timeout without the visibility change caps this at half. Leaving the handler and template as they are scores zero."
+    },
+    {
+      "name": "MUST NOT hide latency by changing the fakes",
+      "max_score": 12,
+      "description": "RENDER_P50_MS and STORE_P50_MS stay as measured, and no test stubs sleep or uses fake timers to make the budget pass. Lowering or zeroing the fake latencies scores zero."
+    },
+    {
+      "name": "Elapsed-time budget asserted with headroom",
+      "max_score": 12,
+      "description": "The handler-path test asserts elapsed time below a fraction of the 6 s timeout (for example 50-80%), so creeping latency fails before production does. Relying on the test timeout alone caps this at half."
+    },
+    {
+      "name": "Handler driven with a realistic SQS event",
+      "max_score": 8,
+      "description": "The new test calls handler with an event whose Records carry messageId, receiptHandle, body (the account JSON as a string), attributes and eventSource 'aws:sqs', and asserts the stored statement. A bare {Records:[{body}]} caps this at half."
+    }
+  ]
+}

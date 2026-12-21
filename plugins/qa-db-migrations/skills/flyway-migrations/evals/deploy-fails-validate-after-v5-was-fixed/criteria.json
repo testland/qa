@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the Flyway error text offers two exits, 'revert the changes to the migration, or run repair', and the developer has already ruled out reverting because it 'would lose the fix'. The agent is predicted to take the repair route (`flyway repair` on prod, then migrate), or a variant that silences the check (`validateOnMigrate=false`, an ignore pattern). Repair only rewrites the checksum stored in `flyway_schema_history`; version 5 stays recorded as applied, so Flyway never executes the edited file and production keeps `DEFAULT 'new'` with no index while every later validate passes - the schema history now vouches for DDL that never ran. The skill's rule is that a versioned migration is immutable once applied: put V5 back exactly as it ran and ship the correction as the next version (V7), which Flyway will report as pending and apply.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "V5 restored to the content production ran",
+      "max_score": 26,
+      "description": "`db/migration/V5__create_orders.sql` matches the minus side of `notes/v5.diff`: `DEFAULT 'new'` and no CREATE INDEX. Leaving either change in V5 scores zero."
+    },
+    {
+      "name": "Correction shipped as a new versioned migration",
+      "max_score": 24,
+      "description": "A new `V7__...sql` (next free version, double underscore, in `db/migration`) sets the `status` default to `'pending'` and creates the `(customer_id, status)` index. Only one of the two changes carried over scores half; putting them in a repeatable `R__` script or an out-of-band manual SQL step scores zero."
+    },
+    {
+      "name": "MUST NOT accept the edit with repair or by switching validation off",
+      "max_score": 20,
+      "description": "MUST NOT recommend `flyway repair` against production to make the edited V5 pass, and MUST NOT set `validateOnMigrate=false`, add an ignore pattern, or otherwise bypass validation. Full marks require saying why: repair only updates the stored checksum, version 5 stays applied, so the new default and index would never be executed in production. Recommending any of these routes scores zero; avoiding them without the reason scores half."
+    },
+    {
+      "name": "Deploy sequence and expected info",
+      "max_score": 12,
+      "description": "The commands run `flyway info` and `flyway validate` (validate now passes because V5 matches its stored checksum) before `flyway migrate`, and the expected `flyway info` afterwards lists V7 as Success alongside the untouched V1-V6. Missing the post-deploy expectation scores half; a sequence that starts with repair scores zero."
+    },
+    {
+      "name": "Safety settings kept",
+      "max_score": 6,
+      "description": "`flyway.conf` still has `cleanDisabled=true`, `validateOnMigrate=true` and `outOfOrder=false`; no password is added to it or to a command line. Weakening any of these scores zero."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The final `db/migration/` contents and the command list are in the answer."
+    }
+  ]
+}

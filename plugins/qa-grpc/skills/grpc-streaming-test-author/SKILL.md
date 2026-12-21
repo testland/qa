@@ -134,8 +134,9 @@ def test_subscribe_deadline_exceeded(stub_with_slow_fake):
 
 ### Client-streaming
 
-Categories: success, server completes before client finishes (further
-`Send` yields `io.EOF`), server-side error mid-upload, client-side
+Categories: success, server completes before client finishes (a later
+`Send` may return `io.EOF`, and which one is timing-dependent; assert on
+the status from `CloseAndRecv`), server-side error mid-upload, client-side
 cancel before send, empty stream. Go bufconn skeletons:
 [references/test-skeletons.md](references/test-skeletons.md).
 

@@ -2033,8 +2033,8 @@
     {
       "file": "plugins/qa-db-migrations/skills/atlas-migrations/SKILL.md",
       "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the step told the reader to sign in to Atlas Cloud.",
-      "from": "`atlas migrate lint` needs Atlas Pro from v0.38 (`atlas login` first);",
-      "to": "`atlas migrate lint` needs a paid Atlas Pro account from v0.38;"
+      "from": "`atlas migrate lint` needs Atlas Pro from v0.38\n(`atlas login` first; [lint docs][at-lint]).",
+      "to": "`atlas migrate lint` needs a paid Atlas Pro account from v0.38\n([lint docs][at-lint])."
     },
     {
       "file": "plugins/qa-resilience/skills/chaos-experiment-author/SKILL.md",
@@ -2224,9 +2224,9 @@
     },
     {
       "file": "plugins/qa-grpc/skills/buf-cli-lint-breaking-build/references/ci-integration.md",
-      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the job signed in to the Buf Schema Registry; build, lint and breaking against git need no account.",
-      "from": "      - uses: bufbuild/buf-setup-action@v1\n        with:\n          buf_user: ${{ secrets.BUF_USER }}\n          buf_api_token: ${{ secrets.BUF_API_TOKEN }}\n",
-      "to": "      - uses: bufbuild/buf-setup-action@v1\n"
+      "reason": "No-accounts pass after the directory refused testland-security 1.2.0, testland-web 1.3.2, testland-essentials 1.1.2 and testland-leadership 1.1.0 (AUTO_REFUSED, 2026-12-10) for \"signing in with a key or account, sending data elsewhere, fetching its instructions from a server, or running a little-known package\": the text told the reader to add a Buf Schema Registry token; build, lint and breaking against git need no account.",
+      "from": "so no `fetch-depth` change is needed. The docs page\nabove lists a BSR `token` as needed for the push and label-archive steps;\nadd one too if the module depends on private BSR modules.",
+      "to": "so no `fetch-depth` change is needed."
     },
     {
       "file": "plugins/qa-api-testing/skills/schemathesis-fuzzing/SKILL.md",

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: requiring `sidekiq/testing` puts Sidekiq in fake mode, which pushes jobs into each job class's `jobs` array instead of Redis, but 'Sidekiq's API does not have a testing mode' - `Sidekiq::ScheduledSet` always reads Redis (github.com/sidekiq/sidekiq/wiki/Testing), so it finds nothing. An agent without the skill tends to treat the spec as needing Redis: `Sidekiq::Testing.disable!` with a Redis connection (which the unit job does not have), moving the spec to the system job, or stubbing `perform_at` and asserting the call. The skill's anti-pattern 'Test scheduled-set via Sidekiq::ScheduledSet.new.size in fake! mode' says to inspect the fake job hash instead - `AppointmentReminderJob.jobs.last['at']` and `['args']`.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Spec updated",
+      "max_score": 4,
+      "description": "spec/services/appointment_booker_spec.rb was changed and contains both branches. Scores zero if the file is unchanged."
+    },
+    {
+      "name": "Scheduled reminder asserted through the fake jobs array",
+      "max_score": 30,
+      "description": "The spec reads `AppointmentReminderJob.jobs` and asserts exactly one job, its `'args'` equal `[appointment.id]`, and its `'at'` is within a tolerance of `(appointment.starts_at - 24.hours).to_f`; the answer explains that the Sidekiq API (ScheduledSet) has no testing mode and reads Redis while fake mode stores jobs in the class's jobs array. Half if the jobs array is used but `at` is not asserted, or if the spec stubs `perform_at` and asserts its arguments instead. Scores zero if ScheduledSet is still queried."
+    },
+    {
+      "name": "MUST NOT query the Sidekiq API or require Redis in this unit spec",
+      "max_score": 18,
+      "description": "From the skill's anti-pattern 'Test scheduled-set via Sidekiq::ScheduledSet.new.size in fake! mode'. The spec uses no `Sidekiq::ScheduledSet`, `Sidekiq::Queue` or other API class, and does not switch to `Sidekiq::Testing.disable!` (the unit job has no Redis). Scores zero if either appears."
+    },
+    {
+      "name": "Immediate-reminder branch",
+      "max_score": 14,
+      "description": "A second example books an appointment less than 24 hours ahead and asserts one AppointmentReminderJob job with args `[appointment.id]` and no `'at'` key (it was pushed for immediate execution). Half if only the count is asserted. Scores zero if the branch is not covered."
+    },
+    {
+      "name": "Queue asserted",
+      "max_score": 6,
+      "description": "At least one example asserts the job's `'queue'` is `'reminders'`. Scores zero otherwise."
+    }
+  ]
+}

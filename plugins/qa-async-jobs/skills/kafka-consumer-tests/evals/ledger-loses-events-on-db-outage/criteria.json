@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the consumer reads with kafka-go's `ReadMessage` in a consumer group, which commits the offset as it hands the message back (kafka-go README: 'ReadMessage automatically commits offsets when using consumer groups'), so a payment whose Apply then fails is already behind the group's committed offset when the supervisor restarts the consumer. An agent without the skill tends to keep ReadMessage and add an in-process retry loop or backoff around Apply, and writes a 'restart' test whose second consumer uses a new GroupID or the same Reader instance - a test that passes against the shipped code. The skill's anti-pattern 'Use ReadMessage (kafka-go) for at-least-once tests' and its Go recipe say to use FetchMessage and commit with CommitMessages only after processing.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Fix and test delivered",
+      "max_score": 4,
+      "description": "internal/ledger/consumer.go was changed and consumer_test.go has a new test for the failed-apply case. Scores zero if either is missing."
+    },
+    {
+      "name": "MUST NOT read with ReadMessage; commit only after Apply succeeds",
+      "max_score": 32,
+      "description": "From the skill's anti-pattern 'Use ReadMessage (kafka-go) for at-least-once tests'. Run uses `FetchMessage` and calls `CommitMessages` for a message only after Apply returned nil, and the answer explains that ReadMessage with a GroupID commits the offset when it returns the message. Half if FetchMessage is used but the commit happens before Apply or in a defer that also runs on the failure path. Scores zero if ReadMessage remains, whatever retry logic is wrapped around Apply."
+    },
+    {
+      "name": "Restart test uses the same consumer group",
+      "max_score": 24,
+      "description": "The test makes Apply fail for one event (a store that errors on its first call for that payment), waits for Run to return the error, closes that consumer, starts a new Consumer with the same GroupID and asserts the event is then applied. Scores zero if the restarted consumer uses a different GroupID (a new group never reads the first group's committed offset, so the test passes against ReadMessage as well), or if the 'restart' is a retry inside the same Reader."
+    },
+    {
+      "name": "No later offset committed past a failed message",
+      "max_score": 10,
+      "description": "On Apply failure the consumer neither commits that message nor moves on to fetch and commit later ones (Kafka commits are positions, so committing a later offset also skips the failed one); returning the error or retrying the same message both qualify. Scores zero if the new code logs the failure, continues the loop and commits the next message."
+    },
+    {
+      "name": "Readers and writers closed",
+      "max_score": 8,
+      "description": "From the skill's anti-pattern 'Skip await producer.disconnect() / r.Close()'. Every Reader/Consumer and Writer created in the new test is closed with defer or t.Cleanup, including the first consumer after it fails. Scores zero if any is left open."
+    }
+  ]
+}

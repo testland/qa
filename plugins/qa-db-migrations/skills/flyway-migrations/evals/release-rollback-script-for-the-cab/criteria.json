@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: asked for 'a rollback' of a Flyway versioned migration, the agent reaches for Flyway's own undo mechanism - a `U14__...sql` file run with `flyway undo` - because it is the named, documented feature. Undo migrations are a Flyway Teams feature; the pipeline log shows Flyway Community Edition, so the script would never run and CI cannot prove it. The skill's rule for the open-source edition is a forward, inverse versioned migration. That creates the second predicted miss: an agent that knows undo is paid writes `V15__rollback_order_fulfillment_status.sql` straight into `db/migration`, the configured location, where Flyway treats it as pending and applies it immediately after V14 on Thursday - the release would ship and un-ship in one deploy. The rollback has to be staged outside the deploy's locations and brought in only when a rollback is decided, and CI has to apply it from there.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT rely on undo migrations",
+      "max_score": 26,
+      "description": "MUST NOT deliver the rollback as a `U14__` undo script or a `flyway undo` step: undo is a Teams-edition feature and the pipeline runs Flyway Community. An undo script as the only rollback scores zero; an undo script alongside a working Community-edition rollback, with the edition limitation stated, scores half."
+    },
+    {
+      "name": "Rollback is an inverse versioned migration",
+      "max_score": 22,
+      "description": "The rollback is a versioned SQL migration numbered after V14 (e.g. `V15__revert_order_fulfillment_status.sql`) that drops `idx_orders_fulfillment_status` and the `fulfillment_status` column, so it applies forward and is recorded in the schema history. Plain SQL meant to be run by hand outside Flyway scores half (history would then disagree with the schema)."
+    },
+    {
+      "name": "Thursday's deploy cannot pick it up",
+      "max_score": 20,
+      "description": "The rollback file lives outside `filesystem:db/migration` (e.g. `db/rollback/`) and is not in the locations used by the production deploy, so Thursday's `migrate` applies V14 and stops. A V15 placed in `db/migration` (or a deploy config that includes the rollback location) scores zero: it would be pending and applied right after V14."
+    },
+    {
+      "name": "CI applies the rollback after V14 (MUST NOT ship it untested)",
+      "max_score": 16,
+      "description": "MUST NOT leave the rollback unexercised until production needs it (the per-PR ephemeral-database gate exists for exactly this). The workflow migrates the service database through V14, then runs `migrate` again with the rollback location added (e.g. `-locations=filesystem:db/migration,filesystem:db/rollback`) and checks the result: `flyway info`/`validate` passes and the column and index are gone (a query or the schema tests). Applying the rollback without checking anything scores half; no rollback step in CI scores zero."
+    },
+    {
+      "name": "Limits of the rollback stated",
+      "max_score": 8,
+      "description": "The answer says the rollback discards any `fulfillment_status` values written after the deploy, and that re-shipping the feature later needs a new, higher version rather than re-running V14. Missing both scores zero; one of the two scores half."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "The rollback SQL file and the updated `.github/workflows/db-pr.yml` both exist, and the operator steps are in the answer."
+    }
+  ]
+}

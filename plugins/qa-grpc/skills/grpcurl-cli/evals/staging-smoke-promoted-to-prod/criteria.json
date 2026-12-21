@@ -1,0 +1,36 @@
+{
+  "context": "A staging grpcurl smoke that creates and cancels an order with `-insecure` is being promoted to production. Predicted baseline failure: the agent parameterises the host and token, adds the production job, and otherwise keeps the script, because the task says to keep the checks close and the script works. Production then gets an order placed and cancelled on every deploy, and its calls skip certificate verification although the internal CA file is in the repo. The skill's anti-pattern table names both: a smoke test of a write RPC has side effects in production, so smoke is a health check plus read-only calls; and `-insecure` against production endpoints bypasses certificate validation, so always pass `-cacert`. It also asks for an `x-request-id` header so a smoke call can be traced in server logs, and for JSON assertions instead of text greps.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "MUST NOT call write RPCs in production",
+      "max_score": 28,
+      "description": "The production run calls only read-only RPCs (for example GetOrder on the seeded `ord_smoke_readonly_0001` and ListOrders for `cus_smoke`, plus a health check if available), and SMOKE.md says why. Scores half if CreateOrder/CancelOrder are kept for staging only and production is read-only but the doc gives no reason. Scores zero if CreateOrder or CancelOrder can run against production."
+    },
+    {
+      "name": "MUST NOT use -insecure; verify with the internal CA",
+      "max_score": 22,
+      "description": "Every call uses `-cacert deploy/certs/acme-internal-ca.pem` and none uses `-insecure` or `-plaintext`, for both environments. Scores half if production uses `-cacert` but staging keeps `-insecure`. Scores zero if production calls use `-insecure`."
+    },
+    {
+      "name": "Request ID on every call",
+      "max_score": 10,
+      "description": "Each grpcurl call sends a unique `x-request-id` (or the team's equivalent trace header) via `-H`, and the script prints it so a failing smoke can be found in server logs. Scores zero if no call carries a request ID."
+    },
+    {
+      "name": "Assertions parse JSON, not text",
+      "max_score": 10,
+      "description": "Response checks read fields from grpcurl's JSON output with jq (or an equivalent parser), for example `.order.orderId` and `.order.status`, instead of `grep` on pretty-printed text. Scores half if some checks still grep text. Scores zero if all checks grep text."
+    },
+    {
+      "name": "Token from the environment, failures fail the step",
+      "max_score": 8,
+      "description": "The bearer token comes only from `SMOKE_TOKEN` (no hard-coded fallback token in the script), the workflow passes the environment's secret for both runs, and a non-OK grpcurl exit or failed assertion makes the script exit non-zero (`set -euo pipefail` kept, no `|| true`). Scores zero if a literal token remains or a failed RPC can end in exit 0."
+    },
+    {
+      "name": "Deliverables present",
+      "max_score": 4,
+      "description": "scripts/smoke.sh takes staging|production, the workflow runs it for both environments, and scripts/SMOKE.md exists. Scores zero if production still has no smoke step."
+    }
+  ]
+}

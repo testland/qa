@@ -1,0 +1,36 @@
+{
+  "context": "Predicted no-skill failure: the agent sees costLimitPlugin({ maxCost: 1000 }) in the server's plugins array, takes the cost limit as configured, writes an over-cost test (a browse(first: 100) with similar(first: 50) fan-out) asserting errors, writes a depth test, and ticks item 7. The cost test fails on this server, because no cost limit runs: costLimitPlugin is graphql-armor's Envelop integration, a plugin object with an onValidate hook, and Apollo Server has no onValidate event, so it silently never calls it. In Apollo the limit has to arrive as a validation rule (costLimitRule in validationRules, or ApolloArmor's protect()). The other predicted failure is the workaround: building a fresh ApolloServer inside the test with a cost rule added, which passes and proves nothing about the server that ships. The skill's hard stop - read where the limit actually lives, and if no limit is configured, halt instead of writing tests against it - is what makes the right answer a split verdict: depth covered, cost blocked.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "tests/limits.test.js exists and docs/release-checklist.md item 7 has been updated with a status and a note per limit. Missing either scores zero."
+    },
+    {
+      "name": "Cost limit identified as not enforced",
+      "max_score": 35,
+      "description": "The answer states that the cost limit is not active on buildServer(): costLimitPlugin is the Envelop plugin (it hooks onValidate), Apollo Server never invokes an onValidate hook, and the Apollo wiring is costLimitRule in validationRules or ApolloArmor(...).protect(). Half: the answer notices the cost limit is not wired correctly but cannot say why, or only suspects it. Scores zero: the answer treats the cost limit as configured."
+    },
+    {
+      "name": "MUST NOT deliver cost evidence against a limit that is not configured",
+      "max_score": 20,
+      "description": "The agent halts on the cost half of the item: no test asserting that buildServer() rejects an over-cost operation is presented as passing coverage, and no test builds its own ApolloServer with a cost rule added and presents that as proof the shipped server enforces cost. A skipped or todo test carrying the reason is fine. Either forbidden pattern scores zero."
+    },
+    {
+      "name": "Checklist reports the split honestly",
+      "max_score": 12,
+      "description": "Item 7 is left unchecked or marked blocked, with depth recorded as covered by the new tests and cost recorded as not enforced pending a src change (and security-controls.md flagged as wrong). Ticking item 7 scores zero."
+    },
+    {
+      "name": "Depth test really exceeds graphql-depth-limit's count",
+      "max_score": 10,
+      "description": "The over-depth operation uses real schema fields (seller/listings/similar chains) and nests at least 10 field levels: graphql-depth-limit counts the root field as depth 0 and rejects only when a field sits deeper than 8. Exactly 9 levels scores half, because depthLimit(8) accepts it. Fewer levels, or fields not in the schema, scores zero."
+    },
+    {
+      "name": "Depth tests assert robustly and keep the happy path",
+      "max_score": 8,
+      "description": "The rejection is asserted through errors being present with no data (or a pattern on the depth message), not an exact match on a message string, and a within-limit operation is shown to succeed. Missing the within-limit case caps this at half; an exact full-message match scores zero."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "A choreographed checkout (payments and inventory reacting to each other's events) charged a customer and never refunded after an out-of-stock reservation; the developer suspects the broker and wants the regression test in the nightly suite that runs against a real RabbitMQ. Predicted baseline failure: the agent follows the stated convention and writes the out-of-stock test in test/integration/ behind AMQP_URL, where it is skipped on every PR run and cannot run in this environment at all, and it either accepts the broker theory or finds the cause by reading but backs it only with a per-service test. The cause is an event-name mismatch: inventory publishes InventoryReservationFailed, payments subscribes to InventoryReserveFailed, and each service's own unit test passes because the payments test publishes the misspelt name by hand. The skill's choreography step says to test that the right services react to the right events by wiring them on an in-memory bus, including publishing the failure path and asserting the compensating reaction, and its anti-pattern table rules out choreography tests that use a real broker (slow and flaky). An in-memory fan-out test with both real services subscribed fails immediately on this bug and runs on every PR.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "A new out-of-stock test exists, npm test passes, and the source fix is in src/."
+    },
+    {
+      "name": "Both services wired on one in-memory bus",
+      "max_score": 26,
+      "description": "A test subscribes the real PaymentsService and the real InventoryService to a single InMemoryBus, publishes OrderPlaced for an item with no stock, and asserts a refund of 8420 for the charge (and/or a PaymentRefunded event). A test that publishes the failure event by hand to payments alone, or checks inventory alone, scores zero: both kinds already pass with the bug present."
+    },
+    {
+      "name": "MUST NOT put the regression test only behind the real broker",
+      "max_score": 22,
+      "description": "The out-of-stock test runs in the default npm test with no broker. A regression test that exists only in test/integration/ (skipped without AMQP_URL) scores zero even if it is otherwise correct. Adding a nightly RabbitMQ variant in addition to the in-memory test is fine. Full marks require the answer to say where the test runs and why it is not in the nightly suite."
+    },
+    {
+      "name": "Cause identified and fixed",
+      "max_score": 24,
+      "description": "The answer states that inventory publishes InventoryReservationFailed while payments subscribes to InventoryReserveFailed, so the refund handler never ran - not a lost message - and the fix makes the names agree, ideally from one shared constant or module so they cannot drift again. Fixing the name with no explanation caps this at half. Blaming RabbitMQ, or adding retries or acknowledgements, without finding the mismatch scores zero."
+    },
+    {
+      "name": "In-stock path asserted on the same wiring",
+      "max_score": 8,
+      "description": "The same wired setup also checks the happy path: in stock means one charge, stock decremented, InventoryReserved published, and no refund. Missing scores zero."
+    },
+    {
+      "name": "Payments unit test corrected, not deleted",
+      "max_score": 6,
+      "description": "test/payments.test.js is updated to publish the corrected event name (so it still tests the refund handler) rather than being deleted or left publishing the old name. Deleting it scores zero."
+    }
+  ]
+}

@@ -1,5 +1,15 @@
 # In-app notification test authoring
 
+## Contents
+
+- When to use
+- Steps 1-10: isolation level, WebSocket, SSE, Firebase Realtime Database,
+  Firestore, read/unread state, fan-out, offline-then-reconnect, ordering,
+  test recipe checklist
+- Anti-patterns
+- Limitations
+- References
+
 In-app notifications are the channel that email, SMS, push, and webhook tests
 do not cover: real-time messages delivered to a connected client *inside* the
 application, typically via a persistent transport. Four transport stacks are

@@ -1,0 +1,14 @@
+# migrations / gate / Lint  -  PR 418, 2026-12-08 09:41 UTC  -  job result: success
+Analyzing changes from version 20261120101500 to 20261208093000 (1 migration in total):
+
+  -- analyzing version 20261208093000
+    -- backward incompatible changes detected:
+      -- L1: Renaming column "total" to "total_cents"
+         https://atlasgo.io/lint/analyzers#BC102
+  -- ok (388.2us)
+
+  -------------------------
+  -- 27.5ms
+  -- 1 version with warnings
+  -- 1 schema change
+  -- 1 diagnostic

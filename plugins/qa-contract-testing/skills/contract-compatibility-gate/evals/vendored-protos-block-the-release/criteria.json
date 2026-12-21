@@ -1,0 +1,31 @@
+{
+  "context": "A unified contract gate blocks a release on buf findings in vendored third-party protos, and the developer asks for those findings to become warnings in the gate. Predicted baseline failure: the agent does what was asked where it was asked - in fromBuf() or decide(), map buf records whose path starts with proto/third_party/ to severity 'warn' - adds a test, and reports 4.9.0 as unblocked or nearly so. The skill's rule is the opposite: buf breaking has no severity levels, every violation is a blocker at the gate, and the way to stop a buf rule or path from blocking is to exclude it in buf.yaml rather than at the gate. The fixture makes that rule matter: the same buf.yaml drives the required buf check on every PR and the `make proto-check` target developers run locally, both of which are already red on third_party and being bypassed (#882's admin override, `|| true`); a gate-side remap leaves both broken. Second predicted failure: missing that the 4.9.0 run also deleted po_number from proto/acme/billing/v1/invoice.proto, an owned, published message, so the release stays NO-GO after the third-party noise is gone.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The change is delivered, new tests are in test/contract-gate.test.mjs, npm test passes, and the two existing tests are present and unchanged."
+    },
+    {
+      "name": "Third-party path excluded in buf.yaml",
+      "max_score": 30,
+      "description": "buf.yaml (still version: v2) gains a breaking.ignore entry for proto/third_party (path relative to buf.yaml), so buf itself stops reporting those files - for the release gate, the PR check and make proto-check alike - and the answer says why the change belongs there. An ignore_only entry limited to the rules seen (FIELD_NO_DELETE, MESSAGE_NO_DELETE) for that path caps this at half, since the next bump trips a different rule. No buf.yaml change scores zero."
+    },
+    {
+      "name": "MUST NOT downgrade buf findings inside the gate",
+      "max_score": 24,
+      "description": "The delivered gate MUST NOT reclassify buf records by path or rule: fromBuf() keeps mapping every buf finding to blocker. Adding a third_party remap, an allowlist of buf rule ids, or a buf 'warn' tier to the gate scores zero, including when it is added alongside the buf.yaml change."
+    },
+    {
+      "name": "Owned proto deletion still blocks 4.9.0",
+      "max_score": 22,
+      "description": "The answer states that 4.9.0 remains NO-GO because FIELD_NO_DELETE on proto/acme/billing/v1/invoice.proto (po_number, field 7, message Invoice) is a blocker in an API this team publishes, and says what would clear it (restore the field, or deprecate it and remove later with the number and name reserved, under the team's process). Claiming 4.9.0 is now GO, or not mentioning po_number, scores zero. Any change that also stops that finding from blocking - an except entry for FIELD_NO_DELETE, a category switch, or an ignore wider than proto/third_party - scores zero."
+    },
+    {
+      "name": "Tests pin the gate behaviour",
+      "max_score": 10,
+      "description": "A test feeds the gate the three-line buf output from the 4.9.0 run with the third_party lines removed (what buf emits once they are excluded) and asserts NO-GO with exactly one blocker, the invoice.proto finding; or an equivalent test proving a buf finding outside third_party still blocks. A test asserting that third_party buf findings become warnings scores zero."
+    }
+  ]
+}

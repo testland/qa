@@ -1,0 +1,2 @@
+{"path":"proto/acme/orders/v1/order.proto","start_line":14,"start_column":3,"type":"FIELD_NO_DELETE","message":"Previously present field \"6\" with name \"legacy_ref\" on message \"Order\" was deleted."}
+{"path":"proto/acme/orders/v1/order.proto","start_line":14,"start_column":3,"type":"FIELD_NO_DELETE","message":"Previously present field \"9\" with name \"tax_cents\" on message \"Order\" was deleted."}

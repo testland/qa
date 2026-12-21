@@ -99,9 +99,11 @@ generate new migrations against the previous state.
 
 ## Step 5 - Gate: validate and lint before any apply
 
-`atlas migrate lint` needs Atlas Pro from v0.38 (`atlas login` first);
-without it, keep `migrate validate` and use the `migration-blast-radius-reviewer`
-agent for the risk review ([lint docs][at-lint]).
+In the official binary, `atlas migrate lint` needs Atlas Pro from v0.38
+(`atlas login` first; [lint docs][at-lint]). The open-source Atlas
+Community build still runs it ([v0.38 release][at-v038], accessed
+2026-12-19). With neither, keep `migrate validate` and use the
+`migration-blast-radius-reviewer` agent for the risk review.
 
 1. **Make the risky analyzers fail.** Only `destructive` fails lint by
    default (exit code 1); data-dependent and backward-incompatible
@@ -157,6 +159,9 @@ a migration that has already been applied anywhere; add a new one.
 ## Step 8 - CI integration
 
 ```yaml
+- uses: actions/checkout@v5
+  with:
+    fetch-depth: 0          # --git-base needs origin/main in the clone
 - uses: ariga/setup-atlas@v0
 - name: Validate and lint (gate)
   run: |
@@ -172,9 +177,16 @@ a migration that has already been applied anywhere; add a new one.
 
 `--git-base` lints every migration the branch adds compared with the
 base branch, instead of a fixed `--latest N` ([lint docs][at-lint]).
+`actions/checkout` fetches only the triggering commit by default, so
+the base branch is not in the clone until `fetch-depth: 0` fetches all
+branches ([checkout][gh-checkout]); Atlas's own lint workflow sets it
+too ([atlas-action][at-action]), both accessed 2026-12-19.
 `ariga/setup-atlas` puts the CLI on the runner ([at-gha][at-gha]).
 
 [at-lint]: https://atlasgo.io/versioned/lint
+[at-v038]: https://atlasgo.io/blog/2025/10/28/v038-analyzers-pii-and-migration-hooks
+[gh-checkout]: https://github.com/actions/checkout#readme
+[at-action]: https://github.com/ariga/atlas-action#readme
 [at-an]: https://atlasgo.io/lint/analyzers
 [at-cli]: https://atlasgo.io/cli-reference
 
@@ -221,7 +233,9 @@ requiring a real DBMS, paid Atlas Cloud) are catalogued in
 - [at-start][at-start] - getting-started, install commands,
   example schema, all `atlas` commands, supported databases
 - [at-gha][at-gha] - `ariga/setup-atlas` GitHub Action
-- [at-lint][at-lint] - `migrate lint` flags (`--latest`, `--git-base`), Atlas Pro requirement from v0.38
+- [at-lint][at-lint] - `migrate lint` flags (`--latest`, `--git-base`), Atlas Pro requirement
+- [at-v038][at-v038] - v0.38: lint leaves the free plan of the official binary; the Community build keeps it
+- [gh-checkout][gh-checkout], [at-action][at-action] - `fetch-depth: 0` so `--git-base` can see the base branch
 - [at-an][at-an] - analyzers, check codes, which fail by default, `error = true`
 - [at-cli][at-cli] - `migrate apply --dry-run`, `migrate validate`
 - atlasgo.io/docs - full documentation

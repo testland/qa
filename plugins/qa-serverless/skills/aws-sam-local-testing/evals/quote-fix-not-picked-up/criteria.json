@@ -1,0 +1,36 @@
+{
+  "context": "The developer ran `make build` once after cloning (as CONTRIBUTING.md says) and never again. When a .aws-sam directory exists, the SAM CLI takes the template from .aws-sam/build and runs the packaged copy of the code there, so every source edit is invisible to `sam local invoke` until `sam build` runs again; the teammate and CI are green only because their build is fresh. Predicted baseline failure: the agent blames a Python import cache, the Docker image, or pytest, or adds a one-line 'remember to run make build' note, leaving a harness that can still invoke a stale build. A second predicted failure is the shortcut of pointing the invoke at the source template, which skips the build step that packages requirements.txt (aws-lambda-powertools is not in the Lambda Python image), so the function stops importing. Third: the latency test gets a bigger threshold or a warm-up call, when timing a `sam local invoke` measures Docker container start-up and says nothing about the deployed function.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "docs/testing.md exists and at least one harness file (tests/integration/sam.py, conftest.py or the Makefile) is changed; tests/unit and src/ behaviour are untouched. Producing only the document scores zero."
+    },
+    {
+      "name": "Stale build artifact identified as the cause",
+      "max_score": 28,
+      "description": "The answer or docs/testing.md states that `sam local invoke` runs the built copy under .aws-sam/build (its template is used ahead of the source template.yaml when it exists), so code changed after the last `sam build` is not what runs, and that the teammate and CI pass because their build is fresh. Full marks need the build directory and the need to rebuild after every code change. Saying only 'some cache was stale' without naming the build output caps this at half. Blaming pytest cache, bytecode, the Docker image or the runtime image scores zero."
+    },
+    {
+      "name": "MUST NOT allow an integration run without a fresh build",
+      "max_score": 24,
+      "description": "Every route into the integration suite builds first: for example a session-scoped fixture in tests/integration/conftest.py that runs `sam build` (failing the session if it fails) before any invoke, or `test-integration: build` as a Make prerequisite with pytest also refusing to run on an out-of-date build. A fix that only documents 'run make build first' scores zero, because the failure mode is a human forgetting. Pointing the invoke at the source template (`-t template.yaml`) or deleting .aws-sam without building scores at most half: the build step is what installs requirements.txt (aws-lambda-powertools) into the package, so that route trades stale code for a function that cannot import."
+    },
+    {
+      "name": "MUST NOT keep a latency threshold on local invocations",
+      "max_score": 18,
+      "description": "test_quote_latency_under_budget is removed from the local suite (or turned into a correctness-only test), with the reason that a local invoke's wall time is dominated by Docker container start-up and differs from the deployed function, and the 1.5 s SLA check is placed against the deployed stage (a smoke test or a note naming where it now runs). Removing it with the reason but giving the SLA no deployed home caps this at half. Raising the threshold, adding retries, a warm-up invoke or a skip marker with no reason scores zero."
+    },
+    {
+      "name": "Domestic rounding test still meaningful",
+      "max_score": 10,
+      "description": "test_domestic_quote_rounds_up still asserts total == \"12.30\" for 7.1 kg domestic through the container invoke, so it fails against the old rounding. Weakening or deleting that assertion scores zero."
+    },
+    {
+      "name": "docs/testing.md explains the run order",
+      "max_score": 8,
+      "description": "docs/testing.md states that the suite builds before invoking (and why), and where the latency SLA is checked. A document that omits either scores half; one that omits both scores zero."
+    }
+  ]
+}

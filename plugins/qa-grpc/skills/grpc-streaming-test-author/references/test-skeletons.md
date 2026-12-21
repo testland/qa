@@ -5,6 +5,13 @@ The body of SKILL.md keeps the Python server-streaming and unary examples as the
 representative inline set; these are the language variants. Harness selection is
 in `grpc-mock`.
 
+## Contents
+
+- Client-streaming (Go bufconn): success, server completes before the client
+  finishes, empty stream
+- Bidirectional (Go): ordering per direction, client half-close, cancellation
+  from either side
+
 ## Client-streaming (Go bufconn)
 
 **Success:**
@@ -29,22 +36,31 @@ func TestUpload_Success(t *testing.T) {
 
 **Server completes before client finishes** - per gRPC docs the server response
 may arrive "typically but not necessarily after it has received all the client's
-messages"; further `Send` yields `io.EOF`:
+messages". A `Send` that fails because the server ended the stream returns
+`io.EOF`, and the status comes from `RecvMsg` / `CloseAndRecv`. Which `Send` sees `io.EOF` is
+timing-dependent: `SendMsg` "does not wait until the message is received by the
+server"
+([pkg.go.dev/google.golang.org/grpc#ClientStream](https://pkg.go.dev/google.golang.org/grpc#ClientStream),
+accessed 2026-12-19), so a test that asserts the very next `Send` returns
+`io.EOF` is racy. Stop at the first error and assert on `CloseAndRecv`:
 
 ```go
 func TestUpload_ServerCompletesEarly(t *testing.T) {
     fake := &fakeUploader{completeAfter: 1}
     client := setupClient(t, fake)
 
-    stream, _ := client.Upload(context.Background())
-    stream.Send(&pb.Chunk{Data: []byte("a")})
+    stream, err := client.Upload(context.Background())
+    if err != nil { t.Fatal(err) }
 
-    // Sending more after server completes should yield io.EOF
-    err := stream.Send(&pb.Chunk{Data: []byte("b")})
-    if err != io.EOF {
-        t.Fatalf("got %v, want io.EOF", err)
+    chunks := []*pb.Chunk{{Data: []byte("a")}, {Data: []byte("b")}, {Data: []byte("c")}}
+    for _, c := range chunks {
+        if err := stream.Send(c); err != nil {
+            if err != io.EOF { t.Fatalf("Send: %v", err) }
+            break // server ended the stream; its status comes from CloseAndRecv
+        }
     }
-    result, _ := stream.CloseAndRecv()
+    result, err := stream.CloseAndRecv()
+    if err != nil { t.Fatal(err) }
     if result.Bytes != 1 { t.Fatalf("got %d, want 1", result.Bytes) }
 }
 ```

@@ -52,6 +52,7 @@ reads it from `FLYWAY_PASSWORD` ([fw-pass][fw-pass]), and per
 value into the container; CI sets it from its secret store.
 
 [fw-pass]: https://documentation.red-gate.com/fd/environment-password-setting-277578929.html
+[fw-bom]: https://documentation.red-gate.com/fd/flyway-baseline-on-migrate-setting-277578974.html
 [docker-env]: https://docs.docker.com/reference/cli/docker/container/run/
 
 ## Step 2 - First migration
@@ -105,11 +106,17 @@ flyway.url=jdbc:postgresql://localhost:5432/mydb
 flyway.user=myuser
 # no flyway.password here - export FLYWAY_PASSWORD instead (Step 1)
 flyway.locations=filesystem:db/migration,classpath:db/migration
-flyway.baselineOnMigrate=true        # auto-baseline empty schemas
+flyway.baselineOnMigrate=true        # baseline a non-empty schema with no history table (default false)
 flyway.cleanDisabled=true            # CRITICAL for prod - disable destructive `clean`
 flyway.outOfOrder=false              # reject migrations with versions lower than max applied
 flyway.validateOnMigrate=true        # checksum-validate before applying
 ```
+
+`baselineOnMigrate` runs `baseline` only when `migrate` meets a
+non-empty schema with no schema history table; an empty schema is not
+baselined ([fw-bom][fw-bom], accessed 2026-12-19). Turn it on to adopt an
+existing database, and set `baselineVersion` to the last version that
+database already contains.
 
 `cleanDisabled=true` is a **mandatory production guard** - 
 `flyway clean` drops every object in the schema. Always set this in
@@ -172,6 +179,7 @@ Add an index on `users.email` and ship it through CI:
 - [fw-how][fw-how] - conceptual model: schema_history table,
   pending-migration semantics, ordering
 - [fw-pass][fw-pass] - `FLYWAY_PASSWORD` environment variable
+- [fw-bom][fw-bom] - `baselineOnMigrate`: non-empty schema with no history table, default `false`
 - [docker-env][docker-env] - `docker run -e VAR` forwards the host value
 - github.com/flyway/flyway - repository
 - `liquibase-migrations`, `atlas-migrations` - sister tools

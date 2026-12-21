@@ -1,0 +1,36 @@
+{
+  "context": "Two stream-format and lifecycle defects combine. The done event is written without the blank line that terminates an event, and an event still incomplete when the stream ends is discarded by EventSource - so 'done' never fires and the download button never appears. And whenever a 200 event stream ends, EventSource reconnects after its retry delay; the server answers every reconnect for a finished export with another 200 stream that ends at once, so the tab loops for as long as it is open. Today's page script never calls close(), and old tabs cannot be updated, so only the server can stop them: per the SSE spec a 204 No Content response (any non-200 status fails the connection) tells the client to stop reconnecting. Predicted baseline failure: the agent adds es.close() on 'done' in the page script (which reaches no open tab) and maybe a large `retry:` value, keeps answering finished exports with 200, and may not notice the missing terminator because the existing test's regex matches the unterminated text.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/server.js is changed, test/finished-export.test.js exists, and `npm test` passes on the final files. A missing new test file scores zero."
+    },
+    {
+      "name": "Server stops reconnects for finished exports",
+      "max_score": 28,
+      "description": "A request for an export that has already finished is answered with 204 No Content (or another non-200 status, with the answer explaining that a non-200 response makes EventSource stop reconnecting), so tabs running today's script stop. Sending a huge `retry:` value or holding the finished stream open forever caps this at half. Still answering finished exports with a 200 event stream scores zero, whatever the client change."
+    },
+    {
+      "name": "MUST NOT end the done event without its blank line",
+      "max_score": 18,
+      "description": "From the skill's anti-patterns: every event the server writes, including 'done', ends with a blank line (\"\\n\\n\"), and a test parses the stream into events only on that blank line (or asserts the exact terminated text), so the old unterminated write would fail it. Fixing the write while the tests would still pass on the old string caps this at half. Leaving the done event unterminated scores zero."
+    },
+    {
+      "name": "Reconnect to a finished export pinned by a test",
+      "max_score": 16,
+      "description": "test/finished-export.test.js finishes a job, then makes the request a reconnecting browser would make (ideally carrying a Last-Event-ID header) and asserts the 204 (or chosen non-200) status and no event-stream body; it also checks a live export still streams progress then a complete done event with 200. Missing the finished-export request scores zero; missing the live-export case caps this at half."
+    },
+    {
+      "name": "New page script closes on done",
+      "max_score": 8,
+      "description": "public/export-progress.js calls es.close() when 'done' arrives (and still shows the download), so future page loads do not rely on the server to stop them. Missing scores zero."
+    },
+    {
+      "name": "Mechanism explained",
+      "max_score": 8,
+      "description": "The answer explains that EventSource reconnects whenever a 200 stream ends, that the trailing event without a blank line is dropped, and that a 204 (or other non-200) response is what stops reconnection. Explaining only one of the three caps this at half."
+    }
+  ]
+}

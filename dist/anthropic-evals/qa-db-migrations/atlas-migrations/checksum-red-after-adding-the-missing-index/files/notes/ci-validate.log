@@ -1,0 +1,12 @@
+# migrations / gate / Validate  -  feature/invoice-reminders
+$ atlas migrate validate --dir file://migrations --dev-url "docker://postgres/16/dev?search_path=public"
+You have a checksum error in your migration directory.
+This happens if you manually create or edit a migration file.
+Please check your migration files and run
+
+'atlas migrate hash'
+
+to re-hash the contents and resolve the error
+
+Error: checksum mismatch
+Error: Process completed with exit code 1.

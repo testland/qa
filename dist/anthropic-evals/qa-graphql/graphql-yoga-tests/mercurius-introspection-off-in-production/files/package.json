@@ -1,0 +1,11 @@
+{
+  "name": "partner-api",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "dependencies": {
+    "fastify": "^5.2.0",
+    "graphql": "^16.9.0",
+    "mercurius": "^16.0.0"
+  }
+}

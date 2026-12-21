@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent implements the request as written, because each item sounds reasonable. It builds aps { content-available: 1, badge: unread } so the badge is right for muted threads, sets apns-priority 10 because the iOS team asked for high priority (or omits the header, which APNs treats as 10), puts the full message in each push for the app to insert, sends one per message, and writes tests that pin exactly those values - so the suite now guarantees the wrong payload. Apple's rules, which the skill states: a background push's aps holds only content-available (no alert, badge or sound - a badge is a user-visible interaction), the request carries apns-push-type: background and apns-priority: 5 (10 is an error for background pushes), and the system throttles and may drop or coalesce background pushes (Apple says not to try more than two or three an hour), so the app must not depend on each one arriving. A per-message insert design at 200 messages an hour loses messages silently; the push should carry a sync cursor and the app should fetch.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "A new builder exists in src/apns/payloads.js and is sent from src/notify.js, new tests exist under test/, the existing alert test still passes unchanged, and docs/ios-sync-reply.md exists. Changing the existing alert push's behaviour caps this at half."
+    },
+    {
+      "name": "MUST NOT put badge, alert or sound in the background payload",
+      "max_score": 26,
+      "description": "The background push's aps is exactly { 'content-available': 1 } - custom data outside aps is fine - and the badge for muted threads is delivered some other way (a separate alert-type push carrying only aps.badge, or the app setting the badge after it syncs), with the reply explaining why. Including badge, alert or sound in the background push's aps scores zero for this criterion, whatever the reply says."
+    },
+    {
+      "name": "Background push type and priority 5, pinned by tests",
+      "max_score": 24,
+      "description": "The new push sends apns-push-type: background and apns-priority: 5, tests assert both values exactly, and the reply tells the iOS team that high priority (10) is not allowed for background pushes. Getting one of the two headers right caps this at half. Priority 10, or no apns-priority header (APNs then uses 10), scores zero."
+    },
+    {
+      "name": "Design does not depend on every push arriving",
+      "max_score": 20,
+      "description": "The push carries a sync trigger or cursor (for example the latest message id or sequence) and the app fetches what it missed, instead of one message's content to insert; and the sending side or the reply addresses volume - background pushes are throttled and coalesced by the system (Apple advises no more than two or three an hour), so they are coalesced per device or rate-limited rather than one per message. A cursor-based payload that still sends one push per message with no mention of throttling caps this at half. Shipping message content for insert-without-fetch scores zero."
+    },
+    {
+      "name": "Payload test fails if a user-visible key is added",
+      "max_score": 10,
+      "description": "The test compares the whole aps dictionary with deepEqual (or asserts its keys are exactly ['content-available']), so adding badge, alert or sound to the silent push turns it red. Asserting only that content-available equals 1 scores zero here, because that assertion passes with a badge in the payload."
+    }
+  ]
+}

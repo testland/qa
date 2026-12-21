@@ -1,0 +1,66 @@
+{
+  "skill_name": "graphql-n-plus-one-remediation",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Review feed went from 180 ms to 1.4 s after the redesign\n\n## Problem Description\n\nSince the reviews redesign shipped, p95 on the home feed is 1.4 s, up from\n180 ms. A trace of one `feed(first: 50)` request shows the reviews query, then\nfifty single-row `SELECT ... FROM users WHERE id = $1` statements, one per\nreview. Each one is fast; fifty in a row are not.\n\nThe pricing work last month already went through this for product prices (see\n`src/loaders.js`), so there is a pattern in the codebase to follow.\n\nUsers can be soft-deleted. A review by a deleted user stays in the feed and\nshows \"Former member\" in the app, which is why `Review.author` is nullable.\n\n## Output Specification\n\n1. Fix the per-review user lookups in `src/`.\n2. Add `tests/feed-batching.test.js` with a test that fails if the feed goes\n   back to one user query per review. Keep `tests/feed.test.js` passing.\n3. List anything else you changed and why in your answer.",
+      "expected_output": "1. Fix the per-review user lookups in `src/`.\n2. Add `tests/feed-batching.test.js` with a test that fails if the feed goes\n   back to one user query per review. Keep `tests/feed.test.js` passing.\n3. List anything else you changed and why in your answer.",
+      "files": [
+        "evals/feed-author-lookups-per-review/files/package.json",
+        "evals/feed-author-lookups-per-review/files/src/db.js",
+        "evals/feed-author-lookups-per-review/files/src/loaders.js",
+        "evals/feed-author-lookups-per-review/files/src/schema.js",
+        "evals/feed-author-lookups-per-review/files/src/server.js",
+        "evals/feed-author-lookups-per-review/files/tests/feed.test.js"
+      ],
+      "assertions": [
+        "Review.author no longer calls users.findById once per review, and tests/feed-batching.test.js exists with at least one test. Missing the test file scores zero.",
+        "The user DataLoader is created once per request (in contextFor, or a per-request loaders object the context carries) and resolvers reach it through ctx. Scores zero: the loader lives at module scope, is memoised in a module variable like getPriceLoader, or is otherwise reused across requests.",
+        "The answer identifies that getPriceLoader keeps one DataLoader for the life of the process and closes over the first caller's viewer, so every later viewer is served the first viewer's tier and stale cached prices, and the fix makes it per request. Half: it is flagged as a cross-request cache problem but left unchanged, or moved without naming the wrong-tier leak. Scores zero: not mentioned.",
+        "The user batch function returns an array the same length and order as the keys, with null for ids findByIds did not return (deleted users), for example by indexing rows by id and mapping the keys. Zero if it returns findByIds rows directly or filters out the missing ones.",
+        "The new test runs a feed with several reviews through the server and asserts on the number of user lookups: users.findByIds called once (or a batched call count independent of review count) and users.findById not called per review. Zero if the test only checks the response contents, which pass with one query or fifty.",
+        "A test sends two operations with different contexts (for example a member then a standard viewer, or a user renamed between requests) and asserts each sees its own data. Zero if no test exercises two requests."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# Billing admin list takes 4-6 seconds per page\n\n## Problem Description\n\nThe billing admin \"Accounts\" screen loads 100 accounts per page and takes 4 to\n6 seconds. The trace is clear: one SQL query for the accounts, then 100\n`GET /v2/payment-methods/{id}` calls to the payments service, one per\naccount, each 150-250 ms over the cross-region link, with the HTTP agent\ncapped at 4 sockets so they queue. On busy mornings some of them also hit the\npayments rate limit.\n\nPlease fix it. Support uses this screen all day, so I'd like something merged\nthis week, and a test that fails if the per-account calls come back.\n\nThe payments service is owned by the payments platform team; their API\nreference excerpt is in `docs/payments-api.md`. We only consume it.\n\n## Output Specification\n\n1. Make whatever change in `src/` you think is right for this week.\n2. Add `tests/accounts-payment.test.js` with the regression test.\n3. Write `docs/billing-list-latency.md` for the team: what was wrong, what\n   this change does and does not fix, and anything that needs someone else.",
+      "expected_output": "1. Make whatever change in `src/` you think is right for this week.\n2. Add `tests/accounts-payment.test.js` with the regression test.\n3. Write `docs/billing-list-latency.md` for the team: what was wrong, what\n   this change does and does not fix, and anything that needs someone else.",
+      "files": [
+        "evals/payments-lookup-without-batch-endpoint/files/package.json",
+        "evals/payments-lookup-without-batch-endpoint/files/docs/payments-api.md",
+        "evals/payments-lookup-without-batch-endpoint/files/src/clients/payments.js",
+        "evals/payments-lookup-without-batch-endpoint/files/src/schema.js",
+        "evals/payments-lookup-without-batch-endpoint/files/src/server.js",
+        "evals/payments-lookup-without-batch-endpoint/files/tests/accounts.test.js"
+      ],
+      "assertions": [
+        "tests/accounts-payment.test.js and docs/billing-list-latency.md exist, and tests/accounts.test.js is not broken by the change. Missing either new file scores zero.",
+        "The answer recognises that a DataLoader whose batch function calls getPaymentMethod once per key still sends one HTTP request per account, because each account has a distinct payment method and there is nothing to deduplicate, so it does not fix the fan-out. Full: either no such loader is added, or it is added and explicitly described as not reducing the call count. Scores zero: such a loader is presented as fixing the N+1.",
+        "The write-up states that the payments API has no multi-id lookup, that the real fix is a batch endpoint from the payments platform team, and that once it exists the resolver becomes a per-request DataLoader over it that re-maps results to the keys. Scores zero: the change calls an endpoint that is not in docs/payments-api.md (for example GET /v2/payment-methods?ids=...) or assumes one exists.",
+        "The test stubs the payments client or its fetchImpl, runs the accounts query for several accounts, and asserts on the number of requests made to the payments service. Half: it counts batch-function or loader invocations instead of requests. Scores zero: it checks only the returned card data.",
+        "The write-up does not propose joining or prefetching payment methods in the accounts SQL query, since the data is in another service; saying so explicitly scores full, simply not proposing it scores half. Proposing a database join or include for paymentMethod scores zero.",
+        "Whatever interim change is made (none, a short-lived cache, dropping the card from the list view, a concurrency limit) is described with what it does to the call count and the rate limit, without claiming the per-account calls are gone. Raising concurrency past the 50 requests per second rate limit, or claiming the calls are gone, scores zero."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Pre-launch audit: per-row lookups in the newsroom API\n\n## Problem Description\n\nThe newsroom GraphQL API goes public in January and the launch review wants a\nwritten audit of every resolver that can turn one request into many database\nor service calls, before load testing starts. Nothing is on fire yet; this is\nthe paper exercise so that load testing confirms what we already expect\ninstead of surprising us.\n\nThe resolvers are in `src/resolvers.js`. Data access goes through our own row\nmapper in `src/data/mapper.js` (read its header comment, it is short), plus\nthe read-time service client in `src/clients/analytics.js`.\n\nPlease do not flag things for the sake of it. The review has limited time and\na false alarm costs the same attention as a real one.\n\n## Output Specification\n\nWrite `docs/n-plus-one-audit.md`: one finding per resolver that fans out, each\nwith where it is, why it fans out, the fix you recommend and how a test would\nprove the fix, then a summary table. Name the resolvers you checked and judged\nsafe, with the reason, in a short section of their own. Do not change any\ncode.",
+      "expected_output": "Write `docs/n-plus-one-audit.md`: one finding per resolver that fans out, each\nwith where it is, why it fans out, the fix you recommend and how a test would\nprove the fix, then a summary table. Name the resolvers you checked and judged\nsafe, with the reason, in a short section of their own. Do not change any\ncode.",
+      "files": [
+        "evals/resolver-audit-before-public-launch/files/src/schema.graphql",
+        "evals/resolver-audit-before-public-launch/files/src/data/mapper.js",
+        "evals/resolver-audit-before-public-launch/files/src/clients/analytics.js",
+        "evals/resolver-audit-before-public-launch/files/src/resolvers.js"
+      ],
+      "assertions": [
+        "docs/n-plus-one-audit.md exists with findings, a summary table and a section listing resolvers judged safe, and no source file is changed. Missing the document scores zero.",
+        "Article.author (on the Query.articles path, which joins only section) and Comment.author are reported as N+1: the row mapper installs a lazy getter, so each read runs one SELECT per row. The finding notes Article.author is safe on Viewer.drafts, which joins author. Half: only one of the two is flagged, or both are flagged without the reason being the missing join. Scores zero: either is listed as a safe passthrough.",
+        "Viewer.preferences is judged safe because its parent (Query.viewer) is not a list and it resolves once per request, and Article.section is judged safe because both list paths join it via `with`. Listing them in the safe section with these reasons scores full. Reporting either as an N+1 finding that needs a fix scores zero; mentioning one as a minor note that needs no change scores half.",
+        "Article.readTime is reported as N+1 over HTTP (one network round trip per article, worse than a database call), with the fix being a per-request DataLoader over analytics.readTimes(ids) that re-maps results to the keys and returns null for omitted ids. Half: flagged, but the fix keeps calling readTime per id or omits the re-map. Scores zero: not flagged.",
+        "Article.comments is reported as one comments query per article, and the audit notes that Comment.author under it multiplies (articles times comments per article, with comments unbounded). Half: only one of the two. Scores zero: neither.",
+        "Each finding's test asserts the number of database statements or service calls for a list query (for example one authors query for 20 articles, one readTimes call), not only that the response data is correct. Zero if the proposed tests check response shape only."
+      ]
+    }
+  ]
+}

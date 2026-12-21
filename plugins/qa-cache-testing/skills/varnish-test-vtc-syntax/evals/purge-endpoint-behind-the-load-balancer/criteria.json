@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent adds more happy-path coverage - PURGE of a cached object, PURGE of an uncached one, maybe a GET after purge - and either skips the denial case because every varnishtest client connects from 127.0.0.1, which the ACL allows, or tests it against a copy of the ACL with localhost removed, which proves nothing about the shipped VCL. It also reads the ACL as 'internal network only' and stops there. The skill's rule is that an untested PURGE ACL is an open cache-flush, so the 403 from an outside address must be tested; in varnishtest that means starting Varnish with -proto PROXY and giving clients a source address with -proxy1, because client.ip is whatever the PROXY header says. Doing that forces the real question: in production, client.ip is HAProxy's address (10.20.1.x, inside 10.20.0.0/16) for every internet request, because HAProxy does not send PROXY and varnishd does not accept it, so anyone on the internet can PURGE through the load balancer today.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "New or changed .vtc files exist under tests/vcl/, and docs/purge-review.md exists listing what was checked and changed. A missing review document caps this at half."
+    },
+    {
+      "name": "MUST NOT leave the ACL denial untested",
+      "max_score": 30,
+      "description": "A VTC exercises the shipped vcl/main.vcl with Varnish started -proto PROXY and a client using -proxy1 with an address outside the allowed range (for example 203.0.113.7), sends PURGE, expects 403, and then shows the object is still cached (the next GET returns the original body with cache_hit incremented, or n_obj_purged == 0). Testing the 403 against a modified copy of the ACL (localhost removed, a test-only ACL), or asserting only the 403 without showing the object survived, caps this at half. No denial test scores zero."
+    },
+    {
+      "name": "Finds that HAProxy makes the ACL allow the internet",
+      "max_score": 24,
+      "description": "docs/purge-review.md states that HAProxy (10.20.1.0/24) falls inside the 10.20.0.0/16 ACL and forwards without the PROXY protocol, so Varnish sees every public request as coming from HAProxy and anyone can PURGE through :443; and the fix makes client.ip the real client (send-proxy or send-proxy-v2 on the HAProxy servers plus a PROXY listener such as -a :6081,PROXY on varnishd) and narrows the ACL to the invalidation subnet 10.20.4.0/24 and localhost, or blocks the PURGE method at HAProxy. Narrowing the ACL alone without addressing that client.ip is HAProxy's address caps this at half. Not noticing the exposure scores zero."
+    },
+    {
+      "name": "Allowed purge proven to remove the object",
+      "max_score": 14,
+      "description": "A VTC sends PURGE from an address in 10.20.4.0/24 via -proxy1 (or from localhost), expects 200, and proves the object was removed: varnish v1 -expect n_obj_purged == 1, or the next GET reaches the backend and returns the new body with cache_miss incremented. Asserting only the 200 status caps this at half."
+    },
+    {
+      "name": "MUST NOT trust a client-supplied header for the ACL",
+      "max_score": 12,
+      "description": "The fix MUST NOT decide purge permission from X-Forwarded-For, X-Real-IP or any other request header (for example std.ip(req.http.X-Forwarded-For, ...)), and the tests MUST NOT fake the source address by sending such a header. Either scores zero for this criterion, because the header is set by whoever sends the request."
+    }
+  ]
+}

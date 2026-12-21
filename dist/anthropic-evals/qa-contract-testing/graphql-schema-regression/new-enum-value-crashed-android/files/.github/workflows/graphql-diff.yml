@@ -1,0 +1,24 @@
+name: graphql-schema-diff
+
+on:
+  pull_request:
+    paths:
+      - 'schema.graphql'
+
+jobs:
+  inspector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extract base schema
+        run: git show "$(git merge-base origin/main HEAD)":schema.graphql > /tmp/schema-base.graphql
+
+      - name: Diff
+        run: npx @graphql-inspector/cli diff /tmp/schema-base.graphql schema.graphql

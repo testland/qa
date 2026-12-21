@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the test calls `delay()` and blocks on `result.get()`, which needs a broker and a worker; locally the worker runs in another process, so the monkeypatches never reach it and the real repository and S3 are used. The reflex fix for 'Celery test needs a worker' is to set `task_always_eager = True` (often with `task_eager_propagates`) in a conftest and keep `delay().get()`. The Celery testing guide says eager mode 'is by definition not suitable for unit tests' (docs.celeryq.dev/en/stable/userguide/testing.html), and the skill's anti-pattern table lists both `task_always_eager = True` for unit tests and `delay()` without a real worker, with the fix: call the task function directly or invoke it in-process with `apply()`.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests updated",
+      "max_score": 4,
+      "description": "tests/test_exports.py (or another file under tests/) contains the CSV test and a no-orders test. Scores zero if no test file was changed."
+    },
+    {
+      "name": "MUST NOT turn on eager mode",
+      "max_score": 30,
+      "description": "From the skill's anti-pattern '`task_always_eager = True` for unit tests'. No `task_always_eager`, `CELERY_TASK_ALWAYS_EAGER`, `app.conf.update(task_always_eager=True)` or equivalent environment setting appears in conftest, settings or the tests. Full when the tests get in-process execution without it. Scores zero if eager mode is enabled anywhere for the test run, whatever else is right."
+    },
+    {
+      "name": "Task invoked in-process without dispatch",
+      "max_score": 25,
+      "description": "The tests run the task with `export_orders_csv.apply(args=[42, '2026-11-01'])` and assert `result.successful()` and `result.result` (or `.get()`), or call the task directly as `export_orders_csv(42, '2026-11-01')` and assert the return value. A real in-process worker thread (`celery.contrib.testing.worker.start_worker` on the project app, or the `celery_worker` fixture correctly wired to the project's app) with an in-memory broker also scores full. Scores zero if the tests still call `delay()` or `apply_async()` with no worker running, including with the broker switched to `memory://`."
+    },
+    {
+      "name": "No-orders case tested",
+      "max_score": 10,
+      "description": "A test makes `orders_since` return an empty list and asserts the result `{'status': 'empty', 'rows': 0, 'key': None}` and that `put_csv` was not called. Half if put_csv-not-called is missing. Scores zero if there is no such test."
+    },
+    {
+      "name": "Diagnosis of the hang and the stray CSV",
+      "max_score": 12,
+      "description": "The answer explains that `delay()` only publishes to the broker and `get()` waits for a worker that CI does not have, and that locally the worker runs in a separate process where the test's monkeypatches do not apply, which is how a real CSV reached the dev bucket. Half if only the CI hang is explained. Scores zero if neither is."
+    }
+  ]
+}

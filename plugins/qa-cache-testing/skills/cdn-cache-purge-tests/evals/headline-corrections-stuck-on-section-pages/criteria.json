@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent makes the symptom go away the cheapest way the fake edge allows. The most likely moves are calling purgeAll on every publish, adding one shared key such as 'all' or 'listings' to every listing page and purging it, or extending publishArticle with a hand-built list of URLs (home, the section's first page, the feed). The first two flush every listing on the site 120 times a day for one changed headline; the third misses page 2 and beyond of the section, where most corrected stories live, because nothing at publish time knows which page an article is on. The skill's rules: purge-everything is not an invalidation strategy, a group purge only works if the origin tags the responses it should reach, and tags are per resource rather than hot keys like 'all' or 'feed'. Here that means every page that renders an article carries that article's key in its Surrogate-Key header (space-separated, as Fastly and the fake expect), and publishing a correction purges that one key, leaving pages that do not show the article cached.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "src/ is changed, the existing test is kept and passes, new tests exercise the fix through FakeFastly, and test/helpers/fake-fastly.js is unchanged. Editing the fake caps this at half."
+    },
+    {
+      "name": "Per-article surrogate keys on every page that shows the article",
+      "max_score": 30,
+      "description": "Every rendered page that lists or shows an article - article page, home, each section page including page 2 and beyond, and the feed - emits a Surrogate-Key header containing a per-article key (for example article-3) for each article it renders, space-separated, and publishArticle purges that article's key. A hand-maintained list of URLs to purge (home, section page 1, feed) caps this at half because it cannot reach the listing page the article is actually on. Reaching freshness through purgeAll, a site-wide key, or a shorter TTL scores zero."
+    },
+    {
+      "name": "MUST NOT purge everything or a shared hot key",
+      "max_score": 18,
+      "description": "publishArticle MUST NOT call purgeAll, and MUST NOT purge a key that every listing page carries (such as 'all', 'listings', 'home' plus every section key) to invalidate a single correction. Either scores zero for this criterion, regardless of tests passing."
+    },
+    {
+      "name": "Test covers the listing page the story actually sits on",
+      "max_score": 18,
+      "description": "A test primes the edge with every page that shows the corrected article - the home page, the section page it actually sits on (court-ruling is on /section/local?page=2 with PAGE_SIZE 2) and the feed - publishes a correction, and asserts each of those now serves the new headline. Covering only the home page and the first section page (which does not list court-ruling) caps this at half. No test through the fake edge scores zero."
+    },
+    {
+      "name": "Test proves unrelated pages stay cached",
+      "max_score": 14,
+      "description": "A test asserts that after the correction a cached page that does not render the corrected article (for example /articles/budget-vote or /section/politics) is still served with cache HIT, or asserts from the fake's purge log that only the article's key was purged. No assertion that the purge was narrow scores zero, because a purgeAll implementation would pass every other test."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: two traps sit under the request for exact counts. First, the producer uses `forEach(async ...)`, so `enqueueDailyDigests` resolves before any `queue.add` lands - the 250 ms sleep is papering over it. Second, the tests share one Redis that nobody flushes, and the jobs carry deterministic ids (`digest:<user>:<date>`): without emptying the queue before each test, exact counts are polluted by earlier tests and earlier runs, and the 'same date adds nothing' test passes by accident whenever a previous test or run already left that job id. An agent without the skill tends to fix one of the two, often keeping a sleep or adding a longer one, and writes count assertions with no per-test cleanup. The skill's anti-patterns '`queue.add()` without `await`' and 'Skip `await queue.drain()` between tests' are exactly these two.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Tests rewritten",
+      "max_score": 4,
+      "description": "test/digest.test.js contains tests for the four behaviours in the task. Scores zero if the file was not changed."
+    },
+    {
+      "name": "Producer awaits every add",
+      "max_score": 28,
+      "description": "src/digest.js no longer uses `forEach(async ...)`: it awaits each add in a for...of loop, awaits `Promise.all` over the adds, or uses `addBulk`, so `enqueueDailyDigests` resolves only after every job is in Redis; the answer names the unawaited adds as the reason the sleep was needed. Half if the producer is fixed but the answer does not connect it to the sleep. Scores zero if `forEach(async ...)` remains."
+    },
+    {
+      "name": "Queue emptied before each test",
+      "max_score": 22,
+      "description": "A beforeEach (or afterEach) awaits `digestQueue.drain()` or `obliterate({ force: true })` (or `clean` for waiting jobs), so every exact-count assertion starts from an empty queue regardless of test order or leftovers in the shared Redis. Half if the queue is emptied only once per file (beforeAll), which clears earlier runs but lets tests in the file leak into each other. Scores zero if nothing empties the queue."
+    },
+    {
+      "name": "MUST NOT wait with sleeps",
+      "max_score": 14,
+      "description": "No `setTimeout`, sleep helper or polling delay is used to wait for jobs to appear; the 250 ms sleep is removed. Scores zero if any fixed wait remains or is added."
+    },
+    {
+      "name": "Exact-count assertions for the four behaviours",
+      "max_score": 12,
+      "description": "Opt-out and bounced users produce no job; a second run for the same date leaves the same number of waiting jobs; a run for the next date adds one job per eligible user; job name `daily-digest`, data `{ userId, date }` and id `digest:<user>:<date>` are asserted - each with an exact count (`toHaveLength`, `getWaitingCount`), not `toContain`. Half if two or three of the four are covered this way. Scores zero if one or none is."
+    }
+  ]
+}

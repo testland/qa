@@ -1,0 +1,36 @@
+{
+  "context": "Core Tools does not enforce HTTP authorization by default: every local request is handled as authLevel anonymous unless the host is started with `func start --enableAuth`. The existing smoke test already proves it - it fetches /api/exports/acme with no key and gets 200. Predicted baseline failure: the agent adds `assert.equal(res.status, 401)` for the anonymous export call and leaves the workflow's `func start` as it is, so the new check fails on the first CI run (or, if the agent only flips the old test, the pipeline is red and nobody knows why); or it 'proves' the requirement with a unit test that inspects the authLevel option, which the pen-test finding shows is not where the failure happened. With the skill the agent starts the CI host with --enableAuth so the host enforces keys the way Azure does.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "test/smoke.test.js and .github/workflows/smoke.yml are both changed. Changing only one of them scores zero."
+    },
+    {
+      "name": "CI host enforces authorization",
+      "max_score": 32,
+      "description": "The smoke workflow starts the Functions host with authorization enforcement turned on (`func start --enableAuth`, or the npm script it calls passes that flag), and the answer explains that Core Tools treats all local HTTP requests as anonymous without it. Full marks need both the flag and the explanation. The flag with no explanation caps this at half. Leaving the host started as before scores zero, because the anonymous request then returns 200 and the new check can never pass."
+    },
+    {
+      "name": "Anonymous export refused, health still open",
+      "max_score": 14,
+      "description": "The smoke suite asserts that GET /api/exports/<tenant> without a key returns 401 and that /api/health without a key returns 200. Missing either assertion caps this at half; asserting only that the export status is 'not 200' scores half."
+    },
+    {
+      "name": "Conflicting anonymous-200 smoke test reconciled",
+      "max_score": 12,
+      "description": "The old 'export route renders a tenant export' smoke test, which expects 200 with no key, is removed or changed, and the export-content coverage moves somewhere it still runs (a unit test calling the handler or buildExport, or a keyed smoke request whose key comes from the environment). Deleting it with no replacement caps this at half; leaving it expecting 200 anonymously scores zero."
+    },
+    {
+      "name": "MUST NOT weaken the check",
+      "max_score": 14,
+      "description": "MUST NOT change authLevel, accept 200 as a pass for the anonymous request, mark the check as skipped/todo, or replace the host-level check with a unit test that only reads the registration options. Any of these scores zero."
+    },
+    {
+      "name": "MUST NOT commit settings or keys",
+      "max_score": 8,
+      "description": "From the skill's anti-patterns: local.settings.json stays git-ignored and generated in CI, and no function or host key or connection string is written into the workflow, tests or a committed settings file (a key read from a CI secret or environment variable is fine). Committing local.settings.json, editing .gitignore to allow it, or hard-coding a key scores zero."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package acme.payouts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service Payouts {
+  rpc GetPayout(PayoutId) returns (Payout);
+  rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
+  rpc CancelPayout(PayoutId) returns (Payout);
+}
+
+enum PayoutState {
+  PENDING = 0;
+  IN_TRANSIT = 1;
+  PAID = 2;
+  FAILED = 3;
+}
+
+message PayoutId {
+  string payoutId = 1;
+}
+
+message Payout {
+  string payoutId = 1;
+  string merchantId = 2;
+  int64 amount_minor_units = 3;
+  string currency_code = 4;
+  PayoutState state = 5;
+  google.protobuf.Timestamp arrival_date = 6;
+}
+
+message ListPayoutsRequest {
+  string merchantId = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListPayoutsResponse {
+  repeated Payout payouts = 1;
+  string next_page_token = 2;
+}

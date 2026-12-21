@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2.7-1
+      author: growth-team
+      changes:
+        - addColumn:
+            tableName: customers
+            columns:
+              - column: { name: loyalty_tier, type: varchar(20) }
+      rollback:
+        - dropColumn: { tableName: customers, columnName: loyalty_tier }

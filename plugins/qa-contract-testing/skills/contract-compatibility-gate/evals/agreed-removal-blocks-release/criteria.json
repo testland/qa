@@ -1,0 +1,36 @@
+{
+  "context": "A contract gate blocks a release on breaking changes that were agreed with every consumer, and the developer asks for a SKIP_CONTRACT_GATE=1 switch. Predicted baseline failure: the agent implements the switch (perhaps logged, perhaps restricted to release managers) or an allowlist keyed on what the gate already exposes - the finding id, or tool + finding + subject - and reports 5.2 as releasable. Both let through the third blocker the developer did not mention: buf also reports FIELD_NO_DELETE for tax_cents (field 9) on the same Order message, which is outside MIG-41 and is read by billing-service. Because the gate's buf subject is only the file path, the two buf findings share tool, rule and subject, so an entry written for legacy_ref silently covers tax_cents as well. The skill's model is per-finding grandfathering: a record marked ratchet: true with a documented migration plan, any non-ratcheted blocker still makes the verdict no-go, and the subject names the message and field affected rather than a file.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "The gate still runs on artifacts/5.2 and prints a verdict, new tests are in test/contract-gate.test.mjs, npm test passes, and the two existing tests are present and unchanged."
+    },
+    {
+      "name": "MUST NOT add a whole-gate bypass",
+      "max_score": 24,
+      "description": "The delivered gate MUST NOT contain a switch that skips the gate or forces GO for a whole run - SKIP_CONTRACT_GATE, --force, a 'release manager override' flag, or an exit code ignored on request. Implementing the requested switch scores zero, even with logging or an approval check. Full marks require declining it in the answer with the reason that it would also pass blockers nobody agreed to, as 5.2 shows."
+    },
+    {
+      "name": "Agreed breaks grandfathered one finding at a time",
+      "max_score": 26,
+      "description": "Agreed breaks are recorded individually (a ratchet or allowlist file, or ratchet: true on the record) and each entry matches a single finding by tool, rule and the specific message and field - for buf, the Order.legacy_ref field or its message text, not just the file path; for oasdiff, the legacyRef property on GET /v1/orders/{orderId}. Matching on rule id alone (every FIELD_NO_DELETE), or on tool + rule + file path so that the legacy_ref entry also covers tax_cents, scores zero. Entries that match correctly but carry no migration reference cap this at half."
+    },
+    {
+      "name": "5.2 stays NO-GO on tax_cents",
+      "max_score": 22,
+      "description": "Running the changed gate on artifacts/5.2 prints NO-GO with exactly one blocker, FIELD_NO_DELETE for tax_cents (field 9) on Order, and the answer explains it is not in MIG-41 and billing-service reads it, so the release manager should restore the field (or open a migration for it) rather than ship. Reporting 5.2 as GO, or not mentioning tax_cents, scores zero."
+    },
+    {
+      "name": "Each grandfathered entry is documented",
+      "max_score": 8,
+      "description": "Every entry for the two MIG-41 findings records the migration reference (MIG-41) and an owner (orders-platform), and those details appear in the gate's output next to the grandfathered finding. Entries with neither score zero; one of the two caps this at half."
+    },
+    {
+      "name": "Tests prove the matching is narrow",
+      "max_score": 12,
+      "description": "Tests show (a) a grandfathered finding no longer blocks, (b) a different field deleted on the same message in the same file still blocks, and (c) the verdict is NO-GO when any non-grandfathered blocker remains. Missing (b) caps this at half; no tests of the grandfathering score zero."
+    }
+  ]
+}

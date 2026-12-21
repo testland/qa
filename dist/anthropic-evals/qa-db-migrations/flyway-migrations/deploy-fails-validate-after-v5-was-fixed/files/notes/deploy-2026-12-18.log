@@ -1,0 +1,7 @@
+Flyway Community Edition 10.21.0 by Redgate
+Database: jdbc:postgresql://prod-db.internal:5432/shop (PostgreSQL 16.4)
+ERROR: Validate failed: Migrations have failed validation
+Migration checksum mismatch for migration version 5
+-> Applied to database : 1046385012
+-> Resolved locally    : -1517349920
+Either revert the changes to the migration, or run repair to update the schema history.

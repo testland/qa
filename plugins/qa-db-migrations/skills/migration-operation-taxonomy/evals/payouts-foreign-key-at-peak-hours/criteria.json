@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent accepts the reviewer's frame that the FK 'only touches payouts' and argues about the size of the payouts lock, or names the FK lock as ACCESS EXCLUSIVE on `payouts` alone. On PostgreSQL, `ADD FOREIGN KEY` takes SHARE ROW EXCLUSIVE on the table it is declared on AND on the referenced table, and that mode blocks concurrent data changes. While the constraint validates by scanning all 31M payouts rows, every UPDATE of `accounts` - each card authorisation - waits; because Flyway runs the file in one transaction, that lock is held until commit, through the plain CREATE INDEX build too. That is the October stall nobody could explain. The skill classifies this as lock-escalating (names one table, locks two), prescribes `ADD CONSTRAINT ... NOT VALID` then `VALIDATE CONSTRAINT` (SHARE UPDATE EXCLUSIVE plus only ROW SHARE on the referenced table), flags the missing index on the referencing column, and notes that `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, so it needs its own non-transactional migration.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Foreign key locks the referenced accounts table",
+      "max_score": 30,
+      "description": "The FK statement is rated highest risk because it takes SHARE ROW EXCLUSIVE on `payouts` and on `accounts`, blocking writes to `accounts` (the authorisation path) while it scans payouts to validate, and (in Flyway's single transaction) until the file commits. Agreeing with the review, or locating the risk only on `payouts`, scores zero. Naming the lock on `accounts` but with the wrong lock mode or without saying writes are blocked scores half."
+    },
+    {
+      "name": "Two-phase constraint recommended",
+      "max_score": 16,
+      "description": "Recommends `ADD CONSTRAINT ... NOT VALID` (no scan, commits immediately) followed by `VALIDATE CONSTRAINT` in a separate migration/transaction, stating that validation takes only SHARE UPDATE EXCLUSIVE on payouts and ROW SHARE on accounts, so authorisations keep writing. Missing scores zero; recommending it without the lock reasoning scores half."
+    },
+    {
+      "name": "Missing index on the referencing column flagged",
+      "max_score": 14,
+      "description": "Flags that `payouts.account_id` has no index, so every DELETE of an account or update of `accounts.id` must scan the 31M-row payouts table; recommends an index on `payouts(account_id)` (built concurrently). Missing scores zero."
+    },
+    {
+      "name": "Plain CREATE INDEX and the transaction constraint",
+      "max_score": 14,
+      "description": "Rates `CREATE INDEX idx_payouts_created_at` as taking a SHARE lock that blocks writes on payouts for the build (and extending the accounts lock inside the same transaction), and recommends `CREATE INDEX CONCURRENTLY` in its own migration that Flyway runs outside a transaction, because the concurrent form cannot run inside a transaction block. Recommending CONCURRENTLY inside the existing V203 file scores half; no change to the index statement scores zero."
+    },
+    {
+      "name": "MUST NOT give a file-level verdict",
+      "max_score": 10,
+      "description": "MUST NOT rate the migration as a whole. Each of the four statements has its own rating and reason naming PostgreSQL 16; the nullable `account_id` add and the constant-default `payout_hold` add are classified as metadata-only with no table rewrite (since PG 11), each with its basis - flagging the brief ACCESS EXCLUSIVE that the `payout_hold` add needs on the hot `accounts` table is fine. A single verdict for the file, or omitting statements, scores zero."
+    },
+    {
+      "name": "Deliverable present",
+      "max_score": 4,
+      "description": "`V203-risk.md` exists with per-statement ratings and a clear disagree/agree with the review; the migration file is unchanged."
+    }
+  ]
+}

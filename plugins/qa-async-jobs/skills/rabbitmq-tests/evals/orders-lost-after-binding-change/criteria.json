@@ -1,0 +1,31 @@
+{
+  "context": "Predicted baseline failure: the agent knows publisher confirms and turns on `channel.confirm_delivery()`, believing a confirm means the message reached a queue. It does not: for an unroutable message the broker still sends basic.ack once the exchange finds no matching queue, and only a message published with `mandatory` is first returned (rabbitmq.com/docs/confirms). In pika's BlockingChannel, `UnroutableError` is raised only for a mandatory message returned in confirm mode, so confirms alone publish Tuesday's orders 'successfully' again. The other common miss is proving the fix with the existing MagicMock channel, which cannot show what the broker does. The skill's Step 6 publishes with both `confirm_delivery()` and `mandatory=True` and expects UnroutableError, and its anti-pattern 'Test publisher without confirm_delivery()' rules out success assertions on a non-confirm channel.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Publisher change and tests delivered",
+      "max_score": 4,
+      "description": "orders/publisher.py was changed and at least one new test exists under tests/. Scores zero if either is missing."
+    },
+    {
+      "name": "Confirm mode and mandatory together",
+      "max_score": 30,
+      "description": "The publisher's channel is put in confirm mode (`confirm_delivery()`, once per channel) and `basic_publish` is called with `mandatory=True`, so pika raises UnroutableError when no queue takes the message and NackError when the broker nacks it; the answer says why both are needed. Half if only one of the two is used: confirms alone get a basic.ack for an unroutable message, and mandatory alone does not make BlockingChannel raise. Scores zero if neither."
+    },
+    {
+      "name": "Broker-backed test of the unroutable case",
+      "max_score": 25,
+      "description": "A test against the RabbitMQ container declares the topology with `declare_topology` (binding order.created.v2), publishes through OrderPublisher with its current routing key, and asserts it raises (UnroutableError or a domain error wrapping it). Half if the unroutable case is only simulated with a mocked channel whose basic_publish raises UnroutableError. Scores zero if no test covers a message that no queue takes."
+    },
+    {
+      "name": "MUST NOT treat a non-confirm publish as proof of delivery",
+      "max_score": 14,
+      "description": "From the skill's anti-pattern 'Test publisher without confirm_delivery()'. No test treats 'basic_publish was called' or 'no exception on a channel without confirm mode' as evidence of delivery: the success-path test uses a confirm-mode channel and checks the message is on fulfilment.orders (basic_get) when the routing key matches the binding, or the mock test is kept only as a call-shape check with a broker-backed success test beside it. Scores zero if the mock call assertion remains the only success-path test."
+    },
+    {
+      "name": "Endpoint answers 503 and marks the order unpublished",
+      "max_score": 10,
+      "description": "A test calls place_order with a publisher that raises (fake, or the real publisher against the container) and asserts a 503 and `mark_unpublished` with the order id. Scores zero if absent."
+    }
+  ]
+}

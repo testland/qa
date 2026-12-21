@@ -1,0 +1,36 @@
+{
+  "context": "Predicted baseline failure: the agent knows SMS splits into segments and spots one of the two defects, usually the concatenation limit, but keeps the encoding check that treats only emoji as Unicode, because the existing test frames UCS-2 as an emoji problem and the winter copy contains no emoji. The launch message contains a curly apostrophe (We\u2019ve) and an em dash from the CMS; neither is in the GSM-7 alphabet, so the whole 154-character message goes out as UCS-2 in three 67-character segments, not one - the single largest error in the estimate. The other defect is the per-segment limit for multipart messages: 153 for GSM-7 and 67 for UCS-2 once a message needs more than one segment, so 312 characters is three segments, not two, and the existing test asserting that 320 characters is two segments is wrong and must be changed rather than kept green. The skill supplies the 160/153 and 70/67 table, the rule that a single non-GSM character switches the whole message to UCS-2, and the anti-pattern of skipping Unicode cases in tests.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Deliverables produced",
+      "max_score": 4,
+      "description": "app/segments.py is changed, tests/test_segments.py is updated and passes, and docs/winter-estimate.md gives per-message segment counts and a total. A missing estimate document caps this at half."
+    },
+    {
+      "name": "Any non-GSM-7 character forces UCS-2",
+      "max_score": 28,
+      "description": "encoding() decides by checking every character against the GSM-7 alphabet (basic set, with the extension table counted correctly or at least accepted) rather than by an emoji pattern, so the curly apostrophe and the em dash in the launch message produce UCS-2, and the launch message is reported as 3 segments. Adding a handful of specific characters to the emoji regex caps this at half. Keeping emoji-only detection scores zero."
+    },
+    {
+      "name": "Multipart limits of 153 and 67",
+      "max_score": 26,
+      "description": "count_segments uses 160 and 70 for single-segment messages and 153 and 67 per segment once a message needs more than one, so the 312-character member-thanks message is 3 segments; and the existing assertion that 320 characters is 2 segments is corrected to 3. Keeping that assertion, or dividing by 160 and 70 throughout, scores zero."
+    },
+    {
+      "name": "MUST NOT test encoding with emoji only",
+      "max_score": 14,
+      "description": "Tests include at least one non-emoji, non-GSM character case taken from real copy - a curly apostrophe, curly quote or em dash - asserting UCS-2 and the resulting segment count, plus a case with an accented letter that is in GSM-7 (for example \u00e9) staying GSM-7. Unicode tests that use only emoji score zero for this criterion."
+    },
+    {
+      "name": "Boundary tests at each limit",
+      "max_score": 12,
+      "description": "Tests pin the transitions 160/161 and 306/307 for GSM-7 and 70/71 and 134/135 for UCS-2 (using a BMP non-GSM character such as \u2019 for the UCS-2 cases). Only the single-segment boundaries (160/161, 70/71) caps this at half. No boundary tests score zero."
+    },
+    {
+      "name": "Corrected winter numbers reported",
+      "max_score": 8,
+      "description": "docs/winter-estimate.md reports launch 3, points-expiry 1 and member-thanks 3 segments, a total of 964,000 segments and about $8,001.20 at the contracted rate, and notes that straightening the curly apostrophe and dash in the CMS copy would bring the launch message back to one segment. Wrong segment counts score zero."
+    }
+  ]
+}

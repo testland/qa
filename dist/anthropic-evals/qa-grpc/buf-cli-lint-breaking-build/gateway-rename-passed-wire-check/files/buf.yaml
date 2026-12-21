@@ -1,0 +1,13 @@
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/googleapis/googleapis
+lint:
+  use:
+    - STANDARD
+breaking:
+  # Relaxed from FILE (March). All gRPC clients are in this repo and get
+  # regenerated with the proto, and the wire only cares about field numbers.
+  use:
+    - WIRE
